@@ -1,15 +1,7 @@
-# Who is asked to review a change. With the main-branch ruleset set to require
-# code-owner review, a pull request cannot merge without one of these.
-# The teams live in the hipersonal organisation; create them before enabling it.
+# Who is asked to review a change. Every path goes to the maintainer.
+#
+# Limen lives on a personal account, which has no teams. If it moves to an
+# organisation, split these by team (for example the API to a backend team)
+# and turn on code-owner review in the main-branch ruleset.
 
-*                @hipersonal/maintainers
-
-# Backend
-/apps/api/       @hipersonal/backend
-
-# Anything that runs with repository permissions or decides what may be
-# published stays with the maintainers.
-/.github/        @hipersonal/maintainers
-/scripts/        @hipersonal/maintainers
-/SECURITY.md     @hipersonal/maintainers
-/LICENSE         @hipersonal/maintainers
+*                @hipersonal
