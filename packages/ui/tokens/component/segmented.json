@@ -1,0 +1,83 @@
+{
+  "component": {
+    "segmented": {
+      "background": {
+        "$type": "color",
+        "$value": "{color.surface-container-high}"
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "{radius.full}"
+      },
+      "padding": {
+        "$type": "dimension",
+        "$value": "{space.1}"
+      },
+      "gap": {
+        "$type": "dimension",
+        "$value": "{space.1}"
+      },
+      "option": {
+        "$description": "A single segmented option (native <button> slotted into the light DOM).",
+        "line-height": {
+          "$type": "dimension",
+          "$value": "{typography.label.large.line-height}"
+        },
+        "tracking": {
+          "$type": "dimension",
+          "$value": "{typography.label.large.tracking}"
+        },
+        "foreground": {
+          "$type": "color",
+          "$value": "{color.on-surface-variant}"
+        },
+        "background": {
+          "$type": "color",
+          "$value": "{palette.transparent}"
+        },
+        "radius": {
+          "$type": "dimension",
+          "$value": "{radius.full}"
+        },
+        "padding-inline": {
+          "$type": "dimension",
+          "$value": "{space.4}"
+        },
+        "padding-block": {
+          "$type": "dimension",
+          "$value": "{space.1}"
+        },
+        "gap": {
+          "$type": "dimension",
+          "$value": "{space.1}"
+        },
+        "min-height": {
+          "$type": "dimension",
+          "$value": "{space.8}"
+        },
+        "font-family": {
+          "$type": "fontFamily",
+          "$value": "{typography.label.large.family}"
+        },
+        "font-size": {
+          "$type": "dimension",
+          "$value": "{typography.label.large.size}"
+        },
+        "font-weight": {
+          "$type": "fontWeight",
+          "$value": "{typography.label.large.weight}"
+        },
+        "selected": {
+          "background": {
+            "$type": "color",
+            "$value": "{color.secondary-container}"
+          },
+          "foreground": {
+            "$type": "color",
+            "$value": "{color.on-secondary-container}"
+          }
+        }
+      }
+    }
+  }
+}

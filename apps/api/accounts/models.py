@@ -1,0 +1,62 @@
+import uuid
+
+from django.conf import settings
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+from django.utils import timezone
+
+
+class User(AbstractUser):
+    """Custom user from day one — swapping AUTH_USER_MODEL later is painful.
+
+    TOTP state lives directly on the user: `totp_secret` is only trusted once
+    `totp_confirmed` is set (enrollment confirms a code before persisting).
+    """
+
+    email = models.EmailField(unique=True)
+    totp_secret = models.CharField(max_length=64, blank=True, default="")
+    totp_confirmed = models.BooleanField(default=False)
+
+
+class Invite(models.Model):
+    """Single-use, expiring registration invite.
+
+    Only the SHA-256 of the token is stored; the raw token appears exactly
+    once, in the create response, embedded in the copyable registration URL.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    email = models.EmailField(blank=True)  # optional pre-binding
+    token_hash = models.CharField(max_length=64, unique=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="invites_created",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    used_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="invite_used",
+    )
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"Invite {self.id} ({self.email or 'any email'})"
+
+    @property
+    def status(self) -> str:
+        if self.revoked_at:
+            return "revoked"
+        if self.used_at:
+            return "used"
+        if self.expires_at < timezone.now():
+            return "expired"
+        return "pending"

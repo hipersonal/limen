@@ -1,0 +1,112 @@
+# Changelog
+
+All notable changes to Limen. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+Every release lists **Upgrade notes** when it changes something a deployment
+has to act on: a database migration, an environment variable, the layout block
+schema, a design token a deployment overrides. A deployment that tracks Limen
+reads those before merging a release tag (see
+[docs/INSTANCES.md](docs/INSTANCES.md)).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-11-29
+
+### Added
+
+- Operators brand a deployment from **Admin → Design → Branding**: name,
+  description, logo, favicon (SVG or PNG) and the primary, secondary and neutral
+  colours. `GET /api/server` serves them.
+- Each brand colour is a **seed**: *Regenerate palettes* builds a full tonal
+  ramp from it, the ramps are stored with the branding and served, and the web
+  and Flutter apps both restyle from them.
+- `manage.py branding_export` and `branding_import` move a deployment's
+  branding between servers as a JSON file.
+- Operators set the deployment's **locality** and can self-host map tiles
+  (`LIMEN_TILES_FILE`).
+- The city list comes from a file (`LIMEN_CITIES_FILE`) and `GET /api/server`;
+  the web app and the Flutter connect screen both read it.
+- **Instance extension points**: a deployment adds pages, layout blocks,
+  strings, locales and colour overrides as files under `src/instance/` and
+  `apps/api/instance/`, with no edits to tracked files. See
+  [docs/INSTANCES.md](docs/INSTANCES.md).
+- The Flutter app's identity is a **build-time instance layer**: a deployment
+  adds `android/instance.properties`, `ios/Flutter/Instance.xcconfig` and
+  `instance.json` (each shipped as a tracked `.example`) to set its application
+  id, bundle identifier, name under the icon and locked server. Limen ships the
+  hook and the neutral defaults, so a build with none of them present is a
+  working Limen app. See `apps/flutter/README.md` and
+  [docs/INSTANCES.md](docs/INSTANCES.md).
+- `scripts/check-neutral.mjs`, a CI job and a pre-push hook that keep
+  deployment-specific names out of Limen.
+- Community files: a security policy, a code of conduct, code owners, and issue
+  and pull request templates.
+- A [roadmap](ROADMAP.md) of what works, what is missing and the intended order.
+- A guide to the API for contributors (`apps/api/README.md`), with how to add an
+  endpoint, the authentication rules, and the migration policy.
+
+- **A publication page** at `/publish` on the web: a three-step form with a
+  photo crop dialog and a live preview, opened by the home page's publish
+  button. The Flutter wizard takes photos from the camera or library and posts
+  to the same endpoint; it cannot sign in yet, so the server refuses it.
+- **Listings API** (`/api/listings`): signed-in users publish a listing with up
+  to six photos in one request; reading the feed, a listing and its photos is
+  public. Photos are re-encoded server-side (JPEG, 1600 px at most), which also
+  removes their location data, and are stored in the database.
+
+### Changed
+
+- **Design** in the admin menu is now a group with **Layout**
+  (`/admin/design/layout`) and **Branding**. `/admin/design` redirects.
+- Limen ships **no photos**. The demo listings render the token gradients; a
+  deployment's own photos are uploaded through the publication page.
+- The API's default server name and description are neutral ("Limen"), and
+  there is no default city.
+- The Flutter app is neutral: the package is `limen`, the Android application
+  id and iOS bundle identifier are `org.limen.app`, and the name under the icon
+  is "Limen". A deployment sets its own once; see `apps/flutter/README.md`.
+- The web header's built-in mark, shown until a deployment sets its branding,
+  is Limen's own wordmark, coloured by the design tokens. The demo fixtures in
+  the web app are placed in Buenos Aires.
+- Contributors: the API is linted and formatted with Ruff, and CI runs Ruff and
+  the web and design-system ESLint on every pull request.
+- The **wall** icon in the site header links to `/admin` and is shown only to a
+  signed-in operator, the same rule the admin routes use. The session is read
+  app-wide so the marketplace header can see it.
+- The map component is `components/limen-map/` (`LimenMap`); its CSS classes
+  were already `limen-*`. A deployment that imported it by path updates the
+  import.
+- A deployment no longer edits `build.gradle.kts`, `project.pbxproj`,
+  `AndroidManifest.xml` or `Info.plist` to make the app its own. Those are
+  Limen's files and now read their values from the instance layer, so taking a
+  Limen release cannot conflict with a deployment's identity.
+
+### Fixed
+
+- The site header overflowed on a phone: 602px of content in a 375px viewport.
+  Help, theme and locale move into the navigation drawer below `sm`, and the
+  header search leaves the layout below `lg` rather than collapsing, since its
+  border and padding alone forced the overflow.
+- A second login in the same session was handed the first user's pending TOTP
+  enrolment secret.
+- Django admin and API sessions now require the second factor, including the
+  Locality endpoints.
+
+### Upgrade notes
+
+- Run `python manage.py migrate`: new `server` migrations add the branding and
+  locality tables, and the new `listings` migration adds the listing tables.
+  The API now needs Pillow (`uv sync` installs it).
+- Flutter: the Dart package is renamed from its previous name to `limen`, and
+  the application id and bundle identifier change. An instance with an app
+  already published must keep its own: copy them into
+  `android/instance.properties` and `ios/Flutter/Instance.xcconfig` (see the
+  `.example` beside each) rather than taking Limen's. An instance that
+  previously edited the native files directly can revert those edits once the
+  two files are in place — that is the point of the change.
+- Set `LIMEN_CITIES_FILE` if you relied on the built-in city list; unset, a
+  neutral example city is served.
+- If you set `LIMEN_SERVER_NAME` or `LIMEN_SERVER_DESCRIPTION` in the
+  environment, they now act as defaults that the Branding page overrides.

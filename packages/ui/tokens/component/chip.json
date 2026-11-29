@@ -1,0 +1,76 @@
+{
+  "component": {
+    "chip": {
+      "line-height": {
+        "$type": "dimension",
+        "$value": "{typography.label.medium.line-height}"
+      },
+      "tracking": {
+        "$type": "dimension",
+        "$value": "{typography.label.medium.tracking}"
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "{radius.sm}"
+      },
+      "padding-inline": {
+        "$type": "dimension",
+        "$value": "{space.3}"
+      },
+      "padding-block": {
+        "$type": "dimension",
+        "$value": "{space.1}"
+      },
+      "gap": {
+        "$type": "dimension",
+        "$value": "{space.1}"
+      },
+      "min-height": {
+        "$type": "dimension",
+        "$value": "{space.8}"
+      },
+      "font-family": {
+        "$type": "fontFamily",
+        "$value": "{typography.label.medium.family}"
+      },
+      "font-size": {
+        "$type": "dimension",
+        "$value": "{typography.label.medium.size}"
+      },
+      "font-weight": {
+        "$type": "fontWeight",
+        "$value": "{typography.label.medium.weight}"
+      },
+      "pesos": {
+        "background": {
+          "$type": "color",
+          "$value": "{color.primary-container}"
+        },
+        "foreground": {
+          "$type": "color",
+          "$value": "{color.on-primary-container}"
+        }
+      },
+      "trueque": {
+        "background": {
+          "$type": "color",
+          "$value": "{color.tertiary-container}"
+        },
+        "foreground": {
+          "$type": "color",
+          "$value": "{color.on-tertiary-container}"
+        }
+      },
+      "neutral": {
+        "background": {
+          "$type": "color",
+          "$value": "{color.surface-container-high}"
+        },
+        "foreground": {
+          "$type": "color",
+          "$value": "{color.on-surface-variant}"
+        }
+      }
+    }
+  }
+}

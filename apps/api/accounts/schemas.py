@@ -1,0 +1,109 @@
+"""Pydantic schemas — this file is the API contract the SPA builds against.
+
+Frontend counterpart: apps/web/src/lib/api.ts (fetch wrapper) and the
+apps/web/src/pages/admin/* pages.
+"""
+
+from datetime import datetime
+from uuid import UUID
+
+from ninja import Schema
+
+# ---- auth ------------------------------------------------------------------
+
+
+class LoginIn(Schema):
+    identifier: str  # email or username
+    password: str
+
+
+class LoginOut(Schema):
+    status: str  # "mfa_required" | "mfa_setup_required"
+
+
+class TotpVerifyIn(Schema):
+    code: str
+
+
+class TotpSetupOut(Schema):
+    secret: str
+    otpauth_uri: str
+    qr_svg: str
+
+
+class UserOut(Schema):
+    id: int
+    username: str
+    email: str
+    name: str
+    is_superuser: bool
+    totp_enabled: bool
+    date_joined: datetime
+
+    @staticmethod
+    def resolve_name(obj):
+        return obj.get_full_name() or obj.first_name or ""
+
+    @staticmethod
+    def resolve_totp_enabled(obj):
+        return bool(obj.totp_confirmed)
+
+
+class SessionOut(Schema):
+    user: UserOut
+
+
+class ErrorOut(Schema):
+    detail: str
+
+
+# ---- users / invites -------------------------------------------------------
+
+
+class UserListOut(Schema):
+    items: list[UserOut]
+
+
+class InviteCreateIn(Schema):
+    email: str = ""
+
+
+class InviteCreateOut(Schema):
+    id: UUID
+    email: str
+    token: str  # raw token — returned only here
+    url: str
+    expires_at: datetime
+
+
+class InviteOut(Schema):
+    id: UUID
+    email: str
+    status: str
+    created_at: datetime
+    expires_at: datetime
+    used_by_email: str | None = None
+
+    @staticmethod
+    def resolve_used_by_email(obj):
+        return obj.used_by.email if obj.used_by else None
+
+
+class InviteListOut(Schema):
+    items: list[InviteOut]
+
+
+# ---- registration ----------------------------------------------------------
+
+
+class RegisterValidateOut(Schema):
+    valid: bool
+    email: str | None = None
+    reason: str | None = None
+
+
+class RegisterIn(Schema):
+    token: str
+    name: str
+    email: str
+    password: str

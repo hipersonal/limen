@@ -1,0 +1,74 @@
+#!/usr/bin/env node
+/**
+ * Keeps deployment-specific work out of the public Limen remote.
+ *
+ * Active only once the clone says which remote is public:
+ *
+ *   git config limen.publicRemote limen
+ *   git config limen.instanceBranches "instance/*"   (space-separated globs)
+ *   git config limen.denylist "<extended regex>"             (see check-neutral.mjs)
+ *
+ * Pushing to that remote is refused when
+ *   - the branch being pushed is an instance branch, or
+ *   - the commit being pushed fails scripts/check-neutral.mjs.
+ *
+ * Install with `npm run hooks:install`. Bypass is `git push --no-verify`, which
+ * is why the same check also runs in the public repository's CI.
+ */
+
+import { execFileSync, spawnSync } from "node:child_process"
+import { readFileSync } from "node:fs"
+
+const [remote] = process.argv.slice(2)
+
+function config(key) {
+  try {
+    return execFileSync("git", ["config", "--get", key], {
+      encoding: "utf8",
+    }).trim()
+  } catch {
+    return ""
+  }
+}
+
+const publicRemote = config("limen.publicRemote")
+if (!publicRemote || remote !== publicRemote) process.exit(0)
+
+const globs = config("limen.instanceBranches").split(/\s+/).filter(Boolean)
+const matches = (branch) =>
+  globs.some((glob) =>
+    new RegExp(
+      "^" + glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$"
+    ).test(branch)
+  )
+
+const ZERO = /^0+$/
+let failed = false
+
+for (const line of readFileSync(0, "utf8").split("\n").filter(Boolean)) {
+  const [localRef, localSha] = line.split(" ")
+  if (ZERO.test(localSha)) continue // a deletion carries no content
+  const branch = localRef.replace(/^refs\/heads\//, "")
+
+  if (matches(branch)) {
+    console.error(
+      `pre-push: "${branch}" is an instance branch and must not go to "${remote}".`
+    )
+    failed = true
+    continue
+  }
+
+  const check = spawnSync(
+    process.execPath,
+    ["scripts/check-neutral.mjs", "--ref", localSha],
+    { stdio: "inherit" }
+  )
+  if (check.status !== 0) {
+    console.error(
+      `pre-push: ${localRef} is not neutral; refusing to push it to "${remote}".`
+    )
+    failed = true
+  }
+}
+
+process.exit(failed ? 1 : 0)

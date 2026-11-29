@@ -1,0 +1,72 @@
+{
+  "component": {
+    "header": {
+      "$description": "The application header bar: a solid two-row bar at rest, which lifts into free-floating controls over the map as it minimises. Mirrors the web topnav (apps/web/src/components/site-header.tsx) — the two carry the same marks and the same action cluster — but adds the collapsed state, which only the map-first mobile landing has.",
+      "background": {
+        "$type": "color",
+        "$value": "{color.surface-container-lowest}"
+      },
+      "foreground": {
+        "$type": "color",
+        "$value": "{color.on-surface}"
+      },
+      "outline": {
+        "$type": "color",
+        "$value": "{color.outline-variant}"
+      },
+      "elevation": {
+        "$type": "shadow",
+        "$value": "{elevation.2}"
+      },
+      "padding-inline": {
+        "$type": "dimension",
+        "$value": "{space.4}"
+      },
+      "padding-block": {
+        "$type": "dimension",
+        "$value": "{space.2}"
+      },
+      "gap": {
+        "$type": "dimension",
+        "$value": "{space.1}"
+      },
+      "row-gap": {
+        "$type": "dimension",
+        "$value": "{space.2}"
+      },
+      "action": {
+        "$description": "One icon control. Its background and elevation carry no weight while the bar itself is solid, and fade in as the bar fades out: over arbitrary map tiles a bare icon has no contrast guarantee, so each control brings its own surface with it.",
+        "background": {
+          "$type": "color",
+          "$value": "{color.surface-container-lowest}"
+        },
+        "foreground": {
+          "$type": "color",
+          "$value": "{color.on-surface-variant}"
+        },
+        "elevation": {
+          "$type": "shadow",
+          "$value": "{elevation.1}"
+        },
+        "radius": {
+          "$type": "dimension",
+          "$value": "{radius.full}"
+        },
+        "gap": {
+          "$description": "Space between two controls once each has its own surface. Wider than the bar's own `gap`, which separates glyphs on one shared surface: two circles four pixels apart read as one shape with a notch in it rather than as two controls.",
+          "$type": "dimension",
+          "$value": "{space.2}"
+        },
+        "size": {
+          "$description": "48dp: the minimum comfortable touch target, and what keeps the floating state legible as map chrome rather than as decoration.",
+          "$type": "dimension",
+          "$value": "{space.12}"
+        },
+        "icon-size": {
+          "$type": "dimension",
+          "$value": "{space.6}"
+        }
+      }
+    }
+  }
+}

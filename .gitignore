@@ -1,0 +1,69 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# env files (can opt-in for committing if needed)
+.env*
+# ...but the documented template is the one env file that belongs in the repo.
+!.env.example
+
+# A deployment's own app identity (LMN-13). Limen ships the hook and the
+# neutral defaults; the deployment adds these two files in its own repository,
+# so a Limen release merges without ever touching them. The .example files next
+# to them are tracked and document every key.
+apps/flutter/android/instance.properties
+apps/flutter/ios/Flutter/Instance.xcconfig
+# Values passed with --dart-define-from-file (locked server, tiles, city).
+apps/flutter/instance.json
+
+# Secrets and signing material belong to a deployment, never to the repository.
+# Android and iOS projects ignore their own too; this is the safety net for a
+# file dropped anywhere else.
+*.jks
+*.keystore
+key.properties
+*.p12
+*.pfx
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.pem
+*.key
+google-services.json
+GoogleService-Info.plist
+
+# Local databases. (A deployment's cities file is not ignored: an instance may
+# want it versioned. Keep it out of the repository with LIMEN_CITIES_FILE if not.)
+*.sqlite
+*.sqlite3
+
+# turbo
+.turbo
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# typescript
+*.tsbuildinfo
+
+# Working notes and Obsidian vault — local only, not part of the product.
+# The public-facing runbook will be rewritten separately before release.
+docs-limen/

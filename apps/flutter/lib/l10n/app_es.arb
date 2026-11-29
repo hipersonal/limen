@@ -1,0 +1,1441 @@
+{
+  "@@locale": "es",
+  "navBrand": "Limen",
+  "@navBrand": {
+    "description": "nav.brand"
+  },
+  "navMessages": "Mensajes",
+  "@navMessages": {
+    "description": "nav.messages"
+  },
+  "navFavorites": "Favoritos",
+  "@navFavorites": {
+    "description": "nav.favorites"
+  },
+  "navWall": "Muro",
+  "@navWall": {
+    "description": "nav.wall"
+  },
+  "navNotifications": "Notificaciones",
+  "@navNotifications": {
+    "description": "nav.notifications"
+  },
+  "navHelp": "Ayuda",
+  "@navHelp": {
+    "description": "nav.help"
+  },
+  "navHome": "Inicio",
+  "@navHome": {
+    "description": "nav.home"
+  },
+  "navSearch": "Buscar en tu zona…",
+  "@navSearch": {
+    "description": "nav.search"
+  },
+  "navExplore": "Explorar",
+  "@navExplore": {
+    "description": "nav.explore"
+  },
+  "navPublish": "Publicar",
+  "@navPublish": {
+    "description": "nav.publish"
+  },
+  "navTheme": "Tema",
+  "@navTheme": {
+    "description": "nav.theme"
+  },
+  "navThemeSystem": "Sistema",
+  "@navThemeSystem": {
+    "description": "nav.themeSystem"
+  },
+  "navThemeLight": "Claro",
+  "@navThemeLight": {
+    "description": "nav.themeLight"
+  },
+  "navThemeDark": "Oscuro",
+  "@navThemeDark": {
+    "description": "nav.themeDark"
+  },
+  "navLanguage": "Idioma",
+  "@navLanguage": {
+    "description": "nav.language"
+  },
+  "navAccount": "Cuenta",
+  "@navAccount": {
+    "description": "nav.account"
+  },
+  "navCart": "Carrito",
+  "@navCart": {
+    "description": "nav.cart"
+  },
+  "navCollapseHeader": "Ocultar la búsqueda",
+  "@navCollapseHeader": {
+    "description": "nav.collapseHeader"
+  },
+  "navExpandHeader": "Mostrar la búsqueda",
+  "@navExpandHeader": {
+    "description": "nav.expandHeader"
+  },
+  "navOpenMenu": "Abrir menú",
+  "@navOpenMenu": {
+    "description": "nav.openMenu"
+  },
+  "navCloseMenu": "Cerrar menú",
+  "@navCloseMenu": {
+    "description": "nav.closeMenu"
+  },
+  "navDrawerTitle": "Menú de cuenta",
+  "@navDrawerTitle": {
+    "description": "nav.drawer.title"
+  },
+  "navDrawerDescription": "Accesos rápidos a categorías, publicar y ajustes de tu cuenta.",
+  "@navDrawerDescription": {
+    "description": "nav.drawer.description"
+  },
+  "navDrawerGreeting": "Hola, {name}",
+  "@navDrawerGreeting": {
+    "description": "nav.drawer.greeting",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "navDrawerSubtitle": "Explorando el barrio",
+  "@navDrawerSubtitle": {
+    "description": "nav.drawer.subtitle"
+  },
+  "navDrawerOthers": "Otras",
+  "@navDrawerOthers": {
+    "description": "nav.drawer.others"
+  },
+  "navDrawerSettings": "Configuración",
+  "@navDrawerSettings": {
+    "description": "nav.drawer.settings"
+  },
+  "navDrawerLogout": "Cerrar sesión",
+  "@navDrawerLogout": {
+    "description": "nav.drawer.logout"
+  },
+  "homeFeedHeading": "Cerca tuyo",
+  "@homeFeedHeading": {
+    "description": "home.feedHeading"
+  },
+  "homeFeedSubheading": "Lo que se ofrece a la vuelta",
+  "@homeFeedSubheading": {
+    "description": "home.feedSubheading"
+  },
+  "homeCategoriesHeading": "Categorías",
+  "@homeCategoriesHeading": {
+    "description": "home.categoriesHeading"
+  },
+  "homePublishCta": "Publicar algo en el barrio",
+  "@homePublishCta": {
+    "description": "home.publishCta"
+  },
+  "homeFilter": "Filtrar",
+  "@homeFilter": {
+    "description": "home.filter"
+  },
+  "homeDistanceLabel": "Distancia",
+  "@homeDistanceLabel": {
+    "description": "home.distanceLabel"
+  },
+  "homeDistanceD1": "1 km",
+  "@homeDistanceD1": {
+    "description": "home.distance.d1"
+  },
+  "homeDistanceD5": "5 km",
+  "@homeDistanceD5": {
+    "description": "home.distance.d5"
+  },
+  "homeDistanceD10": "10 km",
+  "@homeDistanceD10": {
+    "description": "home.distance.d10"
+  },
+  "homeDistanceAny": "Cualquiera",
+  "@homeDistanceAny": {
+    "description": "home.distance.any"
+  },
+  "homeViewMap": "Mapa",
+  "@homeViewMap": {
+    "description": "home.view.map"
+  },
+  "homeViewList": "Lista",
+  "@homeViewList": {
+    "description": "home.view.list"
+  },
+  "homeResultsSummary": "{name} publicaciones cerca",
+  "@homeResultsSummary": {
+    "description": "home.resultsSummary",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homePublishPrompt": "¿Tenés algo para ofrecer?",
+  "@homePublishPrompt": {
+    "description": "home.publishPrompt"
+  },
+  "homeLayoutStaleFallback": "No pudimos contactar al servidor. Estás viendo la última disposición guardada de esta página.",
+  "@homeLayoutStaleFallback": {
+    "description": "home.layout.staleFallback"
+  },
+  "homeLayoutSeedFallback": "No pudimos contactar al servidor y no hay una disposición guardada. Estás viendo la disposición por defecto.",
+  "@homeLayoutSeedFallback": {
+    "description": "home.layout.seedFallback"
+  },
+  "homeBlocksMapLabel": "Mapa",
+  "@homeBlocksMapLabel": {
+    "description": "home.blocks.map.label"
+  },
+  "homeBlocksMapDescription": "Mapa de la zona con el buscador flotante.",
+  "@homeBlocksMapDescription": {
+    "description": "home.blocks.map.description"
+  },
+  "homeBlocksCategoriesLabel": "Categorías",
+  "@homeBlocksCategoriesLabel": {
+    "description": "home.blocks.categories.label"
+  },
+  "homeBlocksCategoriesDescription": "Grilla de categorías, directorio y llamada a publicar.",
+  "@homeBlocksCategoriesDescription": {
+    "description": "home.blocks.categories.description"
+  },
+  "homeBlocksCategoriesShowDirectory": "Mostrar directorio",
+  "@homeBlocksCategoriesShowDirectory": {
+    "description": "home.blocks.categories.showDirectory"
+  },
+  "homeBlocksFeedLabel": "Publicaciones",
+  "@homeBlocksFeedLabel": {
+    "description": "home.blocks.feed.label"
+  },
+  "homeBlocksFeedDescription": "Grilla de publicaciones cercanas con filtro de distancia.",
+  "@homeBlocksFeedDescription": {
+    "description": "home.blocks.feed.description"
+  },
+  "homeBlocksFeedCardSize": "Tamaño de tarjeta",
+  "@homeBlocksFeedCardSize": {
+    "description": "home.blocks.feed.cardSize"
+  },
+  "homeBlocksFeedColumns": "Columnas",
+  "@homeBlocksFeedColumns": {
+    "description": "home.blocks.feed.columns"
+  },
+  "categoryLabel": "Categoría",
+  "@categoryLabel": {
+    "description": "category.label"
+  },
+  "categoryAll": "Todo",
+  "@categoryAll": {
+    "description": "category.all"
+  },
+  "categoryFood": "Comida",
+  "@categoryFood": {
+    "description": "category.food"
+  },
+  "categoryServices": "Servicios",
+  "@categoryServices": {
+    "description": "category.services"
+  },
+  "categoryGoods": "Objetos",
+  "@categoryGoods": {
+    "description": "category.goods"
+  },
+  "categoryHome": "Hogar",
+  "@categoryHome": {
+    "description": "category.home"
+  },
+  "categoryTrueque": "Trueque",
+  "@categoryTrueque": {
+    "description": "category.trueque"
+  },
+  "categoryPets": "Mascotas",
+  "@categoryPets": {
+    "description": "category.pets"
+  },
+  "categoryJobs": "Trabajos",
+  "@categoryJobs": {
+    "description": "category.jobs"
+  },
+  "categoryGarden": "Jardín",
+  "@categoryGarden": {
+    "description": "category.garden"
+  },
+  "categoryClothing": "Ropa",
+  "@categoryClothing": {
+    "description": "category.clothing"
+  },
+  "categoryTech": "Tecnología",
+  "@categoryTech": {
+    "description": "category.tech"
+  },
+  "categorySeeAll": "Ver todas",
+  "@categorySeeAll": {
+    "description": "category.seeAll"
+  },
+  "cityLabel": "Ciudad",
+  "@cityLabel": {
+    "description": "city.label"
+  },
+  "footerPoweredBy": "Desarrollado con",
+  "@footerPoweredBy": {
+    "description": "footer.poweredBy"
+  },
+  "footerSocialLabel": "Redes sociales",
+  "@footerSocialLabel": {
+    "description": "footer.social.label"
+  },
+  "footerSocialLinkedin": "Linkedin",
+  "@footerSocialLinkedin": {
+    "description": "footer.social.linkedin"
+  },
+  "footerSocialTwitter": "Twitter",
+  "@footerSocialTwitter": {
+    "description": "footer.social.twitter"
+  },
+  "footerSocialFacebook": "Facebook",
+  "@footerSocialFacebook": {
+    "description": "footer.social.facebook"
+  },
+  "exchangePesos": "Pesos",
+  "@exchangePesos": {
+    "description": "exchange.pesos"
+  },
+  "exchangeTrueque": "Trueque",
+  "@exchangeTrueque": {
+    "description": "exchange.trueque"
+  },
+  "exchangeNeutral": "Otro",
+  "@exchangeNeutral": {
+    "description": "exchange.neutral"
+  },
+  "listingPostedBy": "por {name}",
+  "@listingPostedBy": {
+    "description": "listing.postedBy",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listingSave": "Guardar",
+  "@listingSave": {
+    "description": "listing.save"
+  },
+  "listingContact": "Contactar",
+  "@listingContact": {
+    "description": "listing.contact"
+  },
+  "listingView": "Ver publicación",
+  "@listingView": {
+    "description": "listing.view"
+  },
+  "listingBreadTitle": "Pan de masa madre",
+  "@listingBreadTitle": {
+    "description": "listing.bread.title"
+  },
+  "listingBreadBody": "Horneado esta mañana. Corteza crocante, miga aireada. Reservá el tuyo antes del mediodía.",
+  "@listingBreadBody": {
+    "description": "listing.bread.body"
+  },
+  "listingBreadPrice": "$1.800",
+  "@listingBreadPrice": {
+    "description": "listing.bread.price"
+  },
+  "listingBreadMeta": "a 300 m",
+  "@listingBreadMeta": {
+    "description": "listing.bread.meta"
+  },
+  "listingRepairTitle": "Arreglo de bicicletas",
+  "@listingRepairTitle": {
+    "description": "listing.repair.title"
+  },
+  "listingRepairBody": "Ajuste de frenos y cambios a cambio de mate, verdura o una mano con la huerta.",
+  "@listingRepairBody": {
+    "description": "listing.repair.body"
+  },
+  "listingRepairPrice": "Trueque",
+  "@listingRepairPrice": {
+    "description": "listing.repair.price"
+  },
+  "listingRepairMeta": "a 1,2 km",
+  "@listingRepairMeta": {
+    "description": "listing.repair.meta"
+  },
+  "listingVegTitle": "Verduras de la quinta",
+  "@listingVegTitle": {
+    "description": "listing.veg.title"
+  },
+  "listingVegBody": "Cajón semanal de estación, cosechado a la mañana. Sin agroquímicos.",
+  "@listingVegBody": {
+    "description": "listing.veg.body"
+  },
+  "listingVegPrice": "$900",
+  "@listingVegPrice": {
+    "description": "listing.veg.price"
+  },
+  "listingVegMeta": "a 650 m",
+  "@listingVegMeta": {
+    "description": "listing.veg.meta"
+  },
+  "listingTacosTitle": "Tacos callejeros",
+  "@listingTacosTitle": {
+    "description": "listing.tacos.title"
+  },
+  "listingTacosBody": "Al pastor y carnitas, tortillas hechas al momento. A la tarde, junto al parque.",
+  "@listingTacosBody": {
+    "description": "listing.tacos.body"
+  },
+  "listingTacosPrice": "US$ 8",
+  "@listingTacosPrice": {
+    "description": "listing.tacos.price"
+  },
+  "listingTacosMeta": "a 600 m",
+  "@listingTacosMeta": {
+    "description": "listing.tacos.meta"
+  },
+  "listingVinylTitle": "Canje de vinilos",
+  "@listingVinylTitle": {
+    "description": "listing.vinyl.title"
+  },
+  "listingVinylBody": "Cambiá tus repetidos — soul, cumbia y punk angelino. Traé un cajón, llevate otro.",
+  "@listingVinylBody": {
+    "description": "listing.vinyl.body"
+  },
+  "listingVinylPrice": "Trueque",
+  "@listingVinylPrice": {
+    "description": "listing.vinyl.price"
+  },
+  "listingVinylMeta": "a 1,8 km",
+  "@listingVinylMeta": {
+    "description": "listing.vinyl.meta"
+  },
+  "listingPlantsTitle": "Plantas y gajos",
+  "@listingPlantsTitle": {
+    "description": "listing.plants.title"
+  },
+  "listingPlantsBody": "Gajos de monstera, aromáticas y suculentas criadas en un balcón soleado.",
+  "@listingPlantsBody": {
+    "description": "listing.plants.body"
+  },
+  "listingPlantsPrice": "US$ 5–15",
+  "@listingPlantsPrice": {
+    "description": "listing.plants.price"
+  },
+  "listingPlantsMeta": "a 1,1 km",
+  "@listingPlantsMeta": {
+    "description": "listing.plants.meta"
+  },
+  "listingMedialunasTitle": "Medialunas de manteca",
+  "@listingMedialunasTitle": {
+    "description": "listing.medialunas.title"
+  },
+  "listingMedialunasBody": "Almibaradas apenas salen del horno. Por docena, todos los días desde las 6.",
+  "@listingMedialunasBody": {
+    "description": "listing.medialunas.body"
+  },
+  "listingMedialunasPrice": "$2.400",
+  "@listingMedialunasPrice": {
+    "description": "listing.medialunas.price"
+  },
+  "listingMedialunasMeta": "a 310 m",
+  "@listingMedialunasMeta": {
+    "description": "listing.medialunas.meta"
+  },
+  "listingFocacciaTitle": "Focaccia de romero",
+  "@listingFocacciaTitle": {
+    "description": "listing.focaccia.title"
+  },
+  "listingFocacciaBody": "Masa gruesa con aceite de oliva y sal marina. Se corta a pedido; bandejas enteras con encargo.",
+  "@listingFocacciaBody": {
+    "description": "listing.focaccia.body"
+  },
+  "listingFocacciaPrice": "$2.100",
+  "@listingFocacciaPrice": {
+    "description": "listing.focaccia.price"
+  },
+  "listingFocacciaMeta": "a 320 m",
+  "@listingFocacciaMeta": {
+    "description": "listing.focaccia.meta"
+  },
+  "listingStarterTitle": "Masa madre viva",
+  "@listingStarterTitle": {
+    "description": "listing.starter.title"
+  },
+  "listingStarterBody": "Un frasco de masa madre de cinco años con notas de cuidado. Se cambia por harina, huevos o una receta.",
+  "@listingStarterBody": {
+    "description": "listing.starter.body"
+  },
+  "listingStarterPrice": "Trueque",
+  "@listingStarterPrice": {
+    "description": "listing.starter.price"
+  },
+  "listingStarterMeta": "a 290 m",
+  "@listingStarterMeta": {
+    "description": "listing.starter.meta"
+  },
+  "listingCleaningTitle": "Limpieza y arreglo de discos",
+  "@listingCleaningTitle": {
+    "description": "listing.cleaning.title"
+  },
+  "listingCleaningBody": "Limpieza ultrasónica y arreglo de fundas. Se paga con discos, efectivo o un disco que no haya escuchado.",
+  "@listingCleaningBody": {
+    "description": "listing.cleaning.body"
+  },
+  "listingCleaningPrice": "Trueque",
+  "@listingCleaningPrice": {
+    "description": "listing.cleaning.price"
+  },
+  "listingCleaningMeta": "a 1,8 km",
+  "@listingCleaningMeta": {
+    "description": "listing.cleaning.meta"
+  },
+  "listingTurntableTitle": "Puesta a punto de bandejas",
+  "@listingTurntableTitle": {
+    "description": "listing.turntable.title"
+  },
+  "listingTurntableBody": "Alineación de cápsula, cambio de correa y calibración de velocidad. La mayoría se resuelve en el día.",
+  "@listingTurntableBody": {
+    "description": "listing.turntable.body"
+  },
+  "listingTurntablePrice": "US$ 25",
+  "@listingTurntablePrice": {
+    "description": "listing.turntable.price"
+  },
+  "listingTurntableMeta": "a 1,9 km",
+  "@listingTurntableMeta": {
+    "description": "listing.turntable.meta"
+  },
+  "sampleGreeting": "¡Hola, {name}!",
+  "@sampleGreeting": {
+    "description": "sample.greeting",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sampleItemsFound": "Encontramos {name} cerca tuyo",
+  "@sampleItemsFound": {
+    "description": "sample.itemsFound",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sampleEmpty": "Todavía no hay nada por acá",
+  "@sampleEmpty": {
+    "description": "sample.empty"
+  },
+  "serverConnectTitle": "Elegí tu servidor",
+  "@serverConnectTitle": {
+    "description": "server.connect.title"
+  },
+  "serverConnectIntro": "Limen es una red de mercados de barrio independientes. Cada uno tiene su propio servidor. Escribí la dirección del que quieras usar.",
+  "@serverConnectIntro": {
+    "description": "server.connect.intro"
+  },
+  "serverConnectLabel": "Dirección del servidor",
+  "@serverConnectLabel": {
+    "description": "server.connect.label"
+  },
+  "serverConnectPlaceholder": "mercado.ejemplo.org",
+  "@serverConnectPlaceholder": {
+    "description": "server.connect.placeholder"
+  },
+  "serverConnectAction": "Conectar",
+  "@serverConnectAction": {
+    "description": "server.connect.action"
+  },
+  "serverConnectConnecting": "Conectando…",
+  "@serverConnectConnecting": {
+    "description": "server.connect.connecting"
+  },
+  "serverConnectEnter": "Entrar",
+  "@serverConnectEnter": {
+    "description": "server.connect.enter"
+  },
+  "serverConnectRetry": "Reintentar",
+  "@serverConnectRetry": {
+    "description": "server.connect.retry"
+  },
+  "serverConnectBack": "Probar con otra dirección",
+  "@serverConnectBack": {
+    "description": "server.connect.back"
+  },
+  "serverErrorInvalidUrl": "Esa dirección no parece válida.",
+  "@serverErrorInvalidUrl": {
+    "description": "server.error.invalidUrl"
+  },
+  "serverErrorInsecureUrl": "Solo se puede usar http:// en redes privadas. Para un servidor público hace falta https://.",
+  "@serverErrorInsecureUrl": {
+    "description": "server.error.insecureUrl"
+  },
+  "serverErrorUnreachable": "No pudimos contactar ese servidor. Revisá la dirección y tu conexión.",
+  "@serverErrorUnreachable": {
+    "description": "server.error.unreachable"
+  },
+  "serverErrorNotALimenServer": "Respondió algo, pero no es un servidor Limen.",
+  "@serverErrorNotALimenServer": {
+    "description": "server.error.notALimenServer"
+  },
+  "serverErrorIncompatibleVersion": "Ese servidor necesita una versión más nueva de la app.",
+  "@serverErrorIncompatibleVersion": {
+    "description": "server.error.incompatibleVersion"
+  },
+  "serverLockedUnreachable": "No pudimos contactar el servidor de esta app.",
+  "@serverLockedUnreachable": {
+    "description": "server.locked.unreachable"
+  },
+  "serverSettingsTitle": "Servidor",
+  "@serverSettingsTitle": {
+    "description": "server.settings.title"
+  },
+  "serverSettingsConnectedTo": "Conectado a",
+  "@serverSettingsConnectedTo": {
+    "description": "server.settings.connectedTo"
+  },
+  "serverSettingsTileHost": "Mapas servidos por",
+  "@serverSettingsTileHost": {
+    "description": "server.settings.tileHost"
+  },
+  "serverSettingsChange": "Cambiar de servidor",
+  "@serverSettingsChange": {
+    "description": "server.settings.change"
+  },
+  "serverSettingsDisconnect": "Desconectar",
+  "@serverSettingsDisconnect": {
+    "description": "server.settings.disconnect"
+  },
+  "serverSettingsDisconnectHint": "Se borra lo que esta app guardó de este servidor.",
+  "@serverSettingsDisconnectHint": {
+    "description": "server.settings.disconnectHint"
+  },
+  "publishTitle": "Nueva publicación",
+  "@publishTitle": {
+    "description": "publish.title"
+  },
+  "publishStep": "Paso {current} de {total}",
+  "@publishStep": {
+    "description": "publish.step",
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "publishBack": "Atrás",
+  "@publishBack": {
+    "description": "publish.back"
+  },
+  "publishNext": "Siguiente",
+  "@publishNext": {
+    "description": "publish.next"
+  },
+  "publishSubmit": "Publicar",
+  "@publishSubmit": {
+    "description": "publish.submit"
+  },
+  "publishClose": "Cerrar",
+  "@publishClose": {
+    "description": "publish.close"
+  },
+  "publishWhatTitle": "¿Qué publicás?",
+  "@publishWhatTitle": {
+    "description": "publish.what.title"
+  },
+  "publishWhatSubtitle": "Una foto clara y un título corto alcanzan.",
+  "@publishWhatSubtitle": {
+    "description": "publish.what.subtitle"
+  },
+  "publishWhatPhotos": "Fotos",
+  "@publishWhatPhotos": {
+    "description": "publish.what.photos"
+  },
+  "publishWhatCover": "Portada",
+  "@publishWhatCover": {
+    "description": "publish.what.cover"
+  },
+  "publishWhatAdd": "Agregar",
+  "@publishWhatAdd": {
+    "description": "publish.what.add"
+  },
+  "publishWhatTitleLabel": "Título",
+  "@publishWhatTitleLabel": {
+    "description": "publish.what.titleLabel"
+  },
+  "publishWhatTitleHint": "Pan de masa madre",
+  "@publishWhatTitleHint": {
+    "description": "publish.what.titleHint"
+  },
+  "publishWhatCategory": "Categoría",
+  "@publishWhatCategory": {
+    "description": "publish.what.category"
+  },
+  "publishWhatTags": "Etiquetas",
+  "@publishWhatTags": {
+    "description": "publish.what.tags"
+  },
+  "publishWhatPhotosHint": "Hasta {max} fotos. La primera es la portada.",
+  "@publishWhatPhotosHint": {
+    "description": "publish.what.photosHint",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "publishWhatAddPhotos": "Agregar fotos",
+  "@publishWhatAddPhotos": {
+    "description": "publish.what.addPhotos"
+  },
+  "publishWhatPhotoAlt": "Foto {n}",
+  "@publishWhatPhotoAlt": {
+    "description": "publish.what.photoAlt",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "publishWhatRemovePhoto": "Quitar la foto {n}",
+  "@publishWhatRemovePhoto": {
+    "description": "publish.what.removePhoto",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "publishWhatMakeCover": "Usar de portada",
+  "@publishWhatMakeCover": {
+    "description": "publish.what.makeCover"
+  },
+  "publishWhatTitleCount": "{count} / {max}",
+  "@publishWhatTitleCount": {
+    "description": "publish.what.titleCount",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "publishWhatTagsHint": "Elegí hasta {max}.",
+  "@publishWhatTagsHint": {
+    "description": "publish.what.tagsHint",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "publishWhatCategoryHint": "Elegí la que más se acerque.",
+  "@publishWhatCategoryHint": {
+    "description": "publish.what.categoryHint"
+  },
+  "publishWhatTakePhoto": "Sacar una foto",
+  "@publishWhatTakePhoto": {
+    "description": "publish.what.takePhoto"
+  },
+  "publishWhatChooseFromLibrary": "Elegir de tu galería",
+  "@publishWhatChooseFromLibrary": {
+    "description": "publish.what.chooseFromLibrary"
+  },
+  "publishHowTitle": "¿Cómo lo intercambiás?",
+  "@publishHowTitle": {
+    "description": "publish.how.title"
+  },
+  "publishHowSubtitle": "Pesos, trueque, o las dos cosas.",
+  "@publishHowSubtitle": {
+    "description": "publish.how.subtitle"
+  },
+  "publishHowModePesos": "Pesos",
+  "@publishHowModePesos": {
+    "description": "publish.how.modePesos"
+  },
+  "publishHowModePesosHint": "Poné un precio",
+  "@publishHowModePesosHint": {
+    "description": "publish.how.modePesosHint"
+  },
+  "publishHowModeTrueque": "Trueque",
+  "@publishHowModeTrueque": {
+    "description": "publish.how.modeTrueque"
+  },
+  "publishHowModeTruequeHint": "Ofrecé un intercambio",
+  "@publishHowModeTruequeHint": {
+    "description": "publish.how.modeTruequeHint"
+  },
+  "publishHowModeBoth": "Las dos",
+  "@publishHowModeBoth": {
+    "description": "publish.how.modeBoth"
+  },
+  "publishHowModeBothHint": "Precio y trueque",
+  "@publishHowModeBothHint": {
+    "description": "publish.how.modeBothHint"
+  },
+  "publishHowPrice": "Precio",
+  "@publishHowPrice": {
+    "description": "publish.how.price"
+  },
+  "publishHowPriceHint": "1.800",
+  "@publishHowPriceHint": {
+    "description": "publish.how.priceHint"
+  },
+  "publishHowPerUnit": "por unidad",
+  "@publishHowPerUnit": {
+    "description": "publish.how.perUnit"
+  },
+  "publishHowAlsoTrueque": "Acepto también trueque",
+  "@publishHowAlsoTrueque": {
+    "description": "publish.how.alsoTrueque"
+  },
+  "publishHowDescription": "Descripción",
+  "@publishHowDescription": {
+    "description": "publish.how.description"
+  },
+  "publishHowDescriptionHint": "Horneado esta mañana. Corteza crocante, miga aireada.",
+  "@publishHowDescriptionHint": {
+    "description": "publish.how.descriptionHint"
+  },
+  "publishHowDescriptionCount": "{count} / {max}",
+  "@publishHowDescriptionCount": {
+    "description": "publish.how.descriptionCount",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "publishWhereTitle": "¿Dónde y cuándo?",
+  "@publishWhereTitle": {
+    "description": "publish.where.title"
+  },
+  "publishWhereSubtitle": "Mostramos la zona, nunca tu dirección exacta.",
+  "@publishWhereSubtitle": {
+    "description": "publish.where.subtitle"
+  },
+  "publishWhereZone": "Zona",
+  "@publishWhereZone": {
+    "description": "publish.where.zone"
+  },
+  "publishWhereZoneValue": "Centro · radio 300 m",
+  "@publishWhereZoneValue": {
+    "description": "publish.where.zoneValue"
+  },
+  "publishWhereAvailability": "Disponibilidad",
+  "@publishWhereAvailability": {
+    "description": "publish.where.availability"
+  },
+  "publishWhereNow": "Ahora",
+  "@publishWhereNow": {
+    "description": "publish.where.now"
+  },
+  "publishWhereToday": "Hoy",
+  "@publishWhereToday": {
+    "description": "publish.where.today"
+  },
+  "publishWhereWeek": "Esta semana",
+  "@publishWhereWeek": {
+    "description": "publish.where.week"
+  },
+  "publishWherePickup": "Retiro",
+  "@publishWherePickup": {
+    "description": "publish.where.pickup"
+  },
+  "publishWherePickupValue": "Lun a sáb · 8 a 13 h",
+  "@publishWherePickupValue": {
+    "description": "publish.where.pickupValue"
+  },
+  "publishWherePreview": "Así se va a ver",
+  "@publishWherePreview": {
+    "description": "publish.where.preview"
+  },
+  "publishWhereCity": "Ciudad",
+  "@publishWhereCity": {
+    "description": "publish.where.city"
+  },
+  "publishWherePickupHint": "Lun a sáb · 8 a 13 h",
+  "@publishWherePickupHint": {
+    "description": "publish.where.pickupHint"
+  },
+  "publishWherePrivacy": "Tus vecinos ven la ciudad y tu nota de retiro, nunca tu dirección.",
+  "@publishWherePrivacy": {
+    "description": "publish.where.privacy"
+  },
+  "publishSubmitting": "Publicando…",
+  "@publishSubmitting": {
+    "description": "publish.submitting"
+  },
+  "publishStepsLabel": "Pasos para publicar",
+  "@publishStepsLabel": {
+    "description": "publish.stepsLabel"
+  },
+  "publishCropTitle": "Encuadrá tu foto",
+  "@publishCropTitle": {
+    "description": "publish.crop.title"
+  },
+  "publishCropDescription": "Arrastrala para moverla. Acercá y girá hasta que quede bien.",
+  "@publishCropDescription": {
+    "description": "publish.crop.description"
+  },
+  "publishCropArea": "Área para recortar la foto",
+  "@publishCropArea": {
+    "description": "publish.crop.area"
+  },
+  "publishCropZoom": "Zoom",
+  "@publishCropZoom": {
+    "description": "publish.crop.zoom"
+  },
+  "publishCropRotate": "Girar",
+  "@publishCropRotate": {
+    "description": "publish.crop.rotate"
+  },
+  "publishCropShape": "Formato",
+  "@publishCropShape": {
+    "description": "publish.crop.shape"
+  },
+  "publishCropShapeWide": "Panorámico",
+  "@publishCropShapeWide": {
+    "description": "publish.crop.shapeWide"
+  },
+  "publishCropShapeStandard": "4:3",
+  "@publishCropShapeStandard": {
+    "description": "publish.crop.shapeStandard"
+  },
+  "publishCropShapeSquare": "Cuadrado",
+  "@publishCropShapeSquare": {
+    "description": "publish.crop.shapeSquare"
+  },
+  "publishCropSkip": "Omitir foto",
+  "@publishCropSkip": {
+    "description": "publish.crop.skip"
+  },
+  "publishCropApply": "Usar foto",
+  "@publishCropApply": {
+    "description": "publish.crop.apply"
+  },
+  "publishCropWorking": "Preparando…",
+  "@publishCropWorking": {
+    "description": "publish.crop.working"
+  },
+  "publishCropUnreadable": "No se pudo abrir ese archivo como foto.",
+  "@publishCropUnreadable": {
+    "description": "publish.crop.unreadable"
+  },
+  "publishPreviewUntitled": "Acá aparece tu título",
+  "@publishPreviewUntitled": {
+    "description": "publish.preview.untitled"
+  },
+  "publishPreviewNoDescription": "Acá aparece tu descripción.",
+  "@publishPreviewNoDescription": {
+    "description": "publish.preview.noDescription"
+  },
+  "publishPreviewBarterOnly": "Trueque",
+  "@publishPreviewBarterOnly": {
+    "description": "publish.preview.barterOnly"
+  },
+  "publishPreviewNoCategory": "Todavía sin categoría",
+  "@publishPreviewNoCategory": {
+    "description": "publish.preview.noCategory"
+  },
+  "publishDoneTitle": "Tu publicación ya está en línea",
+  "@publishDoneTitle": {
+    "description": "publish.done.title"
+  },
+  "publishDoneBody": "Tus vecinos ya pueden encontrarla.",
+  "@publishDoneBody": {
+    "description": "publish.done.body"
+  },
+  "publishDoneAnother": "Publicar otra",
+  "@publishDoneAnother": {
+    "description": "publish.done.another"
+  },
+  "publishDoneHome": "Volver al inicio",
+  "@publishDoneHome": {
+    "description": "publish.done.home"
+  },
+  "publishDoneSnackbar": "Tu publicación ya está en línea.",
+  "@publishDoneSnackbar": {
+    "description": "publish.done.snackbar"
+  },
+  "publishErrorGeneric": "No se pudo publicar. Revisá tu conexión y probá de nuevo.",
+  "@publishErrorGeneric": {
+    "description": "publish.error.generic"
+  },
+  "publishErrorTitleRequired": "Agregá un título.",
+  "@publishErrorTitleRequired": {
+    "description": "publish.error.title_required"
+  },
+  "publishErrorTitleTooLong": "El título es demasiado largo.",
+  "@publishErrorTitleTooLong": {
+    "description": "publish.error.title_too_long"
+  },
+  "publishErrorInvalidCategory": "Elegí una categoría.",
+  "@publishErrorInvalidCategory": {
+    "description": "publish.error.invalid_category"
+  },
+  "publishErrorInvalidTag": "Una de las etiquetas no es válida.",
+  "@publishErrorInvalidTag": {
+    "description": "publish.error.invalid_tag"
+  },
+  "publishErrorTooManyTags": "Demasiadas etiquetas.",
+  "@publishErrorTooManyTags": {
+    "description": "publish.error.too_many_tags"
+  },
+  "publishErrorInvalidMode": "Elegí cómo lo intercambiás.",
+  "@publishErrorInvalidMode": {
+    "description": "publish.error.invalid_mode"
+  },
+  "publishErrorPriceRequired": "Poné un precio, o elegí solo trueque.",
+  "@publishErrorPriceRequired": {
+    "description": "publish.error.price_required"
+  },
+  "publishErrorInvalidPrice": "Ese precio no es válido.",
+  "@publishErrorInvalidPrice": {
+    "description": "publish.error.invalid_price"
+  },
+  "publishErrorInvalidAvailability": "Elegí cuándo está disponible.",
+  "@publishErrorInvalidAvailability": {
+    "description": "publish.error.invalid_availability"
+  },
+  "publishErrorDescriptionTooLong": "La descripción es demasiado larga.",
+  "@publishErrorDescriptionTooLong": {
+    "description": "publish.error.description_too_long"
+  },
+  "publishErrorPickupTooLong": "La nota de retiro es demasiado larga.",
+  "@publishErrorPickupTooLong": {
+    "description": "publish.error.pickup_too_long"
+  },
+  "publishErrorUnknownCity": "Este servidor no cubre esa ciudad.",
+  "@publishErrorUnknownCity": {
+    "description": "publish.error.unknown_city"
+  },
+  "publishErrorInvalidLocation": "La ubicación no es válida.",
+  "@publishErrorInvalidLocation": {
+    "description": "publish.error.invalid_location"
+  },
+  "publishErrorTooManyImages": "Demasiadas fotos.",
+  "@publishErrorTooManyImages": {
+    "description": "publish.error.too_many_images"
+  },
+  "publishErrorUnsupportedType": "Las fotos deben ser JPEG, PNG o WebP.",
+  "@publishErrorUnsupportedType": {
+    "description": "publish.error.unsupported_type"
+  },
+  "publishErrorImageTooLarge": "Una foto es demasiado grande.",
+  "@publishErrorImageTooLarge": {
+    "description": "publish.error.image_too_large"
+  },
+  "publishErrorEmptyFile": "Una foto estaba vacía.",
+  "@publishErrorEmptyFile": {
+    "description": "publish.error.empty_file"
+  },
+  "publishErrorUnauthorized": "Para publicar hace falta una cuenta, y todavía no se puede iniciar sesión desde la app.",
+  "@publishErrorUnauthorized": {
+    "description": "publish.error.unauthorized"
+  },
+  "onboardingContinue": "Continuar",
+  "@onboardingContinue": {
+    "description": "onboarding.continue"
+  },
+  "onboardingSkip": "Omitir",
+  "@onboardingSkip": {
+    "description": "onboarding.skip"
+  },
+  "onboardingBack": "Atrás",
+  "@onboardingBack": {
+    "description": "onboarding.back"
+  },
+  "onboardingWelcomeTitle": "Tu barrio, a mano",
+  "@onboardingWelcomeTitle": {
+    "description": "onboarding.welcome.title"
+  },
+  "onboardingWelcomeBody": "Comprá, vendé y trocá con vecinos a la vuelta de tu casa. Sin envíos, sin intermediarios.",
+  "@onboardingWelcomeBody": {
+    "description": "onboarding.welcome.body"
+  },
+  "onboardingWelcomeBrowse": "Ver primero el barrio",
+  "@onboardingWelcomeBrowse": {
+    "description": "onboarding.welcome.browse"
+  },
+  "onboardingInviteTitle": "¿Tenés un código de invitación?",
+  "@onboardingInviteTitle": {
+    "description": "onboarding.invite.title"
+  },
+  "onboardingInviteBody": "Un código te suma directo al barrio de quien te invitó. Es opcional — sin él entrás igual, por ubicación.",
+  "@onboardingInviteBody": {
+    "description": "onboarding.invite.body"
+  },
+  "onboardingInviteLabel": "Código",
+  "@onboardingInviteLabel": {
+    "description": "onboarding.invite.label"
+  },
+  "onboardingEmailTitle": "Ingresá tu email",
+  "@onboardingEmailTitle": {
+    "description": "onboarding.email.title"
+  },
+  "onboardingEmailBody": "Te mandamos un código de 6 dígitos. Sin contraseñas.",
+  "@onboardingEmailBody": {
+    "description": "onboarding.email.body"
+  },
+  "onboardingEmailLabel": "Email",
+  "@onboardingEmailLabel": {
+    "description": "onboarding.email.label"
+  },
+  "onboardingEmailHint": "roberto@ejemplo.com",
+  "@onboardingEmailHint": {
+    "description": "onboarding.email.hint"
+  },
+  "onboardingEmailSent": "Código enviado a {email}",
+  "@onboardingEmailSent": {
+    "description": "onboarding.email.sent",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingEmailResendIn": "Reenviar en {seconds}",
+  "@onboardingEmailResendIn": {
+    "description": "onboarding.email.resendIn",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingEmailResend": "Reenviar código",
+  "@onboardingEmailResend": {
+    "description": "onboarding.email.resend"
+  },
+  "onboardingNameTitle": "¿Cómo te llamamos?",
+  "@onboardingNameTitle": {
+    "description": "onboarding.name.title"
+  },
+  "onboardingNameBody": "Tu nombre y tu cara ayudan a que los vecinos te respondan.",
+  "@onboardingNameBody": {
+    "description": "onboarding.name.body"
+  },
+  "onboardingNameFirst": "Nombre",
+  "@onboardingNameFirst": {
+    "description": "onboarding.name.first"
+  },
+  "onboardingNameLast": "Apellido (opcional)",
+  "@onboardingNameLast": {
+    "description": "onboarding.name.last"
+  },
+  "onboardingNameRules": "Acepto las normas de convivencia del barrio",
+  "@onboardingNameRules": {
+    "description": "onboarding.name.rules"
+  },
+  "onboardingLocationTitle": "Activá tu ubicación",
+  "@onboardingLocationTitle": {
+    "description": "onboarding.location.title"
+  },
+  "onboardingLocationBody": "Para mostrarte lo que se ofrece a la vuelta. Nunca compartimos tu dirección exacta — solo tu zona.",
+  "@onboardingLocationBody": {
+    "description": "onboarding.location.body"
+  },
+  "onboardingLocationChange": "Cambiar",
+  "@onboardingLocationChange": {
+    "description": "onboarding.location.change"
+  },
+  "onboardingLocationEnable": "Activar ubicación",
+  "@onboardingLocationEnable": {
+    "description": "onboarding.location.enable"
+  },
+  "onboardingInterestsTitle": "¿Qué te interesa?",
+  "@onboardingInterestsTitle": {
+    "description": "onboarding.interests.title"
+  },
+  "onboardingInterestsBody": "Elegí al menos tres. Podés cambiarlas cuando quieras.",
+  "@onboardingInterestsBody": {
+    "description": "onboarding.interests.body"
+  },
+  "onboardingInterestsChosen": "{count} elegidas",
+  "@onboardingInterestsChosen": {
+    "description": "onboarding.interests.chosen",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingDoneTitle": "Listo, {name}",
+  "@onboardingDoneTitle": {
+    "description": "onboarding.done.title",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingDoneBody": "Ya estás en tu barrio.",
+  "@onboardingDoneBody": {
+    "description": "onboarding.done.body"
+  },
+  "onboardingDoneTipMapTitle": "Deslizá el mapa",
+  "@onboardingDoneTipMapTitle": {
+    "description": "onboarding.done.tipMapTitle"
+  },
+  "onboardingDoneTipMapBody": "Se achica solo cuando bajás al feed",
+  "@onboardingDoneTipMapBody": {
+    "description": "onboarding.done.tipMapBody"
+  },
+  "onboardingDoneTipTruequeTitle": "Probá el trueque",
+  "@onboardingDoneTipTruequeTitle": {
+    "description": "onboarding.done.tipTruequeTitle"
+  },
+  "onboardingDoneTipTruequeBody": "Ofrecé algo a cambio, sin pesos",
+  "@onboardingDoneTipTruequeBody": {
+    "description": "onboarding.done.tipTruequeBody"
+  },
+  "onboardingDoneStart": "Empezar",
+  "@onboardingDoneStart": {
+    "description": "onboarding.done.start"
+  },
+  "onboardingBlocked": "Todavía no podemos crear la cuenta: falta autenticación por token y envío de emails en el servidor.",
+  "@onboardingBlocked": {
+    "description": "onboarding.blocked"
+  },
+  "vendorSidebarLabel": "Datos del vendedor",
+  "@vendorSidebarLabel": {
+    "description": "vendor.sidebarLabel"
+  },
+  "vendorVerified": "Verificado",
+  "@vendorVerified": {
+    "description": "vendor.verified"
+  },
+  "vendorMemberSince": "Miembro desde {year}",
+  "@vendorMemberSince": {
+    "description": "vendor.memberSince",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "vendorProfileExchanges": "Acepta",
+  "@vendorProfileExchanges": {
+    "description": "vendor.profile.exchanges"
+  },
+  "vendorProductsHeading": "Lo que ofrece",
+  "@vendorProductsHeading": {
+    "description": "vendor.products.heading"
+  },
+  "vendorProductsCount": "{count} publicados",
+  "@vendorProductsCount": {
+    "description": "vendor.products.count",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "vendorProductsCountOne": "1 publicado",
+  "@vendorProductsCountOne": {
+    "description": "vendor.products.countOne"
+  },
+  "vendorProductsEmptyTitle": "Todavía no publicó nada",
+  "@vendorProductsEmptyTitle": {
+    "description": "vendor.products.emptyTitle"
+  },
+  "vendorProductsEmptyDescription": "Este vendedor aún no tiene publicaciones. Volvé a pasar pronto.",
+  "@vendorProductsEmptyDescription": {
+    "description": "vendor.products.emptyDescription"
+  },
+  "vendorReputationTitle": "Reputación",
+  "@vendorReputationTitle": {
+    "description": "vendor.reputation.title"
+  },
+  "vendorReputationRatingLabel": "Calificación {rating} de {max}",
+  "@vendorReputationRatingLabel": {
+    "description": "vendor.reputation.ratingLabel",
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "vendorReputationReviews": "{count} reseñas",
+  "@vendorReputationReviews": {
+    "description": "vendor.reputation.reviews",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "vendorReputationReviewsOne": "1 reseña",
+  "@vendorReputationReviewsOne": {
+    "description": "vendor.reputation.reviewsOne"
+  },
+  "vendorReputationNoReviews": "Sin reseñas todavía",
+  "@vendorReputationNoReviews": {
+    "description": "vendor.reputation.noReviews"
+  },
+  "vendorReputationStarsRow": "{stars} estrellas",
+  "@vendorReputationStarsRow": {
+    "description": "vendor.reputation.starsRow",
+    "placeholders": {
+      "stars": {
+        "type": "String"
+      }
+    }
+  },
+  "vendorReputationStarsRowOne": "1 estrella",
+  "@vendorReputationStarsRowOne": {
+    "description": "vendor.reputation.starsRowOne"
+  },
+  "vendorReputationExchanges": "Intercambios concretados",
+  "@vendorReputationExchanges": {
+    "description": "vendor.reputation.exchanges"
+  },
+  "vendorReputationResponse": "Responde en",
+  "@vendorReputationResponse": {
+    "description": "vendor.reputation.response"
+  },
+  "vendorReputationResponseValue": "~{minutes} min",
+  "@vendorReputationResponseValue": {
+    "description": "vendor.reputation.responseValue",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "vendorContactTitle": "Contacto",
+  "@vendorContactTitle": {
+    "description": "vendor.contact.title"
+  },
+  "vendorContactMessage": "Enviar mensaje",
+  "@vendorContactMessage": {
+    "description": "vendor.contact.message"
+  },
+  "vendorContactPhone": "Teléfono",
+  "@vendorContactPhone": {
+    "description": "vendor.contact.phone"
+  },
+  "vendorContactEmail": "Correo",
+  "@vendorContactEmail": {
+    "description": "vendor.contact.email"
+  },
+  "vendorContactAddress": "Dirección",
+  "@vendorContactAddress": {
+    "description": "vendor.contact.address"
+  },
+  "vendorContactHours": "Horario",
+  "@vendorContactHours": {
+    "description": "vendor.contact.hours"
+  },
+  "vendorLuciaBakeryName": "Panadería Lucía",
+  "@vendorLuciaBakeryName": {
+    "description": "vendor.lucia-bakery.name"
+  },
+  "vendorLuciaBakeryBio": "Panadería familiar en una cocina de esquina. Panes de fermentación lenta y facturas de manteca, recién horneados cada mañana.",
+  "@vendorLuciaBakeryBio": {
+    "description": "vendor.lucia-bakery.bio"
+  },
+  "vendorLuciaBakeryNeighborhood": "Palermo, Buenos Aires",
+  "@vendorLuciaBakeryNeighborhood": {
+    "description": "vendor.lucia-bakery.neighborhood"
+  },
+  "vendorLuciaBakeryHours": "Lun a sáb, 7 a 13 h",
+  "@vendorLuciaBakeryHours": {
+    "description": "vendor.lucia-bakery.hours"
+  },
+  "vendorElRuloName": "Taller El Rulo",
+  "@vendorElRuloName": {
+    "description": "vendor.el-rulo.name"
+  },
+  "vendorElRuloBio": "Taller de bicicletas de barrio. Arreglamos frenos, cambios y pinchaduras, y aceptamos trueque por el trabajo.",
+  "@vendorElRuloBio": {
+    "description": "vendor.el-rulo.bio"
+  },
+  "vendorElRuloNeighborhood": "Almagro, Buenos Aires",
+  "@vendorElRuloNeighborhood": {
+    "description": "vendor.el-rulo.neighborhood"
+  },
+  "vendorElRuloHours": "Mar a sáb, 9 a 18 h",
+  "@vendorElRuloHours": {
+    "description": "vendor.el-rulo.hours"
+  },
+  "vendorLaValeName": "Huerta La Vale",
+  "@vendorLaValeName": {
+    "description": "vendor.la-vale.name"
+  },
+  "vendorLaValeBio": "Quinta chica con verduras de estación sin agroquímicos. Cosechadas al amanecer, entregadas antes del mediodía.",
+  "@vendorLaValeBio": {
+    "description": "vendor.la-vale.bio"
+  },
+  "vendorLaValeNeighborhood": "Almagro, Buenos Aires",
+  "@vendorLaValeNeighborhood": {
+    "description": "vendor.la-vale.neighborhood"
+  },
+  "vendorLaValeHours": "Jue y sáb, 8 a 12 h",
+  "@vendorLaValeHours": {
+    "description": "vendor.la-vale.hours"
+  },
+  "vendorSoniaTacosName": "Carrito de Sonia",
+  "@vendorSoniaTacosName": {
+    "description": "vendor.sonia-tacos.name"
+  },
+  "vendorSoniaTacosBio": "Carrito de tacos al atardecer junto al parque. Tortillas prensadas, rellenos de cocción lenta y una salsa por la que se cruza la ciudad.",
+  "@vendorSoniaTacosBio": {
+    "description": "vendor.sonia-tacos.bio"
+  },
+  "vendorSoniaTacosNeighborhood": "Echo Park, Los Ángeles",
+  "@vendorSoniaTacosNeighborhood": {
+    "description": "vendor.sonia-tacos.neighborhood"
+  },
+  "vendorSoniaTacosHours": "Todos los días, 17 a 22 h",
+  "@vendorSoniaTacosHours": {
+    "description": "vendor.sonia-tacos.hours"
+  },
+  "vendorArtsDistrictName": "Arts District Records",
+  "@vendorArtsDistrictName": {
+    "description": "vendor.arts-district.name"
+  },
+  "vendorArtsDistrictBio": "Disquería independiente y feria de intercambio. Soul, cumbia y punk de Los Ángeles: traé una caja, llevate otra.",
+  "@vendorArtsDistrictBio": {
+    "description": "vendor.arts-district.bio"
+  },
+  "vendorArtsDistrictNeighborhood": "Arts District, Los Ángeles",
+  "@vendorArtsDistrictNeighborhood": {
+    "description": "vendor.arts-district.neighborhood"
+  },
+  "vendorArtsDistrictHours": "Mié a dom, 11 a 19 h",
+  "@vendorArtsDistrictHours": {
+    "description": "vendor.arts-district.hours"
+  },
+  "vendorKoreatownPlantsName": "Rincón Verde de Koreatown",
+  "@vendorKoreatownPlantsName": {
+    "description": "vendor.koreatown-plants.name"
+  },
+  "vendorKoreatownPlantsBio": "Un vivero de balcón en Koreatown. Esquejes, hierbas y suculentas propagadas en casa, a precio de vecino.",
+  "@vendorKoreatownPlantsBio": {
+    "description": "vendor.koreatown-plants.bio"
+  },
+  "vendorKoreatownPlantsNeighborhood": "Koreatown, Los Ángeles",
+  "@vendorKoreatownPlantsNeighborhood": {
+    "description": "vendor.koreatown-plants.neighborhood"
+  },
+  "vendorKoreatownPlantsHours": "Fines de semana, 10 a 16 h",
+  "@vendorKoreatownPlantsHours": {
+    "description": "vendor.koreatown-plants.hours"
+  }
+}

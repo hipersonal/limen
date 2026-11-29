@@ -1,0 +1,5 @@
+{
+  "LOCK_SERVER": "https://limen.example.org",
+  "TILE_URL": "https://tiles.openfreemap.org/planet",
+  "CITY_ID": "example"
+}

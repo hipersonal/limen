@@ -1,0 +1,63 @@
+# Weekly pull requests that keep dependencies current. Security fixes do not
+# wait for the schedule: Dependabot security updates open them as soon as an
+# advisory is published (turn them on in Settings → Advanced Security).
+#
+# Minor and patch updates come grouped into one pull request per ecosystem;
+# major updates come one at a time, since they may need code changes.
+# A new version is only proposed once it is a week old, so a release that is
+# pulled or found to be malicious in its first days never reaches a PR.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # One root entry covers the web app and the design system (npm workspaces).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: uv
+    directory: /apps/api
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      python-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pub
+    directory: /apps/flutter
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      dart-minor-and-patch:
+        update-types: [minor, patch]

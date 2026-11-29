@@ -1,0 +1,97 @@
+{
+  "tierOverrides": {
+    "--component-card-background": 2,
+    "--component-card-foreground": 2,
+    "--component-dropdown-trigger-foreground": 2,
+    "--component-dropdown-panel-background": 2,
+    "--component-dropdown-option-foreground": 2,
+    "--component-chip-neutral-background": 2,
+    "--component-chip-neutral-foreground": 2,
+    "--component-button-primary-background": 2,
+    "--component-button-primary-foreground": 2,
+    "--component-button-tertiary-background": 2,
+    "--component-button-tertiary-foreground": 2,
+    "--component-button-text-background": 2,
+    "--component-button-text-foreground": 2,
+    "--component-card-outline": 2,
+    "--component-chip-pesos-background": 2,
+    "--component-chip-pesos-foreground": 2,
+    "--component-chip-trueque-background": 2,
+    "--component-chip-trueque-foreground": 2,
+    "--component-dropdown-trigger-background": 2,
+    "--component-dropdown-panel-outline": 2,
+    "--component-dropdown-option-background": 2,
+    "--component-dropdown-option-selected-background": 2,
+    "--component-dropdown-option-selected-foreground": 2,
+    "--component-segmented-background": 2,
+    "--component-segmented-option-foreground": 2,
+    "--component-segmented-option-background": 2,
+    "--component-segmented-option-selected-background": 2,
+    "--component-segmented-option-selected-foreground": 2,
+    "--component-button-radius": 2,
+    "--component-button-padding-inline": 2,
+    "--component-button-padding-block": 2,
+    "--component-button-gap": 2,
+    "--component-button-min-height": 2,
+    "--component-card-radius": 2,
+    "--component-card-padding": 2,
+    "--component-card-gap": 2,
+    "--component-card-media-radius": 2,
+    "--component-chip-radius": 2,
+    "--component-chip-padding-inline": 2,
+    "--component-chip-padding-block": 2,
+    "--component-chip-gap": 2,
+    "--component-chip-min-height": 2,
+    "--component-dropdown-trigger-radius": 2,
+    "--component-dropdown-trigger-padding-inline": 2,
+    "--component-dropdown-trigger-padding-block": 2,
+    "--component-dropdown-trigger-gap": 2,
+    "--component-dropdown-trigger-min-height": 2,
+    "--component-dropdown-panel-radius": 2,
+    "--component-dropdown-panel-padding": 2,
+    "--component-dropdown-panel-gap": 2,
+    "--component-dropdown-option-radius": 2,
+    "--component-dropdown-option-padding-inline": 2,
+    "--component-dropdown-option-padding-block": 2,
+    "--component-search-blur": 2,
+    "--component-segmented-radius": 2,
+    "--component-segmented-padding": 2,
+    "--component-segmented-gap": 2,
+    "--component-segmented-option-radius": 2,
+    "--component-segmented-option-padding-inline": 2,
+    "--component-segmented-option-padding-block": 2,
+    "--component-segmented-option-gap": 2,
+    "--component-segmented-option-min-height": 2
+  },
+  "typeOverrides": {},
+  "collections": [
+    {
+      "id": "--component-card",
+      "members": [
+        "--component-card-background",
+        "--component-card-foreground"
+      ],
+      "collapsed": false
+    },
+    {
+      "id": "--component-dropdown",
+      "members": [
+        "--component-dropdown-trigger-foreground",
+        "--component-dropdown-panel-background",
+        "--component-dropdown-option-foreground"
+      ],
+      "collapsed": false
+    },
+    {
+      "id": "--component-chip",
+      "members": [
+        "--component-chip-neutral-background",
+        "--component-chip-neutral-foreground"
+      ],
+      "collapsed": false
+    }
+  ],
+  "dissolvedCollections": [],
+  "sourceMode": "json",
+  "activeTheme": "build1"
+}

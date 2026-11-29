@@ -1,0 +1,27 @@
+{
+  "component": {
+    "field": {
+      "radius": { "$type": "dimension", "$value": "{radius.md}" },
+      "padding-inline": { "$type": "dimension", "$value": "{space.3}" },
+      "padding-block": { "$type": "dimension", "$value": "{space.3}" },
+      "gap": { "$type": "dimension", "$value": "{space.2}" },
+      "min-height": { "$type": "dimension", "$value": "{space.12}" },
+      "outline-width": { "$type": "dimension", "$value": "{border.hairline}" },
+      "outline-width-focus": { "$type": "dimension", "$value": "{border.thin}" },
+      "font-family": { "$type": "fontFamily", "$value": "{typography.body.medium.family}" },
+      "font-size": { "$type": "dimension", "$value": "{typography.body.medium.size}" },
+      "font-weight": { "$type": "fontWeight", "$value": "{typography.body.medium.weight}" },
+      "line-height": { "$type": "dimension", "$value": "{typography.body.medium.line-height}" },
+      "tracking": { "$type": "dimension", "$value": "{typography.body.medium.tracking}" },
+      "background": { "$type": "color", "$value": "{color.surface-container-low}" },
+      "foreground": { "$type": "color", "$value": "{color.on-surface}" },
+      "placeholder": { "$type": "color", "$value": "{color.on-surface-variant}" },
+      "outline": { "$type": "color", "$value": "{color.outline-variant}" },
+      "outline-focus": { "$type": "color", "$value": "{color.primary}" },
+      "outline-error": { "$type": "color", "$value": "{color.error}" },
+      "label": { "$type": "color", "$value": "{color.on-surface-variant}" },
+      "helper": { "$type": "color", "$value": "{color.on-surface-variant}" },
+      "error": { "$type": "color", "$value": "{color.error}" }
+    }
+  }
+}

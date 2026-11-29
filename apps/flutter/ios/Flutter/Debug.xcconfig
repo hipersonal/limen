@@ -1,0 +1,14 @@
+#include "Generated.xcconfig"
+
+// A deployment's own identity. The defaults are Limen's; Instance.xcconfig is
+// not tracked here, so a deployment adds it in its own repository and merging a
+// Limen release never conflicts with it. `#include?` is the optional form — the
+// build works unchanged when the file is absent, which is the case in Limen
+// itself and in CI.
+//
+// A later assignment wins, so the include must come after the defaults.
+//
+// See apps/flutter/README.md and docs/INSTANCES.md.
+LIMEN_BUNDLE_ID = org.limen.app
+LIMEN_APP_NAME = Limen
+#include? "Instance.xcconfig"

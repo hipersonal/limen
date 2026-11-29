@@ -1,0 +1,78 @@
+# A template for an instance repository, not a workflow Limen runs (GitHub only
+# runs files under .github/workflows/). Copy it to
+# .github/workflows/sync-from-limen.yml in your instance repository.
+#
+# Once a week, and on demand, it looks for the newest Limen release tag that
+# the instance's main branch does not contain yet, and opens a pull request
+# that brings it in. Nothing is merged automatically: you read the release's
+# Upgrade notes, resolve anything the pull request shows, and merge.
+#
+# It needs one secret, LIMEN_SYNC_TOKEN: a fine-grained personal access token
+# for the instance repository with Contents, Pull requests and Workflows set to
+# read and write. The built-in GITHUB_TOKEN is not enough, because a Limen
+# release usually changes files under .github/workflows/ and GitHub refuses to
+# let that token push such a change.
+#
+# The instance repository should also set the variable LIMEN_INSTANCE to "true"
+# (see docs/INSTANCES.md), so Limen's own CI neutrality job and release job
+# stay off there.
+
+name: Sync from Limen
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays, 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-from-limen
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LIMEN_URL: https://github.com/hipersonal/limen.git
+      GH_TOKEN: ${{ secrets.LIMEN_SYNC_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.LIMEN_SYNC_TOKEN }}
+
+      - name: Find the newest Limen release not merged yet
+        id: find
+        run: |
+          git remote add limen "$LIMEN_URL"
+          git fetch --quiet --no-tags limen '+refs/tags/v*:refs/tags/limen/v*'
+          # Final releases only (no -rc, -beta), newest first.
+          tag="$(git tag -l 'limen/v*' | sed 's|^limen/||' \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+          if [ -z "$tag" ]; then
+            echo "Limen has no release yet."; exit 0
+          fi
+          if git merge-base --is-ancestor "limen/$tag" HEAD; then
+            echo "Already on $tag."; exit 0
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Open a pull request for it
+        if: steps.find.outputs.tag != ''
+        env:
+          TAG: ${{ steps.find.outputs.tag }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          branch="sync/limen-$TAG"
+          if gh pr list --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
+            echo "A pull request for $TAG is already open."; exit 0
+          fi
+          # The branch is Limen's release commit itself; the pull request
+          # shows exactly what merging it changes, conflicts included.
+          git push --force origin "refs/tags/limen/$TAG^{commit}:refs/heads/$branch"
+          gh pr create --base "$BASE" --head "$branch" \
+            --title "Limen $TAG" \
+            --body "Brings in Limen [$TAG](https://github.com/hipersonal/limen/releases/tag/$TAG). Read its **Upgrade notes** before merging, and run the migrations it lists after deploying."

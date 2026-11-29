@@ -1,0 +1,8 @@
+{
+  "projectId": "7940e82b-dca6-4992-bd9e-e2966f0e8428",
+  "shape": "package",
+  "pkg": "@workspace/ui",
+  "globalName": "LimenUI",
+  "cssEntry": "build/css/compiled-tailwind.css",
+  "tsconfig": "tsconfig.json"
+}

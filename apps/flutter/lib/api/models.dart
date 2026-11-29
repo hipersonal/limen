@@ -1,0 +1,1166 @@
+// GENERATED — do not edit.
+// Data models for the Limen API.
+// Source: apps/api OpenAPI schema (apps/flutter/openapi.json).
+// Regenerate: npm run gen:api --workspace @workspace/flutter
+
+
+/// Generated from the `LoginOut` OpenAPI schema.
+class LoginOut {
+  const LoginOut({
+    required this.status,
+  });
+
+  final String status;
+
+  factory LoginOut.fromJson(Map<String, dynamic> json) => LoginOut(
+        status: json['status'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'status': status,
+      };
+}
+
+/// Generated from the `ErrorOut` OpenAPI schema.
+class ErrorOut {
+  const ErrorOut({
+    required this.detail,
+  });
+
+  final String detail;
+
+  factory ErrorOut.fromJson(Map<String, dynamic> json) => ErrorOut(
+        detail: json['detail'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'detail': detail,
+      };
+}
+
+/// Generated from the `LoginIn` OpenAPI schema.
+class LoginIn {
+  const LoginIn({
+    required this.identifier,
+    required this.password,
+  });
+
+  final String identifier;
+  final String password;
+
+  factory LoginIn.fromJson(Map<String, dynamic> json) => LoginIn(
+        identifier: json['identifier'] as String,
+        password: json['password'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'identifier': identifier,
+        'password': password,
+      };
+}
+
+/// Generated from the `SessionOut` OpenAPI schema.
+class SessionOut {
+  const SessionOut({
+    required this.user,
+  });
+
+  final UserOut user;
+
+  factory SessionOut.fromJson(Map<String, dynamic> json) => SessionOut(
+        user: UserOut.fromJson(json['user'] as Map<String, dynamic>),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'user': user.toJson(),
+      };
+}
+
+/// Generated from the `UserOut` OpenAPI schema.
+class UserOut {
+  const UserOut({
+    required this.id,
+    required this.username,
+    required this.email,
+    required this.name,
+    required this.isSuperuser,
+    required this.totpEnabled,
+    required this.dateJoined,
+  });
+
+  final int id;
+  final String username;
+  final String email;
+  final String name;
+  final bool isSuperuser;
+  final bool totpEnabled;
+  final DateTime dateJoined;
+
+  factory UserOut.fromJson(Map<String, dynamic> json) => UserOut(
+        id: json['id'] as int,
+        username: json['username'] as String,
+        email: json['email'] as String,
+        name: json['name'] as String,
+        isSuperuser: json['is_superuser'] as bool,
+        totpEnabled: json['totp_enabled'] as bool,
+        dateJoined: DateTime.parse(json['date_joined'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'username': username,
+        'email': email,
+        'name': name,
+        'is_superuser': isSuperuser,
+        'totp_enabled': totpEnabled,
+        'date_joined': dateJoined.toIso8601String(),
+      };
+}
+
+/// Generated from the `TotpVerifyIn` OpenAPI schema.
+class TotpVerifyIn {
+  const TotpVerifyIn({
+    required this.code,
+  });
+
+  final String code;
+
+  factory TotpVerifyIn.fromJson(Map<String, dynamic> json) => TotpVerifyIn(
+        code: json['code'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'code': code,
+      };
+}
+
+/// Generated from the `TotpSetupOut` OpenAPI schema.
+class TotpSetupOut {
+  const TotpSetupOut({
+    required this.secret,
+    required this.otpauthUri,
+    required this.qrSvg,
+  });
+
+  final String secret;
+  final String otpauthUri;
+  final String qrSvg;
+
+  factory TotpSetupOut.fromJson(Map<String, dynamic> json) => TotpSetupOut(
+        secret: json['secret'] as String,
+        otpauthUri: json['otpauth_uri'] as String,
+        qrSvg: json['qr_svg'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'secret': secret,
+        'otpauth_uri': otpauthUri,
+        'qr_svg': qrSvg,
+      };
+}
+
+/// Generated from the `UserListOut` OpenAPI schema.
+class UserListOut {
+  const UserListOut({
+    required this.items,
+  });
+
+  final List<UserOut> items;
+
+  factory UserListOut.fromJson(Map<String, dynamic> json) => UserListOut(
+        items: (json['items'] as List<dynamic>).map((e) => UserOut.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+      };
+}
+
+/// Generated from the `InviteCreateOut` OpenAPI schema.
+class InviteCreateOut {
+  const InviteCreateOut({
+    required this.id,
+    required this.email,
+    required this.token,
+    required this.url,
+    required this.expiresAt,
+  });
+
+  final String id;
+  final String email;
+  final String token;
+  final String url;
+  final DateTime expiresAt;
+
+  factory InviteCreateOut.fromJson(Map<String, dynamic> json) => InviteCreateOut(
+        id: json['id'] as String,
+        email: json['email'] as String,
+        token: json['token'] as String,
+        url: json['url'] as String,
+        expiresAt: DateTime.parse(json['expires_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'email': email,
+        'token': token,
+        'url': url,
+        'expires_at': expiresAt.toIso8601String(),
+      };
+}
+
+/// Generated from the `InviteCreateIn` OpenAPI schema.
+class InviteCreateIn {
+  const InviteCreateIn({
+    this.email,
+  });
+
+  final String? email;
+
+  factory InviteCreateIn.fromJson(Map<String, dynamic> json) => InviteCreateIn(
+        email: json['email'] == null ? null : json['email'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        if (email != null) 'email': email,
+      };
+}
+
+/// Generated from the `InviteListOut` OpenAPI schema.
+class InviteListOut {
+  const InviteListOut({
+    required this.items,
+  });
+
+  final List<InviteOut> items;
+
+  factory InviteListOut.fromJson(Map<String, dynamic> json) => InviteListOut(
+        items: (json['items'] as List<dynamic>).map((e) => InviteOut.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+      };
+}
+
+/// Generated from the `InviteOut` OpenAPI schema.
+class InviteOut {
+  const InviteOut({
+    required this.id,
+    required this.email,
+    required this.status,
+    required this.createdAt,
+    required this.expiresAt,
+    this.usedByEmail,
+  });
+
+  final String id;
+  final String email;
+  final String status;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+  final String? usedByEmail;
+
+  factory InviteOut.fromJson(Map<String, dynamic> json) => InviteOut(
+        id: json['id'] as String,
+        email: json['email'] as String,
+        status: json['status'] as String,
+        createdAt: DateTime.parse(json['created_at'] as String),
+        expiresAt: DateTime.parse(json['expires_at'] as String),
+        usedByEmail: json['used_by_email'] == null ? null : json['used_by_email'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'email': email,
+        'status': status,
+        'created_at': createdAt.toIso8601String(),
+        'expires_at': expiresAt.toIso8601String(),
+        if (usedByEmail != null) 'used_by_email': usedByEmail,
+      };
+}
+
+/// Generated from the `RegisterValidateOut` OpenAPI schema.
+class RegisterValidateOut {
+  const RegisterValidateOut({
+    required this.valid,
+    this.email,
+    this.reason,
+  });
+
+  final bool valid;
+  final String? email;
+  final String? reason;
+
+  factory RegisterValidateOut.fromJson(Map<String, dynamic> json) => RegisterValidateOut(
+        valid: json['valid'] as bool,
+        email: json['email'] == null ? null : json['email'] as String,
+        reason: json['reason'] == null ? null : json['reason'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'valid': valid,
+        if (email != null) 'email': email,
+        if (reason != null) 'reason': reason,
+      };
+}
+
+/// Generated from the `RegisterIn` OpenAPI schema.
+class RegisterIn {
+  const RegisterIn({
+    required this.token,
+    required this.name,
+    required this.email,
+    required this.password,
+  });
+
+  final String token;
+  final String name;
+  final String email;
+  final String password;
+
+  factory RegisterIn.fromJson(Map<String, dynamic> json) => RegisterIn(
+        token: json['token'] as String,
+        name: json['name'] as String,
+        email: json['email'] as String,
+        password: json['password'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'token': token,
+        'name': name,
+        'email': email,
+        'password': password,
+      };
+}
+
+/// Generated from the `LayoutBlock` OpenAPI schema.
+class LayoutBlock {
+  const LayoutBlock({
+    required this.id,
+    this.visible,
+    this.options,
+    this.children,
+  });
+
+  final String id;
+  final bool? visible;
+  final Map<String, dynamic>? options;
+  final List<LayoutBlock>? children;
+
+  factory LayoutBlock.fromJson(Map<String, dynamic> json) => LayoutBlock(
+        id: json['id'] as String,
+        visible: json['visible'] == null ? null : json['visible'] as bool,
+        options: json['options'] == null ? null : Map<String, dynamic>.from(json['options'] as Map),
+        children: json['children'] == null ? null : (json['children'] as List<dynamic>).map((e) => LayoutBlock.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        if (visible != null) 'visible': visible,
+        if (options != null) 'options': options,
+        if (children != null) 'children': children?.map((e) => e.toJson()).toList(),
+      };
+}
+
+/// Generated from the `PublishedLayoutOut` OpenAPI schema.
+class PublishedLayoutOut {
+  const PublishedLayoutOut({
+    required this.pageType,
+    required this.blocks,
+    this.publishedAt,
+  });
+
+  final String pageType;
+  final List<LayoutBlock> blocks;
+  final DateTime? publishedAt;
+
+  factory PublishedLayoutOut.fromJson(Map<String, dynamic> json) => PublishedLayoutOut(
+        pageType: json['page_type'] as String,
+        blocks: (json['blocks'] as List<dynamic>).map((e) => LayoutBlock.fromJson(e as Map<String, dynamic>)).toList(),
+        publishedAt: json['published_at'] == null ? null : DateTime.parse(json['published_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'page_type': pageType,
+        'blocks': blocks.map((e) => e.toJson()).toList(),
+        if (publishedAt != null) 'published_at': publishedAt?.toIso8601String(),
+      };
+}
+
+/// Generated from the `LayoutDraftOut` OpenAPI schema.
+class LayoutDraftOut {
+  const LayoutDraftOut({
+    required this.pageType,
+    required this.blocks,
+    required this.publishedBlocks,
+    this.publishedAt,
+    required this.updatedAt,
+  });
+
+  final String pageType;
+  final List<LayoutBlock> blocks;
+  final List<LayoutBlock> publishedBlocks;
+  final DateTime? publishedAt;
+  final DateTime updatedAt;
+
+  factory LayoutDraftOut.fromJson(Map<String, dynamic> json) => LayoutDraftOut(
+        pageType: json['page_type'] as String,
+        blocks: (json['blocks'] as List<dynamic>).map((e) => LayoutBlock.fromJson(e as Map<String, dynamic>)).toList(),
+        publishedBlocks: (json['published_blocks'] as List<dynamic>).map((e) => LayoutBlock.fromJson(e as Map<String, dynamic>)).toList(),
+        publishedAt: json['published_at'] == null ? null : DateTime.parse(json['published_at'] as String),
+        updatedAt: DateTime.parse(json['updated_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'page_type': pageType,
+        'blocks': blocks.map((e) => e.toJson()).toList(),
+        'published_blocks': publishedBlocks.map((e) => e.toJson()).toList(),
+        if (publishedAt != null) 'published_at': publishedAt?.toIso8601String(),
+        'updated_at': updatedAt.toIso8601String(),
+      };
+}
+
+/// Generated from the `LayoutDraftIn` OpenAPI schema.
+class LayoutDraftIn {
+  const LayoutDraftIn({
+    required this.blocks,
+  });
+
+  final List<LayoutBlock> blocks;
+
+  factory LayoutDraftIn.fromJson(Map<String, dynamic> json) => LayoutDraftIn(
+        blocks: (json['blocks'] as List<dynamic>).map((e) => LayoutBlock.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'blocks': blocks.map((e) => e.toJson()).toList(),
+      };
+}
+
+/// Generated from the `ListingImageOut` OpenAPI schema.
+class ListingImageOut {
+  const ListingImageOut({
+    required this.id,
+    required this.url,
+    required this.width,
+    required this.height,
+  });
+
+  final int id;
+  final String url;
+  final int width;
+  final int height;
+
+  factory ListingImageOut.fromJson(Map<String, dynamic> json) => ListingImageOut(
+        id: json['id'] as int,
+        url: json['url'] as String,
+        width: json['width'] as int,
+        height: json['height'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'url': url,
+        'width': width,
+        'height': height,
+      };
+}
+
+/// Generated from the `ListingOut` OpenAPI schema.
+class ListingOut {
+  const ListingOut({
+    required this.id,
+    required this.title,
+    required this.category,
+    required this.tags,
+    required this.mode,
+    this.price,
+    required this.description,
+    required this.availability,
+    required this.pickup,
+    required this.city,
+    this.lng,
+    this.lat,
+    required this.author,
+    required this.images,
+    required this.createdAt,
+  });
+
+  final int id;
+  final String title;
+  final String category;
+  final List<String> tags;
+  final String mode;
+  final String? price;
+  final String description;
+  final String availability;
+  final String pickup;
+  final String city;
+  final double? lng;
+  final double? lat;
+  final String author;
+  final List<ListingImageOut> images;
+  final DateTime createdAt;
+
+  factory ListingOut.fromJson(Map<String, dynamic> json) => ListingOut(
+        id: json['id'] as int,
+        title: json['title'] as String,
+        category: json['category'] as String,
+        tags: (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
+        mode: json['mode'] as String,
+        price: json['price'] == null ? null : json['price'] as String,
+        description: json['description'] as String,
+        availability: json['availability'] as String,
+        pickup: json['pickup'] as String,
+        city: json['city'] as String,
+        lng: json['lng'] == null ? null : json['lng'] as double,
+        lat: json['lat'] == null ? null : json['lat'] as double,
+        author: json['author'] as String,
+        images: (json['images'] as List<dynamic>).map((e) => ListingImageOut.fromJson(e as Map<String, dynamic>)).toList(),
+        createdAt: DateTime.parse(json['created_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'title': title,
+        'category': category,
+        'tags': tags.map((e) => e).toList(),
+        'mode': mode,
+        if (price != null) 'price': price,
+        'description': description,
+        'availability': availability,
+        'pickup': pickup,
+        'city': city,
+        if (lng != null) 'lng': lng,
+        if (lat != null) 'lat': lat,
+        'author': author,
+        'images': images.map((e) => e.toJson()).toList(),
+        'created_at': createdAt.toIso8601String(),
+      };
+}
+
+/// Generated from the `ListingIn` OpenAPI schema.
+class ListingIn {
+  const ListingIn({
+    required this.title,
+    required this.category,
+    this.tags,
+    required this.mode,
+    this.price,
+    this.description,
+    required this.availability,
+    this.pickup,
+    this.city,
+    this.lng,
+    this.lat,
+  });
+
+  final String title;
+  final String category;
+  final List<String>? tags;
+  final String mode;
+  final String? price;
+  final String? description;
+  final String availability;
+  final String? pickup;
+  final String? city;
+  final double? lng;
+  final double? lat;
+
+  factory ListingIn.fromJson(Map<String, dynamic> json) => ListingIn(
+        title: json['title'] as String,
+        category: json['category'] as String,
+        tags: json['tags'] == null ? null : (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
+        mode: json['mode'] as String,
+        price: json['price'] == null ? null : json['price'] as String,
+        description: json['description'] == null ? null : json['description'] as String,
+        availability: json['availability'] as String,
+        pickup: json['pickup'] == null ? null : json['pickup'] as String,
+        city: json['city'] == null ? null : json['city'] as String,
+        lng: json['lng'] == null ? null : json['lng'] as double,
+        lat: json['lat'] == null ? null : json['lat'] as double,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'title': title,
+        'category': category,
+        if (tags != null) 'tags': tags?.map((e) => e).toList(),
+        'mode': mode,
+        if (price != null) 'price': price,
+        if (description != null) 'description': description,
+        'availability': availability,
+        if (pickup != null) 'pickup': pickup,
+        if (city != null) 'city': city,
+        if (lng != null) 'lng': lng,
+        if (lat != null) 'lat': lat,
+      };
+}
+
+/// Generated from the `BrandColorsOut` OpenAPI schema.
+class BrandColorsOut {
+  const BrandColorsOut({
+    this.primary,
+    this.secondary,
+    this.neutral,
+  });
+
+  final String? primary;
+  final String? secondary;
+  final String? neutral;
+
+  factory BrandColorsOut.fromJson(Map<String, dynamic> json) => BrandColorsOut(
+        primary: json['primary'] == null ? null : json['primary'] as String,
+        secondary: json['secondary'] == null ? null : json['secondary'] as String,
+        neutral: json['neutral'] == null ? null : json['neutral'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        if (primary != null) 'primary': primary,
+        if (secondary != null) 'secondary': secondary,
+        if (neutral != null) 'neutral': neutral,
+      };
+}
+
+/// Generated from the `PublicBrandingOut` OpenAPI schema.
+class PublicBrandingOut {
+  const PublicBrandingOut({
+    this.logoUrl,
+    this.faviconUrl,
+    required this.colors,
+    this.palette,
+  });
+
+  final String? logoUrl;
+  final String? faviconUrl;
+  final BrandColorsOut colors;
+  final Map<String, dynamic>? palette;
+
+  factory PublicBrandingOut.fromJson(Map<String, dynamic> json) => PublicBrandingOut(
+        logoUrl: json['logo_url'] == null ? null : json['logo_url'] as String,
+        faviconUrl: json['favicon_url'] == null ? null : json['favicon_url'] as String,
+        colors: BrandColorsOut.fromJson(json['colors'] as Map<String, dynamic>),
+        palette: json['palette'] == null ? null : Map<String, dynamic>.from(json['palette'] as Map),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        if (logoUrl != null) 'logo_url': logoUrl,
+        if (faviconUrl != null) 'favicon_url': faviconUrl,
+        'colors': colors.toJson(),
+        if (palette != null) 'palette': palette,
+      };
+}
+
+/// Generated from the `ServerCityOut` OpenAPI schema.
+class ServerCityOut {
+  const ServerCityOut({
+    required this.slug,
+    required this.name,
+    required this.countryCode,
+    required this.centerLng,
+    required this.centerLat,
+    required this.zoom,
+    this.boundsKm,
+  });
+
+  final String slug;
+  final String name;
+  final String countryCode;
+  final double centerLng;
+  final double centerLat;
+  final double zoom;
+  final double? boundsKm;
+
+  factory ServerCityOut.fromJson(Map<String, dynamic> json) => ServerCityOut(
+        slug: json['slug'] as String,
+        name: json['name'] as String,
+        countryCode: json['country_code'] as String,
+        centerLng: json['center_lng'] as double,
+        centerLat: json['center_lat'] as double,
+        zoom: json['zoom'] as double,
+        boundsKm: json['bounds_km'] == null ? null : json['bounds_km'] as double,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'slug': slug,
+        'name': name,
+        'country_code': countryCode,
+        'center_lng': centerLng,
+        'center_lat': centerLat,
+        'zoom': zoom,
+        if (boundsKm != null) 'bounds_km': boundsKm,
+      };
+}
+
+/// Generated from the `ServerInfoOut` OpenAPI schema.
+class ServerInfoOut {
+  const ServerInfoOut({
+    required this.software,
+    required this.apiVersion,
+    required this.name,
+    required this.description,
+    required this.defaultLocale,
+    required this.locales,
+    required this.cities,
+    required this.defaultCity,
+    required this.tileUrl,
+    required this.signup,
+    this.branding,
+  });
+
+  final String software;
+  final int apiVersion;
+  final String name;
+  final String description;
+  final String defaultLocale;
+  final List<String> locales;
+  final List<ServerCityOut> cities;
+  final String defaultCity;
+  final String tileUrl;
+  final String signup;
+  final PublicBrandingOut? branding;
+
+  factory ServerInfoOut.fromJson(Map<String, dynamic> json) => ServerInfoOut(
+        software: json['software'] as String,
+        apiVersion: json['api_version'] as int,
+        name: json['name'] as String,
+        description: json['description'] as String,
+        defaultLocale: json['default_locale'] as String,
+        locales: (json['locales'] as List<dynamic>).map((e) => e as String).toList(),
+        cities: (json['cities'] as List<dynamic>).map((e) => ServerCityOut.fromJson(e as Map<String, dynamic>)).toList(),
+        defaultCity: json['default_city'] as String,
+        tileUrl: json['tile_url'] as String,
+        signup: json['signup'] as String,
+        branding: json['branding'] == null ? null : PublicBrandingOut.fromJson(json['branding'] as Map<String, dynamic>),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'software': software,
+        'api_version': apiVersion,
+        'name': name,
+        'description': description,
+        'default_locale': defaultLocale,
+        'locales': locales.map((e) => e).toList(),
+        'cities': cities.map((e) => e.toJson()).toList(),
+        'default_city': defaultCity,
+        'tile_url': tileUrl,
+        'signup': signup,
+        if (branding != null) 'branding': branding?.toJson(),
+      };
+}
+
+/// Generated from the `BrandAssetOut` OpenAPI schema.
+class BrandAssetOut {
+  const BrandAssetOut({
+    required this.url,
+    required this.contentType,
+  });
+
+  final String url;
+  final String contentType;
+
+  factory BrandAssetOut.fromJson(Map<String, dynamic> json) => BrandAssetOut(
+        url: json['url'] as String,
+        contentType: json['content_type'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'url': url,
+        'content_type': contentType,
+      };
+}
+
+/// Generated from the `BrandingDefaultsOut` OpenAPI schema.
+class BrandingDefaultsOut {
+  const BrandingDefaultsOut({
+    required this.name,
+    required this.description,
+  });
+
+  final String name;
+  final String description;
+
+  factory BrandingDefaultsOut.fromJson(Map<String, dynamic> json) => BrandingDefaultsOut(
+        name: json['name'] as String,
+        description: json['description'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'name': name,
+        'description': description,
+      };
+}
+
+/// Generated from the `BrandingOut` OpenAPI schema.
+class BrandingOut {
+  const BrandingOut({
+    required this.name,
+    required this.description,
+    required this.primaryColor,
+    required this.secondaryColor,
+    required this.neutralColor,
+    this.palette,
+    this.logo,
+    this.favicon,
+    required this.defaults,
+    this.updatedAt,
+  });
+
+  final String name;
+  final String description;
+  final String primaryColor;
+  final String secondaryColor;
+  final String neutralColor;
+  final Map<String, dynamic>? palette;
+  final BrandAssetOut? logo;
+  final BrandAssetOut? favicon;
+  final BrandingDefaultsOut defaults;
+  final DateTime? updatedAt;
+
+  factory BrandingOut.fromJson(Map<String, dynamic> json) => BrandingOut(
+        name: json['name'] as String,
+        description: json['description'] as String,
+        primaryColor: json['primary_color'] as String,
+        secondaryColor: json['secondary_color'] as String,
+        neutralColor: json['neutral_color'] as String,
+        palette: json['palette'] == null ? null : Map<String, dynamic>.from(json['palette'] as Map),
+        logo: json['logo'] == null ? null : BrandAssetOut.fromJson(json['logo'] as Map<String, dynamic>),
+        favicon: json['favicon'] == null ? null : BrandAssetOut.fromJson(json['favicon'] as Map<String, dynamic>),
+        defaults: BrandingDefaultsOut.fromJson(json['defaults'] as Map<String, dynamic>),
+        updatedAt: json['updated_at'] == null ? null : DateTime.parse(json['updated_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'name': name,
+        'description': description,
+        'primary_color': primaryColor,
+        'secondary_color': secondaryColor,
+        'neutral_color': neutralColor,
+        if (palette != null) 'palette': palette,
+        if (logo != null) 'logo': logo?.toJson(),
+        if (favicon != null) 'favicon': favicon?.toJson(),
+        'defaults': defaults.toJson(),
+        if (updatedAt != null) 'updated_at': updatedAt?.toIso8601String(),
+      };
+}
+
+/// Generated from the `BrandingIn` OpenAPI schema.
+class BrandingIn {
+  const BrandingIn({
+    this.name,
+    this.description,
+    this.primaryColor,
+    this.secondaryColor,
+    this.neutralColor,
+    this.palette,
+  });
+
+  final String? name;
+  final String? description;
+  final String? primaryColor;
+  final String? secondaryColor;
+  final String? neutralColor;
+  final Map<String, dynamic>? palette;
+
+  factory BrandingIn.fromJson(Map<String, dynamic> json) => BrandingIn(
+        name: json['name'] == null ? null : json['name'] as String,
+        description: json['description'] == null ? null : json['description'] as String,
+        primaryColor: json['primary_color'] == null ? null : json['primary_color'] as String,
+        secondaryColor: json['secondary_color'] == null ? null : json['secondary_color'] as String,
+        neutralColor: json['neutral_color'] == null ? null : json['neutral_color'] as String,
+        palette: json['palette'] == null ? null : Map<String, dynamic>.from(json['palette'] as Map),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        if (name != null) 'name': name,
+        if (description != null) 'description': description,
+        if (primaryColor != null) 'primary_color': primaryColor,
+        if (secondaryColor != null) 'secondary_color': secondaryColor,
+        if (neutralColor != null) 'neutral_color': neutralColor,
+        if (palette != null) 'palette': palette,
+      };
+}
+
+/// Generated from the `LocalityOut` OpenAPI schema.
+class LocalityOut {
+  const LocalityOut({
+    required this.cities,
+    required this.defaultCity,
+    required this.source,
+    this.tiles,
+    this.download,
+    required this.limits,
+    required this.remoteTileUrl,
+    required this.tilesFile,
+  });
+
+  final List<ServerCityOut> cities;
+  final String defaultCity;
+  final String source;
+  final TilesetOut? tiles;
+  final TileDownloadOut? download;
+  final TileLimitsOut limits;
+  final String remoteTileUrl;
+  final String tilesFile;
+
+  factory LocalityOut.fromJson(Map<String, dynamic> json) => LocalityOut(
+        cities: (json['cities'] as List<dynamic>).map((e) => ServerCityOut.fromJson(e as Map<String, dynamic>)).toList(),
+        defaultCity: json['default_city'] as String,
+        source: json['source'] as String,
+        tiles: json['tiles'] == null ? null : TilesetOut.fromJson(json['tiles'] as Map<String, dynamic>),
+        download: json['download'] == null ? null : TileDownloadOut.fromJson(json['download'] as Map<String, dynamic>),
+        limits: TileLimitsOut.fromJson(json['limits'] as Map<String, dynamic>),
+        remoteTileUrl: json['remote_tile_url'] as String,
+        tilesFile: json['tiles_file'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'cities': cities.map((e) => e.toJson()).toList(),
+        'default_city': defaultCity,
+        'source': source,
+        if (tiles != null) 'tiles': tiles?.toJson(),
+        if (download != null) 'download': download?.toJson(),
+        'limits': limits.toJson(),
+        'remote_tile_url': remoteTileUrl,
+        'tiles_file': tilesFile,
+      };
+}
+
+/// Generated from the `TileDownloadOut` OpenAPI schema.
+class TileDownloadOut {
+  const TileDownloadOut({
+    required this.id,
+    required this.status,
+    required this.tilesTotal,
+    required this.tilesDone,
+    required this.bytesDone,
+    required this.error,
+    required this.startedAt,
+    this.finishedAt,
+  });
+
+  final int id;
+  final String status;
+  final int tilesTotal;
+  final int tilesDone;
+  final int bytesDone;
+  final String error;
+  final DateTime startedAt;
+  final DateTime? finishedAt;
+
+  factory TileDownloadOut.fromJson(Map<String, dynamic> json) => TileDownloadOut(
+        id: json['id'] as int,
+        status: json['status'] as String,
+        tilesTotal: json['tiles_total'] as int,
+        tilesDone: json['tiles_done'] as int,
+        bytesDone: json['bytes_done'] as int,
+        error: json['error'] as String,
+        startedAt: DateTime.parse(json['started_at'] as String),
+        finishedAt: json['finished_at'] == null ? null : DateTime.parse(json['finished_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'status': status,
+        'tiles_total': tilesTotal,
+        'tiles_done': tilesDone,
+        'bytes_done': bytesDone,
+        'error': error,
+        'started_at': startedAt.toIso8601String(),
+        if (finishedAt != null) 'finished_at': finishedAt?.toIso8601String(),
+      };
+}
+
+/// Generated from the `TileLimitsOut` OpenAPI schema.
+class TileLimitsOut {
+  const TileLimitsOut({
+    required this.maxTiles,
+    required this.maxBytes,
+    required this.maxZoom,
+    required this.maxUploadBytes,
+  });
+
+  final int maxTiles;
+  final int maxBytes;
+  final int maxZoom;
+  final int maxUploadBytes;
+
+  factory TileLimitsOut.fromJson(Map<String, dynamic> json) => TileLimitsOut(
+        maxTiles: json['max_tiles'] as int,
+        maxBytes: json['max_bytes'] as int,
+        maxZoom: json['max_zoom'] as int,
+        maxUploadBytes: json['max_upload_bytes'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'max_tiles': maxTiles,
+        'max_bytes': maxBytes,
+        'max_zoom': maxZoom,
+        'max_upload_bytes': maxUploadBytes,
+      };
+}
+
+/// Generated from the `TilesetOut` OpenAPI schema.
+class TilesetOut {
+  const TilesetOut({
+    required this.origin,
+    required this.tilejsonUrl,
+    required this.sizeBytes,
+    required this.tileCount,
+    required this.minzoom,
+    required this.maxzoom,
+    this.bounds,
+    required this.attribution,
+    required this.updatedAt,
+  });
+
+  final String origin;
+  final String tilejsonUrl;
+  final int sizeBytes;
+  final int tileCount;
+  final int minzoom;
+  final int maxzoom;
+  final List<double>? bounds;
+  final String attribution;
+  final DateTime updatedAt;
+
+  factory TilesetOut.fromJson(Map<String, dynamic> json) => TilesetOut(
+        origin: json['origin'] as String,
+        tilejsonUrl: json['tilejson_url'] as String,
+        sizeBytes: json['size_bytes'] as int,
+        tileCount: json['tile_count'] as int,
+        minzoom: json['minzoom'] as int,
+        maxzoom: json['maxzoom'] as int,
+        bounds: json['bounds'] == null ? null : (json['bounds'] as List<dynamic>).map((e) => e as double).toList(),
+        attribution: json['attribution'] as String,
+        updatedAt: DateTime.parse(json['updated_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'origin': origin,
+        'tilejson_url': tilejsonUrl,
+        'size_bytes': sizeBytes,
+        'tile_count': tileCount,
+        'minzoom': minzoom,
+        'maxzoom': maxzoom,
+        if (bounds != null) 'bounds': bounds?.map((e) => e).toList(),
+        'attribution': attribution,
+        'updated_at': updatedAt.toIso8601String(),
+      };
+}
+
+/// Generated from the `CityIn` OpenAPI schema.
+class CityIn {
+  const CityIn({
+    required this.slug,
+    required this.name,
+    this.countryCode,
+    required this.centerLng,
+    required this.centerLat,
+    required this.zoom,
+    required this.boundsKm,
+  });
+
+  final String slug;
+  final String name;
+  final String? countryCode;
+  final double centerLng;
+  final double centerLat;
+  final double zoom;
+  final double boundsKm;
+
+  factory CityIn.fromJson(Map<String, dynamic> json) => CityIn(
+        slug: json['slug'] as String,
+        name: json['name'] as String,
+        countryCode: json['country_code'] == null ? null : json['country_code'] as String,
+        centerLng: json['center_lng'] as double,
+        centerLat: json['center_lat'] as double,
+        zoom: json['zoom'] as double,
+        boundsKm: json['bounds_km'] as double,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'slug': slug,
+        'name': name,
+        if (countryCode != null) 'country_code': countryCode,
+        'center_lng': centerLng,
+        'center_lat': centerLat,
+        'zoom': zoom,
+        'bounds_km': boundsKm,
+      };
+}
+
+/// Generated from the `LocalityIn` OpenAPI schema.
+class LocalityIn {
+  const LocalityIn({
+    required this.cities,
+    this.defaultCity,
+  });
+
+  final List<CityIn> cities;
+  final String? defaultCity;
+
+  factory LocalityIn.fromJson(Map<String, dynamic> json) => LocalityIn(
+        cities: (json['cities'] as List<dynamic>).map((e) => CityIn.fromJson(e as Map<String, dynamic>)).toList(),
+        defaultCity: json['default_city'] == null ? null : json['default_city'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'cities': cities.map((e) => e.toJson()).toList(),
+        if (defaultCity != null) 'default_city': defaultCity,
+      };
+}
+
+/// Generated from the `GeocodeOut` OpenAPI schema.
+class GeocodeOut {
+  const GeocodeOut({
+    required this.results,
+  });
+
+  final List<GeocodeResultOut> results;
+
+  factory GeocodeOut.fromJson(Map<String, dynamic> json) => GeocodeOut(
+        results: (json['results'] as List<dynamic>).map((e) => GeocodeResultOut.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'results': results.map((e) => e.toJson()).toList(),
+      };
+}
+
+/// Generated from the `GeocodeResultOut` OpenAPI schema.
+class GeocodeResultOut {
+  const GeocodeResultOut({
+    required this.name,
+    required this.label,
+    required this.countryCode,
+    required this.centerLng,
+    required this.centerLat,
+    required this.boundsKm,
+  });
+
+  final String name;
+  final String label;
+  final String countryCode;
+  final double centerLng;
+  final double centerLat;
+  final double boundsKm;
+
+  factory GeocodeResultOut.fromJson(Map<String, dynamic> json) => GeocodeResultOut(
+        name: json['name'] as String,
+        label: json['label'] as String,
+        countryCode: json['country_code'] as String,
+        centerLng: json['center_lng'] as double,
+        centerLat: json['center_lat'] as double,
+        boundsKm: json['bounds_km'] as double,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'name': name,
+        'label': label,
+        'country_code': countryCode,
+        'center_lng': centerLng,
+        'center_lat': centerLat,
+        'bounds_km': boundsKm,
+      };
+}

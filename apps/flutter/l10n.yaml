@@ -1,0 +1,12 @@
+# Flutter gen-l10n config.
+#
+# The ARB files are generated from apps/web/src/i18n/{es,en}.json by
+# tool/generate_arb.mjs — Spanish is the template because that is where the
+# copy is authored. Run both steps with:
+#
+#   npm run gen:l10n --workspace @workspace/flutter
+arb-dir: lib/l10n
+template-arb-file: app_es.arb
+output-localization-file: app_localizations.dart
+output-class: L
+nullable-getter: false

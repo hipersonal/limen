@@ -1,0 +1,38 @@
+{
+  "component": {
+    "card": {
+      "outline": {
+        "$type": "color",
+        "$value": "{color.outline-variant}"
+      },
+      "elevation": {
+        "$type": "shadow",
+        "$value": "{elevation.1}"
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "{radius.xl}"
+      },
+      "padding": {
+        "$type": "dimension",
+        "$value": "{space.4}"
+      },
+      "gap": {
+        "$type": "dimension",
+        "$value": "{space.3}"
+      },
+      "media-radius": {
+        "$type": "dimension",
+        "$value": "{radius.lg}"
+      },
+      "background": {
+        "$type": "color",
+        "$value": "{color.surface-container-lowest}"
+      },
+      "foreground": {
+        "$type": "color",
+        "$value": "{color.on-surface}"
+      }
+    }
+  }
+}

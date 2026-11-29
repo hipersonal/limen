@@ -1,0 +1,109 @@
+"""Server-side validation of a new listing.
+
+A client is never trusted to have checked. Each failure is a short snake_case
+code (``accounts.schemas.ErrorOut.detail``), so a client can show its own copy.
+"""
+
+import re
+from decimal import Decimal, InvalidOperation
+
+from server.cities import catalog
+
+from .models import Listing
+from .schemas import ListingIn
+
+TITLE_MAX = 60
+DESCRIPTION_MAX = 400
+PICKUP_MAX = 120
+TAG_MAX = 30
+TAGS_MAX = 8
+PRICE_MAX = Decimal("9999999999.99")
+
+_SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+class ListingError(ValueError):
+    """Carries the API's error code (``detail``) as its message."""
+
+
+def clean(payload: ListingIn) -> dict:
+    """The model fields for a valid listing, or ListingError with the reason."""
+    title = payload.title.strip()
+    if not title:
+        raise ListingError("title_required")
+    if len(title) > TITLE_MAX:
+        raise ListingError("title_too_long")
+
+    category = payload.category.strip()
+    if not category or len(category) > 40 or not _SLUG.match(category):
+        raise ListingError("invalid_category")
+
+    tags: list[str] = []
+    for tag in payload.tags:
+        tag = tag.strip()
+        if not tag:
+            continue
+        if len(tag) > TAG_MAX or not _SLUG.match(tag):
+            raise ListingError("invalid_tag")
+        if tag not in tags:
+            tags.append(tag)
+    if len(tags) > TAGS_MAX:
+        raise ListingError("too_many_tags")
+
+    if payload.mode not in Listing.Mode.values:
+        raise ListingError("invalid_mode")
+    price = _clean_price(payload.price, payload.mode)
+
+    if payload.availability not in Listing.Availability.values:
+        raise ListingError("invalid_availability")
+
+    description = payload.description.strip()
+    if len(description) > DESCRIPTION_MAX:
+        raise ListingError("description_too_long")
+    pickup = payload.pickup.strip()
+    if len(pickup) > PICKUP_MAX:
+        raise ListingError("pickup_too_long")
+
+    city = payload.city.strip()
+    if city and city not in {entry.slug for entry in catalog()[0]}:
+        raise ListingError("unknown_city")
+
+    lng, lat = payload.lng, payload.lat
+    if (lng is None) != (lat is None):
+        raise ListingError("invalid_location")
+    if (
+        lng is not None
+        and lat is not None
+        and not (-180 <= lng <= 180 and -90 <= lat <= 90)
+    ):
+        raise ListingError("invalid_location")
+
+    return {
+        "title": title,
+        "category": category,
+        "tags": tags,
+        "mode": payload.mode,
+        "price": price,
+        "description": description,
+        "availability": payload.availability,
+        "pickup": pickup,
+        "city": city,
+        "lng": lng,
+        "lat": lat,
+    }
+
+
+def _clean_price(raw: str, mode: str) -> Decimal | None:
+    """A price is required when cash is accepted, and ignored for barter only."""
+    raw = raw.strip().replace(",", "")
+    if mode == Listing.Mode.TRUEQUE:
+        return None
+    if not raw:
+        raise ListingError("price_required")
+    try:
+        price = Decimal(raw)
+    except InvalidOperation:
+        raise ListingError("invalid_price") from None
+    if not price.is_finite() or price < 0 or price > PRICE_MAX:
+        raise ListingError("invalid_price")
+    return price.quantize(Decimal("0.01"))

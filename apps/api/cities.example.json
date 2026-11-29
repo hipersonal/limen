@@ -1,0 +1,11 @@
+[
+  {
+    "slug": "example",
+    "name": "Example City",
+    "country_code": "ZZ",
+    "center_lng": 0,
+    "center_lat": 0,
+    "zoom": 10,
+    "bounds_km": 50
+  }
+]

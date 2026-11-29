@@ -1,0 +1,17 @@
+{
+  "component": {
+    "avatar": {
+      "size-sm": { "$type": "dimension", "$value": "{space.8}" },
+      "size-md": { "$type": "dimension", "$value": "{space.10}" },
+      "size-lg": { "$type": "dimension", "$value": "{space.16}" },
+      "radius": { "$type": "dimension", "$value": "{radius.full}" },
+      "font-family": { "$type": "fontFamily", "$value": "{typography.label.large.family}" },
+      "font-size": { "$type": "dimension", "$value": "{typography.label.large.size}" },
+      "font-weight": { "$type": "fontWeight", "$value": "{typography.label.large.weight}" },
+      "line-height": { "$type": "dimension", "$value": "{typography.label.large.line-height}" },
+      "tracking": { "$type": "dimension", "$value": "{typography.label.large.tracking}" },
+      "background": { "$type": "color", "$value": "{color.secondary-container}" },
+      "foreground": { "$type": "color", "$value": "{color.on-secondary-container}" }
+    }
+  }
+}

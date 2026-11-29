@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest an improvement, or say what you would like to work on.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the need, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to see?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to build it?
+      options: ["No", "Yes, I would like to work on it", "Maybe, with guidance"]
+    validations:
+      required: true

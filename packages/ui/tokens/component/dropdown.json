@@ -1,0 +1,117 @@
+{
+  "component": {
+    "dropdown": {
+      "trigger": {
+        "$description": "The icon-only button that opens the option panel.",
+        "background": {
+          "$type": "color",
+          "$value": "{palette.transparent}"
+        },
+        "radius": {
+          "$type": "dimension",
+          "$value": "{radius.full}"
+        },
+        "padding-inline": {
+          "$type": "dimension",
+          "$value": "{space.3}"
+        },
+        "padding-block": {
+          "$type": "dimension",
+          "$value": "{space.2}"
+        },
+        "gap": {
+          "$type": "dimension",
+          "$value": "{space.1}"
+        },
+        "min-height": {
+          "$type": "dimension",
+          "$value": "{space.8}"
+        },
+        "foreground": {
+          "$type": "color",
+          "$value": "{color.on-surface-variant}"
+        }
+      },
+      "panel": {
+        "$description": "The popover listing the options.",
+        "outline": {
+          "$type": "color",
+          "$value": "{color.outline-variant}"
+        },
+        "elevation": {
+          "$type": "shadow",
+          "$value": "{elevation.2}"
+        },
+        "radius": {
+          "$type": "dimension",
+          "$value": "{radius.md}"
+        },
+        "padding": {
+          "$type": "dimension",
+          "$value": "{space.1}"
+        },
+        "gap": {
+          "$type": "dimension",
+          "$value": "{space.1}"
+        },
+        "background": {
+          "$type": "color",
+          "$value": "{color.surface-container-lowest}"
+        }
+      },
+      "option": {
+        "$description": "A single option row inside the panel.",
+        "line-height": {
+          "$type": "dimension",
+          "$value": "{typography.body.medium.line-height}"
+        },
+        "tracking": {
+          "$type": "dimension",
+          "$value": "{typography.body.medium.tracking}"
+        },
+        "background": {
+          "$type": "color",
+          "$value": "{palette.transparent}"
+        },
+        "radius": {
+          "$type": "dimension",
+          "$value": "{radius.sm}"
+        },
+        "padding-inline": {
+          "$type": "dimension",
+          "$value": "{space.3}"
+        },
+        "padding-block": {
+          "$type": "dimension",
+          "$value": "{space.2}"
+        },
+        "font-family": {
+          "$type": "fontFamily",
+          "$value": "{typography.body.medium.family}"
+        },
+        "font-size": {
+          "$type": "dimension",
+          "$value": "{typography.body.medium.size}"
+        },
+        "font-weight": {
+          "$type": "fontWeight",
+          "$value": "{typography.body.medium.weight}"
+        },
+        "foreground": {
+          "$type": "color",
+          "$value": "{color.on-surface}"
+        },
+        "selected": {
+          "background": {
+            "$type": "color",
+            "$value": "{color.secondary-container}"
+          },
+          "foreground": {
+            "$type": "color",
+            "$value": "{color.on-secondary-container}"
+          }
+        }
+      }
+    }
+  }
+}

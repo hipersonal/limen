@@ -1,0 +1,81 @@
+{
+  "palette": {
+    "shadow": {
+      "$description": "Shadow tints (colour + alpha) used to compose the elevation ladder.",
+      "umbra": {
+        "$type": "color",
+        "$value": "#00000024"
+      },
+      "penumbra": {
+        "$type": "color",
+        "$value": "#0000001f"
+      }
+    }
+  },
+  "blur": {
+    "$description": "Backdrop blur radii for glass/frosted floating surfaces.",
+    "lg": {
+      "$type": "dimension",
+      "$value": "24px"
+    }
+  },
+  "elevation": {
+    "1": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": "{palette.shadow.umbra}",
+          "offsetX": "0px",
+          "offsetY": "1px",
+          "blur": "2px",
+          "spread": "0px"
+        },
+        {
+          "color": "{palette.shadow.penumbra}",
+          "offsetX": "0px",
+          "offsetY": "1px",
+          "blur": "3px",
+          "spread": "1px"
+        }
+      ]
+    },
+    "2": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": "{palette.shadow.umbra}",
+          "offsetX": "0px",
+          "offsetY": "1px",
+          "blur": "2px",
+          "spread": "0px"
+        },
+        {
+          "color": "{palette.shadow.penumbra}",
+          "offsetX": "0px",
+          "offsetY": "2px",
+          "blur": "6px",
+          "spread": "2px"
+        }
+      ]
+    },
+    "3": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": "{palette.shadow.umbra}",
+          "offsetX": "0px",
+          "offsetY": "4px",
+          "blur": "8px",
+          "spread": "3px"
+        },
+        {
+          "color": "{palette.shadow.penumbra}",
+          "offsetX": "0px",
+          "offsetY": "1px",
+          "blur": "3px",
+          "spread": "0px"
+        }
+      ]
+    }
+  }
+}

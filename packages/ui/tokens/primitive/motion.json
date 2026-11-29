@@ -1,0 +1,25 @@
+{
+  "motion": {
+    "$description": "Durations and easings for interactive state transitions. Values are CSS-ready strings, same convention as dimension.",
+    "duration": {
+      "fast": {
+        "$description": "A control answering a tap: a colour, an outline, a chip filling in. Short enough to read as instant.",
+        "$type": "duration",
+        "$value": "150ms"
+      },
+      "slow": {
+        "$description": "A large surface crossing a large distance — a sheet taking over the screen. The same 150ms that flatters a chip reads as a jump at this size, because the eye has further to follow.",
+        "$type": "duration",
+        "$value": "400ms"
+      }
+    },
+    "easing": {
+      "standard": { "$type": "easing", "$value": "ease" },
+      "decelerate": {
+        "$description": "Leaves quickly and arrives slowly. For a surface that moves because the reader asked it to: the movement is acknowledged at once and the landing is soft, so the content is readable before it has finished arriving.",
+        "$type": "easing",
+        "$value": "cubic-bezier(0.05, 0.7, 0.1, 1)"
+      }
+    }
+  }
+}

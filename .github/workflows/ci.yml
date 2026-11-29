@@ -1,0 +1,131 @@
+# What a pull request has to pass. Mirrors the "Checks" section of the README,
+# so a contributor can reproduce any failure locally with the same commands.
+#
+# Actions are pinned to a commit, not a tag: a tag can be moved after the fact,
+# and these run with the repository's token. When bumping one, change the SHA
+# and the version comment together.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A new push to a pull request replaces the run still going for the last one.
+# Runs on main always finish, so every merged commit has a verdict.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Read-only. Nothing here needs to write to the repository, and a pull request
+# from a fork gets this token whatever the file says.
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API · Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      # The oldest version pyproject.toml allows, and the newest in use.
+      matrix:
+        python: ["3.12", "3.14"]
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+
+      # --locked fails if uv.lock is out of step with pyproject.toml. The dev
+      # group (Ruff) is installed by default.
+      - name: Install
+        run: uv sync --locked
+
+      # Configured in apps/api/pyproject.toml.
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format
+        run: uv run ruff format --check .
+
+      - name: Django system check
+        run: uv run python manage.py check
+
+      # A model change without its migration works on the author's database
+      # (they ran makemigrations) and breaks everyone else's.
+      - name: Migrations are committed
+        run: uv run python manage.py makemigrations --check --dry-run
+
+      - name: Tests
+        run: uv run python manage.py test
+
+  web:
+    name: Web and design system
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # Not the root `npm run typecheck`: that also runs `flutter analyze`.
+      - name: Typecheck
+        run: npm run typecheck --workspace web --workspace @workspace/ui
+
+      - name: Build
+        run: npm run build --workspace web
+
+      # tokens.css and the Flutter tokens are generated from packages/ui/tokens.
+      # Hand-edited output, or a token change that was never rebuilt, shows up
+      # here as a diff.
+      - name: Generated tokens are up to date
+        run: |
+          npm run build:tokens --workspace @workspace/ui
+          git diff --exit-code -- packages/ui/src/styles apps/flutter/lib/theme
+
+      # Not the root `npm run lint`: that also runs `flutter analyze`.
+      - name: Lint
+        run: npm run lint --workspace web --workspace @workspace/ui
+
+  neutral:
+    name: Neutrality
+    # Limen is a template and stays free of anything that belongs to one
+    # deployment. An instance repository, which is allowed to name itself, sets
+    # the repository variable LIMEN_INSTANCE to "true" and skips this job.
+    if: vars.LIMEN_INSTANCE != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check script tests
+        run: node --test scripts/*.test.mjs
+
+      # LIMEN_DENYLIST is a repository variable, not a file: a list of the
+      # names to keep out would itself name them. Unset, the check exits 2 and
+      # this job fails loudly rather than passing without checking anything.
+      - name: No deployment-specific names
+        env:
+          LIMEN_DENYLIST: ${{ vars.LIMEN_DENYLIST }}
+        run: node scripts/check-neutral.mjs

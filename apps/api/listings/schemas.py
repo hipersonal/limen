@@ -1,0 +1,55 @@
+"""The listings API contract.
+
+Frontend counterparts: apps/web/src/lib/api.ts (hand-written types) and
+apps/flutter/lib/api (generated from /api/openapi.json).
+"""
+
+from datetime import datetime
+
+from ninja import Schema
+
+
+class ListingIn(Schema):
+    """Sent as multipart form fields beside the photo files.
+
+    Loosely typed on purpose: every value is checked in ``rules.py`` and
+    refused with a short error code a client can switch on, rather than with a
+    framework validation message.
+    """
+
+    title: str
+    category: str
+    tags: list[str] = []
+    mode: str  # "pesos" | "trueque" | "both"
+    price: str = ""  # a decimal such as "1800" or "1800.50"; blank for barter only
+    description: str = ""
+    availability: str  # "now" | "today" | "week"
+    pickup: str = ""
+    city: str = ""
+    lng: float | None = None
+    lat: float | None = None
+
+
+class ListingImageOut(Schema):
+    id: int
+    url: str
+    width: int
+    height: int
+
+
+class ListingOut(Schema):
+    id: int
+    title: str
+    category: str
+    tags: list[str]
+    mode: str
+    price: str | None
+    description: str
+    availability: str
+    pickup: str
+    city: str
+    lng: float | None
+    lat: float | None
+    author: str
+    images: list[ListingImageOut]
+    created_at: datetime

@@ -1,0 +1,26 @@
+{
+  "component": {
+    "header-logo": {
+      "font-family": {
+        "$type": "fontFamily",
+        "$value": "{typography.display.small.family}"
+      },
+      "font-size": {
+        "$type": "dimension",
+        "$value": "{typography.display.small.size}"
+      },
+      "font-weight": {
+        "$type": "fontWeight",
+        "$value": "{type.weight.black}"
+      },
+      "line-height": {
+        "$type": "dimension",
+        "$value": "{typography.display.small.line-height}"
+      },
+      "tracking": {
+        "$type": "dimension",
+        "$value": "{typography.display.small.tracking}"
+      }
+    }
+  }
+}

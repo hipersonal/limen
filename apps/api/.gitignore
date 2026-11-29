@@ -1,0 +1,7 @@
+.venv/
+db.sqlite3
+__pycache__/
+*.pyc
+# Self-hosted map tiles (LIMEN_TILES_FILE) and a download in progress.
+*.mbtiles
+*.mbtiles.download

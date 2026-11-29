@@ -1,0 +1,13 @@
+// A deployment's iOS identity. Copy to Instance.xcconfig — which is ignored
+// here — in your own repository, and set what you ship.
+//
+// Debug.xcconfig and Release.xcconfig include this file after their own
+// defaults, so every key here wins. Both must agree with
+// android/instance.properties if you want one app on two stores.
+
+// The bundle identifier the App Store listing is tied to. RunnerTests derives
+// its own from this, so set it once.
+LIMEN_BUNDLE_ID = org.example.app
+
+// The name under the icon (CFBundleDisplayName).
+LIMEN_APP_NAME = Example

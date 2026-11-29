@@ -1,0 +1,83 @@
+"""What people post: a listing and its photos.
+
+Photos live in the database, like the brand assets in ``server``: a database
+backup is then a complete backup, and the reverse proxy needs no media rule.
+``images.process`` bounds every photo (at most 1600 px a side, JPEG), so a
+listing costs a few hundred kilobytes at most. A deployment that outgrows that
+moves the bytes to object storage behind the same URLs.
+"""
+
+from django.conf import settings
+from django.db import models
+
+
+class Listing(models.Model):
+    class Mode(models.TextChoices):
+        PESOS = "pesos", "Cash"
+        TRUEQUE = "trueque", "Barter"
+        BOTH = "both", "Both"
+
+    class Availability(models.TextChoices):
+        NOW = "now", "Now"
+        TODAY = "today", "Today"
+        WEEK = "week", "This week"
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="listings",
+    )
+    title = models.CharField(max_length=60)
+    # A slug from the category catalog clients show. The catalog is client
+    # data for now, so the server checks the shape, not membership.
+    category = models.SlugField(max_length=40)
+    tags = models.JSONField(default=list, blank=True)
+    mode = models.CharField(max_length=8, choices=Mode.choices)
+    # Null when the listing is barter only.
+    price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    description = models.CharField(max_length=400, blank=True)
+    availability = models.CharField(max_length=8, choices=Availability.choices)
+    pickup = models.CharField(max_length=120, blank=True)
+    # A slug from the server's city catalog, or blank.
+    city = models.CharField(max_length=40, blank=True)
+    # An approximate point (the area, never the address). Both or neither.
+    lng = models.FloatField(null=True, blank=True)
+    lat = models.FloatField(null=True, blank=True)
+    # Lets an operator hide a listing without deleting the owner's data.
+    is_published = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class ListingImage(models.Model):
+    listing = models.ForeignKey(
+        Listing, on_delete=models.CASCADE, related_name="images"
+    )
+    # 0 is the cover.
+    position = models.PositiveSmallIntegerField()
+    data = models.BinaryField()
+    content_type = models.CharField(max_length=32)
+    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField()
+    # Content hash: versions the public URL so clients can cache it forever.
+    sha256 = models.CharField(max_length=64)
+
+    class Meta:
+        ordering = ["position"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["listing", "position"], name="listing_image_position"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"Photo {self.position} of listing {self.listing_id}"
+
+    @property
+    def version(self) -> str:
+        return self.sha256[:12]

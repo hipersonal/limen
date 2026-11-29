@@ -1,0 +1,306 @@
+# Deploying Limen
+
+A reference deployment on a single Linux server: nginx in front, gunicorn
+running the API on a Unix socket, the built web app served as static files.
+Adapt it to your host. Where this guide uses `limen.example.org` and `/srv/limen`,
+substitute your own domain and directory.
+
+```
+https://limen.example.org/        → static web build (nginx)
+https://limen.example.org/api/    → nginx → gunicorn (unix socket) → Django
+https://limen.example.org/django-admin/  → same gunicorn
+```
+
+One origin serves everything, so the browser never makes a cross-origin
+request: no CORS to configure, and session cookies work unchanged.
+
+The Django commands in this guide (migrate, `collectstatic`, `seed_demo`,
+gunicorn on a Unix socket, host checking, static files) have been run against a
+fresh database. The nginx and systemd snippets and the update procedure in
+section 9 are templates: read them before pasting.
+
+## 1. Prerequisites
+
+- A Linux server with nginx and Python 3.12+
+- [uv](https://docs.astral.sh/uv/) on the server
+- Node 20+ on **a build machine**. The server doesn't need Node: you build the
+  web app elsewhere and copy `dist/` over.
+- A domain pointing at the server, with TLS (see [section 7](#7-tls))
+
+## 2. Layout
+
+```
+/srv/limen/
+├── app/       ← the repository checkout
+├── www/       ← built web app (nginx serves this)
+├── static/    ← collectstatic output
+├── data/      ← db.sqlite3, tiles.mbtiles (writable by the service user, never web-reachable)
+├── run/       ← gunicorn.sock
+└── env        ← environment file, mode 600
+```
+
+Only `www/` is reachable over HTTP. Keeping source and database in siblings
+means neither can be fetched by URL.
+
+Create a dedicated, unprivileged user for the service:
+
+```bash
+sudo adduser --system --group --home /srv/limen limen
+sudo mkdir -p /srv/limen/{www,static,data,run}
+sudo git clone <repository-url> /srv/limen/app
+sudo chown -R limen:limen /srv/limen
+```
+
+## 3. Configure
+
+Copy [`apps/api/.env.example`](../apps/api/.env.example) to `/srv/limen/env`,
+fill it in, and restrict it:
+
+```bash
+sudo cp /srv/limen/app/apps/api/.env.example /srv/limen/env
+sudo chown limen:limen /srv/limen/env && sudo chmod 600 /srv/limen/env
+python3 -c "import secrets; print(secrets.token_urlsafe(64))"   # → DJANGO_SECRET_KEY
+```
+
+The API **refuses to start** if `DJANGO_DEBUG=0` and no `DJANGO_SECRET_KEY` is
+set, or if debug is on and `DJANGO_ALLOWED_HOSTS` names a public host. Set at
+least:
+
+- `DJANGO_SECRET_KEY`: fresh for this deployment, never reused.
+- `DJANGO_DEBUG=0`
+- `DJANGO_ALLOWED_HOSTS=limen.example.org`
+- `DJANGO_CSRF_TRUSTED_ORIGINS=https://limen.example.org`
+- `FRONTEND_ORIGIN=https://limen.example.org`
+- `DATABASE_URL=sqlite:////srv/limen/data/db.sqlite3`
+- `DJANGO_STATIC_ROOT=/srv/limen/static`
+- `LIMEN_TILES_FILE=/srv/limen/data/tiles.mbtiles`: where the map tiles set up
+  in `/admin/locality` are kept.
+
+## 4. Build and ship the web app
+
+On a build machine, from a checkout of the repository:
+
+```bash
+npm install
+VITE_BASE=/ npm run build --workspace web
+rsync -av --delete apps/web/dist/ you@server:/srv/limen/www/
+```
+
+`VITE_BASE=/` builds for the root of the domain. Without it the build targets
+`/demo/` (see the comment in `apps/web/vite.config.ts`), for hosts whose root
+belongs to something else. Mind the trailing slash on `dist/`: it copies the
+folder's *contents*.
+
+## 5. Initialise the API
+
+On the server, as the service user:
+
+```bash
+sudo -u limen -s
+cd /srv/limen/app/apps/api
+uv sync
+set -a && . /srv/limen/env && set +a
+uv run python manage.py migrate
+uv run python manage.py collectstatic --noinput
+uv run python manage.py seed_demo      # first deploy only
+```
+
+`seed_demo` creates the first administrator and publishes the default layouts.
+It prints a **random one-time password** and a TOTP enrolment URI. Save both
+immediately; neither is shown again. Pass `--email you@example.org` to choose
+the account's address.
+
+## 6. Run it
+
+`/etc/systemd/system/limen-api.service`: a template; check the paths:
+
+```ini
+[Unit]
+Description=Limen API
+After=network.target
+
+[Service]
+User=limen
+Group=limen
+WorkingDirectory=/srv/limen/app/apps/api
+EnvironmentFile=/srv/limen/env
+ExecStart=/usr/local/bin/uv run gunicorn config.wsgi:application \
+  --bind unix:/srv/limen/run/gunicorn.sock \
+  --workers 3
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now limen-api
+sudo systemctl status limen-api
+```
+
+Prove gunicorn works **before** involving nginx, so a failure names its own
+layer:
+
+```bash
+sudo curl --unix-socket /srv/limen/run/gunicorn.sock \
+  -H 'Host: limen.example.org' http://localhost/api/server
+```
+
+nginx must be able to reach the socket. If it can't, give its user access to
+`/srv/limen/run` (for example, add `www-data` to the `limen` group).
+
+Now nginx, as a template to adapt. This one serves the app from the domain root:
+
+```nginx
+server {
+    listen 80;
+    server_name limen.example.org;
+
+    root /srv/limen/www;
+    index index.html;
+    client_max_body_size 64M;           # listing photos: up to 6 per post, 10 MB each
+
+    # Single-page app: unknown paths fall back to index.html.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Content-hashed assets can be cached forever; index.html must not be.
+    location ~* \.(js|css|svg|png|jpg|jpeg|woff2?)$ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+    location = /index.html {
+        add_header Cache-Control "no-store";
+    }
+
+    location /api/ {
+        proxy_pass http://unix:/srv/limen/run/gunicorn.sock;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /django-admin/ {
+        proxy_pass http://unix:/srv/limen/run/gunicorn.sock;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+    location /static/ {                 # Django admin's own assets (WhiteNoise)
+        proxy_pass http://unix:/srv/limen/run/gunicorn.sock;
+        proxy_set_header Host $host;
+    }
+}
+```
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx     # reload, never restart
+```
+
+**Map tiles.** `/admin/locality` can upload a tiles file of tens to hundreds of
+MB, well past the 64M above. Either raise the limit for that one endpoint, to
+match `LIMEN_TILES_MAX_UPLOAD_MB`:
+
+```nginx
+    location = /api/locality/tiles {
+        client_max_body_size 512M;
+        proxy_pass http://unix:/srv/limen/run/gunicorn.sock;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+```
+
+or copy the file to `LIMEN_TILES_FILE` on the server instead: it is used as soon
+as it is there. The tiles themselves are served by the API under `/api/tiles/`,
+with no file extension, so the asset-caching regex never claims them.
+
+**Serving under a sub-path** (for example `/demo/`): build with the default base
+and replace `location /` with a `location ^~ /demo/` block. The `^~` matters:
+without it the asset-extension regex above wins and every asset 404s, leaving a
+blank page with a working `index.html`.
+
+## 7. TLS
+
+Django must know the original scheme, or it builds `http://` links and refuses
+secure cookies. It reads it from `X-Forwarded-Proto`, which the config above
+sets from `$scheme`.
+
+- **nginx terminates TLS** (for example Let's Encrypt via certbot): keep
+  `$scheme`.
+- **A CDN or tunnel terminates TLS** and talks plain HTTP to nginx: hardcode
+  `X-Forwarded-Proto https` instead, because `$scheme` would always be `http`.
+  **Then the origin must not be reachable except through that CDN or tunnel.**
+  Anyone who can reach the origin directly can send the header themselves and
+  have Django believe it. Restrict the origin's firewall to the CDN's address
+  ranges.
+
+Don't enable a "redirect to HTTPS" at the origin in the CDN case. The origin
+only speaks HTTP, so the redirect loops.
+
+## 8. Verify
+
+Work outward; each step isolates one layer.
+
+```bash
+# 1. gunicorn alone          (on the server; see section 6)
+# 2. nginx → gunicorn        (on the server)
+curl -sS -H 'Host: limen.example.org' -H 'X-Forwarded-Proto: https' http://127.0.0.1/api/server
+# 3. through the public URL  (from anywhere)
+curl -sS https://limen.example.org/api/server
+curl -sSI https://limen.example.org/
+```
+
+Then, in a browser, sign in at `/admin` with the account from `seed_demo`,
+change a layout, publish, and reload the home page.
+
+Django's own admin at `/django-admin/` has no login form. It opens only for a
+staff account that has signed in at `/admin` with both factors, and sends
+everyone else to that sign-in page.
+
+## 9. Updating
+
+```bash
+cd /srv/limen/app && sudo -u limen git pull
+cd apps/api && sudo -u limen uv sync
+set -a && . /srv/limen/env && set +a
+sudo -E -u limen uv run python manage.py migrate
+sudo -E -u limen uv run python manage.py collectstatic --noinput
+sudo systemctl restart limen-api
+```
+
+Rebuild and re-`rsync` the web app when anything under `apps/web` or
+`packages/ui` changed. Don't re-run `seed_demo` unless you want to reset the
+admin password or re-publish the default layouts.
+
+## 10. Before you expose it
+
+- **Login has no rate limiting yet.** `/api/auth/login` and `/api/register` are
+  brute-forceable. TOTP is mandatory for operators, but its attempt cap is
+  per-session, not per-account. Add `limit_req` in nginx (or an equivalent at
+  your CDN), and where you can, restrict `/admin` and `/api/auth/` to a VPN or
+  IP allow-list.
+- **Back up** `/srv/limen/data/db.sqlite3` on a schedule. SQLite handles this
+  demo-sized, read-heavy workload with a few workers; move to Postgres
+  (`DATABASE_URL=postgres://…`) when there is data worth losing. The tiles file
+  can be downloaded or generated again, so backing it up is optional.
+- Keep `/srv/limen/env` mode `600` and out of backups that leave the machine.
+- `manage.py check --deploy` will flag `SECURE_SSL_REDIRECT` and HSTS. Both are
+  deliberate to leave off behind a CDN or tunnel (see section 7); enable them
+  if nginx itself terminates TLS.
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+| --- | --- |
+| Bare `400`, no detail | `DJANGO_ALLOWED_HOSTS` doesn't include the domain |
+| API won't start: "must be set" | `DJANGO_SECRET_KEY` missing with `DJANGO_DEBUG=0` |
+| `502` from nginx | gunicorn isn't running, or nginx can't read the socket |
+| Login loops, or "CSRF failed" | `X-Forwarded-Proto` isn't reaching Django, or `DJANGO_CSRF_TRUSTED_ORIGINS` is wrong |
+| Redirect loop | origin redirects to HTTPS behind a CDN that already terminates it |
+| Blank page, assets 404 | wrong `VITE_BASE` for where you serve it, or the `^~` missing on a sub-path |
+| `/admin/design/layout` 404s on refresh | SPA fallback (`try_files … /index.html`) is missing |
+| `/django-admin/` sends you to the sign-in page | expected: sign in at `/admin` first, with a staff account |
+| An operator lost their authenticator | another operator resets it in `/django-admin/` (Users, "Reset TOTP enrollment"); with nobody to ask, run `uv run python manage.py reset_totp <email>` on the server, then sign in and enrol again |
+| `attempt to write a readonly database` | the service user can't write the SQLite file *or its directory* |
+| `Control server error … .gunicorn` in the log | harmless: gunicorn can't create its control socket in an unwritable home. Silence it with `--no-control-socket` (gunicorn 25+) |

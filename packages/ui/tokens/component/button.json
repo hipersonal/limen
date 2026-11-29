@@ -1,0 +1,76 @@
+{
+  "component": {
+    "button": {
+      "tracking": {
+        "$type": "dimension",
+        "$value": "{typography.label.large.tracking}"
+      },
+      "line-height": {
+        "$type": "dimension",
+        "$value": "{typography.label.large.line-height}"
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "{radius.full}"
+      },
+      "padding-inline": {
+        "$type": "dimension",
+        "$value": "{space.5}"
+      },
+      "padding-block": {
+        "$type": "dimension",
+        "$value": "{space.2}"
+      },
+      "i": {
+        "$type": "dimension",
+        "$value": "{space.2}"
+      },
+      "min-height": {
+        "$type": "dimension",
+        "$value": "{space.10}"
+      },
+      "font-family": {
+        "$type": "fontFamily",
+        "$value": "{typography.label.large.family}"
+      },
+      "font-size": {
+        "$type": "dimension",
+        "$value": "{typography.label.large.size}"
+      },
+      "font-weight": {
+        "$type": "fontWeight",
+        "$value": "{typography.label.large.weight}"
+      },
+      "primary": {
+        "background": {
+          "$type": "color",
+          "$value": "{color.primary}"
+        },
+        "foreground": {
+          "$type": "color",
+          "$value": "{color.on-primary}"
+        }
+      },
+      "tertiary": {
+        "background": {
+          "$type": "color",
+          "$value": "{color.tertiary-container}"
+        },
+        "foreground": {
+          "$type": "color",
+          "$value": "{color.on-tertiary-container}"
+        }
+      },
+      "text": {
+        "background": {
+          "$type": "color",
+          "$value": "{palette.transparent}"
+        },
+        "foreground": {
+          "$type": "color",
+          "$value": "{color.primary}"
+        }
+      }
+    }
+  }
+}

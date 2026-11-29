@@ -1,0 +1,13 @@
+# A deployment's Android identity. Copy to instance.properties — which is
+# ignored here — in your own repository, and set what you ship.
+#
+# Nothing in this file reaches the running app: name, logo and colours shown
+# inside it come from the connected server. This is only the identity a store
+# listing and a home screen need, which no server can change after the fact.
+
+# The application id the store listing is tied to. Once published it can never
+# change, so choose a domain you own, reversed.
+applicationId=org.example.app
+
+# The name under the icon.
+appName=Example

@@ -1,0 +1,62 @@
+/*
+ * Home page scaffolding (Figma "main-content"): the rounded map section and
+ * its floating search bar. Page-level layout, not reusable UI, so it stays as
+ * scoped CSS. Every value resolves through a Limen custom property — see
+ * packages/ui/src/styles/tokens.css. Map internals (pins, controls, popup)
+ * live in components/limen-map/limen-map.css.
+ */
+
+.limen-map {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  min-height: 44vh;
+  /* Graceful degradation: reads as a calm surface if tiles fail to load. */
+  background-color: var(--color-surface-container-low);
+}
+
+.limen-search {
+  position: absolute;
+  inset-block-end: var(--space-4);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  /* A floating capsule (Figma), not an edge-to-edge bar: caps its width and
+     insets from the map edges on narrow screens. */
+  width: min(calc(100% - var(--space-8)), 44rem);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-3);
+  padding-inline-end: var(--space-1);
+  padding-block: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--elevation-2);
+}
+
+/* Prototype-only demo-city switcher — intentionally styled as a debug overlay
+   (dashed border, monospace label) rather than a themed control, since it's
+   not part of the product surface. */
+.limen-debug-panel {
+  position: fixed;
+  inset-block-end: var(--space-4);
+  inset-inline-end: var(--space-4);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--color-outline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-container-high);
+  box-shadow: var(--elevation-2);
+}
+
+.limen-debug-panel__label {
+  font-family: var(--type-family-code);
+  font-size: var(--type-size-xs);
+  letter-spacing: var(--type-tracking-wider);
+  text-transform: uppercase;
+  color: var(--color-on-surface-variant);
+}

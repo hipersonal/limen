@@ -1,0 +1,3003 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Limen Admin API",
+    "version": "1.0.0",
+    "description": ""
+  },
+  "paths": {
+    "/api/auth/csrf": {
+      "get": {
+        "operationId": "accounts_api_get_csrf",
+        "summary": "Get Csrf",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "accounts_api_auth_login",
+        "summary": "Auth Login",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "CsrfCookieAuth": []
+          }
+        ]
+      }
+    },
+    "/api/auth/totp/verify": {
+      "post": {
+        "operationId": "accounts_api_totp_verify",
+        "summary": "Totp Verify",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TotpVerifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "CsrfCookieAuth": []
+          }
+        ]
+      }
+    },
+    "/api/auth/totp/setup/begin": {
+      "post": {
+        "operationId": "accounts_api_totp_setup_begin",
+        "summary": "Totp Setup Begin",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotpSetupOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CsrfCookieAuth": []
+          }
+        ]
+      }
+    },
+    "/api/auth/totp/setup/confirm": {
+      "post": {
+        "operationId": "accounts_api_totp_setup_confirm",
+        "summary": "Totp Setup Confirm",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TotpVerifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "CsrfCookieAuth": []
+          }
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "accounts_api_auth_logout",
+        "summary": "Auth Logout",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "operationId": "accounts_api_auth_me",
+        "summary": "Auth Me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/users": {
+      "get": {
+        "operationId": "accounts_api_list_users",
+        "summary": "List Users",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserListOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      }
+    },
+    "/api/invites": {
+      "post": {
+        "operationId": "accounts_api_create_invite",
+        "summary": "Create Invite",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteCreateOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "accounts_api_list_invites",
+        "summary": "List Invites",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteListOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      }
+    },
+    "/api/register/validate": {
+      "get": {
+        "operationId": "accounts_api_register_validate",
+        "summary": "Register Validate",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "schema": {
+              "default": "",
+              "title": "Token",
+              "type": "string"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterValidateOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/register": {
+      "post": {
+        "operationId": "accounts_api_register",
+        "summary": "Register",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "CsrfCookieAuth": []
+          }
+        ]
+      }
+    },
+    "/api/layouts/{page_type}": {
+      "get": {
+        "operationId": "layouts_api_get_published_layout",
+        "summary": "Get Published Layout",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_type",
+            "schema": {
+              "title": "Page Type",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedLayoutOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Public: the blocks a page should render. Empty blocks +\n``published_at: null`` means \"never configured\" — clients fall back.",
+        "tags": [
+          "layouts"
+        ]
+      }
+    },
+    "/api/layouts/{page_type}/draft": {
+      "get": {
+        "operationId": "layouts_api_get_draft",
+        "summary": "Get Draft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_type",
+            "schema": {
+              "title": "Page Type",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutDraftOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "layouts"
+        ],
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "layouts_api_save_draft",
+        "summary": "Save Draft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_type",
+            "schema": {
+              "title": "Page Type",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutDraftOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "layouts"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LayoutDraftIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      }
+    },
+    "/api/layouts/{page_type}/publish": {
+      "post": {
+        "operationId": "layouts_api_publish",
+        "summary": "Publish",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_type",
+            "schema": {
+              "title": "Page Type",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutDraftOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Promote the draft: ``published_blocks = draft_blocks``. The new\n``published_at`` is what busts every client's cached layout.",
+        "tags": [
+          "layouts"
+        ],
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      }
+    },
+    "/api/layouts/{page_type}/discard": {
+      "post": {
+        "operationId": "layouts_api_discard_draft",
+        "summary": "Discard Draft",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "page_type",
+            "schema": {
+              "title": "Page Type",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LayoutDraftOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Abandon draft edits: ``draft_blocks = published_blocks``.",
+        "tags": [
+          "layouts"
+        ],
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      }
+    },
+    "/api/listings": {
+      "get": {
+        "operationId": "listings_api_list_listings",
+        "summary": "List Listings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "city",
+            "schema": {
+              "default": "",
+              "title": "City",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "default": "",
+              "title": "Category",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 24,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ListingOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Public: newest first.",
+        "tags": [
+          "listings"
+        ]
+      },
+      "post": {
+        "operationId": "listings_api_create_listing",
+        "summary": "Create Listing",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Publish a listing with its photos, in one request so a failed upload\nnever leaves a half-published listing behind. Photos arrive in display\norder; the first is the cover.",
+        "tags": [
+          "listings"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "title": "MultiPartBodyParams",
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "title": "Title",
+                    "type": "string"
+                  },
+                  "category": {
+                    "title": "Category",
+                    "type": "string"
+                  },
+                  "tags": {
+                    "default": [],
+                    "items": {
+                      "type": "string"
+                    },
+                    "title": "Tags",
+                    "type": "array"
+                  },
+                  "mode": {
+                    "title": "Mode",
+                    "type": "string"
+                  },
+                  "price": {
+                    "default": "",
+                    "title": "Price",
+                    "type": "string"
+                  },
+                  "description": {
+                    "default": "",
+                    "title": "Description",
+                    "type": "string"
+                  },
+                  "availability": {
+                    "title": "Availability",
+                    "type": "string"
+                  },
+                  "pickup": {
+                    "default": "",
+                    "title": "Pickup",
+                    "type": "string"
+                  },
+                  "city": {
+                    "default": "",
+                    "title": "City",
+                    "type": "string"
+                  },
+                  "lng": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Lng"
+                  },
+                  "lat": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Lat"
+                  },
+                  "photos": {
+                    "items": {
+                      "format": "binary",
+                      "type": "string"
+                    },
+                    "title": "Photos",
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "title",
+                  "category",
+                  "mode",
+                  "availability"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/listings/{listing_id}": {
+      "get": {
+        "operationId": "listings_api_get_listing",
+        "summary": "Get Listing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "schema": {
+              "title": "Listing Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "listings"
+        ]
+      },
+      "delete": {
+        "operationId": "listings_api_delete_listing",
+        "summary": "Delete Listing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "schema": {
+              "title": "Listing Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "The owner's, or an operator's.",
+        "tags": [
+          "listings"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/listings/{listing_id}/images/{image_id}": {
+      "get": {
+        "operationId": "listings_api_get_listing_image",
+        "summary": "Get Listing Image",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "schema": {
+              "title": "Listing Id",
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "image_id",
+            "schema": {
+              "title": "Image Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "listings"
+        ]
+      }
+    },
+    "/api/server": {
+      "get": {
+        "operationId": "server_api_get_server_info",
+        "summary": "Get Server Info",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerInfoOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Who this deployment is, and how a client should configure itself.",
+        "tags": [
+          "server"
+        ]
+      }
+    },
+    "/api/server/branding": {
+      "get": {
+        "operationId": "server_api_get_branding",
+        "summary": "Get Branding",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "server"
+        ],
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "server_api_update_branding",
+        "summary": "Update Branding",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "server"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      }
+    },
+    "/api/server/branding/{kind}": {
+      "get": {
+        "operationId": "server_api_get_brand_asset",
+        "summary": "Get Brand Asset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "server"
+        ]
+      },
+      "post": {
+        "operationId": "server_api_upload_brand_asset",
+        "summary": "Upload Brand Asset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "server"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "title": "File",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "title": "FileParams",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "server_api_delete_brand_asset",
+        "summary": "Delete Brand Asset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "server"
+        ],
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      }
+    },
+    "/api/locality": {
+      "get": {
+        "operationId": "server_locality_api_get_locality",
+        "summary": "Get Locality",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalityOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "locality"
+        ],
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "server_locality_api_save_locality",
+        "summary": "Save Locality",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalityOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "locality"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalityIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      }
+    },
+    "/api/locality/search": {
+      "get": {
+        "operationId": "server_locality_api_search_cities",
+        "summary": "Search Cities",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "default": "",
+              "title": "Q",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "schema": {
+              "default": "en",
+              "title": "Lang",
+              "type": "string"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeocodeOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Search for a place by name. Run when the operator submits the search,\nnever while typing: see server/geocode.py for the usage policy.",
+        "tags": [
+          "locality"
+        ],
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      }
+    },
+    "/api/locality/tiles/download": {
+      "post": {
+        "operationId": "server_locality_api_start_tile_download",
+        "summary": "Start Tile Download",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TileDownloadOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "locality"
+        ],
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "server_locality_api_get_tile_download",
+        "summary": "Get Tile Download",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TileDownloadOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "locality"
+        ],
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      }
+    },
+    "/api/locality/tiles": {
+      "post": {
+        "operationId": "server_locality_api_upload_tiles",
+        "summary": "Upload Tiles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalityOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "locality"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "title": "File",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "title": "FileParams",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "server_locality_api_delete_tiles",
+        "summary": "Delete Tiles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalityOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "locality"
+        ],
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      }
+    },
+    "/api/tiles": {
+      "get": {
+        "operationId": "server_locality_api_get_tilejson",
+        "summary": "Get Tilejson",
+        "parameters": [],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tiles"
+        ]
+      }
+    },
+    "/api/tiles/{z}/{x}/{y}": {
+      "get": {
+        "operationId": "server_locality_api_get_tile",
+        "summary": "Get Tile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "z",
+            "schema": {
+              "title": "Z",
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "x",
+            "schema": {
+              "title": "X",
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "y",
+            "schema": {
+              "title": "Y",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "tiles"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "LoginOut": {
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "LoginOut",
+        "type": "object"
+      },
+      "ErrorOut": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorOut",
+        "type": "object"
+      },
+      "LoginIn": {
+        "properties": {
+          "identifier": {
+            "title": "Identifier",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "identifier",
+          "password"
+        ],
+        "title": "LoginIn",
+        "type": "object"
+      },
+      "SessionOut": {
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserOut"
+          }
+        },
+        "required": [
+          "user"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
+      "UserOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "is_superuser": {
+            "title": "Is Superuser",
+            "type": "boolean"
+          },
+          "totp_enabled": {
+            "title": "Totp Enabled",
+            "type": "boolean"
+          },
+          "date_joined": {
+            "format": "date-time",
+            "title": "Date Joined",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "email",
+          "name",
+          "is_superuser",
+          "totp_enabled",
+          "date_joined"
+        ],
+        "title": "UserOut",
+        "type": "object"
+      },
+      "TotpVerifyIn": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "TotpVerifyIn",
+        "type": "object"
+      },
+      "TotpSetupOut": {
+        "properties": {
+          "secret": {
+            "title": "Secret",
+            "type": "string"
+          },
+          "otpauth_uri": {
+            "title": "Otpauth Uri",
+            "type": "string"
+          },
+          "qr_svg": {
+            "title": "Qr Svg",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret",
+          "otpauth_uri",
+          "qr_svg"
+        ],
+        "title": "TotpSetupOut",
+        "type": "object"
+      },
+      "UserListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UserOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "UserListOut",
+        "type": "object"
+      },
+      "InviteCreateOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "token",
+          "url",
+          "expires_at"
+        ],
+        "title": "InviteCreateOut",
+        "type": "object"
+      },
+      "InviteCreateIn": {
+        "properties": {
+          "email": {
+            "default": "",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "title": "InviteCreateIn",
+        "type": "object"
+      },
+      "InviteListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InviteOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "InviteListOut",
+        "type": "object"
+      },
+      "InviteOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "used_by_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used By Email"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "status",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "InviteOut",
+        "type": "object"
+      },
+      "RegisterValidateOut": {
+        "properties": {
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "valid"
+        ],
+        "title": "RegisterValidateOut",
+        "type": "object"
+      },
+      "RegisterIn": {
+        "properties": {
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "name",
+          "email",
+          "password"
+        ],
+        "title": "RegisterIn",
+        "type": "object"
+      },
+      "LayoutBlock": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "visible": {
+            "default": true,
+            "title": "Visible",
+            "type": "boolean"
+          },
+          "options": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Options",
+            "type": "object"
+          },
+          "children": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LayoutBlock"
+            },
+            "title": "Children",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "LayoutBlock",
+        "type": "object"
+      },
+      "PublishedLayoutOut": {
+        "properties": {
+          "page_type": {
+            "title": "Page Type",
+            "type": "string"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutBlock"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          }
+        },
+        "required": [
+          "page_type",
+          "blocks"
+        ],
+        "title": "PublishedLayoutOut",
+        "type": "object"
+      },
+      "LayoutDraftOut": {
+        "properties": {
+          "page_type": {
+            "title": "Page Type",
+            "type": "string"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutBlock"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "published_blocks": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutBlock"
+            },
+            "title": "Published Blocks",
+            "type": "array"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "page_type",
+          "blocks",
+          "published_blocks",
+          "updated_at"
+        ],
+        "title": "LayoutDraftOut",
+        "type": "object"
+      },
+      "LayoutDraftIn": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutBlock"
+            },
+            "title": "Blocks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "blocks"
+        ],
+        "title": "LayoutDraftIn",
+        "type": "object"
+      },
+      "ListingImageOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "width",
+          "height"
+        ],
+        "title": "ListingImageOut",
+        "type": "object"
+      },
+      "ListingOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "availability": {
+            "title": "Availability",
+            "type": "string"
+          },
+          "pickup": {
+            "title": "Pickup",
+            "type": "string"
+          },
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/ListingImageOut"
+            },
+            "title": "Images",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "tags",
+          "mode",
+          "price",
+          "description",
+          "availability",
+          "pickup",
+          "city",
+          "lng",
+          "lat",
+          "author",
+          "images",
+          "created_at"
+        ],
+        "title": "ListingOut",
+        "type": "object"
+      },
+      "ListingIn": {
+        "description": "Sent as multipart form fields beside the photo files.\n\nLoosely typed on purpose: every value is checked in ``rules.py`` and\nrefused with a short error code a client can switch on, rather than with a\nframework validation message.",
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "tags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "price": {
+            "default": "",
+            "title": "Price",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "availability": {
+            "title": "Availability",
+            "type": "string"
+          },
+          "pickup": {
+            "default": "",
+            "title": "Pickup",
+            "type": "string"
+          },
+          "city": {
+            "default": "",
+            "title": "City",
+            "type": "string"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          }
+        },
+        "required": [
+          "title",
+          "category",
+          "mode",
+          "availability"
+        ],
+        "title": "ListingIn",
+        "type": "object"
+      },
+      "BrandColorsOut": {
+        "description": "Key colours for the primary, secondary and neutral tonal palettes.\n``null`` means the operator kept the design system's own.",
+        "properties": {
+          "primary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary"
+          },
+          "secondary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secondary"
+          },
+          "neutral": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Neutral"
+          }
+        },
+        "title": "BrandColorsOut",
+        "type": "object"
+      },
+      "PublicBrandingOut": {
+        "description": "What a client needs to present itself as this server. Asset URLs are\npaths on this server, versioned by content, so they can be cached\nindefinitely; ``null`` means none was uploaded.",
+        "properties": {
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "favicon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Favicon Url"
+          },
+          "colors": {
+            "$ref": "#/components/schemas/BrandColorsOut"
+          },
+          "palette": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Palette",
+            "type": "object"
+          }
+        },
+        "required": [
+          "colors"
+        ],
+        "title": "PublicBrandingOut",
+        "type": "object"
+      },
+      "ServerCityOut": {
+        "description": "One place this server covers.\n\nMirrors apps/web/src/data/cities.ts and apps/flutter/lib/data/cities.dart,\nwhich are currently the same data written twice with no server copy. This\nendpoint makes the server the source of truth; both fixtures become\nfallbacks. Fields are split rather than a coordinate pair to avoid\nlng/lat order slips, matching both fixtures.",
+        "properties": {
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "country_code": {
+            "title": "Country Code",
+            "type": "string"
+          },
+          "center_lng": {
+            "title": "Center Lng",
+            "type": "number"
+          },
+          "center_lat": {
+            "title": "Center Lat",
+            "type": "number"
+          },
+          "zoom": {
+            "title": "Zoom",
+            "type": "number"
+          },
+          "bounds_km": {
+            "default": 50,
+            "title": "Bounds Km",
+            "type": "number"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "country_code",
+          "center_lng",
+          "center_lat",
+          "zoom"
+        ],
+        "title": "ServerCityOut",
+        "type": "object"
+      },
+      "ServerInfoOut": {
+        "description": "Everything a client needs to configure itself against this deployment.\n\n``software`` and ``api_version`` are the HANDSHAKE. A client typing an\naddress needs to distinguish a Limen server from any URL that happens to\nreturn 200 with JSON, and needs to refuse a server whose contract it does\nnot understand. Without these two fields a typo half-connects.",
+        "properties": {
+          "software": {
+            "title": "Software",
+            "type": "string"
+          },
+          "api_version": {
+            "title": "Api Version",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "default_locale": {
+            "title": "Default Locale",
+            "type": "string"
+          },
+          "locales": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Locales",
+            "type": "array"
+          },
+          "cities": {
+            "items": {
+              "$ref": "#/components/schemas/ServerCityOut"
+            },
+            "title": "Cities",
+            "type": "array"
+          },
+          "default_city": {
+            "title": "Default City",
+            "type": "string"
+          },
+          "tile_url": {
+            "title": "Tile Url",
+            "type": "string"
+          },
+          "signup": {
+            "title": "Signup",
+            "type": "string"
+          },
+          "branding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicBrandingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "software",
+          "api_version",
+          "name",
+          "description",
+          "default_locale",
+          "locales",
+          "cities",
+          "default_city",
+          "tile_url",
+          "signup"
+        ],
+        "title": "ServerInfoOut",
+        "type": "object"
+      },
+      "BrandAssetOut": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "content_type"
+        ],
+        "title": "BrandAssetOut",
+        "type": "object"
+      },
+      "BrandingDefaultsOut": {
+        "description": "What a blank field falls back to: this deployment's environment.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description"
+        ],
+        "title": "BrandingDefaultsOut",
+        "type": "object"
+      },
+      "BrandingOut": {
+        "description": "The editable state. Blank strings mean \"use the default\", which is\nwhat the panel shows as each field's placeholder.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "primary_color": {
+            "title": "Primary Color",
+            "type": "string"
+          },
+          "secondary_color": {
+            "title": "Secondary Color",
+            "type": "string"
+          },
+          "neutral_color": {
+            "title": "Neutral Color",
+            "type": "string"
+          },
+          "palette": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Palette",
+            "type": "object"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrandAssetOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "favicon": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrandAssetOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/BrandingDefaultsOut"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "primary_color",
+          "secondary_color",
+          "neutral_color",
+          "defaults"
+        ],
+        "title": "BrandingOut",
+        "type": "object"
+      },
+      "BrandingIn": {
+        "properties": {
+          "name": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 280,
+            "title": "Description",
+            "type": "string"
+          },
+          "primary_color": {
+            "default": "",
+            "pattern": "^(#[0-9a-fA-F]{6})?$",
+            "title": "Primary Color",
+            "type": "string"
+          },
+          "secondary_color": {
+            "default": "",
+            "pattern": "^(#[0-9a-fA-F]{6})?$",
+            "title": "Secondary Color",
+            "type": "string"
+          },
+          "neutral_color": {
+            "default": "",
+            "pattern": "^(#[0-9a-fA-F]{6})?$",
+            "title": "Neutral Color",
+            "type": "string"
+          },
+          "palette": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Palette",
+            "type": "object"
+          }
+        },
+        "title": "BrandingIn",
+        "type": "object"
+      },
+      "LocalityOut": {
+        "properties": {
+          "cities": {
+            "items": {
+              "$ref": "#/components/schemas/ServerCityOut"
+            },
+            "title": "Cities",
+            "type": "array"
+          },
+          "default_city": {
+            "title": "Default City",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "tiles": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TilesetOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "download": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TileDownloadOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limits": {
+            "$ref": "#/components/schemas/TileLimitsOut"
+          },
+          "remote_tile_url": {
+            "title": "Remote Tile Url",
+            "type": "string"
+          },
+          "tiles_file": {
+            "title": "Tiles File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cities",
+          "default_city",
+          "source",
+          "limits",
+          "remote_tile_url",
+          "tiles_file"
+        ],
+        "title": "LocalityOut",
+        "type": "object"
+      },
+      "TileDownloadOut": {
+        "description": "``status`` is running, done, failed or interrupted (its process\nstopped). ``error`` is a code: too_many_tiles, too_large,\nsource_unreachable, interrupted or unexpected.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tiles_total": {
+            "title": "Tiles Total",
+            "type": "integer"
+          },
+          "tiles_done": {
+            "title": "Tiles Done",
+            "type": "integer"
+          },
+          "bytes_done": {
+            "title": "Bytes Done",
+            "type": "integer"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "tiles_total",
+          "tiles_done",
+          "bytes_done",
+          "error",
+          "started_at"
+        ],
+        "title": "TileDownloadOut",
+        "type": "object"
+      },
+      "TileLimitsOut": {
+        "description": "OpenFreeMap's offline-download terms, and this server's upload cap.",
+        "properties": {
+          "max_tiles": {
+            "title": "Max Tiles",
+            "type": "integer"
+          },
+          "max_bytes": {
+            "title": "Max Bytes",
+            "type": "integer"
+          },
+          "max_zoom": {
+            "title": "Max Zoom",
+            "type": "integer"
+          },
+          "max_upload_bytes": {
+            "title": "Max Upload Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max_tiles",
+          "max_bytes",
+          "max_zoom",
+          "max_upload_bytes"
+        ],
+        "title": "TileLimitsOut",
+        "type": "object"
+      },
+      "TilesetOut": {
+        "description": "The tiles this server serves itself. ``origin`` is ``download`` when it\nfetched them, ``file`` when an operator provided the file.",
+        "properties": {
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "tilejson_url": {
+            "title": "Tilejson Url",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "tile_count": {
+            "title": "Tile Count",
+            "type": "integer"
+          },
+          "minzoom": {
+            "title": "Minzoom",
+            "type": "integer"
+          },
+          "maxzoom": {
+            "title": "Maxzoom",
+            "type": "integer"
+          },
+          "bounds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bounds"
+          },
+          "attribution": {
+            "title": "Attribution",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin",
+          "tilejson_url",
+          "size_bytes",
+          "tile_count",
+          "minzoom",
+          "maxzoom",
+          "attribution",
+          "updated_at"
+        ],
+        "title": "TilesetOut",
+        "type": "object"
+      },
+      "CityIn": {
+        "properties": {
+          "slug": {
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$",
+            "title": "Slug",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "country_code": {
+            "default": "",
+            "pattern": "^([A-Za-z]{2})?$",
+            "title": "Country Code",
+            "type": "string"
+          },
+          "center_lng": {
+            "maximum": 180,
+            "minimum": -180,
+            "title": "Center Lng",
+            "type": "number"
+          },
+          "center_lat": {
+            "maximum": 85,
+            "minimum": -85,
+            "title": "Center Lat",
+            "type": "number"
+          },
+          "zoom": {
+            "maximum": 20,
+            "minimum": 0,
+            "title": "Zoom",
+            "type": "number"
+          },
+          "bounds_km": {
+            "exclusiveMinimum": 0,
+            "maximum": 200,
+            "title": "Bounds Km",
+            "type": "number"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "center_lng",
+          "center_lat",
+          "zoom",
+          "bounds_km"
+        ],
+        "title": "CityIn",
+        "type": "object"
+      },
+      "LocalityIn": {
+        "description": "The whole catalog, replacing what the panel saved before. An empty\nlist hands the catalog back to LIMEN_CITIES_FILE.",
+        "properties": {
+          "cities": {
+            "items": {
+              "$ref": "#/components/schemas/CityIn"
+            },
+            "maxItems": 20,
+            "title": "Cities",
+            "type": "array"
+          },
+          "default_city": {
+            "default": "",
+            "title": "Default City",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cities"
+        ],
+        "title": "LocalityIn",
+        "type": "object"
+      },
+      "GeocodeOut": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/GeocodeResultOut"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "GeocodeOut",
+        "type": "object"
+      },
+      "GeocodeResultOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "country_code": {
+            "title": "Country Code",
+            "type": "string"
+          },
+          "center_lng": {
+            "title": "Center Lng",
+            "type": "number"
+          },
+          "center_lat": {
+            "title": "Center Lat",
+            "type": "number"
+          },
+          "bounds_km": {
+            "title": "Bounds Km",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "country_code",
+          "center_lng",
+          "center_lat",
+          "bounds_km"
+        ],
+        "title": "GeocodeResultOut",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "CsrfCookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "csrftoken"
+      },
+      "MfaSessionAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sessionid"
+      },
+      "MfaSuperuserAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "sessionid"
+      }
+    }
+  },
+  "servers": []
+}

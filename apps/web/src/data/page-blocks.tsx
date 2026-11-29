@@ -1,0 +1,484 @@
+/**
+ * Web binding of the page-block catalog.
+ *
+ * The AUTHORITATIVE catalog — block ids, option keys, value domains — lives
+ * server-side in apps/api/layouts/blocks.py. This file binds those ids to what
+ * the web client needs: a translated label, an icon for the builder, and the
+ * React render. Ids and option domains here must mirror that file; it
+ * validates every draft and will reject anything invented here.
+ *
+ * Same manifest discipline as data/ui-inventory.tsx: one array is the single
+ * source consumed by both the page renderer and the /admin/design/layout
+ * builder, so the two cannot drift.
+ *
+ * Two page types live here, and only one of them renders in this client:
+ *
+ * - `home` — the desktop web homepage. Full defs, `render` included.
+ * - `mobile-home` — the Flutter landing. Builder metadata only (label, icon,
+ *   option defs) so an operator can compose mobile from the same surface;
+ *   `render` is absent because this client cannot draw a native screen. The
+ *   rendering half lives in apps/flutter/lib/data/page_blocks.dart.
+ */
+
+import * as React from "react"
+import { Link } from "react-router-dom"
+import {
+  LayoutGrid,
+  type LucideIcon,
+  Columns2,
+  Map as MapIcon,
+  Navigation,
+  Plus,
+  Search,
+  SlidersHorizontal,
+} from "lucide-react"
+
+import { Button } from "@workspace/ui/components/button"
+import { Input } from "@workspace/ui/components/input"
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@workspace/ui/components/toggle-group"
+
+import { CategoryDirectory } from "@/components/categories/category-directory"
+import { CategoryGrid } from "@/components/categories/category-grid"
+import { ListingCard, type ListingCardSize } from "@/components/listing-card"
+import { LimenMap } from "@/components/limen-map/limen-map"
+import {
+  CATEGORIES,
+  CATEGORY_COUNT,
+  CATEGORY_DIRECTORY,
+} from "@/data/categories"
+import type { CityConfig } from "@/data/cities"
+import type { ListingConfig } from "@/data/listings"
+import type { LayoutBlock } from "@/lib/api"
+import { instanceBlocks } from "@/lib/instance"
+
+export type PageType = "home" | "mobile-home" | "dashboard"
+export type Distance = "d5" | "d10" | "any"
+export type BlockOptions = Record<string, string | number | boolean>
+
+/**
+ * State that spans blocks. It stays owned by the page component — blocks are
+ * presentational and receive it, so the map's scroll observer, the category
+ * filter and the city switch keep working across a data-driven render order.
+ */
+export interface HomeBlockContext {
+  t: (key: string, params?: Record<string, unknown>) => string
+  city: CityConfig
+  /** The server's TileJSON; null keeps the default tile host. */
+  tileUrl: string | null
+  cityListings: ListingConfig[]
+  visibleListings: ListingConfig[]
+  category: string
+  setCategory: (slug: string) => void
+  distance: Distance
+  setDistance: (distance: Distance) => void
+  /** The map's floating search bar; observed to toggle the header search. */
+  floatingSearchRef: React.RefObject<HTMLDivElement | null>
+}
+
+/** Typed option schema — the builder renders controls from this generically
+ *  rather than special-casing each block. Mirrors the server's domains. */
+export type BlockOptionDef =
+  | { key: string; type: "toggle"; labelKey: string; fallback: boolean }
+  | {
+      key: string
+      type: "choice"
+      labelKey: string
+      values: readonly (string | number)[]
+      fallback: string | number
+    }
+
+export interface BlockDef {
+  id: string
+  pageType: PageType
+  labelKey: string
+  descriptionKey: string
+  icon: LucideIcon
+  options: BlockOptionDef[]
+  /** True for blocks that hold other blocks. The server's catalog is
+   *  authoritative (layouts/blocks.py CONTAINERS); this mirrors it so the
+   *  builder can offer a drop target. */
+  isContainer?: boolean
+  /** Absent for page types this client does not render — see the mobile
+   *  blocks below. The builder needs only the metadata above.
+   *
+   *  Containers receive their already-rendered children; leaves ignore the
+   *  third argument. */
+  render?: (
+    ctx: HomeBlockContext,
+    options: BlockOptions,
+    children?: React.ReactNode
+  ) => React.ReactNode
+}
+
+/** Column counts as static class strings, for the same reason as the feed's:
+ *  Tailwind scans source text, so a computed `grid-cols-${n}` never exists. */
+const CONTAINER_COLUMN_CLASSES: Record<number, string> = {
+  2: "grid grid-cols-1 gap-6 md:grid-cols-2",
+  3: "grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3",
+}
+
+/**
+ * The `columns` container, shared by every page type that has room for it.
+ *
+ * Children flow through a CSS grid of `count` columns — there is deliberately
+ * no column-span option. A block that should be full width goes outside the
+ * container instead, which keeps the model something an operator can predict
+ * by looking at it.
+ */
+function columnsBlock(pageType: PageType): BlockDef {
+  return {
+    id: "columns",
+    pageType,
+    labelKey: "admin.design.blocks.columns.label",
+    descriptionKey: "admin.design.blocks.columns.description",
+    icon: Columns2,
+    isContainer: true,
+    options: [
+      {
+        key: "count",
+        type: "choice",
+        labelKey: "admin.design.blocks.columns.count",
+        values: [2, 3] as const,
+        fallback: 2,
+      },
+    ],
+    render: (_ctx, options, children) => (
+      <div
+        id="layout-columns"
+        className={
+          CONTAINER_COLUMN_CLASSES[option(options, "count", 2)] ??
+          CONTAINER_COLUMN_CLASSES[2]
+        }
+      >
+        {children}
+      </div>
+    ),
+  }
+}
+
+/** Column counts as static class strings — Tailwind scans source text, so a
+ *  computed `grid-cols-${n}` would never be generated. */
+const FEED_COLUMN_CLASSES: Record<number, string> = {
+  2: "grid grid-cols-1 gap-5 sm:grid-cols-2",
+  3: "grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3",
+  4: "grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+}
+
+function option<T extends string | number | boolean>(
+  options: BlockOptions,
+  key: string,
+  fallback: T
+): T {
+  const value = options[key]
+  return (typeof value === typeof fallback ? value : fallback) as T
+}
+
+export const HOME_BLOCKS: BlockDef[] = [
+  {
+    id: "map",
+    pageType: "home",
+    labelKey: "home.blocks.map.label",
+    descriptionKey: "home.blocks.map.description",
+    icon: MapIcon,
+    options: [],
+    render: (ctx) => (
+      // Figma "section-map": full-width rounded container with the floating
+      // search + Explore bar pinned to its bottom edge.
+      <section
+        id="home-map-section"
+        className="limen-map"
+        aria-label={ctx.t("home.view.map")}
+      >
+        <LimenMap
+          city={ctx.city}
+          listings={ctx.cityListings}
+          tileUrl={ctx.tileUrl}
+        />
+
+        <div
+          id="home-map-search"
+          className="limen-search"
+          ref={ctx.floatingSearchRef}
+        >
+          <Search
+            className="ms-2 size-5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            id="home-map-search-input"
+            type="search"
+            placeholder={ctx.t("nav.search")}
+            aria-label={ctx.t("nav.search")}
+            className="h-auto border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
+          />
+          <Button id="home-map-explore-button" className="shrink-0 gap-1.5">
+            {ctx.t("nav.explore")}
+            <Search aria-hidden="true" />
+          </Button>
+        </div>
+      </section>
+    ),
+  },
+  {
+    id: "categories",
+    pageType: "home",
+    labelKey: "home.blocks.categories.label",
+    descriptionKey: "home.blocks.categories.description",
+    icon: LayoutGrid,
+    options: [
+      {
+        key: "showDirectory",
+        type: "toggle",
+        labelKey: "home.blocks.categories.showDirectory",
+        fallback: true,
+      },
+    ],
+    render: (ctx, options) => (
+      <section
+        id="home-categories-section"
+        className="flex flex-col gap-5"
+        aria-label={ctx.t("home.categoriesHeading")}
+      >
+        <div
+          id="home-categories-header"
+          className="flex items-center justify-between gap-3"
+        >
+          <h2
+            id="home-categories-heading"
+            className="m-0 font-heading text-[length:var(--typography-heading-large-size)] leading-[var(--typography-heading-large-line-height)] font-bold"
+          >
+            {ctx.t("home.categoriesHeading")}
+          </h2>
+          <Link
+            id="home-categories-see-all-link"
+            to="/"
+            className="text-[length:var(--typography-label-medium-size)] leading-[var(--typography-label-medium-line-height)] font-semibold text-primary no-underline hover:underline"
+          >
+            {ctx.t("category.seeAll")} ({CATEGORY_COUNT})
+          </Link>
+        </div>
+
+        <CategoryGrid
+          id="category-grid"
+          categories={CATEGORIES}
+          value={ctx.category}
+          onValueChange={ctx.setCategory}
+        />
+
+        {option(options, "showDirectory", true) && (
+          <CategoryDirectory
+            id="category-directory"
+            categories={CATEGORY_DIRECTORY}
+          />
+        )}
+
+        <Button
+          id="home-publish-button"
+          className="gap-1.5 sm:w-fit"
+          render={<Link to="/publish" />}
+        >
+          <Plus aria-hidden="true" />
+          {ctx.t("home.publishCta")}
+        </Button>
+      </section>
+    ),
+  },
+  {
+    id: "feed",
+    pageType: "home",
+    labelKey: "home.blocks.feed.label",
+    descriptionKey: "home.blocks.feed.description",
+    icon: SlidersHorizontal,
+    options: [
+      {
+        key: "cardSize",
+        type: "choice",
+        labelKey: "home.blocks.feed.cardSize",
+        values: ["xl", "rg", "sm"] as const,
+        fallback: "rg",
+      },
+      {
+        key: "columns",
+        type: "choice",
+        labelKey: "home.blocks.feed.columns",
+        values: [2, 3, 4] as const,
+        fallback: 4,
+      },
+    ],
+    render: (ctx, options) => {
+      const cardSize = option(options, "cardSize", "rg") as ListingCardSize
+      const columns = option(options, "columns", 4)
+      return (
+        <section
+          id="home-feed-section"
+          className="flex flex-col gap-5"
+          aria-label={ctx.t("home.feedHeading")}
+        >
+          <div
+            id="home-feed-header"
+            className="flex items-center justify-between gap-3"
+          >
+            <h2
+              id="home-feed-heading"
+              className="m-0 font-heading text-[length:var(--typography-heading-large-size)] leading-[var(--typography-heading-large-line-height)] font-bold"
+            >
+              {ctx.t("home.feedHeading")}
+            </h2>
+            <Button
+              id="home-feed-filter-button"
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+            >
+              <SlidersHorizontal aria-hidden="true" />
+              {ctx.t("home.filter")}
+            </Button>
+          </div>
+
+          <ToggleGroup
+            id="home-feed-distance-toggle"
+            value={[ctx.distance]}
+            onValueChange={(value) => {
+              const next = value[0] as Distance | undefined
+              if (next) ctx.setDistance(next)
+            }}
+            variant="outline"
+            spacing={0}
+            aria-label={ctx.t("home.distanceLabel")}
+          >
+            <ToggleGroupItem id="home-feed-distance-d5" value="d5">
+              {ctx.t("home.distance.d5")}
+            </ToggleGroupItem>
+            <ToggleGroupItem id="home-feed-distance-d10" value="d10">
+              {ctx.t("home.distance.d10")}
+            </ToggleGroupItem>
+            <ToggleGroupItem id="home-feed-distance-any" value="any">
+              {ctx.t("home.distance.any")}
+            </ToggleGroupItem>
+          </ToggleGroup>
+
+          <div
+            id="home-feed-list"
+            className={FEED_COLUMN_CLASSES[columns] ?? FEED_COLUMN_CLASSES[4]}
+          >
+            {ctx.visibleListings.map((listing) => (
+              <ListingCard
+                key={listing.slug}
+                listing={listing}
+                size={cardSize}
+              />
+            ))}
+          </div>
+        </section>
+      )
+    },
+  },
+]
+
+/**
+ * Mobile landing blocks — the builder's view of apps/flutter.
+ *
+ * Metadata only. Option domains mirror the `mobile-home` entry in
+ * apps/api/layouts/blocks.py, which is narrower than the web's on purpose:
+ * no `columns` (a phone has one), and no `xl` card size.
+ */
+export const MOBILE_HOME_BLOCKS: BlockDef[] = [
+  {
+    id: "map",
+    pageType: "mobile-home",
+    labelKey: "admin.design.blocks.map.label",
+    descriptionKey: "admin.design.blocks.map.description",
+    icon: MapIcon,
+    options: [],
+  },
+  {
+    id: "citySwitcher",
+    pageType: "mobile-home",
+    labelKey: "admin.design.blocks.citySwitcher.label",
+    descriptionKey: "admin.design.blocks.citySwitcher.description",
+    icon: Navigation,
+    options: [],
+  },
+  {
+    id: "categories",
+    pageType: "mobile-home",
+    labelKey: "admin.design.blocks.categories.label",
+    descriptionKey: "admin.design.blocks.categories.description",
+    icon: LayoutGrid,
+    options: [
+      {
+        key: "treatment",
+        type: "choice",
+        labelKey: "admin.design.blocks.categories.treatment",
+        values: ["cards", "pills", "tiles"] as const,
+        fallback: "pills",
+      },
+    ],
+  },
+  {
+    id: "feed",
+    pageType: "mobile-home",
+    labelKey: "admin.design.blocks.feed.label",
+    descriptionKey: "admin.design.blocks.feed.description",
+    icon: SlidersHorizontal,
+    options: [
+      {
+        key: "cardSize",
+        type: "choice",
+        labelKey: "home.blocks.feed.cardSize",
+        values: ["rg", "sm"] as const,
+        fallback: "rg",
+      },
+    ],
+  },
+]
+
+/** The public surfaces. The admin dashboard's binding lives apart in
+ *  data/dashboard-blocks.tsx so its components never reach this module —
+ *  pages/home.tsx imports from here, so anything imported here ships in the
+ *  public bundle. data/block-registry.ts joins the two for the builder. */
+const INSTANCE_PUBLIC_BLOCKS = import.meta.glob<BlockDef[]>(
+  "../instance/blocks/{home,mobile-home}.tsx",
+  { eager: true, import: "default" }
+)
+
+const HOME_BASE = [...HOME_BLOCKS, columnsBlock("home")]
+
+export const PUBLIC_BLOCKS_BY_PAGE: Partial<Record<PageType, BlockDef[]>> = {
+  home: [
+    ...HOME_BASE,
+    ...instanceBlocks(INSTANCE_PUBLIC_BLOCKS, "home", HOME_BASE),
+  ],
+  "mobile-home": [
+    ...MOBILE_HOME_BLOCKS,
+    ...instanceBlocks(
+      INSTANCE_PUBLIC_BLOCKS,
+      "mobile-home",
+      MOBILE_HOME_BLOCKS
+    ),
+  ],
+}
+
+/** Resolve a block within the public surfaces. */
+export function findPublicBlock(
+  pageType: PageType,
+  id: string
+): BlockDef | undefined {
+  return PUBLIC_BLOCKS_BY_PAGE[pageType]?.find((block) => block.id === id)
+}
+
+export { columnsBlock }
+
+/**
+ * Seed layout — the tier-3 fallback, used only on a cold browser that has
+ * never successfully reached the API. Not the normal offline path; that is
+ * the cache (lib/layout-cache.ts).
+ */
+export const DEFAULT_HOME_LAYOUT: LayoutBlock[] = [
+  { id: "map", visible: true, options: {} },
+  { id: "categories", visible: true, options: { showDirectory: true } },
+  { id: "feed", visible: true, options: { cardSize: "rg", columns: 4 } },
+]

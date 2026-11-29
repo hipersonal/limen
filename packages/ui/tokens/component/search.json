@@ -1,0 +1,84 @@
+{
+  "component": {
+    "search": {
+      "$description": "The search bar: a capsule carrying a leading glyph, the query field and the Explore action. Sourced from the design file's 'Floating Search Bar' instance, which the web floats over the map (.limen-search in apps/web/src/pages/home.css) and mobile seats in the second row of the header — one bar, two placements.",
+      "overlap": {
+        "$description": "How far the web's floating instance hangs below the map pane into the feed. Placement, not shape: mobile's header row has nothing to overlap and does not read it.",
+        "$type": "dimension",
+        "$value": "37px"
+      },
+      "blur": {
+        "$type": "dimension",
+        "$value": "{blur.lg}"
+      },
+      "background": {
+        "$type": "color",
+        "$value": "{color.surface-container-lowest}"
+      },
+      "foreground": {
+        "$type": "color",
+        "$value": "{color.on-surface}"
+      },
+      "placeholder": {
+        "$type": "color",
+        "$value": "{color.on-surface-variant}"
+      },
+      "icon": {
+        "$type": "color",
+        "$value": "{color.on-surface-variant}"
+      },
+      "outline": {
+        "$type": "color",
+        "$value": "{color.outline-variant}"
+      },
+      "elevation": {
+        "$type": "shadow",
+        "$value": "{elevation.2}"
+      },
+      "radius": {
+        "$type": "dimension",
+        "$value": "{radius.full}"
+      },
+      "padding-inline": {
+        "$type": "dimension",
+        "$value": "{space.3}"
+      },
+      "padding-block": {
+        "$type": "dimension",
+        "$value": "{space.1}"
+      },
+      "gap": {
+        "$type": "dimension",
+        "$value": "{space.2}"
+      },
+      "min-height": {
+        "$type": "dimension",
+        "$value": "{space.12}"
+      },
+      "icon-size": {
+        "$type": "dimension",
+        "$value": "{space.5}"
+      },
+      "font-family": {
+        "$type": "fontFamily",
+        "$value": "{typography.body.medium.family}"
+      },
+      "font-size": {
+        "$type": "dimension",
+        "$value": "{typography.body.medium.size}"
+      },
+      "font-weight": {
+        "$type": "fontWeight",
+        "$value": "{typography.body.medium.weight}"
+      },
+      "line-height": {
+        "$type": "dimension",
+        "$value": "{typography.body.medium.line-height}"
+      },
+      "tracking": {
+        "$type": "dimension",
+        "$value": "{typography.body.medium.tracking}"
+      }
+    }
+  }
+}

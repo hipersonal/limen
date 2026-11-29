@@ -1,0 +1,43 @@
+/*
+ * Listing media placeholders (card thumbnail + detail-page hero), shared
+ * between listing-card.tsx and the listing detail page. Every value below
+ * resolves through an existing Limen custom property — see
+ * packages/ui/src/styles/tokens.css.
+ */
+
+.limen-thumb {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  border-radius: var(--component-card-media-radius);
+  overflow: hidden;
+}
+/* Card thumbnails run edge to edge (Figma listing Card: media container at
+   padding 0). The Card's own overflow-hidden clips them to the card radius,
+   so the thumb drops its corner rounding. The detail-page hero keeps it. */
+.limen-thumb.limen-thumb--bleed {
+  border-radius: 0;
+}
+.limen-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.limen-thumb.bread {
+  background: linear-gradient(135deg, var(--color-tertiary-container), var(--color-tertiary));
+}
+.limen-thumb.repair {
+  background: linear-gradient(135deg, var(--color-secondary-container), var(--color-secondary));
+}
+.limen-thumb.veg {
+  background: linear-gradient(135deg, var(--color-primary-container), var(--color-primary));
+}
+.limen-thumb.tacos {
+  background: linear-gradient(135deg, var(--color-secondary-container), var(--color-secondary));
+}
+.limen-thumb.vinyl {
+  background: linear-gradient(135deg, var(--color-primary-container), var(--color-primary));
+}
+.limen-thumb.plants {
+  background: linear-gradient(135deg, var(--color-tertiary-container), var(--color-tertiary));
+}

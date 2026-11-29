@@ -1,0 +1,865 @@
+{
+  "$locale": "en",
+  "$name": "English",
+  "nav": {
+    "brand": "Limen",
+    "messages": "Messages",
+    "favorites": "Favorites",
+    "wall": "Wall",
+    "notifications": "Notifications",
+    "help": "Help",
+    "home": "Home",
+    "search": "Search your area…",
+    "explore": "Explore",
+    "publish": "Publish",
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "language": "Language",
+    "account": "Account",
+    "cart": "Cart",
+    "collapseHeader": "Hide search",
+    "expandHeader": "Show search",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "drawer": {
+      "title": "Account menu",
+      "description": "Quick access to categories, publishing, and account settings.",
+      "greeting": "Hi, {name}",
+      "subtitle": "Exploring the neighborhood",
+      "others": "Others",
+      "settings": "Settings",
+      "logout": "Log out"
+    }
+  },
+  "home": {
+    "feedHeading": "What's around",
+    "feedSubheading": "What's on offer around the corner",
+    "categoriesHeading": "Categories",
+    "publishCta": "Post something nearby",
+    "filter": "Filter",
+    "distanceLabel": "Distance",
+    "distance": {
+      "d1": "1 km",
+      "d5": "5 km",
+      "d10": "10 km",
+      "any": "Any"
+    },
+    "view": {
+      "map": "Map",
+      "list": "List"
+    },
+    "resultsSummary": "{name} listings nearby",
+    "publishPrompt": "Got something to offer?",
+    "layout": {
+      "staleFallback": "Couldn't reach the server. You're seeing the last saved layout for this page.",
+      "seedFallback": "Couldn't reach the server and no saved layout exists. You're seeing the default layout."
+    },
+    "blocks": {
+      "map": {
+        "label": "Map",
+        "description": "Area map with the floating search bar."
+      },
+      "categories": {
+        "label": "Categories",
+        "description": "Category grid, directory, and publish call to action.",
+        "showDirectory": "Show directory"
+      },
+      "feed": {
+        "label": "Listings",
+        "description": "Grid of nearby listings with the distance filter.",
+        "cardSize": "Card size",
+        "columns": "Columns"
+      }
+    }
+  },
+  "category": {
+    "label": "Category",
+    "all": "All",
+    "food": "Food",
+    "services": "Services",
+    "goods": "Goods",
+    "home": "Home & garden",
+    "trueque": "Barter",
+    "pets": "Pets",
+    "jobs": "Jobs",
+    "garden": "Garden",
+    "clothing": "Clothing",
+    "tech": "Tech",
+    "seeAll": "See all"
+  },
+  "city": {
+    "label": "City"
+  },
+  "footer": {
+    "poweredBy": "Powered by",
+    "social": {
+      "label": "Social links",
+      "linkedin": "Linkedin",
+      "twitter": "Twitter",
+      "facebook": "Facebook"
+    }
+  },
+  "exchange": {
+    "pesos": "Pesos",
+    "trueque": "Barter",
+    "neutral": "Other"
+  },
+  "listing": {
+    "postedBy": "by {name}",
+    "save": "Save",
+    "contact": "Contact",
+    "view": "View listing",
+    "bread": {
+      "title": "Sourdough bread",
+      "body": "Baked this morning. Crackling crust, open crumb. Reserve yours before noon.",
+      "price": "$1,800",
+      "meta": "300 m away"
+    },
+    "repair": {
+      "title": "Bicycle repairs",
+      "body": "Brake and gear tune-ups in exchange for mate, veg, or a hand in the garden.",
+      "price": "Barter",
+      "meta": "1.2 km away"
+    },
+    "veg": {
+      "title": "Garden vegetables",
+      "body": "Weekly seasonal box, picked at dawn. No agrochemicals.",
+      "price": "$900",
+      "meta": "650 m away"
+    },
+    "tacos": {
+      "title": "Street tacos",
+      "body": "Al pastor and carnitas, pressed tortillas made to order. Evenings by the park.",
+      "price": "US$ 8",
+      "meta": "0.4 mi away"
+    },
+    "vinyl": {
+      "title": "Vinyl record swap",
+      "body": "Trade your doubles — soul, cumbia, and LA punk. Bring a crate, leave with a crate.",
+      "price": "Barter",
+      "meta": "1.1 mi away"
+    },
+    "plants": {
+      "title": "Potted plants & cuttings",
+      "body": "Monstera cuttings, herbs, and succulents grown on a sunny balcony.",
+      "price": "US$ 5–15",
+      "meta": "0.7 mi away"
+    },
+    "medialunas": {
+      "title": "Butter medialunas",
+      "body": "Argentine croissants, glazed while still warm. Sold by the dozen, baked daily from 6 a.m.",
+      "price": "$2,400",
+      "meta": "310 m away"
+    },
+    "focaccia": {
+      "title": "Rosemary focaccia",
+      "body": "Thick, olive-oil-rich slab with sea salt. Cut to order, whole trays on request.",
+      "price": "$2,100",
+      "meta": "320 m away"
+    },
+    "starter": {
+      "title": "Sourdough starter",
+      "body": "A jar of five-year-old starter with feeding notes. Swap it for flour, eggs, or a recipe.",
+      "price": "Barter",
+      "meta": "290 m away"
+    },
+    "cleaning": {
+      "title": "Record cleaning & repair",
+      "body": "Ultrasonic cleaning and sleeve repair. Pay in crates, cash, or a record I haven't heard.",
+      "price": "Barter",
+      "meta": "1.1 mi away"
+    },
+    "turntable": {
+      "title": "Turntable tune-ups",
+      "body": "Cartridge alignment, belt swaps, and speed calibration. Most jobs done in a day.",
+      "price": "US$ 25",
+      "meta": "1.2 mi away"
+    }
+  },
+  "sample": {
+    "greeting": "Hi, {name}!",
+    "itemsFound": "We found {name} near you",
+    "empty": "Nothing here just yet"
+  },
+  "admin": {
+    "login": {
+      "title": "Admin Panel",
+      "subtitle": "Sign in to the management console",
+      "identifier": "Email or username",
+      "password": "Password",
+      "submit": "Sign in",
+      "codeLabel": "Authenticator code",
+      "verify": "Verify",
+      "invalidCredentials": "Invalid email/username or password.",
+      "invalidCode": "That code didn't match. Try again.",
+      "expired": "Your sign-in window expired — start again.",
+      "unreachable": "Can't reach the server. Is the API running?"
+    },
+    "register": {
+      "title": "Create your account",
+      "subtitle": "You've been invited to the management console",
+      "name": "Name",
+      "email": "Email",
+      "emailLocked": "This invite is bound to this email address.",
+      "password": "Password",
+      "confirmPassword": "Confirm password",
+      "passwordMismatch": "Passwords don't match.",
+      "submit": "Create account",
+      "error": {
+        "email_taken": "An account with this email already exists.",
+        "email_mismatch": "This invite was issued for a different email.",
+        "email_required": "Email is required."
+      },
+      "tokenError": {
+        "invalid_token": "This invite link is not valid.",
+        "missing_token": "This invite link is missing its token.",
+        "used": "This invite has already been used.",
+        "expired": "This invite has expired.",
+        "revoked": "This invite was revoked.",
+        "unreachable": "Can't reach the server. Is the API running?"
+      }
+    },
+    "enroll": {
+      "title": "Set up two-factor authentication",
+      "scanHint": "Scan the QR code with your authenticator app, then enter the 6-digit code to finish.",
+      "qrAlt": "TOTP enrollment QR code",
+      "manualEntry": "Or enter this key manually:",
+      "codeLabel": "Authenticator code",
+      "codeHint": "6-digit code from your authenticator app",
+      "confirm": "Confirm & sign in",
+      "invalidCode": "That code didn't match. Try again.",
+      "expired": "Your sign-in window expired — start again.",
+      "beginFailed": "Couldn't start enrollment. Reload and try again."
+    },
+    "nav": {
+      "brand": "Admin Panel",
+      "brandSub": "Management console",
+      "dashboard": "Dashboard",
+      "categories": "Categories",
+      "communities": "Communities",
+      "community": "Community",
+      "systemConfig": "System config",
+      "accounts": "Accounts",
+      "locality": "Locality",
+      "plugins": "Plugins",
+      "themes": "Themes",
+      "design": "Design",
+      "tools": "Tools",
+      "logout": "Log out",
+      "userMenu": "User menu",
+      "roleSuperuser": "Superuser",
+      "roleMember": "Member",
+      "toggleSidebar": "Toggle sidebar",
+      "search": "Search resources, users, or settings…",
+      "notifications": "Notifications",
+      "settings": "Settings",
+      "createNew": "Create New",
+      "designLayout": "Layout",
+      "designBranding": "Branding"
+    },
+    "accounts": {
+      "title": "Accounts",
+      "usersTitle": "Users",
+      "invitesTitle": "Invites",
+      "email": "Email",
+      "name": "Name",
+      "role": "Role",
+      "twoFactor": "2FA",
+      "twoFactorEnabled": "Enabled",
+      "joined": "Joined",
+      "status": "Status",
+      "created": "Created",
+      "expires": "Expires",
+      "usedBy": "Used by",
+      "noInvites": "No invites yet.",
+      "statusValue": {
+        "pending": "Pending",
+        "used": "Used",
+        "expired": "Expired",
+        "revoked": "Revoked"
+      },
+      "inviteUser": "Invite user",
+      "inviteTitle": "Invite a new user",
+      "inviteHint": "Generates a single-use registration link you can share.",
+      "inviteCreatedHint": "Share this link with the invitee — it's shown only once.",
+      "inviteEmail": "Email (optional)",
+      "inviteEmailPlaceholder": "person@example.com",
+      "inviteEmailHint": "If set, registration is locked to this address.",
+      "inviteError": "Couldn't create the invite. Try again.",
+      "createInvite": "Create invite",
+      "inviteLink": "Invite link",
+      "copyLink": "Copy link",
+      "copied": "Copied!",
+      "singleUseNote": "Valid for 7 days, single use.",
+      "done": "Done",
+      "loadError": "Couldn't load accounts data."
+    },
+    "locality": {
+      "title": "Locality",
+      "subtitle": "Where this server is: the cities its map covers, and the map tiles it serves to every client.",
+      "statusSaved": "Saved",
+      "statusUnsaved": "Unsaved changes",
+      "discard": "Discard",
+      "save": "Save",
+      "loadError": "Couldn't load the locality settings.",
+      "saveError": "Couldn't save the cities. Your changes are still here; try again.",
+      "areaTitle": "Map area",
+      "areaHint": "What each city's map can pan across, and what a tile download covers.",
+      "mapLabel": "Map of the configured areas",
+      "center": "Centre",
+      "area": "Area",
+      "zoom": "Zoom",
+      "areaValue": "±{km} km",
+      "radius": "Area around the centre",
+      "noSelection": "Select a city to adjust its area.",
+      "budgetLabel": "Tiles to download",
+      "budgetValue": "{count} / {max}",
+      "budgetHint": "Zooms 0 to {zoom}, every city together. One download can take up to {max} tiles or {mb} MB.",
+      "budgetOver": "More than one download allows. Shrink an area, or generate the tiles yourself (Step by step).",
+      "citiesTitle": "Cities",
+      "citiesHintFile": "From the server's cities file. Saving here replaces it; remove every city and save to go back to it.",
+      "citiesHintPanel": "Saved in this panel. Remove every city and save to go back to the server's cities file.",
+      "searchLabel": "Find a city",
+      "searchPlaceholder": "Buenos Aires, Argentina",
+      "search": "Search",
+      "searchHint": "Searches OpenStreetMap when you press Search.",
+      "searching": "Searching…",
+      "noResults": "No places found. Try adding the province or country.",
+      "searchError": {
+        "geocoder_unreachable": "The place search isn't answering. Try again in a moment.",
+        "invalid_query": "Type at least two characters.",
+        "generic": "Couldn't search."
+      },
+      "add": "Add",
+      "use": "Use this city",
+      "default": "Default",
+      "makeDefault": "Make default",
+      "remove": "Remove {name}",
+      "noCities": "No cities yet",
+      "noCitiesHint": "Search for a city to add it. Saving an empty list goes back to the server's cities file.",
+      "tilesTitle": "Map tiles",
+      "tilesHint": "Serve the map from this server instead of an outside tile service.",
+      "sourceOwn": "Self-hosted",
+      "sourceRemote": "External",
+      "ownSummary": "{count} tiles · {size} · zooms {min}–{max}",
+      "ownDownloaded": "Downloaded {date}",
+      "ownProvided": "Provided {date}",
+      "remoteSummary": "Until then the map loads from {host}.",
+      "removeTiles": "Remove tiles",
+      "removeError": "Couldn't remove the tiles.",
+      "modeLabel": "How to get the tiles",
+      "modeAutomatic": "Download automatically",
+      "modeManual": "Step by step",
+      "automaticBody": "Fetches the tiles for the saved cities from {host}, within its terms for offline downloads: up to {max} tiles or {mb} MB, four requests at a time.",
+      "terms": "OpenFreeMap terms",
+      "download": "Download tiles",
+      "downloadAgain": "Download again",
+      "saveFirst": "Save your changes first: the download covers the saved cities.",
+      "downloading": "Downloading tiles",
+      "downloadProgress": "{done} / {total} tiles · {size}",
+      "downloadDone": "Done. The map now loads from this server.",
+      "downloadError": {
+        "too_many_tiles": "The areas add up to more than {max} tiles. Shrink an area, or generate the tiles yourself.",
+        "too_large": "The download passed {mb} MB before it finished. Shrink an area, or generate the tiles yourself.",
+        "source_unreachable": "Couldn't reach the tile service. Check the server's internet access and try again.",
+        "interrupted": "The download stopped when the server restarted. Start it again.",
+        "unexpected": "The download failed. The previous map is unchanged.",
+        "download_running": "A download is already running.",
+        "generic": "Couldn't start the download."
+      },
+      "step1Title": "Get the area's OpenStreetMap data",
+      "step1Body": "On BBBike extract, tick “show lng/lat”, enter these corners and choose “Protocol Buffer (PBF)”. The link arrives by email in a few minutes. Save the file as {file} in an empty folder.",
+      "openExtract": "Open BBBike extract",
+      "cornerSW": "South-west (lng, lat)",
+      "cornerNE": "North-east (lng, lat)",
+      "step2Title": "Turn it into map tiles with Planetiler",
+      "step2Body": "Planetiler builds the same kind of tiles OpenFreeMap serves. Run one of these in that folder. The first run also downloads coastline and lake data, so leave a few GB free.",
+      "withBrew": "With Homebrew",
+      "withDocker": "With Docker",
+      "step3Title": "Upload {file}",
+      "step3Body": "Up to {size}. For a bigger file, copy it onto the server at {path}; it is used right away.",
+      "upload": "Upload tiles",
+      "uploading": "Uploading…",
+      "uploadError": {
+        "not_mbtiles": "That isn't an MBTiles file.",
+        "not_vector_tiles": "That file holds images, not vector tiles.",
+        "not_openmaptiles": "Those tiles use a different schema. Generate them with Planetiler so the map can draw them.",
+        "empty_tileset": "That file has no tiles.",
+        "too_large": "The file is larger than {size}.",
+        "download_running": "Wait for the running download to finish.",
+        "generic": "Couldn't upload the file."
+      },
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "themes": {
+      "title": "Themes",
+      "panelTheme": "Panel theme",
+      "description": "Choose the theme for this admin panel. Applies per deployment of the Limen platform.",
+      "zeroOne": "Limen ZeroOne",
+      "limen": "Limen default",
+      "lightOnlyNote": "Limen ZeroOne is light-only for now."
+    },
+    "design": {
+      "title": "Layout",
+      "subtitle": "Arrange the sections of each page. Changes stay in draft until you publish.",
+      "statusDraft": "Unpublished changes",
+      "statusLive": "Published",
+      "discard": "Discard",
+      "publish": "Publish",
+      "canvasHint": "Drag to reorder, or focus a handle and use space and arrow keys.",
+      "emptyCanvas": "No sections on this page.",
+      "paletteTitle": "Available sections",
+      "paletteHint": "Add a section to the page.",
+      "paletteEmpty": "Every section is already on the page.",
+      "visible": "Visible",
+      "reorder": "Reorder {name}",
+      "remove": "Remove {name}",
+      "loadError": "Couldn't load the draft.",
+      "saveError": "Couldn't save the draft. Restored the last saved state.",
+      "publishError": "Couldn't publish the changes.",
+      "discardError": "Couldn't discard the changes.",
+      "pageTypeLabel": "Page to edit",
+      "pages": {
+        "home": "Website",
+        "mobileHome": "Mobile app",
+        "dashboard": "Dashboard"
+      },
+      "mobileHint": "The map is the screen's backdrop: its order changes nothing, but hiding it turns the rest into a full-screen list.",
+      "blocks": {
+        "map": {
+          "label": "Map",
+          "description": "Full-screen map behind the draggable sheet."
+        },
+        "citySwitcher": {
+          "label": "City switcher",
+          "description": "Control for changing city, over the map."
+        },
+        "feed": {
+          "label": "Listings",
+          "description": "Nearby listings inside the sheet."
+        },
+        "categories": {
+          "label": "Categories",
+          "description": "Category grid inside the sheet.",
+          "treatment": "Style"
+        },
+        "columns": {
+          "label": "Columns",
+          "description": "Container: places the sections you drop inside it side by side.",
+          "count": "Count"
+        },
+        "stats": {
+          "label": "Metrics",
+          "description": "Row of cards with the headline numbers.",
+          "density": "Density"
+        },
+        "activity": {
+          "label": "Recent activity",
+          "description": "Latest system events.",
+          "limit": "Rows"
+        },
+        "quickLinks": {
+          "label": "Quick links",
+          "description": "Shortcuts to the most frequent tasks."
+        },
+        "systemHealth": {
+          "label": "System health",
+          "description": "Health metrics with progress bars."
+        }
+      },
+      "containerEmpty": "Drop sections here, or add them from the palette.",
+      "addToContainer": "Add to {name}",
+      "moveOut": "Move out of container",
+      "chrome": {
+        "header": "Header",
+        "footer": "Footer",
+        "hint": "Fixed — cannot be moved or hidden"
+      }
+    },
+    "branding": {
+      "title": "Branding",
+      "subtitle": "How this server presents itself: its name, logo and colours. Saved changes go live right away.",
+      "statusSaved": "Saved",
+      "statusUnsaved": "Unsaved changes",
+      "discard": "Discard",
+      "save": "Save",
+      "loadError": "Couldn't load the branding settings.",
+      "saveError": "Couldn't save the changes. Your edits are still here; try again.",
+      "identityTitle": "Identity",
+      "identityHint": "Shown in the app and to every client that connects to this server.",
+      "name": "Name",
+      "description": "Description",
+      "defaultHint": "Leave blank to use this server's default: {value}",
+      "assetsTitle": "Logo and favicon",
+      "assetsHint": "SVG or PNG, up to {size} KB. Uploads take effect immediately.",
+      "logo": "Logo",
+      "logoHint": "Appears in headers and in the mobile app.",
+      "favicon": "Favicon",
+      "faviconHint": "The browser tab icon. A square image works best.",
+      "upload": "Upload",
+      "replace": "Replace",
+      "remove": "Remove",
+      "noAsset": "Nothing uploaded",
+      "assetError": {
+        "unsupported_type": "Only SVG and PNG files are supported.",
+        "unsafe_svg": "This SVG contains scripts or embedded content, so it can't be used.",
+        "too_large": "The file is larger than {size} KB.",
+        "empty_file": "The file is empty.",
+        "generic": "Couldn't upload the file.",
+        "remove": "Couldn't remove the file."
+      },
+      "colorsTitle": "Colours",
+      "colorsHint": "Key colours of the brand palettes. Each one is a seed: regenerating builds a full tonal ramp from it. Leave one unset to keep the design system's own.",
+      "colorPrimary": "Primary",
+      "colorPrimaryHint": "Buttons, links and active states.",
+      "colorSecondary": "Secondary",
+      "colorSecondaryHint": "Supporting accents and selected chips.",
+      "colorNeutral": "Neutral",
+      "colorNeutralHint": "Surfaces, text and outlines.",
+      "colorDefault": "Default",
+      "colorReset": "Reset to default",
+      "colorPick": "Pick the {label} colour",
+      "colorInvalid": "Use the #rrggbb format, for example #3745ed.",
+      "regenerate": "Regenerate palettes",
+      "regenerateHint": "Builds a full tonal ramp from each key colour. Nothing changes for visitors until you save.",
+      "regenerateUpToDate": "These palettes match the key colours above.",
+      "regenerateStale": "The key colours have changed. Regenerate to rebuild the palettes from them.",
+      "paletteTitle": "Palettes",
+      "paletteSwatch": "{family} tone {tone}, {value}",
+      "paletteFamilyPrimary": "Primary",
+      "paletteFamilySecondary": "Secondary",
+      "paletteFamilyTertiary": "Tertiary",
+      "paletteFamilyNeutral": "Neutral",
+      "paletteFamilyNeutralVariant": "Neutral variant",
+      "paletteFamilyError": "Error",
+      "paletteFamilyOwn": "{family} — design system"
+    },
+    "dashboard": {
+      "title": "Dashboard Overview",
+      "subtitle": "Real-time statistics and updates across your CMS ecosystem.",
+      "dateRange": "Oct 12 – Oct 19",
+      "export": "Export Report",
+      "recentActivity": "Recent Activity",
+      "viewAll": "View All",
+      "quickLinks": "Quick Links",
+      "systemHealth": "System Health",
+      "stats": {
+        "users": "Total Users",
+        "services": "Active Services",
+        "posts": "Community Posts",
+        "plugins": "New Plugins",
+        "lifetime": "Lifetime"
+      },
+      "delta": {
+        "stable": "Stable"
+      },
+      "badge": {
+        "new": "NEW"
+      },
+      "activity": {
+        "schema": {
+          "text": "System updated the {highlight} schema.",
+          "highlight": "Main Catalog",
+          "timestamp": "2 minutes ago",
+          "badge": "SCHEMA"
+        },
+        "goods": {
+          "text": "User #491 listed a new product in Goods.",
+          "timestamp": "14 minutes ago",
+          "badge": "GOODS"
+        },
+        "security": {
+          "text": "Security Alert: Multiple failed login attempts on node_v4.",
+          "timestamp": "1 hour ago",
+          "badge": "CRITICAL"
+        },
+        "plugin": {
+          "text": "Plugin \"Auto-SEO\" was successfully verified and published.",
+          "timestamp": "3 hours ago",
+          "badge": "PLUGINS"
+        }
+      },
+      "quick": {
+        "backups": "Backups",
+        "logs": "Logs",
+        "tickets": "Tickets",
+        "apiKeys": "API Keys"
+      },
+      "health": {
+        "operational": "Operational",
+        "cpu": "CPU Usage",
+        "memory": "Memory"
+      }
+    }
+  },
+  "server": {
+    "connect": {
+      "title": "Choose your server",
+      "intro": "Limen is a network of independent neighbourhood marketplaces. Each one runs its own server. Enter the address of the one you want to use.",
+      "label": "Server address",
+      "placeholder": "market.example.org",
+      "action": "Connect",
+      "connecting": "Connecting…",
+      "enter": "Enter",
+      "retry": "Try again",
+      "back": "Try a different address"
+    },
+    "error": {
+      "invalidUrl": "That doesn't look like a valid address.",
+      "insecureUrl": "http:// is only allowed on private networks. A public server needs https://.",
+      "unreachable": "Couldn't reach that server. Check the address and your connection.",
+      "notALimenServer": "Something answered, but it isn't a Limen server.",
+      "incompatibleVersion": "That server needs a newer version of the app."
+    },
+    "locked": {
+      "unreachable": "Couldn't reach this app's server."
+    },
+    "settings": {
+      "title": "Server",
+      "connectedTo": "Connected to",
+      "tileHost": "Maps served by",
+      "change": "Change server",
+      "disconnect": "Disconnect",
+      "disconnectHint": "Clears what this app stored from this server."
+    }
+  },
+  "publish": {
+    "title": "New listing",
+    "step": "Step {current} of {total}",
+    "back": "Back",
+    "next": "Next",
+    "submit": "Publish",
+    "close": "Close",
+    "what": {
+      "title": "What are you posting?",
+      "subtitle": "A clear photo and a short title are enough.",
+      "photos": "Photos",
+      "cover": "Cover",
+      "add": "Add",
+      "titleLabel": "Title",
+      "titleHint": "Sourdough bread",
+      "category": "Category",
+      "tags": "Tags",
+      "photosHint": "Up to {max} photos. The first one is the cover.",
+      "addPhotos": "Add photos",
+      "photoAlt": "Photo {n}",
+      "removePhoto": "Remove photo {n}",
+      "makeCover": "Make cover",
+      "titleCount": "{count} / {max}",
+      "tagsHint": "Pick up to {max}.",
+      "categoryHint": "Choose the closest fit.",
+      "takePhoto": "Take a photo",
+      "chooseFromLibrary": "Choose from your library"
+    },
+    "how": {
+      "title": "How are you trading it?",
+      "subtitle": "Cash, barter, or both.",
+      "modePesos": "Cash",
+      "modePesosHint": "Set a price",
+      "modeTrueque": "Barter",
+      "modeTruequeHint": "Offer a swap",
+      "modeBoth": "Both",
+      "modeBothHint": "Price and barter",
+      "price": "Price",
+      "priceHint": "1,800",
+      "perUnit": "per unit",
+      "alsoTrueque": "I also accept barter",
+      "description": "Description",
+      "descriptionHint": "Baked this morning. Crisp crust, airy crumb.",
+      "descriptionCount": "{count} / {max}"
+    },
+    "where": {
+      "title": "Where and when?",
+      "subtitle": "We show the area, never your exact address.",
+      "zone": "Area",
+      "zoneValue": "Centre · 300 m radius",
+      "availability": "Availability",
+      "now": "Now",
+      "today": "Today",
+      "week": "This week",
+      "pickup": "Pickup",
+      "pickupValue": "Mon to Sat · 8am to 1pm",
+      "preview": "How it will look",
+      "city": "City",
+      "pickupHint": "Mon to Sat · 8am to 1pm",
+      "privacy": "Neighbours see the city and your pickup note, never your address."
+    },
+    "submitting": "Publishing…",
+    "stepsLabel": "Publishing steps",
+    "crop": {
+      "title": "Frame your photo",
+      "description": "Drag to move it. Zoom and rotate until it looks right.",
+      "area": "Photo cropping area",
+      "zoom": "Zoom",
+      "rotate": "Rotate",
+      "shape": "Shape",
+      "shapeWide": "Wide",
+      "shapeStandard": "4:3",
+      "shapeSquare": "Square",
+      "skip": "Skip photo",
+      "apply": "Use photo",
+      "working": "Preparing…",
+      "unreadable": "That file couldn't be opened as a photo."
+    },
+    "preview": {
+      "untitled": "Your title appears here",
+      "noDescription": "Your description appears here.",
+      "barterOnly": "Barter",
+      "noCategory": "No category yet"
+    },
+    "done": {
+      "title": "Your listing is live",
+      "body": "Neighbours can find it now.",
+      "another": "Post another",
+      "home": "Back to home",
+      "snackbar": "Your listing is live."
+    },
+    "error": {
+      "generic": "Couldn't publish. Check your connection and try again.",
+      "title_required": "Add a title.",
+      "title_too_long": "The title is too long.",
+      "invalid_category": "Choose a category.",
+      "invalid_tag": "One of the tags isn't valid.",
+      "too_many_tags": "Too many tags.",
+      "invalid_mode": "Choose how you're trading it.",
+      "price_required": "Set a price, or choose barter only.",
+      "invalid_price": "That price isn't valid.",
+      "invalid_availability": "Choose when it's available.",
+      "description_too_long": "The description is too long.",
+      "pickup_too_long": "The pickup note is too long.",
+      "unknown_city": "This server doesn't cover that city.",
+      "invalid_location": "The location isn't valid.",
+      "too_many_images": "Too many photos.",
+      "unsupported_type": "Photos must be JPEG, PNG or WebP.",
+      "image_too_large": "A photo is too large.",
+      "empty_file": "A photo was empty.",
+      "unauthorized": "Publishing needs an account, and signing in isn't available in the app yet."
+    }
+  },
+  "onboarding": {
+    "continue": "Continue",
+    "skip": "Skip",
+    "back": "Back",
+    "welcome": {
+      "title": "Your neighbourhood, close by",
+      "body": "Buy, sell and barter with neighbours around the corner. No shipping, no middlemen.",
+      "browse": "Look around first"
+    },
+    "invite": {
+      "title": "Do you have an invite code?",
+      "body": "A code puts you straight into the neighbourhood of whoever invited you. It's optional — without one you still get in, by location.",
+      "label": "Code"
+    },
+    "email": {
+      "title": "Enter your email",
+      "body": "We'll send you a 6-digit code. No passwords.",
+      "label": "Email",
+      "hint": "roberto@example.com",
+      "sent": "Code sent to {email}",
+      "resendIn": "Resend in {seconds}",
+      "resend": "Resend code"
+    },
+    "name": {
+      "title": "What should we call you?",
+      "body": "Your name and face help neighbours reply to you.",
+      "first": "First name",
+      "last": "Last name (optional)",
+      "rules": "I accept the neighbourhood house rules"
+    },
+    "location": {
+      "title": "Turn on your location",
+      "body": "So we can show you what's on offer nearby. We never share your exact address — only your area.",
+      "change": "Change",
+      "enable": "Enable location"
+    },
+    "interests": {
+      "title": "What are you interested in?",
+      "body": "Pick at least three. You can change them whenever you like.",
+      "chosen": "{count} chosen"
+    },
+    "done": {
+      "title": "All set, {name}",
+      "body": "You're in your neighbourhood.",
+      "tipMapTitle": "Drag the map",
+      "tipMapBody": "It shrinks on its own as you scroll to the feed",
+      "tipTruequeTitle": "Try bartering",
+      "tipTruequeBody": "Offer something in exchange, no cash",
+      "start": "Get started"
+    },
+    "blocked": "Can't create the account yet: the server needs token auth and email sending."
+  },
+  "vendor": {
+    "sidebarLabel": "Vendor details",
+    "verified": "Verified",
+    "memberSince": "Member since {year}",
+    "profile": {
+      "exchanges": "Accepts"
+    },
+    "products": {
+      "heading": "On offer",
+      "count": "{count} on offer",
+      "countOne": "1 on offer",
+      "emptyTitle": "Nothing on offer yet",
+      "emptyDescription": "This vendor hasn't published anything. Check back soon."
+    },
+    "reputation": {
+      "title": "Reputation",
+      "ratingLabel": "Rated {rating} out of {max}",
+      "reviews": "{count} reviews",
+      "reviewsOne": "1 review",
+      "noReviews": "No reviews yet",
+      "starsRow": "{stars} stars",
+      "starsRowOne": "1 star",
+      "exchanges": "Exchanges completed",
+      "response": "Typical reply",
+      "responseValue": "~{minutes} min"
+    },
+    "contact": {
+      "title": "Contact",
+      "message": "Send message",
+      "phone": "Phone",
+      "email": "Email",
+      "address": "Address",
+      "hours": "Hours"
+    },
+    "lucia-bakery": {
+      "name": "Lucía's Bakery",
+      "bio": "Family bakery run out of a corner kitchen. Slow-fermented breads and butter pastries, baked fresh every morning.",
+      "neighborhood": "Palermo, Buenos Aires",
+      "hours": "Mon–Sat, 7 am–1 pm"
+    },
+    "el-rulo": {
+      "name": "El Rulo Workshop",
+      "bio": "Neighborhood bike workshop. We fix brakes, gears, and flat tires — and gladly take barter for the work.",
+      "neighborhood": "Almagro, Buenos Aires",
+      "hours": "Tue–Sat, 9 am–6 pm"
+    },
+    "la-vale": {
+      "name": "La Vale Market Garden",
+      "bio": "Small market garden growing seasonal vegetables without agrochemicals. Picked at dawn, delivered by noon.",
+      "neighborhood": "Almagro, Buenos Aires",
+      "hours": "Thu & Sat, 8 am–12 pm"
+    },
+    "sonia-tacos": {
+      "name": "Sonia's Taco Cart",
+      "bio": "Evening taco cart by the park. Pressed tortillas, slow-cooked fillings, and a salsa people cross town for.",
+      "neighborhood": "Echo Park, Los Angeles",
+      "hours": "Daily, 5–10 pm"
+    },
+    "arts-district": {
+      "name": "Arts District Records",
+      "bio": "Independent record shop and swap meet. Soul, cumbia, LA punk — bring a crate, leave with a crate.",
+      "neighborhood": "Arts District, Los Angeles",
+      "hours": "Wed–Sun, 11 am–7 pm"
+    },
+    "koreatown-plants": {
+      "name": "Koreatown Plant Corner",
+      "bio": "A balcony nursery in Koreatown. Cuttings, herbs, and succulents propagated at home and priced for neighbors.",
+      "neighborhood": "Koreatown, Los Angeles",
+      "hours": "Weekends, 10 am–4 pm"
+    }
+  }
+}

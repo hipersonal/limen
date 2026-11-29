@@ -1,0 +1,16 @@
+{
+  "component": {
+    "sheet": {
+      "radius": { "$type": "dimension", "$value": "{radius.xl}" },
+      "padding-inline": { "$type": "dimension", "$value": "{space.4}" },
+      "padding-block": { "$type": "dimension", "$value": "{space.3}" },
+      "gap": { "$type": "dimension", "$value": "{space.5}" },
+      "handle-width": { "$type": "dimension", "$value": "{space.8}" },
+      "handle-height": { "$type": "dimension", "$value": "{space.1}" },
+      "elevation": { "$type": "shadow", "$value": "{elevation.3}" },
+      "background": { "$type": "color", "$value": "{color.surface-container-low}" },
+      "handle": { "$type": "color", "$value": "{color.outline-variant}" },
+      "scrim": { "$type": "color", "$value": "{palette.scrim}" }
+    }
+  }
+}

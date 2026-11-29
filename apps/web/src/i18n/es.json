@@ -1,0 +1,865 @@
+{
+  "$locale": "es",
+  "$name": "Español",
+  "nav": {
+    "brand": "Limen",
+    "messages": "Mensajes",
+    "favorites": "Favoritos",
+    "wall": "Muro",
+    "notifications": "Notificaciones",
+    "help": "Ayuda",
+    "home": "Inicio",
+    "search": "Buscar en tu zona…",
+    "explore": "Explorar",
+    "publish": "Publicar",
+    "theme": "Tema",
+    "themeSystem": "Sistema",
+    "themeLight": "Claro",
+    "themeDark": "Oscuro",
+    "language": "Idioma",
+    "account": "Cuenta",
+    "cart": "Carrito",
+    "collapseHeader": "Ocultar la búsqueda",
+    "expandHeader": "Mostrar la búsqueda",
+    "openMenu": "Abrir menú",
+    "closeMenu": "Cerrar menú",
+    "drawer": {
+      "title": "Menú de cuenta",
+      "description": "Accesos rápidos a categorías, publicar y ajustes de tu cuenta.",
+      "greeting": "Hola, {name}",
+      "subtitle": "Explorando el barrio",
+      "others": "Otras",
+      "settings": "Configuración",
+      "logout": "Cerrar sesión"
+    }
+  },
+  "home": {
+    "feedHeading": "Cerca tuyo",
+    "feedSubheading": "Lo que se ofrece a la vuelta",
+    "categoriesHeading": "Categorías",
+    "publishCta": "Publicar algo en el barrio",
+    "filter": "Filtrar",
+    "distanceLabel": "Distancia",
+    "distance": {
+      "d1": "1 km",
+      "d5": "5 km",
+      "d10": "10 km",
+      "any": "Cualquiera"
+    },
+    "view": {
+      "map": "Mapa",
+      "list": "Lista"
+    },
+    "resultsSummary": "{name} publicaciones cerca",
+    "publishPrompt": "¿Tenés algo para ofrecer?",
+    "layout": {
+      "staleFallback": "No pudimos contactar al servidor. Estás viendo la última disposición guardada de esta página.",
+      "seedFallback": "No pudimos contactar al servidor y no hay una disposición guardada. Estás viendo la disposición por defecto."
+    },
+    "blocks": {
+      "map": {
+        "label": "Mapa",
+        "description": "Mapa de la zona con el buscador flotante."
+      },
+      "categories": {
+        "label": "Categorías",
+        "description": "Grilla de categorías, directorio y llamada a publicar.",
+        "showDirectory": "Mostrar directorio"
+      },
+      "feed": {
+        "label": "Publicaciones",
+        "description": "Grilla de publicaciones cercanas con filtro de distancia.",
+        "cardSize": "Tamaño de tarjeta",
+        "columns": "Columnas"
+      }
+    }
+  },
+  "category": {
+    "label": "Categoría",
+    "all": "Todo",
+    "food": "Comida",
+    "services": "Servicios",
+    "goods": "Objetos",
+    "home": "Hogar",
+    "trueque": "Trueque",
+    "pets": "Mascotas",
+    "jobs": "Trabajos",
+    "garden": "Jardín",
+    "clothing": "Ropa",
+    "tech": "Tecnología",
+    "seeAll": "Ver todas"
+  },
+  "city": {
+    "label": "Ciudad"
+  },
+  "footer": {
+    "poweredBy": "Desarrollado con",
+    "social": {
+      "label": "Redes sociales",
+      "linkedin": "Linkedin",
+      "twitter": "Twitter",
+      "facebook": "Facebook"
+    }
+  },
+  "exchange": {
+    "pesos": "Pesos",
+    "trueque": "Trueque",
+    "neutral": "Otro"
+  },
+  "listing": {
+    "postedBy": "por {name}",
+    "save": "Guardar",
+    "contact": "Contactar",
+    "view": "Ver publicación",
+    "bread": {
+      "title": "Pan de masa madre",
+      "body": "Horneado esta mañana. Corteza crocante, miga aireada. Reservá el tuyo antes del mediodía.",
+      "price": "$1.800",
+      "meta": "a 300 m"
+    },
+    "repair": {
+      "title": "Arreglo de bicicletas",
+      "body": "Ajuste de frenos y cambios a cambio de mate, verdura o una mano con la huerta.",
+      "price": "Trueque",
+      "meta": "a 1,2 km"
+    },
+    "veg": {
+      "title": "Verduras de la quinta",
+      "body": "Cajón semanal de estación, cosechado a la mañana. Sin agroquímicos.",
+      "price": "$900",
+      "meta": "a 650 m"
+    },
+    "tacos": {
+      "title": "Tacos callejeros",
+      "body": "Al pastor y carnitas, tortillas hechas al momento. A la tarde, junto al parque.",
+      "price": "US$ 8",
+      "meta": "a 600 m"
+    },
+    "vinyl": {
+      "title": "Canje de vinilos",
+      "body": "Cambiá tus repetidos — soul, cumbia y punk angelino. Traé un cajón, llevate otro.",
+      "price": "Trueque",
+      "meta": "a 1,8 km"
+    },
+    "plants": {
+      "title": "Plantas y gajos",
+      "body": "Gajos de monstera, aromáticas y suculentas criadas en un balcón soleado.",
+      "price": "US$ 5–15",
+      "meta": "a 1,1 km"
+    },
+    "medialunas": {
+      "title": "Medialunas de manteca",
+      "body": "Almibaradas apenas salen del horno. Por docena, todos los días desde las 6.",
+      "price": "$2.400",
+      "meta": "a 310 m"
+    },
+    "focaccia": {
+      "title": "Focaccia de romero",
+      "body": "Masa gruesa con aceite de oliva y sal marina. Se corta a pedido; bandejas enteras con encargo.",
+      "price": "$2.100",
+      "meta": "a 320 m"
+    },
+    "starter": {
+      "title": "Masa madre viva",
+      "body": "Un frasco de masa madre de cinco años con notas de cuidado. Se cambia por harina, huevos o una receta.",
+      "price": "Trueque",
+      "meta": "a 290 m"
+    },
+    "cleaning": {
+      "title": "Limpieza y arreglo de discos",
+      "body": "Limpieza ultrasónica y arreglo de fundas. Se paga con discos, efectivo o un disco que no haya escuchado.",
+      "price": "Trueque",
+      "meta": "a 1,8 km"
+    },
+    "turntable": {
+      "title": "Puesta a punto de bandejas",
+      "body": "Alineación de cápsula, cambio de correa y calibración de velocidad. La mayoría se resuelve en el día.",
+      "price": "US$ 25",
+      "meta": "a 1,9 km"
+    }
+  },
+  "sample": {
+    "greeting": "¡Hola, {name}!",
+    "itemsFound": "Encontramos {name} cerca tuyo",
+    "empty": "Todavía no hay nada por acá"
+  },
+  "admin": {
+    "login": {
+      "title": "Panel de administración",
+      "subtitle": "Ingresá a la consola de gestión",
+      "identifier": "Email o usuario",
+      "password": "Contraseña",
+      "submit": "Ingresar",
+      "codeLabel": "Código del autenticador",
+      "verify": "Verificar",
+      "invalidCredentials": "Email/usuario o contraseña inválidos.",
+      "invalidCode": "Ese código no coincide. Probá de nuevo.",
+      "expired": "Tu ventana de ingreso expiró — empezá de nuevo.",
+      "unreachable": "No se puede conectar con el servidor. ¿Está corriendo la API?"
+    },
+    "register": {
+      "title": "Creá tu cuenta",
+      "subtitle": "Te invitaron a la consola de gestión",
+      "name": "Nombre",
+      "email": "Email",
+      "emailLocked": "Esta invitación está ligada a este email.",
+      "password": "Contraseña",
+      "confirmPassword": "Confirmar contraseña",
+      "passwordMismatch": "Las contraseñas no coinciden.",
+      "submit": "Crear cuenta",
+      "error": {
+        "email_taken": "Ya existe una cuenta con este email.",
+        "email_mismatch": "Esta invitación fue emitida para otro email.",
+        "email_required": "El email es obligatorio."
+      },
+      "tokenError": {
+        "invalid_token": "Este enlace de invitación no es válido.",
+        "missing_token": "A este enlace de invitación le falta el token.",
+        "used": "Esta invitación ya fue usada.",
+        "expired": "Esta invitación expiró.",
+        "revoked": "Esta invitación fue revocada.",
+        "unreachable": "No se puede conectar con el servidor. ¿Está corriendo la API?"
+      }
+    },
+    "enroll": {
+      "title": "Configurá la autenticación en dos pasos",
+      "scanHint": "Escaneá el código QR con tu app de autenticación y luego ingresá el código de 6 dígitos para terminar.",
+      "qrAlt": "Código QR de enrolamiento TOTP",
+      "manualEntry": "O ingresá esta clave manualmente:",
+      "codeLabel": "Código del autenticador",
+      "codeHint": "Código de 6 dígitos de tu app de autenticación",
+      "confirm": "Confirmar e ingresar",
+      "invalidCode": "Ese código no coincide. Probá de nuevo.",
+      "expired": "Tu ventana de ingreso expiró — empezá de nuevo.",
+      "beginFailed": "No se pudo iniciar el enrolamiento. Recargá e intentá de nuevo."
+    },
+    "nav": {
+      "brand": "Panel de administración",
+      "brandSub": "Consola de gestión",
+      "dashboard": "Tablero",
+      "categories": "Categorías",
+      "communities": "Comunidades",
+      "community": "Comunidad",
+      "systemConfig": "Configuración",
+      "accounts": "Cuentas",
+      "locality": "Localidad",
+      "plugins": "Plugins",
+      "themes": "Temas",
+      "design": "Diseño",
+      "tools": "Herramientas",
+      "logout": "Cerrar sesión",
+      "userMenu": "Menú de usuario",
+      "roleSuperuser": "Superusuario",
+      "roleMember": "Miembro",
+      "toggleSidebar": "Alternar barra lateral",
+      "search": "Buscar recursos, usuarios o ajustes…",
+      "notifications": "Notificaciones",
+      "settings": "Ajustes",
+      "createNew": "Crear nuevo",
+      "designLayout": "Disposición",
+      "designBranding": "Marca"
+    },
+    "accounts": {
+      "title": "Cuentas",
+      "usersTitle": "Usuarios",
+      "invitesTitle": "Invitaciones",
+      "email": "Email",
+      "name": "Nombre",
+      "role": "Rol",
+      "twoFactor": "2FA",
+      "twoFactorEnabled": "Activada",
+      "joined": "Alta",
+      "status": "Estado",
+      "created": "Creada",
+      "expires": "Vence",
+      "usedBy": "Usada por",
+      "noInvites": "Todavía no hay invitaciones.",
+      "statusValue": {
+        "pending": "Pendiente",
+        "used": "Usada",
+        "expired": "Vencida",
+        "revoked": "Revocada"
+      },
+      "inviteUser": "Invitar usuario",
+      "inviteTitle": "Invitar a un nuevo usuario",
+      "inviteHint": "Genera un enlace de registro de un solo uso para compartir.",
+      "inviteCreatedHint": "Compartí este enlace con la persona invitada — se muestra una sola vez.",
+      "inviteEmail": "Email (opcional)",
+      "inviteEmailPlaceholder": "persona@ejemplo.com",
+      "inviteEmailHint": "Si lo definís, el registro queda ligado a esa dirección.",
+      "inviteError": "No se pudo crear la invitación. Probá de nuevo.",
+      "createInvite": "Crear invitación",
+      "inviteLink": "Enlace de invitación",
+      "copyLink": "Copiar enlace",
+      "copied": "¡Copiado!",
+      "singleUseNote": "Válido por 7 días, un solo uso.",
+      "done": "Listo",
+      "loadError": "No se pudieron cargar los datos de cuentas."
+    },
+    "locality": {
+      "title": "Localidad",
+      "subtitle": "Dónde está este servidor: las ciudades que cubre su mapa y las teselas que sirve a cada cliente.",
+      "statusSaved": "Guardado",
+      "statusUnsaved": "Cambios sin guardar",
+      "discard": "Descartar",
+      "save": "Guardar",
+      "loadError": "No pudimos cargar la configuración de localidad.",
+      "saveError": "No pudimos guardar las ciudades. Tus cambios siguen acá; probá de nuevo.",
+      "areaTitle": "Área del mapa",
+      "areaHint": "Lo que el mapa de cada ciudad deja recorrer, y lo que cubre una descarga de teselas.",
+      "mapLabel": "Mapa de las áreas configuradas",
+      "center": "Centro",
+      "area": "Área",
+      "zoom": "Zoom",
+      "areaValue": "±{km} km",
+      "radius": "Área alrededor del centro",
+      "noSelection": "Elegí una ciudad para ajustar su área.",
+      "budgetLabel": "Teselas a descargar",
+      "budgetValue": "{count} / {max}",
+      "budgetHint": "Zoom 0 a {zoom}, todas las ciudades juntas. Una descarga admite hasta {max} teselas o {mb} MB.",
+      "budgetOver": "Supera lo que admite una descarga. Achicá un área o generá las teselas vos (Paso a paso).",
+      "citiesTitle": "Ciudades",
+      "citiesHintFile": "Del archivo de ciudades del servidor. Guardar acá lo reemplaza; si quitás todas y guardás, vuelve a usarse.",
+      "citiesHintPanel": "Guardadas en este panel. Quitá todas y guardá para volver al archivo de ciudades del servidor.",
+      "searchLabel": "Buscar una ciudad",
+      "searchPlaceholder": "Buenos Aires, Argentina",
+      "search": "Buscar",
+      "searchHint": "Busca en OpenStreetMap cuando tocás Buscar.",
+      "searching": "Buscando…",
+      "noResults": "No encontramos lugares. Probá agregando la provincia o el país.",
+      "searchError": {
+        "geocoder_unreachable": "La búsqueda de lugares no responde. Probá de nuevo en un momento.",
+        "invalid_query": "Escribí al menos dos caracteres.",
+        "generic": "No pudimos buscar."
+      },
+      "add": "Agregar",
+      "use": "Usar esta ciudad",
+      "default": "Predeterminada",
+      "makeDefault": "Hacer predeterminada",
+      "remove": "Quitar {name}",
+      "noCities": "Todavía no hay ciudades",
+      "noCitiesHint": "Buscá una ciudad para agregarla. Si guardás la lista vacía, vuelve a usarse el archivo de ciudades del servidor.",
+      "tilesTitle": "Teselas del mapa",
+      "tilesHint": "Serví el mapa desde este servidor en lugar de un servicio de teselas externo.",
+      "sourceOwn": "Propias",
+      "sourceRemote": "Externas",
+      "ownSummary": "{count} teselas · {size} · zoom {min}–{max}",
+      "ownDownloaded": "Descargadas el {date}",
+      "ownProvided": "Cargadas el {date}",
+      "remoteSummary": "Mientras tanto, el mapa carga desde {host}.",
+      "removeTiles": "Quitar teselas",
+      "removeError": "No pudimos quitar las teselas.",
+      "modeLabel": "Cómo obtener las teselas",
+      "modeAutomatic": "Descarga automática",
+      "modeManual": "Paso a paso",
+      "automaticBody": "Descarga de {host} las teselas de las ciudades guardadas, dentro de sus condiciones para descargas sin conexión: hasta {max} teselas o {mb} MB, cuatro pedidos a la vez.",
+      "terms": "Condiciones de OpenFreeMap",
+      "download": "Descargar teselas",
+      "downloadAgain": "Descargar de nuevo",
+      "saveFirst": "Guardá los cambios primero: la descarga cubre las ciudades guardadas.",
+      "downloading": "Descargando teselas",
+      "downloadProgress": "{done} / {total} teselas · {size}",
+      "downloadDone": "Listo. El mapa ahora carga desde este servidor.",
+      "downloadError": {
+        "too_many_tiles": "Las áreas suman más de {max} teselas. Achicá un área o generá las teselas vos.",
+        "too_large": "La descarga pasó los {mb} MB antes de terminar. Achicá un área o generá las teselas vos.",
+        "source_unreachable": "No pudimos conectar con el servicio de teselas. Revisá el acceso a internet del servidor y probá de nuevo.",
+        "interrupted": "La descarga se cortó cuando se reinició el servidor. Empezala de nuevo.",
+        "unexpected": "La descarga falló. El mapa anterior sigue igual.",
+        "download_running": "Ya hay una descarga en curso.",
+        "generic": "No pudimos iniciar la descarga."
+      },
+      "step1Title": "Bajá los datos de OpenStreetMap del área",
+      "step1Body": "En BBBike extract, marcá «show lng/lat», cargá estas esquinas y elegí «Protocol Buffer (PBF)». El enlace llega por email en unos minutos. Guardá el archivo como {file} en una carpeta vacía.",
+      "openExtract": "Abrir BBBike extract",
+      "cornerSW": "Suroeste (lng, lat)",
+      "cornerNE": "Noreste (lng, lat)",
+      "step2Title": "Convertilo en teselas con Planetiler",
+      "step2Body": "Planetiler genera el mismo tipo de teselas que sirve OpenFreeMap. Corré uno de estos comandos en esa carpeta. La primera vez también baja datos de costas y lagos, así que dejá unos GB libres.",
+      "withBrew": "Con Homebrew",
+      "withDocker": "Con Docker",
+      "step3Title": "Subí {file}",
+      "step3Body": "Hasta {size}. Si el archivo es más grande, copialo al servidor en {path}; se usa al instante.",
+      "upload": "Subir teselas",
+      "uploading": "Subiendo…",
+      "uploadError": {
+        "not_mbtiles": "Ese archivo no es MBTiles.",
+        "not_vector_tiles": "Ese archivo tiene imágenes, no teselas vectoriales.",
+        "not_openmaptiles": "Esas teselas usan otro esquema. Generalas con Planetiler para que el mapa pueda dibujarlas.",
+        "empty_tileset": "Ese archivo no tiene teselas.",
+        "too_large": "El archivo supera {size}.",
+        "download_running": "Esperá a que termine la descarga en curso.",
+        "generic": "No pudimos subir el archivo."
+      },
+      "copy": "Copiar",
+      "copied": "Copiado"
+    },
+    "themes": {
+      "title": "Temas",
+      "panelTheme": "Tema del panel",
+      "description": "Elegí el tema de este panel de administración. Se aplica por despliegue de la plataforma Limen.",
+      "zeroOne": "Limen ZeroOne",
+      "limen": "Limen por defecto",
+      "lightOnlyNote": "Limen ZeroOne es solo claro por ahora."
+    },
+    "design": {
+      "title": "Disposición",
+      "subtitle": "Ordená las secciones de cada página. Los cambios quedan en borrador hasta que publiques.",
+      "statusDraft": "Cambios sin publicar",
+      "statusLive": "Publicado",
+      "discard": "Descartar",
+      "publish": "Publicar",
+      "canvasHint": "Arrastrá para reordenar, o enfocá una manija y usá espacio y flechas.",
+      "emptyCanvas": "No hay secciones en esta página.",
+      "paletteTitle": "Secciones disponibles",
+      "paletteHint": "Agregá una sección a la página.",
+      "paletteEmpty": "Todas las secciones ya están en la página.",
+      "visible": "Visible",
+      "reorder": "Reordenar {name}",
+      "remove": "Quitar {name}",
+      "loadError": "No pudimos cargar el borrador.",
+      "saveError": "No pudimos guardar el borrador. Se restauró el último estado guardado.",
+      "publishError": "No pudimos publicar los cambios.",
+      "discardError": "No pudimos descartar los cambios.",
+      "pageTypeLabel": "Página a editar",
+      "pages": {
+        "home": "Sitio web",
+        "mobileHome": "App móvil",
+        "dashboard": "Panel"
+      },
+      "mobileHint": "El mapa es el fondo de la pantalla: su orden no cambia nada, pero si lo ocultás el resto pasa a una lista de pantalla completa.",
+      "blocks": {
+        "map": {
+          "label": "Mapa",
+          "description": "Mapa a pantalla completa detrás del panel deslizable."
+        },
+        "citySwitcher": {
+          "label": "Selector de ciudad",
+          "description": "Control para cambiar de ciudad, sobre el mapa."
+        },
+        "feed": {
+          "label": "Publicaciones",
+          "description": "Lista de publicaciones cercanas dentro del panel."
+        },
+        "categories": {
+          "label": "Categorías",
+          "description": "Grilla de categorías sobre el panel.",
+          "treatment": "Estilo"
+        },
+        "columns": {
+          "label": "Columnas",
+          "description": "Contenedor: pone las secciones que arrastres adentro una al lado de la otra.",
+          "count": "Cantidad"
+        },
+        "stats": {
+          "label": "Métricas",
+          "description": "Fila de tarjetas con los números principales.",
+          "density": "Densidad"
+        },
+        "activity": {
+          "label": "Actividad reciente",
+          "description": "Últimos movimientos del sistema.",
+          "limit": "Filas"
+        },
+        "quickLinks": {
+          "label": "Accesos rápidos",
+          "description": "Atajos a las tareas más frecuentes."
+        },
+        "systemHealth": {
+          "label": "Estado del sistema",
+          "description": "Métricas de salud con barras de progreso."
+        }
+      },
+      "containerEmpty": "Arrastrá secciones acá, o agregalas desde el panel de la derecha.",
+      "addToContainer": "Agregar a {name}",
+      "moveOut": "Sacar del contenedor",
+      "chrome": {
+        "header": "Encabezado",
+        "footer": "Pie de página",
+        "hint": "Fijo — no se puede mover ni ocultar"
+      }
+    },
+    "branding": {
+      "title": "Marca",
+      "subtitle": "Cómo se presenta este servidor: su nombre, logo y colores. Los cambios guardados se aplican al instante.",
+      "statusSaved": "Guardado",
+      "statusUnsaved": "Cambios sin guardar",
+      "discard": "Descartar",
+      "save": "Guardar",
+      "loadError": "No pudimos cargar la configuración de marca.",
+      "saveError": "No pudimos guardar los cambios. Tus ediciones siguen acá; probá de nuevo.",
+      "identityTitle": "Identidad",
+      "identityHint": "Se muestra en la app y a todos los clientes que se conectan a este servidor.",
+      "name": "Nombre",
+      "description": "Descripción",
+      "defaultHint": "Dejalo vacío para usar el valor predeterminado del servidor: {value}",
+      "assetsTitle": "Logo y favicon",
+      "assetsHint": "SVG o PNG, hasta {size} KB. Los archivos subidos se aplican al instante.",
+      "logo": "Logo",
+      "logoHint": "Aparece en los encabezados y en la app móvil.",
+      "favicon": "Favicon",
+      "faviconHint": "El ícono de la pestaña del navegador. Funciona mejor una imagen cuadrada.",
+      "upload": "Subir",
+      "replace": "Reemplazar",
+      "remove": "Quitar",
+      "noAsset": "Sin archivo",
+      "assetError": {
+        "unsupported_type": "Solo se admiten archivos SVG y PNG.",
+        "unsafe_svg": "Este SVG contiene scripts o contenido incrustado, así que no se puede usar.",
+        "too_large": "El archivo supera los {size} KB.",
+        "empty_file": "El archivo está vacío.",
+        "generic": "No pudimos subir el archivo.",
+        "remove": "No pudimos quitar el archivo."
+      },
+      "colorsTitle": "Colores",
+      "colorsHint": "Colores clave de las paletas de marca. Cada uno es una semilla: al regenerar se construye una rampa tonal completa a partir de él. Dejá uno sin definir para conservar el del sistema de diseño.",
+      "colorPrimary": "Primario",
+      "colorPrimaryHint": "Botones, enlaces y estados activos.",
+      "colorSecondary": "Secundario",
+      "colorSecondaryHint": "Acentos de apoyo y chips seleccionados.",
+      "colorNeutral": "Neutro",
+      "colorNeutralHint": "Superficies, texto y contornos.",
+      "colorDefault": "Predeterminado",
+      "colorReset": "Restablecer",
+      "colorPick": "Elegir el color {label}",
+      "colorInvalid": "Usá el formato #rrggbb, por ejemplo #3745ed.",
+      "regenerate": "Regenerar paletas",
+      "regenerateHint": "Construye una rampa tonal completa a partir de cada color clave. Nada cambia para quien visita el sitio hasta que guardes.",
+      "regenerateUpToDate": "Estas paletas coinciden con los colores clave de arriba.",
+      "regenerateStale": "Los colores clave cambiaron. Regenerá para reconstruir las paletas a partir de ellos.",
+      "paletteTitle": "Paletas",
+      "paletteSwatch": "{family}, tono {tone}, {value}",
+      "paletteFamilyPrimary": "Primario",
+      "paletteFamilySecondary": "Secundario",
+      "paletteFamilyTertiary": "Terciario",
+      "paletteFamilyNeutral": "Neutro",
+      "paletteFamilyNeutralVariant": "Neutro variante",
+      "paletteFamilyError": "Error",
+      "paletteFamilyOwn": "{family} — sistema de diseño"
+    },
+    "dashboard": {
+      "title": "Vista general del panel",
+      "subtitle": "Estadísticas y novedades en tiempo real de todo tu ecosistema CMS.",
+      "dateRange": "12 oct – 19 oct",
+      "export": "Exportar informe",
+      "recentActivity": "Actividad reciente",
+      "viewAll": "Ver todo",
+      "quickLinks": "Accesos rápidos",
+      "systemHealth": "Estado del sistema",
+      "stats": {
+        "users": "Usuarios totales",
+        "services": "Servicios activos",
+        "posts": "Publicaciones de la comunidad",
+        "plugins": "Plugins nuevos",
+        "lifetime": "Histórico"
+      },
+      "delta": {
+        "stable": "Estable"
+      },
+      "badge": {
+        "new": "NUEVO"
+      },
+      "activity": {
+        "schema": {
+          "text": "El sistema actualizó el esquema {highlight}.",
+          "highlight": "Catálogo principal",
+          "timestamp": "Hace 2 minutos",
+          "badge": "ESQUEMA"
+        },
+        "goods": {
+          "text": "El usuario #491 publicó un producto nuevo en Objetos.",
+          "timestamp": "Hace 14 minutos",
+          "badge": "OBJETOS"
+        },
+        "security": {
+          "text": "Alerta de seguridad: múltiples intentos de acceso fallidos en node_v4.",
+          "timestamp": "Hace 1 hora",
+          "badge": "CRÍTICO"
+        },
+        "plugin": {
+          "text": "El plugin \"Auto-SEO\" fue verificado y publicado con éxito.",
+          "timestamp": "Hace 3 horas",
+          "badge": "PLUGINS"
+        }
+      },
+      "quick": {
+        "backups": "Backups",
+        "logs": "Logs",
+        "tickets": "Tickets",
+        "apiKeys": "Claves API"
+      },
+      "health": {
+        "operational": "Operativo",
+        "cpu": "Uso de CPU",
+        "memory": "Memoria"
+      }
+    }
+  },
+  "server": {
+    "connect": {
+      "title": "Elegí tu servidor",
+      "intro": "Limen es una red de mercados de barrio independientes. Cada uno tiene su propio servidor. Escribí la dirección del que quieras usar.",
+      "label": "Dirección del servidor",
+      "placeholder": "mercado.ejemplo.org",
+      "action": "Conectar",
+      "connecting": "Conectando…",
+      "enter": "Entrar",
+      "retry": "Reintentar",
+      "back": "Probar con otra dirección"
+    },
+    "error": {
+      "invalidUrl": "Esa dirección no parece válida.",
+      "insecureUrl": "Solo se puede usar http:// en redes privadas. Para un servidor público hace falta https://.",
+      "unreachable": "No pudimos contactar ese servidor. Revisá la dirección y tu conexión.",
+      "notALimenServer": "Respondió algo, pero no es un servidor Limen.",
+      "incompatibleVersion": "Ese servidor necesita una versión más nueva de la app."
+    },
+    "locked": {
+      "unreachable": "No pudimos contactar el servidor de esta app."
+    },
+    "settings": {
+      "title": "Servidor",
+      "connectedTo": "Conectado a",
+      "tileHost": "Mapas servidos por",
+      "change": "Cambiar de servidor",
+      "disconnect": "Desconectar",
+      "disconnectHint": "Se borra lo que esta app guardó de este servidor."
+    }
+  },
+  "publish": {
+    "title": "Nueva publicación",
+    "step": "Paso {current} de {total}",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "submit": "Publicar",
+    "close": "Cerrar",
+    "what": {
+      "title": "¿Qué publicás?",
+      "subtitle": "Una foto clara y un título corto alcanzan.",
+      "photos": "Fotos",
+      "cover": "Portada",
+      "add": "Agregar",
+      "titleLabel": "Título",
+      "titleHint": "Pan de masa madre",
+      "category": "Categoría",
+      "tags": "Etiquetas",
+      "photosHint": "Hasta {max} fotos. La primera es la portada.",
+      "addPhotos": "Agregar fotos",
+      "photoAlt": "Foto {n}",
+      "removePhoto": "Quitar la foto {n}",
+      "makeCover": "Usar de portada",
+      "titleCount": "{count} / {max}",
+      "tagsHint": "Elegí hasta {max}.",
+      "categoryHint": "Elegí la que más se acerque.",
+      "takePhoto": "Sacar una foto",
+      "chooseFromLibrary": "Elegir de tu galería"
+    },
+    "how": {
+      "title": "¿Cómo lo intercambiás?",
+      "subtitle": "Pesos, trueque, o las dos cosas.",
+      "modePesos": "Pesos",
+      "modePesosHint": "Poné un precio",
+      "modeTrueque": "Trueque",
+      "modeTruequeHint": "Ofrecé un intercambio",
+      "modeBoth": "Las dos",
+      "modeBothHint": "Precio y trueque",
+      "price": "Precio",
+      "priceHint": "1.800",
+      "perUnit": "por unidad",
+      "alsoTrueque": "Acepto también trueque",
+      "description": "Descripción",
+      "descriptionHint": "Horneado esta mañana. Corteza crocante, miga aireada.",
+      "descriptionCount": "{count} / {max}"
+    },
+    "where": {
+      "title": "¿Dónde y cuándo?",
+      "subtitle": "Mostramos la zona, nunca tu dirección exacta.",
+      "zone": "Zona",
+      "zoneValue": "Centro · radio 300 m",
+      "availability": "Disponibilidad",
+      "now": "Ahora",
+      "today": "Hoy",
+      "week": "Esta semana",
+      "pickup": "Retiro",
+      "pickupValue": "Lun a sáb · 8 a 13 h",
+      "preview": "Así se va a ver",
+      "city": "Ciudad",
+      "pickupHint": "Lun a sáb · 8 a 13 h",
+      "privacy": "Tus vecinos ven la ciudad y tu nota de retiro, nunca tu dirección."
+    },
+    "submitting": "Publicando…",
+    "stepsLabel": "Pasos para publicar",
+    "crop": {
+      "title": "Encuadrá tu foto",
+      "description": "Arrastrala para moverla. Acercá y girá hasta que quede bien.",
+      "area": "Área para recortar la foto",
+      "zoom": "Zoom",
+      "rotate": "Girar",
+      "shape": "Formato",
+      "shapeWide": "Panorámico",
+      "shapeStandard": "4:3",
+      "shapeSquare": "Cuadrado",
+      "skip": "Omitir foto",
+      "apply": "Usar foto",
+      "working": "Preparando…",
+      "unreadable": "No se pudo abrir ese archivo como foto."
+    },
+    "preview": {
+      "untitled": "Acá aparece tu título",
+      "noDescription": "Acá aparece tu descripción.",
+      "barterOnly": "Trueque",
+      "noCategory": "Todavía sin categoría"
+    },
+    "done": {
+      "title": "Tu publicación ya está en línea",
+      "body": "Tus vecinos ya pueden encontrarla.",
+      "another": "Publicar otra",
+      "home": "Volver al inicio",
+      "snackbar": "Tu publicación ya está en línea."
+    },
+    "error": {
+      "generic": "No se pudo publicar. Revisá tu conexión y probá de nuevo.",
+      "title_required": "Agregá un título.",
+      "title_too_long": "El título es demasiado largo.",
+      "invalid_category": "Elegí una categoría.",
+      "invalid_tag": "Una de las etiquetas no es válida.",
+      "too_many_tags": "Demasiadas etiquetas.",
+      "invalid_mode": "Elegí cómo lo intercambiás.",
+      "price_required": "Poné un precio, o elegí solo trueque.",
+      "invalid_price": "Ese precio no es válido.",
+      "invalid_availability": "Elegí cuándo está disponible.",
+      "description_too_long": "La descripción es demasiado larga.",
+      "pickup_too_long": "La nota de retiro es demasiado larga.",
+      "unknown_city": "Este servidor no cubre esa ciudad.",
+      "invalid_location": "La ubicación no es válida.",
+      "too_many_images": "Demasiadas fotos.",
+      "unsupported_type": "Las fotos deben ser JPEG, PNG o WebP.",
+      "image_too_large": "Una foto es demasiado grande.",
+      "empty_file": "Una foto estaba vacía.",
+      "unauthorized": "Para publicar hace falta una cuenta, y todavía no se puede iniciar sesión desde la app."
+    }
+  },
+  "onboarding": {
+    "continue": "Continuar",
+    "skip": "Omitir",
+    "back": "Atrás",
+    "welcome": {
+      "title": "Tu barrio, a mano",
+      "body": "Comprá, vendé y trocá con vecinos a la vuelta de tu casa. Sin envíos, sin intermediarios.",
+      "browse": "Ver primero el barrio"
+    },
+    "invite": {
+      "title": "¿Tenés un código de invitación?",
+      "body": "Un código te suma directo al barrio de quien te invitó. Es opcional — sin él entrás igual, por ubicación.",
+      "label": "Código"
+    },
+    "email": {
+      "title": "Ingresá tu email",
+      "body": "Te mandamos un código de 6 dígitos. Sin contraseñas.",
+      "label": "Email",
+      "hint": "roberto@ejemplo.com",
+      "sent": "Código enviado a {email}",
+      "resendIn": "Reenviar en {seconds}",
+      "resend": "Reenviar código"
+    },
+    "name": {
+      "title": "¿Cómo te llamamos?",
+      "body": "Tu nombre y tu cara ayudan a que los vecinos te respondan.",
+      "first": "Nombre",
+      "last": "Apellido (opcional)",
+      "rules": "Acepto las normas de convivencia del barrio"
+    },
+    "location": {
+      "title": "Activá tu ubicación",
+      "body": "Para mostrarte lo que se ofrece a la vuelta. Nunca compartimos tu dirección exacta — solo tu zona.",
+      "change": "Cambiar",
+      "enable": "Activar ubicación"
+    },
+    "interests": {
+      "title": "¿Qué te interesa?",
+      "body": "Elegí al menos tres. Podés cambiarlas cuando quieras.",
+      "chosen": "{count} elegidas"
+    },
+    "done": {
+      "title": "Listo, {name}",
+      "body": "Ya estás en tu barrio.",
+      "tipMapTitle": "Deslizá el mapa",
+      "tipMapBody": "Se achica solo cuando bajás al feed",
+      "tipTruequeTitle": "Probá el trueque",
+      "tipTruequeBody": "Ofrecé algo a cambio, sin pesos",
+      "start": "Empezar"
+    },
+    "blocked": "Todavía no podemos crear la cuenta: falta autenticación por token y envío de emails en el servidor."
+  },
+  "vendor": {
+    "sidebarLabel": "Datos del vendedor",
+    "verified": "Verificado",
+    "memberSince": "Miembro desde {year}",
+    "profile": {
+      "exchanges": "Acepta"
+    },
+    "products": {
+      "heading": "Lo que ofrece",
+      "count": "{count} publicados",
+      "countOne": "1 publicado",
+      "emptyTitle": "Todavía no publicó nada",
+      "emptyDescription": "Este vendedor aún no tiene publicaciones. Volvé a pasar pronto."
+    },
+    "reputation": {
+      "title": "Reputación",
+      "ratingLabel": "Calificación {rating} de {max}",
+      "reviews": "{count} reseñas",
+      "reviewsOne": "1 reseña",
+      "noReviews": "Sin reseñas todavía",
+      "starsRow": "{stars} estrellas",
+      "starsRowOne": "1 estrella",
+      "exchanges": "Intercambios concretados",
+      "response": "Responde en",
+      "responseValue": "~{minutes} min"
+    },
+    "contact": {
+      "title": "Contacto",
+      "message": "Enviar mensaje",
+      "phone": "Teléfono",
+      "email": "Correo",
+      "address": "Dirección",
+      "hours": "Horario"
+    },
+    "lucia-bakery": {
+      "name": "Panadería Lucía",
+      "bio": "Panadería familiar en una cocina de esquina. Panes de fermentación lenta y facturas de manteca, recién horneados cada mañana.",
+      "neighborhood": "Palermo, Buenos Aires",
+      "hours": "Lun a sáb, 7 a 13 h"
+    },
+    "el-rulo": {
+      "name": "Taller El Rulo",
+      "bio": "Taller de bicicletas de barrio. Arreglamos frenos, cambios y pinchaduras, y aceptamos trueque por el trabajo.",
+      "neighborhood": "Almagro, Buenos Aires",
+      "hours": "Mar a sáb, 9 a 18 h"
+    },
+    "la-vale": {
+      "name": "Huerta La Vale",
+      "bio": "Quinta chica con verduras de estación sin agroquímicos. Cosechadas al amanecer, entregadas antes del mediodía.",
+      "neighborhood": "Almagro, Buenos Aires",
+      "hours": "Jue y sáb, 8 a 12 h"
+    },
+    "sonia-tacos": {
+      "name": "Carrito de Sonia",
+      "bio": "Carrito de tacos al atardecer junto al parque. Tortillas prensadas, rellenos de cocción lenta y una salsa por la que se cruza la ciudad.",
+      "neighborhood": "Echo Park, Los Ángeles",
+      "hours": "Todos los días, 17 a 22 h"
+    },
+    "arts-district": {
+      "name": "Arts District Records",
+      "bio": "Disquería independiente y feria de intercambio. Soul, cumbia y punk de Los Ángeles: traé una caja, llevate otra.",
+      "neighborhood": "Arts District, Los Ángeles",
+      "hours": "Mié a dom, 11 a 19 h"
+    },
+    "koreatown-plants": {
+      "name": "Rincón Verde de Koreatown",
+      "bio": "Un vivero de balcón en Koreatown. Esquejes, hierbas y suculentas propagadas en casa, a precio de vecino.",
+      "neighborhood": "Koreatown, Los Ángeles",
+      "hours": "Fines de semana, 10 a 16 h"
+    }
+  }
+}

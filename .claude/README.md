@@ -1,0 +1,1 @@
+Always follow canonical ShadCn UI patterns when possible and when not just infer from best practices, reusability of Tailwind classes, reusability of components.

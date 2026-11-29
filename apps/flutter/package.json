@@ -1,0 +1,17 @@
+{
+  "name": "@workspace/flutter",
+  "version": "0.0.0",
+  "private": true,
+  "description": "npm shim so turbo can orchestrate the Flutter app from the repo root. The real manifest is pubspec.yaml; these scripts just shell out to the Flutter SDK.",
+  "scripts": {
+    "dev": "flutter run -d chrome --web-port=8124 --web-hostname=localhost",
+    "dev:device": "flutter run",
+    "lint": "flutter analyze",
+    "typecheck": "flutter analyze",
+    "format": "dart format .",
+    "gen:api": "node tool/generate_api_client.mjs",
+    "gen:api:refresh": "node tool/generate_api_client.mjs --refresh",
+    "gen:l10n": "node tool/generate_arb.mjs && flutter gen-l10n",
+    "gen:map": "node --experimental-strip-types tool/generate_map_style.mjs"
+  }
+}
