@@ -39,7 +39,7 @@
     "globals": "^17",
     "style-dictionary": "^4.4.0",
     "tailwindcss": "^4",
-    "typescript": "~6",
+    "typescript": "~7",
     "typescript-eslint": "^8",
     "vitest": "^3.2.7"
   },
