@@ -37,7 +37,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17",
-    "style-dictionary": "^4.4.0",
+    "style-dictionary": "^5.8.0",
     "tailwindcss": "^4",
     "typescript": "~6",
     "typescript-eslint": "^8",
