@@ -23,10 +23,15 @@
   },
   "packageManager": "npm@10.9.3",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   },
   "workspaces": [
     "apps/*",
     "packages/*"
-  ]
+  ],
+  "overrides": {
+    "@bundled-es-modules/glob": {
+      "glob": "^14.0.6"
+    }
+  }
 }

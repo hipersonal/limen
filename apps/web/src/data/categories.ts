@@ -128,8 +128,12 @@ export const CATEGORIES: Category[] = [
   { slug: "tech", labelKey: "category.tech", emoji: "💻", href: "/c/tech" },
 ]
 
-/** Total categories available — stands in for a real backend count. */
-export const CATEGORY_COUNT = 123
+/** Posting categories shared with the public filter. Barter is an exchange mode. */
+export const POSTABLE_CATEGORIES = CATEGORIES.filter(
+  ({ slug }) => slug !== "all" && slug !== "trueque"
+)
+
+export const CATALOG_CATEGORIES = [CATEGORIES[0], ...POSTABLE_CATEGORIES]
 
 /** Categories that expose a tag directory (Figma "div - categories-listing"). */
 export const CATEGORY_DIRECTORY: Category[] = CATEGORIES.filter(

@@ -1,6 +1,7 @@
 import uuid
 
 from django.conf import settings
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils import timezone
@@ -16,6 +17,18 @@ class User(AbstractUser):
     email = models.EmailField(unique=True)
     totp_secret = models.CharField(max_length=64, blank=True, default="")
     totp_confirmed = models.BooleanField(default=False)
+
+
+class MapSearchOrigin(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    city = models.SlugField(max_length=40)
+    lng = models.FloatField()
+    lat = models.FloatField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "city"], name="unique_map_origin_user_city"),
+        ]
 
 
 class Invite(models.Model):

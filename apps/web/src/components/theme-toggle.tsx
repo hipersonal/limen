@@ -25,13 +25,25 @@ export function ThemeToggle() {
       variant="outline"
       spacing={0}
     >
-      <ToggleGroupItem value="system" aria-label={t("nav.themeSystem")}>
+      <ToggleGroupItem
+        value="system"
+        aria-label={t("nav.themeSystem")}
+        title={t("nav.themeSystem")}
+      >
         <Monitor />
       </ToggleGroupItem>
-      <ToggleGroupItem value="light" aria-label={t("nav.themeLight")}>
+      <ToggleGroupItem
+        value="light"
+        aria-label={t("nav.themeLight")}
+        title={t("nav.themeLight")}
+      >
         <Sun />
       </ToggleGroupItem>
-      <ToggleGroupItem value="dark" aria-label={t("nav.themeDark")}>
+      <ToggleGroupItem
+        value="dark"
+        aria-label={t("nav.themeDark")}
+        title={t("nav.themeDark")}
+      >
         <Moon />
       </ToggleGroupItem>
     </ToggleGroup>

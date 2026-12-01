@@ -11,7 +11,7 @@
       },
       "radius": {
         "$type": "dimension",
-        "$value": "{radius.full}"
+        "$value": "{radius.md}"
       },
       "padding-inline": {
         "$type": "dimension",

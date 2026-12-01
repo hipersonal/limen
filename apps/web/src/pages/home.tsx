@@ -14,16 +14,17 @@ import {
   type Distance,
   type HomeBlockContext,
 } from "@/data/page-blocks"
+import { POSTABLE_CATEGORIES } from "@/data/categories"
 import { useCities, type CityId } from "@/data/cities"
-import { listingsForCity } from "@/data/listings"
-import { type LayoutBlock } from "@/lib/api"
+import { fromPublishedListing, type ListingConfig } from "@/data/listings"
+import { nearbyListings, type NearbyRadius } from "@/data/nearby-listings"
+import { listPublishedListings, type LayoutBlock } from "@/lib/api"
+import { useMapSearchOrigin } from "@/lib/use-map-search-origin"
 import { usePageLayout } from "@/lib/use-page-layout"
 import { useI18n } from "@/i18n"
+import { cn } from "@workspace/ui/lib/utils"
 
 import "./home.css"
-
-/** Grid slugs that map to a real listing category and can filter the feed. */
-const LISTING_CATEGORIES = new Set(["food", "services", "goods", "home"])
 
 /**
  * One published block, recursing one level into containers.
@@ -61,8 +62,8 @@ function PageBlock({
 export function HomePage() {
   const { t } = useI18n()
   const [distance, setDistance] = React.useState<Distance>("d5")
-  const [category, setCategory] = React.useState("all")
-  const { cities, defaultCity, tileUrl } = useCities()
+  const [category, setCategoryValue] = React.useState("all")
+  const { cities, defaultCity, tileUrl, source: citiesSource } = useCities()
   // null until someone picks a city, so the server's default wins once it
   // arrives; a pick that a later response drops falls back to the default.
   const [pickedCityId, setPickedCityId] = React.useState<CityId | null>(null)
@@ -71,24 +72,93 @@ export function HomePage() {
     cities.find((candidate) => candidate.id === defaultCity) ??
     cities[0]
 
-  const cityListings = listingsForCity(city.id)
-  // Only the four grid categories that exist as listing categories filter the
-  // feed; the rest are visual selection only until they're backed by the DB.
-  const visibleListings =
-    category !== "all" && LISTING_CATEGORIES.has(category)
-      ? cityListings.filter((listing) => listing.category === category)
-      : cityListings
+  const [heatmap, setHeatmap] = React.useState(false)
+  const [radius, setRadius] = React.useState<NearbyRadius>(2)
+  const [mapResults, setMapResults] = React.useState<HomeBlockContext["mapResults"]>(null)
+  const [searchQuery, setSearchQueryValue] = React.useState("")
 
-  const floatingSearchRef = React.useRef<HTMLDivElement>(null)
+  function setSearchQuery(query: string) {
+    setSearchQueryValue(query)
+    setHeatmap(false)
+  }
+
+  function setCategory(value: string) {
+    setCategoryValue(value)
+    setHeatmap(false)
+  }
+
+  const cityId = city?.id ?? ""
+  const mapOrigin = useMapSearchOrigin(cityId)
+  const categoryFilter = POSTABLE_CATEGORIES.some(
+    ({ slug }) => slug === category
+  )
+    ? category
+    : ""
+  const [feed, setFeed] = React.useState<{
+    city: string
+    category: string
+    listings: ListingConfig[]
+    failed: boolean
+  } | null>(null)
+
+  React.useEffect(() => {
+    if (citiesSource === "loading") return
+    let current = true
+    listPublishedListings(cityId, categoryFilter)
+      .then((listings) => {
+        if (current)
+          setFeed({
+            city: cityId,
+            category: categoryFilter,
+            listings: listings.map(fromPublishedListing),
+            failed: false,
+          })
+      })
+      .catch(() => {
+        if (current)
+          setFeed({
+            city: cityId,
+            category: categoryFilter,
+            listings: [],
+            failed: true,
+          })
+      })
+    return () => {
+      current = false
+    }
+  }, [cityId, categoryFilter, citiesSource])
+
+  const currentFeed =
+    feed?.city === cityId && feed.category === categoryFilter ? feed : null
+  const cityListings = currentFeed?.listings
+  const query = searchQuery.trim().toLocaleLowerCase()
+  const filteredListings = React.useMemo(() => (cityListings ?? []).filter((listing) =>
+    (!categoryFilter || listing.category === categoryFilter) &&
+    (!query || [
+      listing.published?.title,
+      listing.published?.description,
+      listing.published?.category,
+      ...(listing.published?.tags ?? []),
+    ].join(" ").toLocaleLowerCase().includes(query))
+  ), [cityListings, categoryFilter, query])
+  const searchOrigin = mapOrigin.origin ?? city?.center
+  const nearby = React.useMemo(
+    () => searchOrigin ? nearbyListings(filteredListings, searchOrigin, radius) : [],
+    [filteredListings, searchOrigin, radius]
+  )
+
+  const [floatingSearch, setFloatingSearch] = React.useState<HTMLDivElement | null>(null)
   const [headerSearchVisible, setHeaderSearchVisible] = React.useState(false)
 
   // Section order and per-section options come from the published layout;
   // this page still owns every piece of state those sections share.
   const { blocks, source } = usePageLayout("home", DEFAULT_HOME_LAYOUT)
 
+  const visibleBlocks = blocks.filter(({ visible }) => visible)
+  const mapOnly = visibleBlocks.length === 1 && visibleBlocks[0].id === "map"
+
   React.useEffect(() => {
-    const el = floatingSearchRef.current
-    if (!el) {
+    if (!floatingSearch) {
       // The map block can be hidden or dropped from the layout. Without this
       // reset the header search would stay stuck open from a previous
       // composition, standing in for a bar that no longer exists.
@@ -101,23 +171,35 @@ export function HomePage() {
       ([entry]) => setHeaderSearchVisible(!entry.isIntersecting),
       { threshold: 0 }
     )
-    observer.observe(el)
+    observer.observe(floatingSearch)
     return () => observer.disconnect()
-    // The map block can arrive with the layout, so re-observe when the
-    // rendered composition changes — otherwise the ref is null on first run.
-  }, [blocks])
+  }, [floatingSearch])
 
   const ctx: HomeBlockContext = {
     t,
-    city,
+    city: city ?? null,
     tileUrl,
-    cityListings,
-    visibleListings,
+    cityListings: cityListings ?? [],
+    nearby,
+    heatmap,
+    setHeatmap,
+    radius,
+    setRadius,
+    searchOrigin,
+    onChooseOrigin: mapOrigin.chooseOrigin,
+    originReady: mapOrigin.ready,
+    originSaveFailed: mapOrigin.saveFailed,
+    filteredListings,
+    mapResults,
+    setMapResults,
+    visibleListings: filteredListings,
+    searchQuery,
+    setSearchQuery,
     category,
     setCategory,
     distance,
     setDistance,
-    floatingSearchRef,
+    floatingSearchRef: setFloatingSearch,
   }
 
   // Dev-only: a shopper can neither act on nor care about a stale-layout
@@ -129,11 +211,14 @@ export function HomePage() {
   return (
     <div
       id="home-page"
-      className="flex min-h-svh flex-col bg-background font-sans text-[length:var(--typography-body-medium-size)] leading-[var(--typography-body-medium-line-height)] tracking-[var(--typography-body-medium-tracking)] text-foreground antialiased"
+      className={cn(
+        "flex flex-col bg-background font-sans text-[length:var(--typography-body-medium-size)] leading-[var(--typography-body-medium-line-height)] tracking-[var(--typography-body-medium-tracking)] text-foreground antialiased",
+        mapOnly ? "h-dvh" : "min-h-svh"
+      )}
     >
-      <SiteHeader showSearch={headerSearchVisible} />
+      <SiteHeader showSearch={headerSearchVisible} searchQuery={searchQuery} onSearchQueryChange={setSearchQuery} />
 
-      {showFallbackNotice && (
+      {showFallbackNotice && !mapOnly && (
         <Alert
           id="home-layout-fallback"
           variant={source === "seed" ? "destructive" : "default"}
@@ -151,42 +236,68 @@ export function HomePage() {
 
       <main
         id="home-main"
-        className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 p-4 sm:p-6"
+        className={cn(
+          "relative flex w-full flex-1 flex-col",
+          mapOnly
+            ? "home-map-only min-h-0"
+            : "mx-auto max-w-6xl gap-8 p-4 sm:p-6"
+        )}
       >
+        {cities.length > 1 && (
+          <ToggleGroup
+            id="home-city-toggle"
+            value={[cityId]}
+            onValueChange={(value) => {
+              const next = value[0] as CityId | undefined
+              if (next) setPickedCityId(next)
+            }}
+            variant="outline"
+            className={cn(
+              "flex-wrap self-start",
+              mapOnly && "absolute start-3 top-3 z-20"
+            )}
+            spacing={0}
+            aria-label={t("city.label")}
+          >
+            {cities.map((option) => (
+              <ToggleGroupItem
+                key={option.id}
+                id={`home-city-${option.id}`}
+                value={option.id}
+              >
+                {option.name}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        )}
+        {mapOnly && !city && citiesSource !== "loading" && (
+          <p
+            role="status"
+            className="m-auto max-w-sm p-4 text-center text-muted-foreground"
+          >
+            {t(
+              citiesSource === "unavailable"
+                ? "webListing.mapUnavailable"
+                : "webListing.mapNoCity"
+            )}
+          </p>
+        )}
+        {currentFeed?.failed && (
+          <Alert
+            variant="destructive"
+            className={
+              mapOnly ? "absolute inset-x-3 bottom-20 z-20 w-auto" : undefined
+            }
+          >
+            <AlertDescription>{t("webListing.loadErrorFeed")}</AlertDescription>
+          </Alert>
+        )}
         {blocks.map((block) => (
           <PageBlock key={block.id} block={block} ctx={ctx} />
         ))}
       </main>
 
       <SiteFooter />
-
-      {/* Prototype-only affordance for switching demo cities — not part of
-          the product UI, so it's styled as a debug overlay rather than a
-          themed control. */}
-      <div id="home-demo-city-panel" className="limen-debug-panel">
-        <span className="limen-debug-panel__label">Demo city</span>
-        <ToggleGroup
-          id="home-demo-city-toggle"
-          value={[city.id]}
-          onValueChange={(value) => {
-            const next = value[0] as CityId | undefined
-            if (next) setPickedCityId(next)
-          }}
-          variant="outline"
-          spacing={0}
-          aria-label={t("city.label")}
-        >
-          {cities.map((option) => (
-            <ToggleGroupItem
-              key={option.id}
-              id={`home-demo-city-${option.id}`}
-              value={option.id}
-            >
-              {option.name}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </div>
     </div>
   )
 }

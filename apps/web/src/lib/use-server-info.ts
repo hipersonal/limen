@@ -14,14 +14,21 @@ import { api, type ServerInfo } from "@/lib/api"
  * failed fetch is a non-event — every caller already has a fallback.
  */
 let pending: Promise<ServerInfo> | null = null
+let resolved: ServerInfo | null = null
 
 export function fetchServerInfo(): Promise<ServerInfo> {
   // Not memoized past a failure: a server that was down when the page loaded
   // should be reachable again on the next mount.
-  pending ??= api<ServerInfo>("/server").catch((error: unknown) => {
-    pending = null
-    throw error
-  })
+  pending ??= api<ServerInfo>("/server").then(
+    (info) => {
+      resolved = info
+      return info
+    },
+    (error: unknown) => {
+      pending = null
+      throw error
+    }
+  )
   return pending
 }
 
@@ -33,10 +40,11 @@ export interface ServerInfoState {
 }
 
 export function useServerInfo(): ServerInfoState {
-  const [state, setState] = React.useState<ServerInfoState>({
-    info: null,
-    source: "loading",
-  })
+  const [state, setState] = React.useState<ServerInfoState>(() =>
+    resolved
+      ? { info: resolved, source: "server" }
+      : { info: null, source: "loading" }
+  )
 
   React.useEffect(() => {
     let cancelled = false

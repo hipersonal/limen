@@ -26,7 +26,7 @@ const LOCALES = ['es', 'en'];
 /** Spanish is where the copy is authored, so it is the template. */
 const TEMPLATE = 'es';
 /** Top-level namespaces mobile does not render. */
-const EXCLUDE = new Set(['admin']);
+const EXCLUDE = new Set(['admin', 'webListing', 'market']);
 
 /** `nav.drawer.greeting` -> `navDrawerGreeting` (gen-l10n needs identifiers). */
 const toKey = (path) =>

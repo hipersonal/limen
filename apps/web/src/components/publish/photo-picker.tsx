@@ -8,12 +8,9 @@ import { cn } from "@workspace/ui/lib/utils"
 import { PhotoCropper } from "@/components/publish/photo-cropper"
 import { useI18n } from "@/i18n"
 
-export interface DraftPhoto {
-  id: string
-  blob: Blob
-  /** An object URL for display; the owner revokes it when the photo goes. */
-  url: string
-}
+export type DraftPhoto =
+  | { id: string; url: string; blob: Blob }
+  | { id: string; url: string; imageId: number }
 
 /** Matches the server's cap (apps/api/listings/images.py MAX_IMAGES). */
 export const MAX_PHOTOS = 6
@@ -57,7 +54,7 @@ export function PhotoPicker({
 
   function remove(id: string) {
     const gone = photos.find((photo) => photo.id === id)
-    if (gone) URL.revokeObjectURL(gone.url)
+    if (gone && "blob" in gone) URL.revokeObjectURL(gone.url)
     onChange(photos.filter((photo) => photo.id !== id))
   }
 

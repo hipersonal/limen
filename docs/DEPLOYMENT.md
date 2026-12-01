@@ -14,6 +14,10 @@ https://limen.example.org/django-admin/  → same gunicorn
 One origin serves everything, so the browser never makes a cross-origin
 request: no CORS to configure, and session cookies work unchanged.
 
+The [Apache variant](#apache-with-an-edge-proxy) covers the two-container
+topology used in staging. See the [staging handover](STAGING-HANDOVER-2026-12-01.md)
+for the instance setup and deployment changes recorded on December 1.
+
 The Django commands in this guide (migrate, `collectstatic`, `seed_demo`,
 gunicorn on a Unix socket, host checking, static files) have been run against a
 fresh database. The nginx and systemd snippets and the update procedure in
@@ -23,7 +27,7 @@ section 9 are templates: read them before pasting.
 
 - A Linux server with nginx and Python 3.12+
 - [uv](https://docs.astral.sh/uv/) on the server
-- Node 20+ on **a build machine**. The server doesn't need Node: you build the
+- Node 22.13+ on **a build machine**. The server doesn't need Node: you build the
   web app elsewhere and copy `dist/` over.
 - A domain pointing at the server, with TLS (see [section 7](#7-tls))
 
@@ -304,3 +308,72 @@ admin password or re-publish the default layouts.
 | An operator lost their authenticator | another operator resets it in `/django-admin/` (Users, "Reset TOTP enrollment"); with nobody to ask, run `uv run python manage.py reset_totp <email>` on the server, then sign in and enrol again |
 | `attempt to write a readonly database` | the service user can't write the SQLite file *or its directory* |
 | `Control server error … .gunicorn` in the log | harmless: gunicorn can't create its control socket in an unwritable home. Silence it with `--no-control-socket` (gunicorn 25+) |
+
+## Apache with an edge proxy
+
+An edge Apache can terminate TLS and forward requests to port 80 on the app
+container. The app container's Apache serves the static Vite build and
+proxies Django paths to Gunicorn. Use your own public host and private app
+address in place of the examples.
+
+On the edge, the port 80 virtual host can start as follows. The example
+address is reserved for documentation.
+
+```apache
+<VirtualHost *:80>
+    ServerName limen.example.org
+    ProxyRequests Off
+    ProxyPreserveHost On
+    RequestHeader set X-Forwarded-Proto "http"
+    ProxyPass        "/" "http://192.0.2.108/"
+    ProxyPassReverse "/" "http://192.0.2.108/"
+</VirtualHost>
+```
+
+After using Certbot on the edge, confirm that the HTTPS vhost uses the same
+Host-preserving proxy settings and sets `X-Forwarded-Proto` to `https`.
+Keep the app container's HTTP listener on the private network. Enable the
+Apache modules used by the vhosts, including `proxy`, `proxy_http` and
+`headers`, and check the config before reloading.
+
+On the app container, bind the systemd Gunicorn service to `127.0.0.1:8000`
+in place of the Unix socket in [section 6](#6-run-it). The app vhost is:
+
+```apache
+<VirtualHost *:80>
+    ServerName limen.example.org
+    DocumentRoot /srv/limen/www
+
+    <Directory /srv/limen/www>
+        Options -Indexes
+        AllowOverride None
+        Require all granted
+        DirectoryIndex index.html
+        FallbackResource /index.html
+    </Directory>
+    <Directory /srv/limen/www/assets>
+        FallbackResource disabled
+    </Directory>
+
+    ProxyRequests Off
+    ProxyPreserveHost On
+    ProxyPass        "/api/" "http://127.0.0.1:8000/api/"
+    ProxyPassReverse "/api/" "http://127.0.0.1:8000/api/"
+    ProxyPass        "/django-admin/" "http://127.0.0.1:8000/django-admin/"
+    ProxyPassReverse "/django-admin/" "http://127.0.0.1:8000/django-admin/"
+    ProxyPass        "/static/" "http://127.0.0.1:8000/static/"
+    ProxyPassReverse "/static/" "http://127.0.0.1:8000/static/"
+</VirtualHost>
+```
+
+Use the public HTTPS URL for `DJANGO_CSRF_TRUSTED_ORIGINS` and
+`FRONTEND_ORIGIN`, and its hostname for `DJANGO_ALLOWED_HOSTS`. Keep the
+settings and working directory in the service consistent with where the API
+files are deployed. Deploy new hashed web assets first and replace
+`index.html` last. Keep old assets until active tabs no longer need them.
+
+A deployment that wants a fixed first-paint favicon can serve a versioned
+branding asset and substitute the default `<link rel="icon">` in the HTML
+using Apache's `substitute` and `filter` modules. That vhost-specific
+configuration must reference an asset that already exists on the instance.
+The standard web build still serves its own fallback favicon.

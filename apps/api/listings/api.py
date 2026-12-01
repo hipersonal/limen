@@ -2,24 +2,38 @@
 
 Reading is public and cookie-free, like the other public GETs: a client opens
 the feed before it has any credentials. Publishing needs a signed-in user
-(``session_auth``, so the second factor was passed where one is required) and
+(``session_auth``, which checks the assurance required by the account) and
 sends the CSRF token like any other cookie-authenticated write.
 """
 
+import json
+
 from django.db import transaction
-from django.db.models import Prefetch
+from django.db.models import F, Prefetch, Q
 from django.http import HttpResponse
 from django.urls import reverse
 from ninja import File, Form, Query, Router, UploadedFile
 
 from accounts.auth import session_auth
+from accounts.models import User
 from accounts.schemas import ErrorOut
 
 from . import images, rules
-from .models import Listing, ListingImage
-from .schemas import ListingIn, ListingOut
+from .models import Favorite, Listing, ListingImage, ListingMessage
+from .privacy import ZONE_RADIUS_METERS, approximate_location
+from .schemas import (
+    FavoriteStateOut,
+    ListingEditIn,
+    ListingIn,
+    ListingLocationIn,
+    ListingOut,
+    MessageIn,
+    MessageOut,
+    SellerOut,
+)
 
 router = Router(tags=["listings"])
+market_router = Router(tags=["market"])
 
 # A photo is served as an <img>, never a document: a sandboxing policy and
 # nosniff make that the only thing a browser will do with it.
@@ -27,17 +41,25 @@ IMAGE_CSP = "default-src 'none'; sandbox"
 PAGE_SIZE_MAX = 50
 
 
-def _image_url(image: ListingImage) -> str:
+def _image_url(image: ListingImage, published: bool) -> str:
     # No file extension in the path, for the reason given in server/api.py.
     path = reverse(
-        "api-1.0.0:listing_image",
+        "api-1.0.0:listing_image" if published else "api-1.0.0:owned_listing_image",
         kwargs={"listing_id": image.listing_id, "image_id": image.pk},
     )
     return f"{path}?v={image.version}"
 
 
-def _payload(listing: Listing) -> dict:
+def _payload(listing: Listing, *, owner_location: bool = False) -> dict:
     owner = listing.owner
+    lng, lat = listing.lng, listing.lat
+    radius = None
+    if not owner_location:
+        if lng is None or lat is None:
+            lng, lat = None, None
+        else:
+            lng, lat = approximate_location(lng, lat)
+            radius = ZONE_RADIUS_METERS
     return {
         "id": listing.pk,
         "title": listing.title,
@@ -49,13 +71,16 @@ def _payload(listing: Listing) -> dict:
         "availability": listing.availability,
         "pickup": listing.pickup,
         "city": listing.city,
-        "lng": listing.lng,
-        "lat": listing.lat,
-        "author": owner.get_full_name() or owner.username,
+        "lng": lng,
+        "lat": lat,
+        "location_radius_m": radius,
+        "author": _public_name(owner),
+        "author_id": owner.pk,
+        "is_published": listing.is_published,
         "images": [
             {
                 "id": image.pk,
-                "url": _image_url(image),
+                "url": _image_url(image, listing.is_published),
                 "width": image.width,
                 "height": image.height,
             }
@@ -65,16 +90,15 @@ def _payload(listing: Listing) -> dict:
     }
 
 
-def _visible():
-    """Published listings with their owner and photo metadata, without the
-    photo bytes."""
-    return (
-        Listing.objects.filter(is_published=True)
-        .select_related("owner")
-        .prefetch_related(
-            Prefetch("images", queryset=ListingImage.objects.defer("data"))
-        )
+def _listing_details(queryset):
+    return queryset.select_related("owner").prefetch_related(
+        Prefetch("images", queryset=ListingImage.objects.defer("data"))
     )
+
+
+def _visible():
+    """Published listings with owner and photo metadata, without photo bytes."""
+    return _listing_details(Listing.objects.filter(is_published=True))
 
 
 @router.get("", response=list[ListingOut])
@@ -130,7 +154,88 @@ def create_listing(
             )
             for position, item in enumerate(processed)
         )
-    return 201, _payload(_visible().get(pk=listing.pk))
+    return 201, _payload(_visible().get(pk=listing.pk), owner_location=True)
+
+
+@router.get(
+    "/{listing_id}/edit",
+    auth=session_auth,
+    response={200: ListingOut, 404: ErrorOut},
+)
+def get_owned_listing(request, response: HttpResponse, listing_id: int):
+    response["Cache-Control"] = "private, no-store"
+    listing = (
+        _listing_details(Listing.objects)
+        .filter(pk=listing_id, owner=request.auth)
+        .first()
+    )
+    if listing is None:
+        return 404, {"detail": "not_found"}
+    return 200, _payload(listing, owner_location=True)
+
+
+@router.post(
+    "/{listing_id}/edit",
+    auth=session_auth,
+    response={200: ListingOut, 400: ErrorOut, 404: ErrorOut},
+)
+def edit_listing(
+    request,
+    listing_id: int,
+    payload: Form[ListingEditIn],
+    photos: File[list[UploadedFile]] = None,
+):
+    owned = Listing.objects.filter(pk=listing_id, owner=request.auth)
+    if not owned.exists():
+        return 404, {"detail": "not_found"}
+    files = photos or []
+    try:
+        order = json.loads(payload.photo_order)
+    except ValueError:
+        return 400, {"detail": "invalid_photo_order"}
+    if not isinstance(order, list) or any(type(value) is not int for value in order):
+        return 400, {"detail": "invalid_photo_order"}
+
+    if len(order) > images.MAX_IMAGES or len(files) > images.MAX_IMAGES:
+        return 400, {"detail": "too_many_images"}
+    if (
+        len(order) != len(set(order))
+        or 0 in order
+        or set(value for value in order if value < 0)
+        != {-i for i in range(1, len(files) + 1)}
+    ):
+        return 400, {"detail": "invalid_photo_order"}
+    try:
+        fields = rules.clean(payload)
+        processed = [images.process(file.read()) for file in files]
+        with transaction.atomic():
+            # Update first to hold the write lock through the photo changes.
+            if not owned.update(**fields):
+                return 404, {"detail": "not_found"}
+            original = ListingImage.objects.filter(listing_id=listing_id)
+            retained = {value for value in order if value > 0}
+            if not retained.issubset(original.values_list("pk", flat=True)):
+                raise rules.ListingError("invalid_photo_order")
+            original.exclude(pk__in=retained).delete()
+            original.update(position=F("position") + images.MAX_IMAGES)
+            for index, value in enumerate(order):
+                if value > 0:
+                    original.filter(pk=value).update(position=index)
+                else:
+                    item = processed[-value - 1]
+                    ListingImage.objects.create(
+                        listing_id=listing_id,
+                        position=index,
+                        data=item.data,
+                        content_type=item.content_type,
+                        width=item.width,
+                        height=item.height,
+                        sha256=item.sha256,
+                    )
+            updated = _listing_details(owned).get()
+    except (rules.ListingError, images.ImageError) as exc:
+        return 400, {"detail": str(exc)}
+    return 200, _payload(updated, owner_location=True)
 
 
 @router.get("/{listing_id}", response={200: ListingOut, 404: ErrorOut})
@@ -139,6 +244,25 @@ def get_listing(request, listing_id: int):
     if listing is None:
         return 404, {"detail": "not_found"}
     return 200, _payload(listing)
+
+
+@router.patch(
+    "/{listing_id}/location",
+    auth=session_auth,
+    response={200: ListingOut, 400: ErrorOut, 404: ErrorOut},
+)
+def update_listing_location(request, listing_id: int, payload: ListingLocationIn):
+    listings = _visible().filter(pk=listing_id, owner=request.auth)
+    try:
+        city, lng, lat = rules.clean_location(payload.city, payload.lng, payload.lat)
+    except rules.ListingError as exc:
+        return 400, {"detail": str(exc)}
+    if not listings.update(city=city, lng=lng, lat=lat):
+        return 404, {"detail": "not_found"}
+    listing = listings.first()
+    if listing is None:
+        return 404, {"detail": "not_found"}
+    return 200, _payload(listing, owner_location=True)
 
 
 @router.get(
@@ -152,12 +276,33 @@ def get_listing_image(request, listing_id: int, image_id: int):
     ).first()
     if image is None:
         return 404, {"detail": "not_found"}
+    return _image_response(request, image, published=True)
+
+
+@router.get(
+    "/{listing_id}/owned-images/{image_id}",
+    url_name="owned_listing_image",
+    auth=session_auth,
+    response={404: ErrorOut},
+)
+def get_owned_listing_image(request, listing_id: int, image_id: int):
+    image = ListingImage.objects.filter(
+        pk=image_id, listing_id=listing_id, listing__owner=request.auth
+    ).first()
+    if image is None:
+        return 404, {"detail": "not_found"}
+    return _image_response(request, image, published=False)
+
+
+def _image_response(request, image: ListingImage, *, published: bool):
     response = HttpResponse(bytes(image.data), content_type=image.content_type)
     response["Content-Security-Policy"] = IMAGE_CSP
     response["X-Content-Type-Options"] = "nosniff"
     # The URL carries the content hash, so a request for the current version
     # can be cached for good.
-    if request.GET.get("v") == image.version:
+    if not published:
+        response["Cache-Control"] = "private, no-store"
+    elif request.GET.get("v") == image.version:
         response["Cache-Control"] = "public, max-age=31536000, immutable"
     else:
         response["Cache-Control"] = "no-cache"
@@ -179,3 +324,154 @@ def delete_listing(request, listing_id: int):
         return 404, {"detail": "not_found"}
     listing.delete()
     return 204, None
+
+
+def _public_name(user):
+    return user.get_full_name() or user.username
+
+
+@market_router.get("/sellers/{seller}", response={200: SellerOut, 404: ErrorOut})
+def seller_profile(request, seller: str):
+    sellers = (
+        User.objects.filter(is_active=True)
+        .filter(Q(groups__name="Sellers") | Q(listings__is_published=True))
+        .distinct()
+    )
+    lookup = (
+        {"pk": int(seller)}
+        if seller.isascii() and seller.isdecimal() and len(seller) <= 18
+        else {"username": seller, "groups__name": "Sellers"}
+    )
+    user = sellers.filter(**lookup).first()
+    if user is None:
+        return 404, {"detail": "not_found"}
+    return 200, {
+        "id": user.pk,
+        "name": _public_name(user),
+        "listings": [
+            _payload(item) for item in _visible().filter(owner=user)[:PAGE_SIZE_MAX]
+        ],
+    }
+
+
+@market_router.get("/my-listings", auth=session_auth, response=list[ListingOut])
+def my_listings(request, response: HttpResponse, offset: int = Query(0, ge=0)):
+    response["Cache-Control"] = "private, no-store"
+    owned = _listing_details(Listing.objects.filter(owner=request.auth))
+    return [
+        _payload(item, owner_location=True)
+        for item in owned[offset : offset + PAGE_SIZE_MAX]
+    ]
+
+
+@market_router.get("/favorites", auth=session_auth, response=list[ListingOut])
+def favorites(request):
+    return [
+        _payload(item)
+        for item in _visible()
+        .filter(favorite__user=request.auth)
+        .order_by("-favorite__created_at", "-favorite__id")[:100]
+    ]
+
+
+@market_router.get(
+    "/favorites/{listing_id}", auth=session_auth, response=FavoriteStateOut
+)
+def favorite_state(request, listing_id: int):
+    return {
+        "saved": Favorite.objects.filter(
+            user=request.auth, listing_id=listing_id, listing__is_published=True
+        ).exists()
+    }
+
+
+@market_router.put(
+    "/favorites/{listing_id}",
+    auth=session_auth,
+    response={200: FavoriteStateOut, 404: ErrorOut},
+)
+def save_favorite(request, listing_id: int):
+    with transaction.atomic():
+        listing = (
+            Listing.objects.select_for_update()
+            .filter(pk=listing_id, is_published=True)
+            .first()
+        )
+        if listing is None:
+            return 404, {"detail": "not_found"}
+        Favorite.objects.get_or_create(user=request.auth, listing=listing)
+    return 200, {"saved": True}
+
+
+@market_router.delete(
+    "/favorites/{listing_id}", auth=session_auth, response=FavoriteStateOut
+)
+def delete_favorite(request, listing_id: int):
+    Favorite.objects.filter(user=request.auth, listing_id=listing_id).delete()
+    return {"saved": False}
+
+
+def _messages_for(user):
+    return ListingMessage.objects.filter(
+        Q(sender=user) | Q(recipient=user)
+    ).select_related("sender", "recipient")
+
+
+def _message_payload(message):
+    return {
+        "id": message.pk,
+        "listing_id": message.listing_id,
+        "listing_title": message.listing_title,
+        "sender_id": message.sender_id,
+        "sender": _public_name(message.sender),
+        "recipient": _public_name(message.recipient),
+        "body": message.body,
+        "created_at": message.created_at,
+    }
+
+
+@market_router.get("/messages", auth=session_auth, response=list[MessageOut])
+def messages(request):
+    return [_message_payload(message) for message in _messages_for(request.auth)[:100]]
+
+
+@market_router.post(
+    "/messages/{listing_id}",
+    auth=session_auth,
+    response={201: MessageOut, 400: ErrorOut, 404: ErrorOut},
+)
+def send_message(request, listing_id: int, payload: MessageIn):
+    body = payload.body.strip()
+    if not 1 <= len(body) <= 1000:
+        return 400, {"detail": "invalid_message"}
+
+    if payload.reply_to is not None:
+        previous = _messages_for(request.auth).filter(pk=payload.reply_to).first()
+        if previous is None or (previous.listing_id or 0) != listing_id:
+            return 404, {"detail": "not_found"}
+        listing_id, title = previous.listing_id, previous.listing_title
+        recipient = (
+            previous.recipient
+            if previous.sender_id == request.auth.pk
+            else previous.sender
+        )
+    else:
+        listing = (
+            Listing.objects.select_related("owner")
+            .filter(pk=listing_id, is_published=True)
+            .first()
+        )
+        if listing is None:
+            return 404, {"detail": "not_found"}
+        title, recipient = listing.title, listing.owner
+
+    if recipient.pk == request.auth.pk or not recipient.is_active:
+        return 400, {"detail": "invalid_recipient"}
+    message = ListingMessage.objects.create(
+        listing_id=listing_id,
+        listing_title=title,
+        sender=request.auth,
+        recipient=recipient,
+        body=body,
+    )
+    return 201, _message_payload(message)

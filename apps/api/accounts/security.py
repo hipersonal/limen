@@ -1,15 +1,4 @@
-"""Two-phase login/session helpers and invite-token hashing.
-
-Password success does NOT log the user in: it opens a short-lived "pre-auth"
-window in the session, which only a valid TOTP code (or a completed TOTP
-enrollment) can promote to a real login. Pending enrollment secrets also live
-in the session and are persisted to the user only after a code confirms them.
-
-A session counts as signed in only once ``complete_login`` has marked it as
-having passed the second factor. ``is_mfa_verified`` is what the API (auth.py)
-and Django admin (config/admin_site.py) both check, so there is one definition
-of "signed in" and no route to it that skips TOTP.
-"""
+"""Password sessions, operator TOTP enrollment, and invite-token hashing."""
 
 import hashlib
 import secrets
@@ -27,12 +16,34 @@ PENDING_TOTP_KEY = "pending_totp_secret"
 # Django session without it (anything made by a bare `login()`) is not a
 # signed-in operator.
 MFA_USER_KEY = "mfa_user_id"
+PASSWORD_USER_KEY = "password_user_id"
 
 PRE_AUTH_MAX_AGE = timedelta(minutes=5)
 MAX_TOTP_ATTEMPTS = 5
 
 TOTP_ISSUER = "Limen Admin"
 INVITE_TTL = timedelta(days=7)
+
+
+def requires_mfa(user) -> bool:
+    return user.is_staff or user.is_superuser
+
+
+def complete_password_login(request, user) -> None:
+    """Open a member session without granting the operator MFA marker."""
+    clear_pre_auth(request)
+    login(request, user)
+    request.session.pop(MFA_USER_KEY, None)
+    request.session[PASSWORD_USER_KEY] = user.pk
+
+
+def is_session_verified(request) -> bool:
+    user = request.user
+    if not user.is_authenticated:
+        return False
+    return is_mfa_verified(request) or (
+        not requires_mfa(user) and request.session.get(PASSWORD_USER_KEY) == user.pk
+    )
 
 
 def start_pre_auth(request, user) -> None:
@@ -67,7 +78,8 @@ def get_pre_auth_user(request):
     if timezone.now() - started_at > PRE_AUTH_MAX_AGE:
         clear_pre_auth(request)
         return None
-    return User.objects.filter(pk=user_id, is_active=True).first()
+    user = User.objects.filter(pk=user_id, is_active=True).first()
+    return user if user is not None and requires_mfa(user) else None
 
 
 def register_failed_attempt(request) -> bool:
@@ -83,12 +95,12 @@ def register_failed_attempt(request) -> bool:
 def complete_login(request, user) -> None:
     """Promote the pre-auth window to a real session.
 
-    The only place a session is marked as having passed the second factor, so
-    every route to a signed-in session has to come through a TOTP check.
+    Only this path marks a session as having passed the second factor.
     """
     clear_pre_auth(request)
     login(request, user)
     # After login(): it flushes the session when someone else was signed in.
+    request.session.pop(PASSWORD_USER_KEY, None)
     request.session[MFA_USER_KEY] = user.pk
 
 

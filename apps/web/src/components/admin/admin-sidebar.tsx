@@ -1,5 +1,4 @@
 import {
-  Boxes,
   ChevronDown,
   LayoutDashboard,
   LogOut,
@@ -7,10 +6,7 @@ import {
   MoreVertical,
   Palette,
   PencilRuler,
-  Puzzle,
   Users,
-  UsersRound,
-  Wrench,
 } from "lucide-react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 
@@ -36,7 +32,6 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
@@ -47,13 +42,6 @@ import {
 import { useAdminAuth } from "@/lib/admin-auth"
 import { useI18n } from "@/i18n"
 
-/**
- * Wireframe: Figma "Mockups ADMIN" 108:666 — brand header, main nav with
- * collapsible Categories/Communities groups + count badges, SYSTEM CONFIG
- * group, user card + logout footer. Categories/Communities/Plugins/Tools are
- * dummy nav (wireframe fidelity); Dashboard/Accounts/Locality/Themes/Design
- * are real routes.
- */
 /** Children of the Design entry (/admin/design/*). */
 const DESIGN_SECTIONS = [
   {
@@ -119,80 +107,6 @@ export function AdminSidebar() {
                   <span>{t("admin.nav.dashboard")}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
-
-              <Collapsible defaultOpen className="group/collapsible">
-                <SidebarMenuItem>
-                  <CollapsibleTrigger
-                    render={
-                      <SidebarMenuButton
-                        id="admin-sidebar-categories-trigger"
-                        tooltip={t("admin.nav.categories")}
-                      >
-                        <Boxes />
-                        <span>{t("admin.nav.categories")}</span>
-                        <ChevronDown className="ms-auto transition-transform group-data-[panel-open]/collapsible:rotate-180" />
-                      </SidebarMenuButton>
-                    }
-                  />
-                  <SidebarMenuBadge
-                    id="admin-sidebar-categories-badge"
-                    className="me-6"
-                  >
-                    12
-                  </SidebarMenuBadge>
-                  <CollapsibleContent>
-                    <SidebarMenuSub id="admin-sidebar-categories-submenu">
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton id="admin-sidebar-categories-services">
-                          <span>{t("category.services")}</span>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton id="admin-sidebar-categories-goods">
-                          <span>{t("category.goods")}</span>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
-
-              <Collapsible className="group/collapsible">
-                <SidebarMenuItem>
-                  <CollapsibleTrigger
-                    render={
-                      <SidebarMenuButton
-                        id="admin-sidebar-communities-trigger"
-                        tooltip={t("admin.nav.communities")}
-                      >
-                        <UsersRound />
-                        <span>{t("admin.nav.communities")}</span>
-                        <ChevronDown className="ms-auto transition-transform group-data-[panel-open]/collapsible:rotate-180" />
-                      </SidebarMenuButton>
-                    }
-                  />
-                  <SidebarMenuBadge
-                    id="admin-sidebar-communities-badge"
-                    className="me-6"
-                  >
-                    5
-                  </SidebarMenuBadge>
-                  <CollapsibleContent>
-                    <SidebarMenuSub id="admin-sidebar-communities-submenu">
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton id="admin-sidebar-communities-1">
-                          <span>{t("admin.nav.community")} 1</span>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton id="admin-sidebar-communities-2">
-                          <span>{t("admin.nav.community")} 2</span>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -226,21 +140,6 @@ export function AdminSidebar() {
                   <MapPin />
                   <span>{t("admin.nav.locality")}</span>
                 </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  id="admin-sidebar-nav-plugins"
-                  tooltip={t("admin.nav.plugins")}
-                >
-                  <Puzzle />
-                  <span>{t("admin.nav.plugins")}</span>
-                </SidebarMenuButton>
-                <SidebarMenuBadge
-                  id="admin-sidebar-plugins-badge"
-                  className="bg-[var(--color-tertiary)] text-[var(--color-on-tertiary)]"
-                >
-                  3
-                </SidebarMenuBadge>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton
@@ -288,15 +187,6 @@ export function AdminSidebar() {
                   </CollapsibleContent>
                 </SidebarMenuItem>
               </Collapsible>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  id="admin-sidebar-nav-tools"
-                  tooltip={t("admin.nav.tools")}
-                >
-                  <Wrench />
-                  <span>{t("admin.nav.tools")}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

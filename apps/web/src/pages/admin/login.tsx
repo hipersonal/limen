@@ -24,7 +24,7 @@ import {
 
 import { TotpEnrollment } from "@/components/admin/totp-enrollment"
 import { useAdminAuth } from "@/lib/admin-auth"
-import { api, ApiError, type AdminUser, type LoginStatus } from "@/lib/api"
+import { api, ApiError, type AdminUser, type LoginResult } from "@/lib/api"
 import { useI18n } from "@/i18n"
 
 type Step = "password" | "totp" | "enroll"
@@ -34,9 +34,8 @@ export function AdminLoginPage() {
   const { state, setUser } = useAdminAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const from =
-    (location.state as { from?: { pathname: string } } | null)?.from
-      ?.pathname ?? "/admin"
+  const from = (location.state as { from?: { pathname: string } } | null)?.from
+    ?.pathname
 
   const [step, setStep] = React.useState<Step>("password")
   const [identifier, setIdentifier] = React.useState("")
@@ -46,7 +45,12 @@ export function AdminLoginPage() {
   const [submitting, setSubmitting] = React.useState(false)
 
   if (state.status === "authenticated") {
-    return <Navigate to={from} replace />
+    return (
+      <Navigate
+        to={from ?? (state.user.is_superuser ? "/admin" : "/publish")}
+        replace
+      />
+    )
   }
 
   async function submitPassword(event: React.FormEvent) {
@@ -55,11 +59,16 @@ export function AdminLoginPage() {
     setSubmitting(true)
     setError(null)
     try {
-      const { status } = await api<{ status: LoginStatus }>("/auth/login", {
+      const result = await api<LoginResult>("/auth/login", {
         method: "POST",
         body: { identifier, password },
       })
-      setStep(status === "mfa_required" ? "totp" : "enroll")
+      if (result.status === "authenticated") {
+        setUser(result.user)
+        navigate(from ?? "/publish", { replace: true })
+      } else {
+        setStep(result.status === "mfa_required" ? "totp" : "enroll")
+      }
     } catch (err) {
       setError(
         err instanceof ApiError && err.detail === "invalid_credentials"
@@ -81,7 +90,9 @@ export function AdminLoginPage() {
         body: { code: value },
       })
       setUser(user)
-      navigate(from, { replace: true })
+      navigate(from ?? (user.is_superuser ? "/admin" : "/publish"), {
+        replace: true,
+      })
     } catch (err) {
       setCode("")
       if (err instanceof ApiError && err.detail === "invalid_code") {

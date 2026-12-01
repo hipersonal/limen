@@ -1,5 +1,5 @@
 import * as React from "react"
-import { useSearchParams } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 
 import { Alert, AlertDescription } from "@workspace/ui/components/alert"
 import { Button } from "@workspace/ui/components/button"
@@ -20,8 +20,8 @@ import {
 import { Input } from "@workspace/ui/components/input"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 
-import { TotpEnrollment } from "@/components/admin/totp-enrollment"
-import { api, ApiError } from "@/lib/api"
+import { useAdminAuth } from "@/lib/admin-auth"
+import { api, ApiError, type AdminUser } from "@/lib/api"
 import { useI18n } from "@/i18n"
 
 type TokenState =
@@ -41,6 +41,8 @@ function translated(
 
 export function AdminRegisterPage() {
   const { t } = useI18n()
+  const { setUser } = useAdminAuth()
+  const navigate = useNavigate()
   const [params] = useSearchParams()
   const token = params.get("token") ?? ""
 
@@ -53,7 +55,6 @@ export function AdminRegisterPage() {
   const [confirm, setConfirm] = React.useState("")
   const [error, setError] = React.useState<string | null>(null)
   const [submitting, setSubmitting] = React.useState(false)
-  const [registered, setRegistered] = React.useState(false)
   const checked = React.useRef(false)
 
   React.useEffect(() => {
@@ -92,11 +93,12 @@ export function AdminRegisterPage() {
     setSubmitting(true)
     setError(null)
     try {
-      await api("/register", {
+      const { user } = await api<{ user: AdminUser }>("/register", {
         method: "POST",
         body: { token, name, email, password },
       })
-      setRegistered(true)
+      setUser(user)
+      navigate("/", { replace: true })
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -160,87 +162,82 @@ export function AdminRegisterPage() {
             </Alert>
           )}
 
-          {tokenState.status === "valid" &&
-            (registered ? (
-              <TotpEnrollment />
-            ) : (
-              <form id="register-form" onSubmit={submit}>
-                <FieldGroup id="register-field-group">
-                  <Field id="register-name-field">
-                    <FieldLabel htmlFor="register-name">
-                      {t("admin.register.name")}
-                    </FieldLabel>
-                    <Input
-                      id="register-name"
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                      required
-                      autoFocus
-                    />
-                  </Field>
-                  <Field id="register-email-field">
-                    <FieldLabel htmlFor="register-email">
-                      {t("admin.register.email")}
-                    </FieldLabel>
-                    <Input
-                      id="register-email"
-                      type="email"
-                      autoComplete="email"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      readOnly={emailLocked}
-                      required
-                    />
-                    {emailLocked && (
-                      <FieldDescription id="register-email-locked-description">
-                        {t("admin.register.emailLocked")}
-                      </FieldDescription>
-                    )}
-                  </Field>
-                  <Field id="register-password-field">
-                    <FieldLabel htmlFor="register-password">
-                      {t("admin.register.password")}
-                    </FieldLabel>
-                    <Input
-                      id="register-password"
-                      type="password"
-                      autoComplete="new-password"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      required
-                    />
-                  </Field>
-                  <Field
-                    id="register-confirm-field"
-                    data-invalid={error ? true : undefined}
-                  >
-                    <FieldLabel htmlFor="register-confirm">
-                      {t("admin.register.confirmPassword")}
-                    </FieldLabel>
-                    <Input
-                      id="register-confirm"
-                      type="password"
-                      autoComplete="new-password"
-                      value={confirm}
-                      onChange={(event) => setConfirm(event.target.value)}
-                      required
-                    />
-                    {error && (
-                      <FieldError id="register-confirm-error">
-                        {error}
-                      </FieldError>
-                    )}
-                  </Field>
-                  <Button
-                    id="register-submit-button"
-                    type="submit"
-                    disabled={submitting}
-                  >
-                    {t("admin.register.submit")}
-                  </Button>
-                </FieldGroup>
-              </form>
-            ))}
+          {tokenState.status === "valid" && (
+            <form id="register-form" onSubmit={submit}>
+              <FieldGroup id="register-field-group">
+                <Field id="register-name-field">
+                  <FieldLabel htmlFor="register-name">
+                    {t("admin.register.name")}
+                  </FieldLabel>
+                  <Input
+                    id="register-name"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    required
+                    autoFocus
+                  />
+                </Field>
+                <Field id="register-email-field">
+                  <FieldLabel htmlFor="register-email">
+                    {t("admin.register.email")}
+                  </FieldLabel>
+                  <Input
+                    id="register-email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    readOnly={emailLocked}
+                    required
+                  />
+                  {emailLocked && (
+                    <FieldDescription id="register-email-locked-description">
+                      {t("admin.register.emailLocked")}
+                    </FieldDescription>
+                  )}
+                </Field>
+                <Field id="register-password-field">
+                  <FieldLabel htmlFor="register-password">
+                    {t("admin.register.password")}
+                  </FieldLabel>
+                  <Input
+                    id="register-password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    required
+                  />
+                </Field>
+                <Field
+                  id="register-confirm-field"
+                  data-invalid={error ? true : undefined}
+                >
+                  <FieldLabel htmlFor="register-confirm">
+                    {t("admin.register.confirmPassword")}
+                  </FieldLabel>
+                  <Input
+                    id="register-confirm"
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirm}
+                    onChange={(event) => setConfirm(event.target.value)}
+                    required
+                  />
+                  {error && (
+                    <FieldError id="register-confirm-error">{error}</FieldError>
+                  )}
+                </Field>
+                <Button
+                  id="register-submit-button"
+                  type="submit"
+                  disabled={submitting}
+                >
+                  {t("admin.register.submit")}
+                </Button>
+              </FieldGroup>
+            </form>
+          )}
         </CardContent>
       </Card>
     </div>

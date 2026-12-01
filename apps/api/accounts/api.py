@@ -7,22 +7,29 @@ from django.contrib.auth import authenticate, logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from ninja import NinjaAPI
 from ninja.security import APIKeyCookie
 
+from listings.models import Listing
+from server.cities import catalog
+
 from . import security
 from .auth import session_auth, superuser_auth
-from .models import Invite, User
+from .models import Invite, MapSearchOrigin, User
 from .schemas import (
+    DashboardOut,
     ErrorOut,
     InviteCreateIn,
     InviteCreateOut,
     InviteListOut,
     LoginIn,
     LoginOut,
+    MapOriginOut,
+    MapOriginPoint,
     RegisterIn,
     RegisterValidateOut,
     SessionOut,
@@ -63,7 +70,12 @@ def get_csrf(request):
     return HttpResponse(status=204)
 
 
-@api.post("/auth/login", auth=csrf_cookie_auth, response={200: LoginOut, 401: ErrorOut})
+@api.post(
+    "/auth/login",
+    auth=csrf_cookie_auth,
+    response={200: LoginOut, 401: ErrorOut},
+    exclude_none=True,
+)
 def auth_login(request, payload: LoginIn):
     identifier = payload.identifier.strip()
     # Accept email or username; email is unique so at most one match.
@@ -75,6 +87,10 @@ def auth_login(request, payload: LoginIn):
     user = authenticate(request, username=username, password=payload.password)
     if user is None or not user.is_active:
         return 401, {"detail": "invalid_credentials"}
+
+    if not security.requires_mfa(user):
+        security.complete_password_login(request, user)
+        return 200, {"status": "authenticated", "user": user}
 
     security.start_pre_auth(request, user)
     if user.totp_confirmed:
@@ -162,7 +178,44 @@ def auth_me(request):
     return 200, {"user": request.auth}
 
 
+@api.get("/auth/me/map-origin/{city}", auth=session_auth, response=MapOriginOut)
+def get_map_origin(request, city: str, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
+    point = MapSearchOrigin.objects.filter(user=request.auth, city=city).first()
+    return {"point": point}
+
+
+@api.put(
+    "/auth/me/map-origin/{city}",
+    auth=session_auth,
+    response={204: None, 400: ErrorOut},
+)
+def save_map_origin(request, city: str, payload: MapOriginPoint):
+    if not any(entry.slug == city for entry in catalog()[0]):
+        return 400, {"detail": "unknown_city"}
+    MapSearchOrigin.objects.update_or_create(
+        user=request.auth, city=city, defaults=payload.model_dump()
+    )
+    return 204, None
+
+
 # ---- users / invites (superuser only) ---------------------------------------
+
+
+@api.get("/dashboard", auth=superuser_auth, response=DashboardOut)
+def dashboard(request):
+    listings = Listing.objects.filter(is_published=True)
+    counts = listings.aggregate(
+        listings=Count("pk"), services=Count("pk", filter=Q(category="services"))
+    )
+    return {
+        **counts,
+        "users": User.objects.count(),
+        "invitations": Invite.objects.filter(
+            used_at__isnull=True, revoked_at__isnull=True, expires_at__gt=timezone.now()
+        ).count(),
+        "recent_listings": list(listings.values("id", "title", "created_at")[:20]),
+    }
 
 
 @api.get("/users", auth=superuser_auth, response={200: UserListOut})
@@ -246,7 +299,5 @@ def register(request, payload: RegisterIn):
         invite.used_by = user
         invite.save(update_fields=["used_at", "used_by"])
 
-    # Same enrollment path as a first-login superuser: pre-auth session, then
-    # the SPA drives totp/setup/begin + confirm.
-    security.start_pre_auth(request, user)
-    return 200, {"status": "mfa_setup_required"}
+    security.complete_password_login(request, user)
+    return 200, {"status": "authenticated", "user": user}

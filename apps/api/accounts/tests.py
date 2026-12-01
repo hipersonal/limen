@@ -7,6 +7,7 @@ and a half-finished login must never read as a signed-in session.
 """
 
 import json
+import uuid
 from datetime import timedelta
 from io import StringIO
 
@@ -15,6 +16,8 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
+
+from listings.models import Listing
 
 from . import security
 from .models import Invite, User
@@ -29,7 +32,7 @@ def make_user(email="op@example.com", *, enrolled=True, superuser=False, **extra
         username=extra.pop("username", email),
         email=email,
         password=PASSWORD,
-        is_staff=superuser,
+        is_staff=extra.pop("is_staff", superuser),
         is_superuser=superuser,
         **extra,
     )
@@ -117,27 +120,50 @@ class AccountsTestCase(TestCase):
 
 
 class LoginTests(AccountsTestCase):
+    def test_member_can_sign_in_with_password_regardless_of_enrollment(self):
+        for enrolled in (False, True):
+            with self.subTest(enrolled=enrolled):
+                user = make_user(f"member-{enrolled}@example.com", enrolled=enrolled)
+                response = self.password_step(user)
+                self.assertEqual(response.json()["status"], "authenticated")
+                self.assertEqual(response.json()["user"]["id"], user.pk)
+                self.assertSignedInAs(user.email)
+                self.assertEqual(
+                    self.post("/api/auth/totp/setup/begin").status_code, 401
+                )
+                self.assertEqual(self.client.get("/api/dashboard").status_code, 401)
+
+    def test_member_session_cannot_become_operator_after_role_change(self):
+        user = make_user(enrolled=False)
+        self.password_step(user)
+        User.objects.filter(pk=user.pk).update(is_staff=True, is_superuser=True)
+        self.assertSignedOut()
+        self.assertEqual(self.client.get("/api/dashboard").status_code, 401)
+        self.assertEqual(
+            self.password_step(user).json(), {"status": "mfa_setup_required"}
+        )
+
     def test_enrolled_user_is_asked_for_a_code(self):
-        user = make_user()
+        user = make_user(is_staff=True)
         response = self.password_step(user)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"status": "mfa_required"})
 
     def test_unenrolled_user_is_sent_to_enrollment(self):
-        user = make_user(enrolled=False)
+        user = make_user(enrolled=False, is_staff=True)
         self.assertEqual(
             self.password_step(user).json(), {"status": "mfa_setup_required"}
         )
 
     def test_password_alone_is_not_a_session(self):
         """Passing the first factor opens a window, nothing more."""
-        user = make_user()
+        user = make_user(is_staff=True)
         self.password_step(user)
         self.assertSignedOut()
         self.assertEqual(self.client.get("/api/users").status_code, 401)
 
     def test_accepts_the_email_in_any_case_or_the_username(self):
-        make_user("op@example.com", username="olga")
+        make_user("op@example.com", username="olga", is_staff=True)
         for identifier in ("op@example.com", "  OP@Example.COM ", "olga"):
             with self.subTest(identifier=identifier):
                 response = self.post(
@@ -147,7 +173,7 @@ class LoginTests(AccountsTestCase):
 
     def test_wrong_password_and_unknown_user_look_the_same(self):
         """The response must not tell a caller which accounts exist."""
-        user = make_user()
+        user = make_user(is_staff=True)
         wrong = self.password_step(user, password="not the password")
         unknown = self.post(
             "/api/auth/login", {"identifier": "nobody@example.com", "password": "x"}
@@ -158,7 +184,7 @@ class LoginTests(AccountsTestCase):
         self.assertEqual(wrong.json(), unknown.json())
 
     def test_deactivated_user_cannot_log_in(self):
-        user = make_user()
+        user = make_user(is_staff=True)
         User.objects.filter(pk=user.pk).update(is_active=False)
         response = self.password_step(user)
         self.assertEqual(response.status_code, 401)
@@ -166,7 +192,7 @@ class LoginTests(AccountsTestCase):
 
     def test_a_refused_password_opens_no_window(self):
         """A valid code is worthless to someone who never passed the password."""
-        user = make_user()
+        user = make_user(is_staff=True)
         self.password_step(user, password="not the password")
         response = self.code_step(user)
         self.assertEqual(response.status_code, 401)
@@ -179,14 +205,14 @@ class LoginTests(AccountsTestCase):
 
 class TotpVerifyTests(AccountsTestCase):
     def test_requires_the_first_factor(self):
-        user = make_user()
+        user = make_user(is_staff=True)
         response = self.code_step(user)
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.json(), {"detail": "pre_auth_expired"})
         self.assertSignedOut()
 
     def test_a_valid_code_completes_the_login(self):
-        user = make_user(first_name="Olga Operator")
+        user = make_user(is_staff=True, first_name="Olga Operator")
         self.password_step(user)
         response = self.code_step(user)
         self.assertEqual(response.status_code, 200)
@@ -197,7 +223,7 @@ class TotpVerifyTests(AccountsTestCase):
         self.assertSignedInAs(user.email)
 
     def test_a_wrong_code_is_refused_and_signs_nobody_in(self):
-        user = make_user()
+        user = make_user(is_staff=True)
         self.password_step(user)
         response = self.post(
             "/api/auth/totp/verify", {"code": wrong_code(user.totp_secret)}
@@ -207,7 +233,7 @@ class TotpVerifyTests(AccountsTestCase):
         self.assertSignedOut()
 
     def test_attempts_are_capped_and_the_window_closes(self):
-        user = make_user()
+        user = make_user(is_staff=True)
         self.password_step(user)
         bad = {"code": wrong_code(user.totp_secret)}
         for _ in range(security.MAX_TOTP_ATTEMPTS - 1):
@@ -224,7 +250,7 @@ class TotpVerifyTests(AccountsTestCase):
         self.assertSignedOut()
 
     def test_the_window_expires(self):
-        user = make_user()
+        user = make_user(is_staff=True)
         self.password_step(user)
         self.age_pre_auth()
         response = self.code_step(user)
@@ -234,7 +260,7 @@ class TotpVerifyTests(AccountsTestCase):
 
     def test_a_secret_that_was_never_confirmed_is_not_trusted(self):
         """Enrollment that stopped halfway leaves a secret but no factor."""
-        user = make_user(enrolled=False)
+        user = make_user(enrolled=False, is_staff=True)
         User.objects.filter(pk=user.pk).update(totp_secret=pyotp.random_base32())
         user.refresh_from_db()
         self.password_step(user)
@@ -244,7 +270,7 @@ class TotpVerifyTests(AccountsTestCase):
         self.assertSignedOut()
 
     def test_a_user_deactivated_mid_login_cannot_finish(self):
-        user = make_user()
+        user = make_user(is_staff=True)
         self.password_step(user)
         User.objects.filter(pk=user.pk).update(is_active=False)
         self.assertEqual(self.code_step(user).status_code, 401)
@@ -252,7 +278,7 @@ class TotpVerifyTests(AccountsTestCase):
 
     def test_the_session_key_changes_at_each_step(self):
         """Session fixation: an id planted before login must not survive it."""
-        user = make_user()
+        user = make_user(is_staff=True)
         self.client.get("/api/auth/csrf")
         planted = self.client.session.session_key
         self.password_step(user)
@@ -274,7 +300,7 @@ class TotpEnrollmentTests(AccountsTestCase):
 
     def start(self):
         """A first login: password accepted, factor not yet set up."""
-        user = make_user(enrolled=False)
+        user = make_user(enrolled=False, is_staff=True)
         self.password_step(user)
         return user
 
@@ -310,12 +336,14 @@ class TotpEnrollmentTests(AccountsTestCase):
         """A new password step in the same browser session starts clean."""
         self.start()
         first = self.begin().json()["secret"]
-        self.password_step(make_user("other@example.com", enrolled=False))
+        self.password_step(
+            make_user("other@example.com", enrolled=False, is_staff=True)
+        )
         self.assertNotEqual(self.begin().json()["secret"], first)
 
     def test_begin_is_refused_to_an_enrolled_user(self):
         """Otherwise a stolen password could replace the second factor."""
-        user = make_user()
+        user = make_user(is_staff=True)
         original = user.totp_secret
         self.password_step(user)
         response = self.begin()
@@ -354,7 +382,7 @@ class TotpEnrollmentTests(AccountsTestCase):
         self.assertSignedOut()
 
     def test_confirm_is_refused_to_an_enrolled_user(self):
-        user = make_user()
+        user = make_user(is_staff=True)
         self.password_step(user)
         response = self.confirm(pyotp.TOTP(user.totp_secret).now())
         self.assertEqual(response.status_code, 401)
@@ -517,7 +545,7 @@ class DjangoAdminTests(AccountsTestCase):
 
     def test_it_stays_staff_only(self):
         member = make_user("member@example.com")
-        self.sign_in(member)
+        self.assertEqual(self.password_step(member).json()["status"], "authenticated")
         self.assertSentToItsLogin(self.client.get("/django-admin/"))
 
     def test_the_reset_action_sends_a_user_back_to_enrollment(self):
@@ -544,7 +572,7 @@ class ResetTotpCommandTests(AccountsTestCase):
         return out.getvalue()
 
     def test_finds_the_user_by_email_or_username(self):
-        user = make_user("op@example.com", username="olga")
+        user = make_user("op@example.com", username="olga", is_staff=True)
         for identifier in ("  OP@Example.com ", "olga"):
             with self.subTest(identifier=identifier):
                 User.objects.filter(pk=user.pk).update(
@@ -556,7 +584,7 @@ class ResetTotpCommandTests(AccountsTestCase):
                 self.assertEqual(user.totp_secret, "")
 
     def test_the_user_enrolls_again_at_their_next_sign_in(self):
-        user = make_user()
+        user = make_user(is_staff=True)
         self.reset(user.email)
         self.assertEqual(
             self.password_step(user).json(), {"status": "mfa_setup_required"}
@@ -586,6 +614,7 @@ class UserAndInviteAdminTests(AccountsTestCase):
 
     def test_every_operation_is_superuser_only(self):
         operations = [
+            lambda: self.client.get("/api/dashboard"),
             lambda: self.client.get("/api/users"),
             lambda: self.client.get("/api/invites"),
             lambda: self.post("/api/invites", {"email": "new@example.com"}),
@@ -596,6 +625,43 @@ class UserAndInviteAdminTests(AccountsTestCase):
                 with self.subTest(who=label):
                     self.assertEqual(operation().status_code, 401)
         self.assertFalse(Invite.objects.exists())
+
+    def test_dashboard_counts_live_records_and_lists_only_published_items(self):
+        self.as_admin()
+        now = timezone.now()
+        for state in ({}, {"used_at": now}, {"revoked_at": now}, {"expires_at": now}):
+            fields = {"expires_at": now + timedelta(days=1), **state}
+            Invite.objects.create(
+                created_by=self.admin, token_hash=uuid.uuid4().hex, **fields
+            )
+        service = Listing.objects.create(
+            owner=self.member, title="Repair", category="services"
+        )
+        goods = Listing.objects.create(
+            owner=self.member, title="Book", category="goods"
+        )
+        Listing.objects.create(
+            owner=self.member, title="Hidden", category="services", is_published=False
+        )
+
+        response = self.client.get("/api/dashboard")
+        self.assertEqual(response.status_code, 200)
+        result = response.json()
+        self.assertEqual(
+            {
+                key: result[key]
+                for key in ("users", "listings", "services", "invitations")
+            },
+            {
+                "users": User.objects.count(),
+                "listings": 2,
+                "services": 1,
+                "invitations": 1,
+            },
+        )
+        self.assertEqual(
+            [row["id"] for row in result["recent_listings"]], [goods.id, service.id]
+        )
 
     def test_user_list_shows_people_never_credentials(self):
         self.as_admin()
@@ -742,7 +808,8 @@ class RegisterTests(AccountsTestCase):
         raw, invite = self.make_invite()
         response = self.register(raw, email="  Ana@Example.COM ")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"status": "mfa_setup_required"})
+        self.assertEqual(response.json()["status"], "authenticated")
+        self.assertEqual(response.json()["user"]["email"], "ana@example.com")
 
         user = User.objects.get(email="ana@example.com")
         self.assertEqual(user.username, "ana@example.com")
@@ -756,17 +823,11 @@ class RegisterTests(AccountsTestCase):
         self.assertEqual(invite.status, "used")
         self.assertEqual(invite.used_by, user)
 
-    def test_registering_alone_signs_nobody_in(self):
+    def test_registration_signs_in_the_member_without_totp(self):
         raw, _ = self.make_invite()
         self.register(raw)
-        self.assertSignedOut()
-
-    def test_the_whole_journey_ends_with_a_signed_in_non_admin(self):
-        raw, _ = self.make_invite()
-        self.register(raw)
-        secret = self.post("/api/auth/totp/setup/begin").json()["secret"]
-        self.post("/api/auth/totp/setup/confirm", {"code": pyotp.TOTP(secret).now()})
         self.assertSignedInAs("ana@example.com")
+        self.assertEqual(self.post("/api/auth/totp/setup/begin").status_code, 401)
         self.assertEqual(self.client.get("/api/users").status_code, 401)
         self.assertEqual(self.post("/api/invites").status_code, 401)
 
@@ -848,7 +909,7 @@ class CsrfTests(AccountsTestCase):
                 self.assertEqual(self.post(path).status_code, 403)
 
     def test_login_works_with_the_token(self):
-        user = make_user()
+        user = make_user(is_staff=True)
         response = self.post(
             "/api/auth/login",
             {"identifier": user.email, "password": PASSWORD},

@@ -64,7 +64,9 @@ export interface AdminUser {
   date_joined: string
 }
 
-export type LoginStatus = "mfa_required" | "mfa_setup_required"
+export type LoginResult =
+  | { status: "mfa_required" | "mfa_setup_required" }
+  | { status: "authenticated"; user: AdminUser }
 
 export interface TotpSetup {
   secret: string
@@ -290,9 +292,48 @@ export interface PublishedListing {
   city: string
   lng: number | null
   lat: number | null
+  location_radius_m: number | null
   author: string
+  author_id: number
+  is_published: boolean
   images: PublishedListingImage[]
   created_at: string
+}
+
+export async function listPublishedListings(city: string, category: string) {
+  const pageSize = 50
+  const listings = new Map<number, PublishedListing>()
+  for (let offset = 0; ; offset += pageSize) {
+    const query = new URLSearchParams({
+      city,
+      category,
+      limit: String(pageSize),
+      offset: String(offset),
+    })
+    const page = await api<PublishedListing[]>(`/listings?${query}`)
+    for (const item of page) listings.set(item.id, item)
+    if (page.length < pageSize) return [...listings.values()]
+  }
+}
+
+export function getPublishedListing(id: string) {
+  return api<PublishedListing>(`/listings/${id}`)
+}
+
+export interface ListingCoordinates {
+  lng: number
+  lat: number
+}
+
+export function updateListingLocation(
+  id: number,
+  city: string,
+  point: ListingCoordinates | null
+) {
+  return api<PublishedListing>(`/listings/${id}/location`, {
+    method: "PATCH",
+    body: { city, lng: point?.lng ?? null, lat: point?.lat ?? null },
+  })
 }
 
 /** What the publication page collects; sent as multipart form fields beside
@@ -307,12 +348,10 @@ export interface ListingInput {
   availability: ListingAvailability
   pickup: string
   city: string
+  point?: ListingCoordinates | null
 }
 
-export function publishListing(
-  input: ListingInput,
-  photos: Blob[]
-): Promise<PublishedListing> {
+function listingForm(input: ListingInput, photos: Blob[]) {
   const body = new FormData()
   body.set("title", input.title)
   body.set("category", input.category)
@@ -323,8 +362,96 @@ export function publishListing(
   body.set("availability", input.availability)
   body.set("pickup", input.pickup)
   body.set("city", input.city)
+  if (input.point) {
+    body.set("lng", String(input.point.lng))
+    body.set("lat", String(input.point.lat))
+  }
   photos.forEach((photo, index) =>
     body.append("photos", photo, `photo-${index + 1}.jpg`)
   )
-  return api<PublishedListing>("/listings", { method: "POST", body })
+  return body
+}
+
+export function publishListing(input: ListingInput, photos: Blob[]) {
+  return api<PublishedListing>("/listings", {
+    method: "POST",
+    body: listingForm(input, photos),
+  })
+}
+
+export function getMyListings(offset: number) {
+  return api<PublishedListing[]>(`/market/my-listings?offset=${offset}`)
+}
+
+export function getOwnedListing(id: string) {
+  return api<PublishedListing>(`/listings/${id}/edit`)
+}
+
+export function editListing(
+  id: number,
+  input: ListingInput,
+  photos: Blob[],
+  order: number[]
+) {
+  const body = listingForm(input, photos)
+  body.set("photo_order", JSON.stringify(order))
+  return api<PublishedListing>(`/listings/${id}/edit`, { method: "POST", body })
+}
+
+export interface DashboardMetrics {
+  users: number
+  listings: number
+  services: number
+  invitations: number
+  recent_listings: { id: number; title: string; created_at: string }[]
+}
+
+export function getDashboardMetrics() {
+  return api<DashboardMetrics>("/dashboard")
+}
+
+export interface SellerProfile {
+  id: number
+  name: string
+  listings: PublishedListing[]
+}
+
+export interface ListingMessage {
+  id: number
+  listing_id: number | null
+  listing_title: string
+  sender_id: number
+  sender: string
+  recipient: string
+  body: string
+  created_at: string
+}
+
+export function getSeller(slug: string) {
+  return api<SellerProfile>(`/market/sellers/${encodeURIComponent(slug)}`)
+}
+
+export function getFavorites() {
+  return api<PublishedListing[]>("/market/favorites")
+}
+
+export function getFavorite(id: number) {
+  return api<{ saved: boolean }>(`/market/favorites/${id}`)
+}
+
+export function setFavorite(id: number, saved: boolean) {
+  return api<{ saved: boolean }>(`/market/favorites/${id}`, {
+    method: saved ? "PUT" : "DELETE",
+  })
+}
+
+export function getMessages() {
+  return api<ListingMessage[]>("/market/messages")
+}
+
+export function sendListingMessage(id: number, body: string, replyTo?: number) {
+  return api<ListingMessage>(`/market/messages/${id}`, {
+    method: "POST",
+    body: { body, reply_to: replyTo },
+  })
 }

@@ -102,9 +102,38 @@ jobs:
           npm run build:tokens --workspace @workspace/ui
           git diff --exit-code -- packages/ui/src/styles apps/flutter/lib/theme
 
+      - name: UI tests
+        run: npm test --workspace @workspace/ui
+
       # Not the root `npm run lint`: that also runs `flutter analyze`.
       - name: Lint
         run: npm run lint --workspace web --workspace @workspace/ui
+
+  flutter:
+    name: Flutter
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/flutter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch 3.38.9 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Tests
+        run: flutter test
 
   neutral:
     name: Neutrality

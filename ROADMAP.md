@@ -26,46 +26,56 @@ before you start.
   photos from `/publish` on the web, with a crop step and a live preview. The
   server validates it, re-encodes the photos (dropping their GPS tags) and
   stores them. The Flutter wizard does the same, but the app cannot sign in yet.
+- **Web marketplace**: regular members sign in with a password, browse real
+  listings and seller profiles, edit their own listings, save favorites and
+  send private messages. The operator dashboard reads database counts and
+  recent listings.
+- **Web map and Explorer**: proximity and text filtering, saved search points,
+  clustered counts, approximate public listing locations and an optional
+  heatmap. The Explorer supports photos, list and card formats with sorting,
+  text refinement and pagination.
 - **Making it your own**: pages, blocks, wording and colours added as files,
   without editing Limen ([docs/INSTANCES.md](docs/INSTANCES.md)).
 
 ## What does not exist yet
 
-**The marketplace is only half built.** A listing can be published and read back
-from the server, but the clients' feed, detail pages and categories are still
-demo fixtures, and there is no search, messaging or editing. The backend is an
-operator console, a deployment-identity service and a write path for listings;
-the read side of the marketplace is the main thing still to build.
+The web marketplace is usable for staging. Categories still come from a web
+catalog, text and distance filtering run in the client, and the Flutter app
+does not have marketplace parity. There is no structured barter proposal,
+public email sign-up, or operator moderation queue. The
+[staging handover](docs/STAGING-HANDOVER-2026-12-01.md) records the current
+behavior and limits. The [product vision](docs/PRODUCT-VISION.md) records the
+longer-term concepts, including request broadcasts, community trust, karma,
+semantic matching and integrations. Those concepts are not all committed
+roadmap items and should not be read as implemented features.
 
 ## The plan, in order
 
 Ranked by what each step unblocks.
 
-1. **Decide the consumer authentication split.** Operators use a session cookie
-   with a mandatory authenticator-app code. Consumers cannot: a mobile app has no
-   useful cookie, and an emailed one-time code suits sign-up better than an
-   authenticator app. Both systems must coexist. This is a product decision to
-   make with the community, not an assumption to bake in. *Blocks everything
-   mobile.*
-2. **The listings read side.** A `Category` model and endpoint, text and
-   map-area filters, and the clients' feed and detail pages reading from the
-   API instead of fixtures, seeded from the existing fixtures so the clients keep
-   working while it lands. (The `Listing` model and its endpoints exist.)
+1. **Decide the native authentication flow.** The web uses verified password
+   sessions for members and requires an authenticator-app code for operators.
+   Decide how native sessions and invitation or email sign-up should work.
+   *Blocks authenticated Flutter features.*
+2. **Scale the listings read side.** Add configurable categories if needed,
+   move text and geographic queries server-side, and bring Flutter feeds and
+   detail screens in step with the API.
 3. **Token authentication and CORS.** Bearer tokens beside the operator sessions,
    and cross-origin headers for browsers. *Unblocks all three Flutter targets.*
-4. **Editing, and storage you choose.** Editing and withdrawing your own
-   listings, and a pluggable storage backend for photos (they live in the
-   database today).
+4. **Barter, withdrawal and media.** Let members offer one of their own
+   listings as barter, complete the owner withdrawal flow, and consider a
+   pluggable storage backend for photos (currently stored in the database).
 5. **Consumer sign-up with an emailed one-time code.** Needs an email backend
    setting.
-6. **Dashboard metrics and a moderation queue.** Real numbers and a report
-   queue for the operator console, replacing the mocked dashboard.
+6. **Moderation queue.** A report queue for the operator console. The
+   dashboard already shows counts and recent announcements from the database.
 7. **Hardening.** Rate limiting on sign-in and registration, per account as well
    as per address, and tests against PostgreSQL.
 
-Map queries start as plain latitude/longitude columns with a bounding-box
-filter, which covers every current screen on SQLite. PostGIS comes if radius or
-geometry queries ever need it.
+The map currently fetches the city/category feed in pages and calculates
+distance from the approximate public positions in the browser. A server-side
+bounding-box query could use ordinary latitude/longitude columns on SQLite
+and PostgreSQL. Consider PostGIS if later queries need more geometry support.
 
 ## Open questions
 

@@ -64,19 +64,7 @@ def clean(payload: ListingIn) -> dict:
     if len(pickup) > PICKUP_MAX:
         raise ListingError("pickup_too_long")
 
-    city = payload.city.strip()
-    if city and city not in {entry.slug for entry in catalog()[0]}:
-        raise ListingError("unknown_city")
-
-    lng, lat = payload.lng, payload.lat
-    if (lng is None) != (lat is None):
-        raise ListingError("invalid_location")
-    if (
-        lng is not None
-        and lat is not None
-        and not (-180 <= lng <= 180 and -90 <= lat <= 90)
-    ):
-        raise ListingError("invalid_location")
+    city, lng, lat = clean_location(payload.city, payload.lng, payload.lat)
 
     return {
         "title": title,
@@ -91,6 +79,23 @@ def clean(payload: ListingIn) -> dict:
         "lng": lng,
         "lat": lat,
     }
+
+
+def clean_location(
+    city: str, lng: float | None, lat: float | None
+) -> tuple[str, float | None, float | None]:
+    city = city.strip()
+    if city and city not in {entry.slug for entry in catalog()[0]}:
+        raise ListingError("unknown_city")
+    if (lng is None) != (lat is None):
+        raise ListingError("invalid_location")
+    if (
+        lng is not None
+        and lat is not None
+        and not (-180 <= lng <= 180 and -90 <= lat <= 90)
+    ):
+        raise ListingError("invalid_location")
+    return city, lng, lat
 
 
 def _clean_price(raw: str, mode: str) -> Decimal | None:

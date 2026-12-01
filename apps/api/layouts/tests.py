@@ -72,6 +72,28 @@ class LayoutApiTests(TestCase):
 
     # ---- draft lifecycle ---------------------------------------------------
 
+    def test_web_map_can_publish_with_a_floating_categories_panel(self):
+        force_sign_in(self.client, self.superuser)
+        invalid_map = {
+            "id": "map",
+            "visible": True,
+            "options": {"showCategories": "yes"},
+        }
+        self.assertEqual(self.put_draft({"blocks": [invalid_map]}).status_code, 422)
+        map_block = {**invalid_map, "options": {"showCategories": True}}
+        self.assertEqual(self.put_draft({"blocks": [map_block]}).status_code, 200)
+        self.assertEqual(
+            self.put_draft(
+                {"blocks": [map_block]}, page_type="mobile-home"
+            ).status_code,
+            422,
+        )
+        self.assertEqual(self.client.post("/api/layouts/home/publish").status_code, 200)
+        response = self.client.get("/api/layouts/home")
+        self.assertEqual(
+            response.json()["blocks"][0]["options"], {"showCategories": True}
+        )
+
     def test_draft_roundtrip_does_not_publish(self):
         force_sign_in(self.client, self.superuser)
         res = self.put_draft(VALID_DRAFT)

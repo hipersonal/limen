@@ -2,7 +2,8 @@
  * Resolves the blocks a public page should render, in three tiers:
  *
  *   fresh   — GET succeeded and returned a published layout
- *   cached  — GET failed (or the page was never published) but this browser
+ *   default — GET succeeded but this page has never been published
+ *   cached  — GET failed but this browser
  *             has a last-known-good layout
  *   seed    — no cache either; the registry default, so a first paint on a
  *             cold browser with the API down is never blank
@@ -22,7 +23,7 @@ import {
   writeCachedLayout,
 } from "@/lib/layout-cache"
 
-export type LayoutSource = "loading" | "fresh" | "cached" | "seed"
+export type LayoutSource = "loading" | "fresh" | "default" | "cached" | "seed"
 
 interface State {
   blocks: LayoutBlock[]
@@ -40,7 +41,7 @@ export function usePageLayout(
 ): { blocks: LayoutBlock[]; source: LayoutSource } {
   const [state, setState] = React.useState<State>(() => {
     const cached = readCachedLayout(pageType)
-    const hadCache = Boolean(cached && cached.blocks.length > 0)
+    const hadCache = cached?.published_at != null
     return {
       blocks: hadCache ? cached!.blocks : seed,
       publishedAt: cached?.published_at ?? null,
@@ -58,13 +59,13 @@ export function usePageLayout(
         const fetched = await api<PublishedLayout>(`/layouts/${pageType}`)
         if (cancelled) return
 
-        // A configured-but-never-published page returns 200 with no blocks.
-        // That is not something to render or cache — fall back instead.
-        if (!fetched.blocks || fetched.blocks.length === 0) {
-          setState((prev) => ({
-            ...prev,
-            source: prev.hadCache ? "cached" : "seed",
-          }))
+        if (fetched.published_at === null) {
+          setState({
+            blocks: seed,
+            publishedAt: null,
+            hadCache: false,
+            source: "default",
+          })
           return
         }
 
@@ -96,7 +97,7 @@ export function usePageLayout(
     return () => {
       cancelled = true
     }
-  }, [pageType])
+  }, [pageType, seed])
 
   return { blocks: state.blocks, source: state.source }
 }

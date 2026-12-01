@@ -19,6 +19,7 @@ import { CSS } from "@dnd-kit/utilities"
 import {
   GripVertical,
   Lock,
+  Map as MapIcon,
   PanelBottom,
   PanelTop,
   Plus,
@@ -60,6 +61,7 @@ import {
   PAGE_TYPES,
 } from "@/data/block-registry"
 import {
+  MAP_ONLY_HOME_LAYOUT,
   type BlockDef,
   type BlockOptionDef,
   type PageType,
@@ -877,6 +879,34 @@ function LayoutBuilder({
             id="design-palette-content"
             className="flex flex-col gap-3"
           >
+            {pageType === "home" && (
+              <div className="flex flex-col gap-2">
+                <Button
+                  id="design-preset-map-only"
+                  variant="outline"
+                  className="justify-start bg-card"
+                  disabled={
+                    busy ||
+                    draft === null ||
+                    !isDirty(placed, MAP_ONLY_HOME_LAYOUT)
+                  }
+                  onClick={() => {
+                    if (
+                      !dirty ||
+                      window.confirm(t("admin.design.mapOnlyConfirm"))
+                    ) {
+                      void persist(MAP_ONLY_HOME_LAYOUT)
+                    }
+                  }}
+                >
+                  <MapIcon />
+                  {t("admin.design.mapOnly")}
+                </Button>
+                <p className="m-0 text-sm text-muted-foreground">
+                  {t("admin.design.mapOnlyHint")}
+                </p>
+              </div>
+            )}
             {available.length === 0 ? (
               <p className="m-0 text-[length:var(--typography-label-small-size)] text-muted-foreground">
                 {t("admin.design.paletteEmpty")}

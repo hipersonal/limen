@@ -42,7 +42,7 @@ CONTAINERS = frozenset({"columns"})
 CATALOG: dict[str, dict[str, BlockOptions]] = {
     # Desktop web homepage (apps/web).
     "home": {
-        "map": {},
+        "map": {"showCategories": bool},
         "categories": {"showDirectory": bool},
         "feed": {
             "cardSize": frozenset({"xl", "rg", "sm"}),

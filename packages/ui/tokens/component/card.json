@@ -11,7 +11,7 @@
       },
       "radius": {
         "$type": "dimension",
-        "$value": "{radius.xl}"
+        "$value": "{radius.lg}"
       },
       "padding": {
         "$type": "dimension",
@@ -23,7 +23,7 @@
       },
       "media-radius": {
         "$type": "dimension",
-        "$value": "{radius.lg}"
+        "$value": "{radius.md}"
       },
       "background": {
         "$type": "color",

@@ -437,6 +437,7 @@ export function AdminDesignBrandingPage() {
         method: "PUT",
         body: form,
       })
+      document.title = branding.name || branding.defaults.name
       setSaved(branding)
       setForm(toInput(branding))
     } catch {

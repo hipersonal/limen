@@ -86,5 +86,6 @@ export function RequireAdminAuth({ children }: { children: React.ReactNode }) {
   if (state.status === "anonymous") {
     return <Navigate to="/admin/login" replace state={{ from: location }} />
   }
+  if (!state.user.is_superuser) return <Navigate to="/" replace />
   return children
 }

@@ -106,7 +106,104 @@
     "trueque": "Barter",
     "neutral": "Other"
   },
+  "market": {
+    "myListings": "My listings",
+    "noListingsOnPage": "There are no listings on this page.",
+    "listingHidden": "Hidden",
+    "logoutError": "Sign-out failed. Try again.",
+    "seller": "Seller",
+    "sellerMissing": "This seller profile could not be found.",
+    "noListings": "No published listings yet.",
+    "error": "The operation could not be completed.",
+    "loading": "Loading…",
+    "signIn": "Sign in to continue",
+    "message": "Write a message",
+    "messageSeller": "Send a message",
+    "offerBarter": "Offer a barter",
+    "offerBarterShort": "Barter",
+    "barterComingSoon": "Offering one of your listings in exchange is coming soon.",
+    "send": "Send",
+    "sent": "Message sent.",
+    "saveFavorite": "Save to favorites",
+    "removeFavorite": "Remove from favorites",
+    "saveShort": "Save",
+    "savedShort": "Saved",
+    "reply": "Reply",
+    "byline": "From {sender} to {recipient}",
+    "empty": {
+      "favorites": "You have no saved listings yet.",
+      "messages": "You have no messages yet."
+    }
+  },
+  "webListing": {
+    "allowLocation": "Allow location",
+    "myLocation": "Use my location",
+    "chooseOrigin": "Choose search point",
+    "searchRadius": "Search radius",
+    "searchOrigin": "Search center",
+    "pickOriginHint": "Tap the map to choose the search center.",
+    "originSaveFailed": "Could not save the search point.",
+    "locationUnavailable": "Location unavailable. Choose a point on the map.",
+    "nearbyCount": "{count} listings within {radius} km",
+    "nearbySingle": "1 listing within {radius} km",
+    "nearbyMapLimit": "{count} nearest",
+    "openNearbyMatches": "See all",
+    "zoomGroup": "Zoom in to these listings",
+    "closeDetail": "Close listing",
+    "heatmap": "Heatmap",
+    "heatmapLow": "Fewer",
+    "heatmapHigh": "More",
+    "approximateArea": "Approximate area",
+    "areaSingleListing": "1 listing",
+    "closePopup": "Close map popup",
+    "areaListings": "{count} listings in this area",
+    "editTitle": "Edit listing",
+    "editShort": "Edit",
+    "editSave": "Save changes",
+    "editSaved": "Changes saved",
+    "editMissing": "There is no editable listing at this link.",
+    "locationTitle": "Approximate location on the map",
+    "locationHint": "Tap the map to drop a pin or use the center of the view. The public map will show an approximate area around that location.",
+    "locationUseCenter": "Mark the map center",
+    "locationClear": "Remove pin",
+    "locationSelected": "Point marked on the map.",
+    "locationEdit": "Edit location",
+    "locationShort": "Location",
+    "locationSave": "Save location",
+    "locationSaved": "Location saved.",
+    "mapResizeCategories": "Resize the categories panel",
+    "mapMoveCategories": "Move the categories panel",
+    "mapShowCategories": "Show floating categories",
+    "mapNoCity": "No location has been configured for the map yet.",
+    "mapUnavailable": "The map configuration could not be loaded.",
+    "loadErrorFeed": "Listings could not be loaded.",
+    "loading": "Loading listing…",
+    "loadError": "Could not load the listing."
+  },
+  "listingResults": {
+    "nearest": "Nearest",
+    "pagination": "Pagination",
+    "perPage": "Per page",
+    "previous": "Previous page",
+    "next": "Next page",
+    "title": "Explorer",
+    "refine": "Refine results…",
+    "count": "{count} listings",
+    "show": "Show results",
+    "showArea": "Open area in Explorer",
+    "order": "Sort by",
+    "format": "View format",
+    "photos": "Photos only",
+    "list": "List",
+    "cards": "Cards",
+    "newest": "Newest",
+    "oldest": "Oldest",
+    "cheapest": "Lowest price",
+    "priciest": "Highest price",
+    "empty": "No matching listings."
+  },
   "listing": {
+    "close": "Back to map",
     "postedBy": "by {name}",
     "save": "Save",
     "contact": "Contact",
@@ -237,25 +334,16 @@
       "brand": "Admin Panel",
       "brandSub": "Management console",
       "dashboard": "Dashboard",
-      "categories": "Categories",
-      "communities": "Communities",
-      "community": "Community",
       "systemConfig": "System config",
       "accounts": "Accounts",
       "locality": "Locality",
-      "plugins": "Plugins",
       "themes": "Themes",
       "design": "Design",
-      "tools": "Tools",
       "logout": "Log out",
       "userMenu": "User menu",
       "roleSuperuser": "Superuser",
       "roleMember": "Member",
       "toggleSidebar": "Toggle sidebar",
-      "search": "Search resources, users, or settings…",
-      "notifications": "Notifications",
-      "settings": "Settings",
-      "createNew": "Create New",
       "designLayout": "Layout",
       "designBranding": "Branding"
     },
@@ -403,6 +491,9 @@
       "lightOnlyNote": "Limen ZeroOne is light-only for now."
     },
     "design": {
+      "mapOnly": "Map only",
+      "mapOnlyHint": "Fills the space between the header and footer after you publish.",
+      "mapOnlyConfirm": "Replace the draft changes with the Map only layout?",
       "title": "Layout",
       "subtitle": "Arrange the sections of each page. Changes stay in draft until you publish.",
       "statusDraft": "Unpublished changes",
@@ -538,60 +629,32 @@
       "paletteFamilyOwn": "{family} — design system"
     },
     "dashboard": {
-      "title": "Dashboard Overview",
-      "subtitle": "Real-time statistics and updates across your CMS ecosystem.",
-      "dateRange": "Oct 12 – Oct 19",
-      "export": "Export Report",
-      "recentActivity": "Recent Activity",
-      "viewAll": "View All",
-      "quickLinks": "Quick Links",
-      "systemHealth": "System Health",
+      "defaultLayout": "No dashboard layout has been published yet. The default layout is shown.",
+      "title": "Dashboard overview",
+      "subtitle": "Figures for this instance when the dashboard loads.",
+      "recentActivity": "Latest published listings",
+      "quickLinks": "Quick links",
+      "systemHealth": "API connection",
+      "metricsError": "Metrics could not be loaded. Reload the dashboard to try again.",
       "stats": {
-        "users": "Total Users",
-        "services": "Active Services",
-        "posts": "Community Posts",
-        "plugins": "New Plugins",
-        "lifetime": "Lifetime"
-      },
-      "delta": {
-        "stable": "Stable"
-      },
-      "badge": {
-        "new": "NEW"
+        "users": "Registered accounts",
+        "services": "Service listings",
+        "listings": "Published listings",
+        "invitations": "Pending invites"
       },
       "activity": {
-        "schema": {
-          "text": "System updated the {highlight} schema.",
-          "highlight": "Main Catalog",
-          "timestamp": "2 minutes ago",
-          "badge": "SCHEMA"
-        },
-        "goods": {
-          "text": "User #491 listed a new product in Goods.",
-          "timestamp": "14 minutes ago",
-          "badge": "GOODS"
-        },
-        "security": {
-          "text": "Security Alert: Multiple failed login attempts on node_v4.",
-          "timestamp": "1 hour ago",
-          "badge": "CRITICAL"
-        },
-        "plugin": {
-          "text": "Plugin \"Auto-SEO\" was successfully verified and published.",
-          "timestamp": "3 hours ago",
-          "badge": "PLUGINS"
-        }
+        "empty": "No listings have been published yet."
       },
       "quick": {
-        "backups": "Backups",
-        "logs": "Logs",
-        "tickets": "Tickets",
-        "apiKeys": "API Keys"
+        "accounts": "Accounts and invites",
+        "locality": "Localities",
+        "layout": "Page layouts",
+        "branding": "Branding"
       },
       "health": {
-        "operational": "Operational",
-        "cpu": "CPU Usage",
-        "memory": "Memory"
+        "connected": "The API responded and queried the database.",
+        "unavailable": "The API request failed.",
+        "checking": "Checking the API…"
       }
     }
   },

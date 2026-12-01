@@ -20,6 +20,7 @@
  *   rendering half lives in apps/flutter/lib/data/page_blocks.dart.
  */
 
+import { lazy, Suspense } from "react"
 import * as React from "react"
 import { Link } from "react-router-dom"
 import {
@@ -29,30 +30,34 @@ import {
   Map as MapIcon,
   Navigation,
   Plus,
-  Search,
   SlidersHorizontal,
 } from "lucide-react"
 
 import { Button } from "@workspace/ui/components/button"
-import { Input } from "@workspace/ui/components/input"
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@workspace/ui/components/toggle-group"
 
-import { CategoryDirectory } from "@/components/categories/category-directory"
 import { CategoryGrid } from "@/components/categories/category-grid"
+import { MapCategoriesPanel } from "@/components/categories/map-categories-panel"
+import { ListingResults } from "@/components/listing-results"
+import { listingAreas } from "@/components/limen-map/listing-areas"
 import { ListingCard, type ListingCardSize } from "@/components/listing-card"
-import { LimenMap } from "@/components/limen-map/limen-map"
-import {
-  CATEGORIES,
-  CATEGORY_COUNT,
-  CATEGORY_DIRECTORY,
-} from "@/data/categories"
+import { CATALOG_CATEGORIES, POSTABLE_CATEGORIES } from "@/data/categories"
 import type { CityConfig } from "@/data/cities"
+import { nearbyMapLimit, type MapPoint, type NearbyRadius } from "@/data/nearby-listings"
 import type { ListingConfig } from "@/data/listings"
 import type { LayoutBlock } from "@/lib/api"
 import { instanceBlocks } from "@/lib/instance"
+
+// The catalog owns the lazy renderer and exports block definitions.
+// eslint-disable-next-line react-refresh/only-export-components
+const LimenMap = lazy(() =>
+  import("@/components/limen-map/limen-map").then(({ LimenMap }) => ({
+    default: LimenMap,
+  }))
+)
 
 export type PageType = "home" | "mobile-home" | "dashboard"
 export type Distance = "d5" | "d10" | "any"
@@ -64,18 +69,37 @@ export type BlockOptions = Record<string, string | number | boolean>
  * filter and the city switch keep working across a data-driven render order.
  */
 export interface HomeBlockContext {
+  dashboard?: {
+    metrics: import("@/lib/api").DashboardMetrics | null
+    locale: string
+    failed: boolean
+  }
   t: (key: string, params?: Record<string, unknown>) => string
-  city: CityConfig
+  city: CityConfig | null
   /** The server's TileJSON; null keeps the default tile host. */
   tileUrl: string | null
   cityListings: ListingConfig[]
+  filteredListings: ListingConfig[]
+  nearby: { listing: ListingConfig; km: number }[]
+  heatmap: boolean
+  setHeatmap: (enabled: boolean) => void
+  radius: NearbyRadius
+  setRadius: (radius: NearbyRadius) => void
+  searchOrigin?: MapPoint
+  onChooseOrigin: (point: MapPoint, remember?: boolean) => void
+  originReady: boolean
+  originSaveFailed: boolean
+  mapResults: { areaKeys?: string[] } | null
+  setMapResults: (results: HomeBlockContext["mapResults"]) => void
   visibleListings: ListingConfig[]
   category: string
   setCategory: (slug: string) => void
+  searchQuery: string
+  setSearchQuery: (query: string) => void
   distance: Distance
   setDistance: (distance: Distance) => void
   /** The map's floating search bar; observed to toggle the header search. */
-  floatingSearchRef: React.RefObject<HTMLDivElement | null>
+  floatingSearchRef: React.RefCallback<HTMLDivElement>
 }
 
 /** Typed option schema — the builder renders controls from this generically
@@ -176,6 +200,39 @@ function option<T extends string | number | boolean>(
   return (typeof value === typeof fallback ? value : fallback) as T
 }
 
+function explorerListings(ctx: HomeBlockContext) {
+  const areaKeys = ctx.mapResults?.areaKeys
+  const nearby = ctx.nearby.map(({ listing }) => listing)
+  if (!areaKeys) return ctx.heatmap ? ctx.filteredListings : nearby
+
+  const areas = listingAreas(nearby.slice(0, nearbyMapLimit(ctx.radius)))
+  return areaKeys.flatMap((key) => areas.get(key)?.listings ?? [])
+}
+
+function renderListingTagDirectory(ctx: HomeBlockContext) {
+  const directory = POSTABLE_CATEGORIES.flatMap(({ slug, labelKey }) => {
+    const tags = new Set(
+      ctx.cityListings
+        .filter((listing) => listing.category === slug)
+        .flatMap((listing) => listing.published?.tags ?? [])
+    )
+    return tags.size ? [{ slug, labelKey, tags: [...tags] }] : []
+  })
+
+  if (directory.length === 0) return null
+  return (
+    <ul id="category-directory" className="m-0 space-y-2 p-0 text-sm">
+      {directory.map(({ slug, labelKey, tags }) => (
+        <li key={slug}>
+          <span className="font-semibold">{ctx.t(labelKey)}</span>
+          {": "}
+          {tags.join(" · ")}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export const HOME_BLOCKS: BlockDef[] = [
   {
     id: "map",
@@ -183,44 +240,64 @@ export const HOME_BLOCKS: BlockDef[] = [
     labelKey: "home.blocks.map.label",
     descriptionKey: "home.blocks.map.description",
     icon: MapIcon,
-    options: [],
-    render: (ctx) => (
-      // Figma "section-map": full-width rounded container with the floating
-      // search + Explore bar pinned to its bottom edge.
-      <section
-        id="home-map-section"
-        className="limen-map"
-        aria-label={ctx.t("home.view.map")}
-      >
-        <LimenMap
-          city={ctx.city}
-          listings={ctx.cityListings}
-          tileUrl={ctx.tileUrl}
-        />
-
-        <div
-          id="home-map-search"
-          className="limen-search"
-          ref={ctx.floatingSearchRef}
+    options: [
+      {
+        key: "showCategories",
+        type: "toggle",
+        labelKey: "webListing.mapShowCategories",
+        fallback: false,
+      },
+    ],
+    render: (ctx, options) =>
+      ctx.city && ctx.searchOrigin && (
+        // Figma "section-map": full-width rounded container with the floating
+        // search + Explore bar pinned to its bottom edge.
+        <section
+          id="home-map-section"
+          className="limen-map"
+          aria-label={ctx.t("home.view.map")}
         >
-          <Search
-            className="ms-2 size-5 shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            id="home-map-search-input"
-            type="search"
-            placeholder={ctx.t("nav.search")}
-            aria-label={ctx.t("nav.search")}
-            className="h-auto border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
-          />
-          <Button id="home-map-explore-button" className="shrink-0 gap-1.5">
-            {ctx.t("nav.explore")}
-            <Search aria-hidden="true" />
-          </Button>
-        </div>
-      </section>
-    ),
+          <div className="absolute inset-0" inert={ctx.mapResults !== null}>
+            <Suspense>
+              <LimenMap
+                city={ctx.city}
+                nearby={ctx.nearby}
+                heatmapListings={ctx.filteredListings}
+                heatmap={ctx.heatmap}
+                setHeatmap={ctx.setHeatmap}
+                origin={ctx.searchOrigin}
+                radius={ctx.radius}
+                setRadius={ctx.setRadius}
+                onChooseOrigin={ctx.onChooseOrigin}
+                originReady={ctx.originReady}
+                originSaveFailed={ctx.originSaveFailed}
+                tileUrl={ctx.tileUrl}
+                searchQuery={ctx.searchQuery}
+                setSearchQuery={ctx.setSearchQuery}
+                searchBarRef={ctx.floatingSearchRef}
+                onShowResults={() => ctx.setMapResults({})}
+                onShowArea={(areaKeys) => ctx.setMapResults({ areaKeys })}
+              />
+            </Suspense>
+
+            {option(options, "showCategories", false) && (
+              <MapCategoriesPanel
+                category={ctx.category}
+                setCategory={ctx.setCategory}
+              />
+            )}
+
+          </div>
+          {ctx.mapResults && (
+            <ListingResults
+              listings={explorerListings(ctx)}
+              distanceBySlug={ctx.heatmap ? undefined : new Map(ctx.nearby.map(({ listing, km }) => [listing.slug, km]))}
+              onBack={() => ctx.setMapResults(null)}
+              scopedToArea={ctx.mapResults.areaKeys?.length === 1}
+            />
+          )}
+        </section>
+      ),
   },
   {
     id: "categories",
@@ -252,28 +329,17 @@ export const HOME_BLOCKS: BlockDef[] = [
           >
             {ctx.t("home.categoriesHeading")}
           </h2>
-          <Link
-            id="home-categories-see-all-link"
-            to="/"
-            className="text-[length:var(--typography-label-medium-size)] leading-[var(--typography-label-medium-line-height)] font-semibold text-primary no-underline hover:underline"
-          >
-            {ctx.t("category.seeAll")} ({CATEGORY_COUNT})
-          </Link>
         </div>
 
         <CategoryGrid
           id="category-grid"
-          categories={CATEGORIES}
+          categories={CATALOG_CATEGORIES}
           value={ctx.category}
           onValueChange={ctx.setCategory}
         />
 
-        {option(options, "showDirectory", true) && (
-          <CategoryDirectory
-            id="category-directory"
-            categories={CATEGORY_DIRECTORY}
-          />
-        )}
+        {option(options, "showDirectory", true) &&
+          renderListingTagDirectory(ctx)}
 
         <Button
           id="home-publish-button"
@@ -477,6 +543,10 @@ export { columnsBlock }
  * never successfully reached the API. Not the normal offline path; that is
  * the cache (lib/layout-cache.ts).
  */
+export const MAP_ONLY_HOME_LAYOUT: LayoutBlock[] = [
+  { id: "map", visible: true, options: {}, children: [] },
+]
+
 export const DEFAULT_HOME_LAYOUT: LayoutBlock[] = [
   { id: "map", visible: true, options: {} },
   { id: "categories", visible: true, options: { showDirectory: true } },

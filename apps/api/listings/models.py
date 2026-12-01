@@ -81,3 +81,43 @@ class ListingImage(models.Model):
     @property
     def version(self) -> str:
         return self.sha256[:12]
+
+
+class Favorite(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    listing = models.ForeignKey(Listing, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "listing"], name="unique_listing_favorite"
+            )
+        ]
+
+    def __str__(self):
+        return f"Favorite {self.pk}"
+
+
+class ListingMessage(models.Model):
+    listing = models.ForeignKey(Listing, on_delete=models.SET_NULL, null=True)
+    listing_title = models.CharField(max_length=60)
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="sent_listing_messages",
+    )
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="received_listing_messages",
+    )
+    body = models.CharField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"Message {self.pk}"

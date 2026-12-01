@@ -1,142 +1,234 @@
-import { Link, Navigate, useParams } from "react-router-dom"
+import { useEffect, useState } from "react"
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom"
+import { X } from "lucide-react"
 
 import { Badge } from "@workspace/ui/components/badge"
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@workspace/ui/components/breadcrumb"
-import { Button } from "@workspace/ui/components/button"
 import { Separator } from "@workspace/ui/components/separator"
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from "@workspace/ui/components/card"
+import { Button } from "@workspace/ui/components/button"
 
+import { ListingActions } from "@/components/listing-actions"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import "@/components/listing-media.css"
-import { getListing } from "@/data/listings"
+import {
+  fromPublishedListing,
+  listingText,
+  type ListingConfig,
+} from "@/data/listings"
+import { ApiError, getPublishedListing } from "@/lib/api"
 import { useI18n } from "@/i18n"
 
-export function ListingDetailPage() {
+export function ListingDetailPage({
+  returnToCatalog = false,
+}: {
+  returnToCatalog?: boolean
+}) {
   const { slug } = useParams()
   const { t } = useI18n()
-  const listing = getListing(slug)
+  const [result, setResult] = useState<{
+    slug: string
+    listing?: ListingConfig
+    failed?: boolean
+  } | null>(null)
 
-  if (!listing) {
-    return <Navigate to="/" replace />
+  useEffect(() => {
+    if (!slug || !/^[1-9]\d*$/.test(slug)) return
+    let current = true
+    getPublishedListing(slug)
+      .then((listing) => {
+        if (current) setResult({ slug, listing: fromPublishedListing(listing) })
+      })
+      .catch((error: unknown) => {
+        if (current)
+          setResult({
+            slug,
+            failed: !(error instanceof ApiError && error.status === 404),
+          })
+      })
+    return () => {
+      current = false
+    }
+  }, [slug])
+
+  if (slug && /^[1-9]\d*$/.test(slug)) {
+    if (result?.slug !== slug || result.failed) {
+      return (
+        <>
+          <SiteHeader />
+          <main className="mx-auto w-full max-w-3xl p-6" role="status">
+            {t(
+              result?.slug === slug
+                ? "webListing.loadError"
+                : "webListing.loading"
+            )}
+          </main>
+          <SiteFooter />
+        </>
+      )
+    }
+    return result.listing ? (
+      <ListingDetail
+        listing={result.listing}
+        returnToCatalog={returnToCatalog}
+      />
+    ) : (
+      <Navigate to="/" replace />
+    )
   }
 
+  return <Navigate to="/" replace />
+}
+
+function ListingDetail({
+  listing,
+  returnToCatalog,
+}: {
+  listing: ListingConfig
+  returnToCatalog: boolean
+}) {
+  const navigate = useNavigate()
+  const { t, locale } = useI18n()
+  const { title, author, body, price, meta } = listingText(listing, t, locale)
   const {
-    vendor,
+    slug,
+
     thumbClassName,
     image,
     tone,
-    category,
-    actionLabelKey,
-    actionVariant,
   } = listing
 
   return (
     <div
       id="listing-detail-page"
       data-listing={slug}
-      className="flex min-h-svh flex-col bg-background font-sans text-[length:var(--typography-body-medium-size)] leading-[var(--typography-body-medium-line-height)] tracking-[var(--typography-body-medium-tracking)] text-foreground antialiased"
+      className="flex h-dvh flex-col overflow-hidden bg-background font-sans text-[length:var(--typography-body-medium-size)] leading-[var(--typography-body-medium-line-height)] tracking-[var(--typography-body-medium-tracking)] text-foreground antialiased"
     >
       {/* the listing's title is the page's subject, so the brand is not this page's h1. */}
       <SiteHeader pageOwnsHeading />
 
       <main
         id="listing-detail-main"
-        className="mx-auto flex w-full max-w-3xl flex-col gap-5 p-6"
+        className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col p-3 sm:p-5"
       >
-        <Breadcrumb id="listing-detail-breadcrumb">
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink
-                id="listing-detail-breadcrumb-home"
-                render={<Link to="/" />}
-              >
-                {t("nav.home")}
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem id="listing-detail-breadcrumb-category">
-              {t(`category.${category}`)}
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem>
-              <BreadcrumbPage id="listing-detail-breadcrumb-current">
-                {t(`listing.${slug}.title`)}
-              </BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-
-        <div id="listing-detail-media" className={thumbClassName}>
-          {image ? <img src={image} alt={t(`listing.${slug}.title`)} /> : null}
-        </div>
-
-        <div id="listing-detail-header" className="flex flex-col gap-2">
-          <Badge
-            id="listing-detail-exchange-badge"
-            variant={tone}
-            dot
-            className="self-start"
-          >
-            {t(`exchange.${tone}`)}
-          </Badge>
-          <h1
-            id="listing-detail-title"
-            className="m-0 font-heading text-[length:var(--typography-display-small-size)] leading-[var(--typography-display-small-line-height)] font-bold"
-          >
-            {t(`listing.${slug}.title`)}
-          </h1>
-          <p
-            id="listing-detail-author"
-            className="m-0 text-[length:var(--typography-label-medium-size)] leading-[var(--typography-label-medium-line-height)] font-semibold text-primary"
-          >
-            <Link
-              id="listing-detail-author-link"
-              to={`/vendors/${vendor}`}
-              className="text-inherit no-underline hover:underline focus-visible:underline"
-            >
-              {t("listing.postedBy", { name: t(`vendor.${vendor}.name`) })}
-            </Link>
-          </p>
-        </div>
-
-        <Separator id="listing-detail-separator" />
-
-        <p
-          id="listing-detail-body"
-          className="m-0 text-[length:var(--typography-body-large-size)] leading-[var(--typography-body-large-line-height)] text-foreground"
+        <Card
+          id="listing-detail-card"
+          className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 md:max-h-[34rem] md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:grid-rows-1"
         >
-          {t(`listing.${slug}.body`)}
-        </p>
-
-        <div
-          id="listing-detail-actions"
-          className="flex items-end justify-between gap-4"
-        >
-          <div id="listing-detail-pricing" className="flex flex-col">
-            <p
-              id="listing-detail-price"
-              className="m-0 font-heading text-[length:var(--typography-heading-large-size)] leading-[var(--typography-heading-large-line-height)] font-semibold"
-            >
-              {t(`listing.${slug}.price`)}
-            </p>
-            <p
-              id="listing-detail-meta"
-              className="m-0 text-[length:var(--typography-label-medium-size)] leading-[var(--typography-label-medium-line-height)] text-muted-foreground"
-            >
-              {t(`listing.${slug}.meta`)}
-            </p>
+          <div
+            id="listing-detail-media"
+            className={`${thumbClassName} h-[min(26dvh,12rem)] w-full rounded-none md:h-full md:min-h-0`}
+          >
+            {image ? <img src={image} alt={title} /> : null}
           </div>
-          <Button id="listing-detail-action-button" variant={actionVariant}>
-            {t(actionLabelKey)}
-          </Button>
-        </div>
+          <div className="flex min-h-0 flex-col">
+            <CardHeader
+              id="listing-detail-header"
+              className="gap-1.5 p-3 sm:p-4"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <Badge
+                  id="listing-detail-exchange-badge"
+                  variant={tone}
+                  dot
+                  className="self-start"
+                >
+                  {t(`exchange.${tone}`)}
+                </Badge>
+                <Button
+                  id="listing-detail-close"
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t(
+                    returnToCatalog ? "webListing.closeDetail" : "listing.close"
+                  )}
+                  title={t(
+                    returnToCatalog ? "webListing.closeDetail" : "listing.close"
+                  )}
+                  onClick={() => {
+                    if (returnToCatalog) navigate(-1)
+                    else navigate("/")
+                  }}
+                >
+                  <X aria-hidden="true" />
+                </Button>
+              </div>
+              <h1
+                id="listing-detail-title"
+                className="m-0 font-heading text-xl leading-tight font-bold sm:text-2xl"
+              >
+                {title}
+              </h1>
+              <p
+                id="listing-detail-author"
+                className="m-0 text-xs leading-tight font-semibold text-primary"
+              >
+                {listing.published ? (
+                  <Link
+                    id="listing-detail-author-link"
+                    to={`/vendors/${listing.published.author_id}`}
+                    className="text-inherit no-underline hover:underline focus-visible:underline"
+                  >
+                    {t("listing.postedBy", { name: author })}
+                  </Link>
+                ) : (
+                  t("listing.postedBy", { name: author })
+                )}
+              </p>
+            </CardHeader>
+
+            <Separator id="listing-detail-separator" />
+
+            <CardContent
+              id="listing-detail-body-scroll"
+              className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4"
+            >
+              <p
+                id="listing-detail-body"
+                className="m-0 text-[length:var(--typography-body-large-size)] leading-[var(--typography-body-large-line-height)] text-foreground"
+              >
+                {body}
+              </p>
+
+              <div
+                id="listing-detail-pricing-row"
+                className="mt-5 flex items-end justify-between gap-4"
+              >
+                <div id="listing-detail-pricing" className="flex flex-col">
+                  <p
+                    id="listing-detail-price"
+                    className="m-0 font-heading text-[length:var(--typography-heading-large-size)] leading-[var(--typography-heading-large-line-height)] font-semibold"
+                  >
+                    {price}
+                  </p>
+                  <p
+                    id="listing-detail-meta"
+                    className="m-0 text-[length:var(--typography-label-medium-size)] leading-[var(--typography-label-medium-line-height)] text-muted-foreground"
+                  >
+                    {meta}
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+            <CardFooter
+              id="listing-detail-actions"
+              className="shrink-0 flex-wrap items-center gap-2 border-t !p-3"
+            >
+              {listing.published && (
+                <ListingActions
+                  key={listing.published.id}
+                  listing={listing.published}
+                />
+              )}
+            </CardFooter>
+          </div>
+        </Card>
       </main>
 
       <SiteFooter />

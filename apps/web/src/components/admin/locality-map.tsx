@@ -1,5 +1,5 @@
 import * as React from "react"
-import maplibregl from "maplibre-gl"
+import maplibregl from "@/lib/maplibre"
 import type { GeoJSONSource } from "maplibre-gl"
 
 import {

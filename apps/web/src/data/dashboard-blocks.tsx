@@ -1,25 +1,16 @@
-import * as React from "react"
+import { Link } from "react-router-dom"
 import { Activity, HeartPulse, LayoutList, Zap } from "lucide-react"
 
-import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import {
   Card,
   CardContent,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card"
-import { Progress } from "@workspace/ui/components/progress"
-import { Separator } from "@workspace/ui/components/separator"
 
 import { StatCard } from "@/components/admin/stat-card"
-import {
-  ACTIVITY,
-  QUICK_LINKS,
-  STATS,
-  SYSTEM_HEALTH,
-} from "@/data/admin-dashboard"
+import { QUICK_LINKS, STATS } from "@/data/admin-dashboard"
 import {
   columnsBlock,
   type BlockDef,
@@ -33,15 +24,13 @@ import { type LayoutBlock } from "@/lib/api"
  *
  * Deliberately a separate module from data/page-blocks.tsx: the public
  * homepage imports that one, so anything imported there ships in the public
- * bundle. The admin dashboard's components and dummy data have no business
+ * bundle. The admin dashboard's components have no business
  * being downloaded by a shopper. data/block-registry.ts joins the two, and
  * only the builder imports it.
  *
  * Authoritative catalog: apps/api/layouts/blocks.py, page type "dashboard".
  */
 
-/** The dashboard blocks take no cross-block state, but they share the
- *  registry's render signature, so the context is accepted and ignored. */
 type Ctx = HomeBlockContext
 
 function option<T extends string | number | boolean>(
@@ -74,7 +63,7 @@ export const DASHBOARD_BLOCKS: BlockDef[] = [
         fallback: "comfortable",
       },
     ],
-    render: (_ctx: Ctx, options) => (
+    render: (ctx: Ctx, options) => (
       <div
         id="dashboard-stats-grid"
         className={
@@ -82,8 +71,20 @@ export const DASHBOARD_BLOCKS: BlockDef[] = [
           STAT_DENSITY_CLASSES.comfortable
         }
       >
-        {STATS.map((stat) => (
-          <StatCard key={stat.labelKey} stat={stat} />
+        {(Object.keys(STATS) as (keyof typeof STATS)[]).map((key) => (
+          <StatCard
+            key={key}
+            stat={{
+              id: key,
+              icon: STATS[key],
+              labelKey: `admin.dashboard.stats.${key}`,
+              value: ctx.dashboard?.metrics
+                ? new Intl.NumberFormat(ctx.dashboard.locale).format(
+                    ctx.dashboard.metrics[key]
+                  )
+                : "—",
+            }}
+          />
         ))}
       </div>
     ),
@@ -105,7 +106,11 @@ export const DASHBOARD_BLOCKS: BlockDef[] = [
     ],
     render: (ctx: Ctx, options) => {
       const limit = option(options, "limit", 10)
-      const rows = ACTIVITY.slice(0, limit)
+      const rows = ctx.dashboard?.metrics?.recent_listings.slice(0, limit) ?? []
+      const date = new Intl.DateTimeFormat(ctx.dashboard?.locale, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      })
       return (
         <Card id="dashboard-activity-card">
           <CardHeader id="dashboard-activity-card-header">
@@ -113,43 +118,42 @@ export const DASHBOARD_BLOCKS: BlockDef[] = [
               id="dashboard-activity-card-title"
               className="font-heading text-[length:var(--typography-heading-medium-size)] font-semibold"
             >
-              {ctx.t("admin.dashboard.activity.title")}
+              {ctx.t("admin.dashboard.recentActivity")}
             </CardTitle>
           </CardHeader>
           <CardContent
             id="dashboard-activity-card-content"
             className="flex flex-col"
           >
-            {rows.map((item, index) => (
-              <React.Fragment key={item.textKey}>
-                {index > 0 && (
-                  <Separator id={`dashboard-activity-separator-${index}`} />
-                )}
-                <div
-                  id={`dashboard-activity-row-${index}`}
-                  className="flex items-center justify-between gap-3 py-3"
-                >
-                  <span
-                    id={`dashboard-activity-row-${index}-text`}
-                    className="min-w-0 truncate"
+            {ctx.dashboard?.metrics && rows.length === 0 && (
+              <p className="text-muted-foreground">
+                {ctx.t("admin.dashboard.activity.empty")}
+              </p>
+            )}
+            {rows.length > 0 && (
+              <ul className="m-0 list-none divide-y p-0">
+                {rows.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-3"
                   >
-                    {ctx.t(item.textKey)}
-                  </span>
-                  <Badge
-                    id={`dashboard-activity-row-${index}-badge`}
-                    variant={item.tone}
-                  >
-                    {ctx.t(item.badgeKey)}
-                  </Badge>
-                </div>
-              </React.Fragment>
-            ))}
+                    <Link
+                      to={`/listings/${item.id}`}
+                      className="text-primary underline"
+                    >
+                      {item.title}
+                    </Link>
+                    <time
+                      dateTime={item.created_at}
+                      className="text-sm text-muted-foreground"
+                    >
+                      {date.format(new Date(item.created_at))}
+                    </time>
+                  </li>
+                ))}
+              </ul>
+            )}
           </CardContent>
-          <CardFooter id="dashboard-activity-card-footer">
-            <Button id="dashboard-activity-view-all-button" variant="outline">
-              {ctx.t("admin.dashboard.activity.viewAll")}
-            </Button>
-          </CardFooter>
         </Card>
       )
     },
@@ -171,7 +175,7 @@ export const DASHBOARD_BLOCKS: BlockDef[] = [
             id="dashboard-quick-links-card-title"
             className="font-heading text-[length:var(--typography-heading-medium-size)] font-semibold"
           >
-            {ctx.t("admin.dashboard.quickLinks.title")}
+            {ctx.t("admin.dashboard.quickLinks")}
           </CardTitle>
         </CardHeader>
         <CardContent
@@ -183,6 +187,8 @@ export const DASHBOARD_BLOCKS: BlockDef[] = [
               id={`dashboard-quick-link-${link.labelKey.split(".").pop()}`}
               key={link.labelKey}
               variant="outline"
+              render={<Link to={link.path} />}
+              nativeButton={false}
               className="justify-start bg-card"
             >
               {ctx.t(link.labelKey)}
@@ -206,31 +212,22 @@ export const DASHBOARD_BLOCKS: BlockDef[] = [
             id="dashboard-system-health-card-title"
             className="font-heading text-[length:var(--typography-heading-medium-size)] font-semibold"
           >
-            {ctx.t("admin.dashboard.systemHealth.title")}
+            {ctx.t("admin.dashboard.systemHealth")}
           </CardTitle>
         </CardHeader>
         <CardContent
           id="dashboard-system-health-card-content"
           className="flex flex-col gap-4"
         >
-          {SYSTEM_HEALTH.metrics.map((metric) => (
-            <div
-              id={`dashboard-health-${metric.id}`}
-              key={metric.id}
-              className="flex flex-col gap-1.5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[length:var(--typography-label-medium-size)] text-muted-foreground">
-                  {ctx.t(metric.labelKey)}
-                </span>
-                <span className="tabular-nums">{metric.display}</span>
-              </div>
-              <Progress
-                id={`dashboard-health-${metric.id}-bar`}
-                value={metric.value}
-              />
-            </div>
-          ))}
+          <p className="m-0" role="status">
+            {ctx.t(
+              ctx.dashboard?.metrics
+                ? "admin.dashboard.health.connected"
+                : ctx.dashboard?.failed
+                  ? "admin.dashboard.health.unavailable"
+                  : "admin.dashboard.health.checking"
+            )}
+          </p>
         </CardContent>
       </Card>
     ),

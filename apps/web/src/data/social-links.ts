@@ -4,7 +4,7 @@
  */
 
 export interface SocialLink {
-  slug: string
+  slug: "linkedin" | "twitter" | "facebook"
   /** i18n key under `footer.social.*` for the display label. */
   labelKey: string
   href: string

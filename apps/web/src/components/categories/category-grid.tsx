@@ -8,10 +8,12 @@ import { useI18n } from "@/i18n"
  * emoji glyph + label, with a selected state. Atom used only by CategoryGrid.
  */
 function CategoryCard({
+  id,
   category,
   active,
   onSelect,
 }: {
+  id: string
   category: Category
   active: boolean
   onSelect: (slug: string) => void
@@ -19,9 +21,10 @@ function CategoryCard({
   const { t } = useI18n()
   return (
     <button
-      id={`category-card-${category.slug}`}
+      id={id}
       type="button"
       aria-pressed={active}
+      title={t(category.labelKey)}
       onClick={() => onSelect(category.slug)}
       className={cn(
         "flex flex-col items-center gap-2 rounded-[var(--radius-lg)] p-3 text-center transition-colors",
@@ -46,6 +49,7 @@ function CategoryCard({
 
 interface CategoryGridProps {
   id?: string
+  cardIdPrefix?: string
   categories: Category[]
   /** Selected category slug (single-select filter). */
   value: string
@@ -59,6 +63,7 @@ interface CategoryGridProps {
  */
 export function CategoryGrid({
   id,
+  cardIdPrefix = "category-card",
   categories,
   value,
   onValueChange,
@@ -75,6 +80,7 @@ export function CategoryGrid({
       {categories.map((category) => (
         <CategoryCard
           key={category.slug}
+          id={`${cardIdPrefix}-${category.slug}`}
           category={category}
           active={category.slug === value}
           onSelect={onValueChange}

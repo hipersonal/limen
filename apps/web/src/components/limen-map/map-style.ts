@@ -281,3 +281,35 @@ export function buildMapStyle(
     ],
   }
 }
+
+export function buildListingLocationStyle(
+  tokens: MapTokens,
+  isDark: boolean,
+  tileUrl?: string,
+  streetLabels: { visible?: boolean; minZoom?: number } = {}
+): StyleSpecification {
+  const style = buildMapStyle(tokens, isDark, tileUrl)
+  style.layers.push({
+    id: "street-labels",
+    type: "symbol",
+    source: "ofm",
+    "source-layer": "transportation_name",
+    minzoom: streetLabels.minZoom ?? 13,
+    filter: ["any", ["has", "name"], ["has", "name:latin"]],
+    layout: {
+      visibility: streetLabels.visible === false ? "none" : "visible",
+      "symbol-placement": "line",
+      "symbol-spacing": 180,
+      "text-field": ["coalesce", ["get", "name"], ["get", "name:latin"]],
+      "text-font": LABEL_FONT,
+      "text-size": ["interpolate", ["linear"], ["zoom"], 13, 10, 16, 13],
+      "text-padding": 2,
+    },
+    paint: {
+      "text-color": tokens["--color-on-surface-variant"],
+      "text-halo-color": tokens["--color-surface-container-lowest"],
+      "text-halo-width": 1.25,
+    },
+  })
+  return style
+}

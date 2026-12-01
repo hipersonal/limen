@@ -6,7 +6,6 @@ import {
   LayoutDashboard,
   MessageSquare,
   Search,
-  User,
 } from "lucide-react"
 
 import { Button } from "@workspace/ui/components/button"
@@ -18,6 +17,7 @@ import {
 } from "@workspace/ui/components/sidebar"
 import { cn } from "@workspace/ui/lib/utils"
 
+import { AccountMenu } from "@/components/account-menu"
 import { BrandMark } from "@/components/brand-mark"
 import { LocaleMenu } from "@/components/locale-menu"
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -30,6 +30,8 @@ interface SiteHeaderProps {
   /** Show a compact search field in the header — used to stand in for a
    *  page's own floating search bar once that scrolls out of view. */
   showSearch?: boolean
+  searchQuery?: string
+  onSearchQueryChange?: (query: string) => void
   /**
    * Whether this page has its own `<h1>`.
    *
@@ -41,12 +43,9 @@ interface SiteHeaderProps {
   pageOwnsHeading?: boolean
 }
 
-/** Primary nav destinations (Figma "Header - TopNavBar"). Messages and
- *  favorites are placeholders until their pages land; the wall is the
- *  operator dashboard, so it's only shown to a signed-in admin. */
 const NAV_LINKS = [
-  { key: "messages", to: "#", icon: MessageSquare, adminOnly: false },
-  { key: "favorites", to: "#", icon: Bookmark, adminOnly: false },
+  { key: "messages", to: "/messages", icon: MessageSquare, adminOnly: false },
+  { key: "favorites", to: "/favorites", icon: Bookmark, adminOnly: false },
   { key: "wall", to: "/admin", icon: LayoutDashboard, adminOnly: true },
 ] as const
 
@@ -74,136 +73,137 @@ function HeaderSidebarTrigger() {
  */
 export function SiteHeader({
   showSearch = false,
+  searchQuery = "",
+  onSearchQueryChange,
   pageOwnsHeading = false,
 }: SiteHeaderProps) {
   const { t } = useI18n()
   const { info } = useServerInfo()
   const { state: authState } = useAdminAuth()
 
-  // Until the server answers, the mark falls back to the built-in wordmark
-  // rather than flashing a name that may be about to change.
-  const branding = info?.branding
-  const brandName = info?.name ?? ""
-
   // Same rule as RequireAdminAuth: any signed-in operator can open /admin.
   // Hidden while the session check is loading, so it never flashes for
   // shoppers.
-  const isAdmin = authState.status === "authenticated"
+  const isAdmin =
+    authState.status === "authenticated" && authState.user.is_superuser
   const navLinks = NAV_LINKS.filter((link) => !link.adminOnly || isAdmin)
 
   return (
-    <header
-      id="site-header"
-      className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[var(--color-outline-variant)] bg-[var(--color-surface-container-lowest)] px-4 py-3 sm:gap-4 sm:px-6"
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        {/* Scoped to just the trigger + drawer: SidebarProvider isn't the
+    <>
+      <div aria-hidden="true" className="h-14 shrink-0" />
+      <header
+        id="site-header"
+        className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[var(--color-outline-variant)] bg-[var(--color-surface-container-lowest)] px-4 sm:gap-4 sm:px-6"
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          {/* Scoped to just the trigger + drawer: SidebarProvider isn't the
             page's layout root here (that's AdminLayout's job on /admin), so
             its own sizing is neutralized via `contents`. Uncontrolled
             (defaultOpen=false) — UserNavDrawer reads open state from this
             same provider via useSidebar() rather than a prop, since desktop
             (`open`) and mobile (`openMobile`) are two separate pieces of
             state and only `open` is externally controllable. */}
-        <SidebarProvider defaultOpen={false} className="contents">
-          <HeaderSidebarTrigger />
-          <UserNavDrawer />
-        </SidebarProvider>
+          <SidebarProvider defaultOpen={false} className="contents">
+            <HeaderSidebarTrigger />
+            <UserNavDrawer />
+          </SidebarProvider>
 
-        <div className="flex items-center gap-8">
-          <Link
-            id="header-logo"
-            to="/"
-            // No aria-label: the mark's heading already names the deployment,
-            // and a label here would override it with a stale constant.
-            className="flex shrink-0 items-center"
-          >
-            <BrandMark
-              name={brandName}
-              logoUrl={branding?.logo_url}
-              as={pageOwnsHeading ? "p" : "h1"}
-            />
-          </Link>
-          <nav
-            id="header-nav"
-            aria-label={t("nav.brand")}
-            className="hidden items-center gap-1 md:flex"
-          >
-            {navLinks.map(({ key, to, icon: Icon }) => (
-              <Button
-                key={key}
-                id={`header-nav-${key}`}
-                variant="ghost"
-                size="icon"
-                aria-label={t(`nav.${key}`)}
-                render={<Link to={to} />}
-              >
-                <Icon />
-              </Button>
-            ))}
-          </nav>
+          <div className="flex items-center gap-8">
+            <Link
+              id="header-logo"
+              to="/"
+              title={t("nav.home")}
+              aria-label={info ? undefined : t("nav.home")}
+              className="flex shrink-0 items-center"
+            >
+              {info ? (
+                <BrandMark
+                  name={info.name}
+                  logoUrl={info.branding?.logo_url}
+                  as={pageOwnsHeading ? "p" : "h1"}
+                />
+              ) : (
+                <span aria-hidden="true" className="h-7 w-36" />
+              )}
+            </Link>
+            <nav
+              id="header-nav"
+              aria-label={t("nav.brand")}
+              className="hidden items-center gap-1 md:flex"
+            >
+              {navLinks.map(({ key, to, icon: Icon }) => (
+                <Button
+                  key={key}
+                  id={`header-nav-${key}`}
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t(`nav.${key}`)}
+                  render={<Link to={to} />}
+                >
+                  <Icon />
+                </Button>
+              ))}
+            </nav>
+          </div>
         </div>
-      </div>
 
-      {/* Below `lg` there's no room between the brand/nav and the action
+        {/* Below `lg` there's no room between the brand/nav and the action
           cluster for the field, so it's removed from layout entirely (not just
           collapsed) — otherwise its border + padding would force overflow. */}
-      <div
-        id="header-search"
-        className={cn(
-          "hidden min-w-0 flex-1 items-center gap-2 rounded-full border px-4 py-2 transition-all duration-200 lg:flex",
-          showSearch
-            ? "max-w-md border-[var(--color-outline-variant)] bg-[var(--color-surface-container-lowest)] opacity-100"
-            : "pointer-events-none max-w-0 overflow-hidden border-transparent px-0 opacity-0"
-        )}
-      >
-        <Search
-          className="size-4 shrink-0 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <Input
-          id="header-search-input"
-          type="search"
-          placeholder={t("nav.search")}
-          aria-label={t("nav.search")}
-          tabIndex={showSearch ? 0 : -1}
-          className="h-auto border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
-        />
-      </div>
-
-      <div className="flex shrink-0 items-center gap-1">
-        <Button
-          id="header-notifications-button"
-          variant="ghost"
-          size="icon"
-          aria-label={t("nav.notifications")}
+        <div
+          id="header-search"
+          className={cn(
+            "hidden min-w-0 flex-1 items-center gap-2 rounded-[var(--component-search-radius)] border px-4 py-2 transition-all duration-200 lg:flex",
+            showSearch
+              ? "max-w-md border-[var(--color-outline-variant)] bg-[var(--color-surface-container-lowest)] opacity-100"
+              : "pointer-events-none max-w-0 overflow-hidden border-transparent px-0 opacity-0"
+          )}
         >
-          <Bell />
-        </Button>
-        {/* Help / theme / locale are secondary: below `sm` they move into
+          <Search
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            id="header-search-input"
+            type="search"
+            placeholder={t("nav.search")}
+            aria-label={t("nav.search")}
+            title={t("nav.search")}
+            value={searchQuery}
+            onChange={(event) => onSearchQueryChange?.(event.target.value)}
+            tabIndex={showSearch ? 0 : -1}
+            className="h-auto border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
+          />
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            id="header-notifications-button"
+            variant="ghost"
+            size="icon"
+            aria-label={t("nav.notifications")}
+          >
+            <Bell />
+          </Button>
+          {/* Help / theme / locale are secondary: below `sm` they move into
             UserNavDrawer (see its `sm:hidden` preferences block) so the
             header keeps just notifications + account next to the logo. */}
-        <Button
-          id="header-help-button"
-          variant="ghost"
-          size="icon"
-          aria-label={t("nav.help")}
-          className="hidden sm:inline-flex"
-        >
-          <CircleHelp />
-        </Button>
-        <div className="hidden items-center gap-1 sm:flex">
-          <ThemeToggle />
-          <LocaleMenu />
+          <Button
+            id="header-help-button"
+            variant="ghost"
+            size="icon"
+            aria-label={t("nav.help")}
+            className="hidden sm:inline-flex"
+          >
+            <CircleHelp />
+          </Button>
+          <div className="hidden items-center gap-1 sm:flex">
+            <ThemeToggle />
+            <LocaleMenu />
+          </div>
+          <AccountMenu />
         </div>
-        <Button
-          id="header-account-button"
-          variant="ghost"
-          size="icon"
-          aria-label={t("nav.account")}
-        >
-          <User />
-        </Button>
-      </div>
-    </header>
+      </header>
+    </>
   )
 }

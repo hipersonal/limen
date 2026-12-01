@@ -1,64 +1,143 @@
-import { Navigate, Route, Routes } from "react-router-dom"
+import { lazy, Suspense } from "react"
+import {
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  type Location,
+} from "react-router-dom"
 
 import { RequireAdminAuth } from "@/lib/admin-auth"
 import { AdminThemeRoot } from "@/lib/admin-theme"
 import { instanceRoutes } from "@/lib/instance"
-import { AdminAccountsPage } from "@/pages/admin/accounts"
-import { AdminDashboardPage } from "@/pages/admin/dashboard"
-import { AdminDesignBrandingPage } from "@/pages/admin/design-branding"
-import { AdminDesignLayoutPage } from "@/pages/admin/design-layout"
 import { AdminLayout } from "@/pages/admin/layout"
-import { AdminLocalityPage } from "@/pages/admin/locality"
 import { AdminLoginPage } from "@/pages/admin/login"
 import { AdminRegisterPage } from "@/pages/admin/register"
-import { AdminThemesPage } from "@/pages/admin/themes"
-import { KitchenSinkPage } from "@/pages/kitchen-sink"
 import { ListingDetailPage } from "@/pages/listing-detail"
 import { HomePage } from "@/pages/home"
-import { PublishPage } from "@/pages/publish"
+import { MarketInboxPage } from "@/pages/market-inbox"
 import { VendorProfilePage } from "@/pages/vendor-profile"
 
+const AdminAccountsPage = lazy(() =>
+  import("@/pages/admin/accounts").then((module) => ({
+    default: module.AdminAccountsPage,
+  }))
+)
+const AdminDashboardPage = lazy(() =>
+  import("@/pages/admin/dashboard").then((module) => ({
+    default: module.AdminDashboardPage,
+  }))
+)
+const AdminDesignBrandingPage = lazy(() =>
+  import("@/pages/admin/design-branding").then((module) => ({
+    default: module.AdminDesignBrandingPage,
+  }))
+)
+const AdminDesignLayoutPage = lazy(() =>
+  import("@/pages/admin/design-layout").then((module) => ({
+    default: module.AdminDesignLayoutPage,
+  }))
+)
+const AdminLocalityPage = lazy(() =>
+  import("@/pages/admin/locality").then((module) => ({
+    default: module.AdminLocalityPage,
+  }))
+)
+const AdminThemesPage = lazy(() =>
+  import("@/pages/admin/themes").then((module) => ({
+    default: module.AdminThemesPage,
+  }))
+)
+const KitchenSinkPage = lazy(() =>
+  import("@/pages/kitchen-sink").then((module) => ({
+    default: module.KitchenSinkPage,
+  }))
+)
+const MyListingsPage = lazy(() => import("@/pages/my-listings"))
+const PublishPage = lazy(() =>
+  import("@/pages/publish").then((module) => ({ default: module.PublishPage }))
+)
+
 export function App() {
+  const location = useLocation()
+  const origin = (location.state as { listingOrigin?: Location } | null)
+    ?.listingOrigin
+  const showListingOverCatalog =
+    /^\/listings\/[1-9]\d*\/?$/.test(location.pathname) &&
+    (origin?.pathname === "/" || origin?.pathname === "/favorites")
+
   return (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/listings/:slug" element={<ListingDetailPage />} />
-      <Route path="/publish" element={<PublishPage />} />
-      <Route path="/vendors/:slug" element={<VendorProfilePage />} />
-      <Route path="/kitchen-sink" element={<KitchenSinkPage />} />
+    <Suspense>
+      <div
+        inert={showListingOverCatalog}
+        className={showListingOverCatalog ? "invisible" : undefined}
+      >
+        <Routes location={showListingOverCatalog ? origin : location}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/listings/:slug" element={<ListingDetailPage />} />
+          <Route path="/publish" element={<PublishPage />} />
+          <Route path="/my-listings" element={<MyListingsPage />} />
+          <Route path="/listings/:slug/edit" element={<PublishPage />} />
+          <Route
+            path="/favorites"
+            element={
+              <MarketInboxPage
+                kind="favorites"
+                covered={showListingOverCatalog}
+              />
+            }
+          />
+          <Route
+            path="/messages"
+            element={<MarketInboxPage kind="messages" />}
+          />
+          <Route path="/vendors/:slug" element={<VendorProfilePage />} />
+          <Route path="/kitchen-sink" element={<KitchenSinkPage />} />
 
-      {/* Pages a deployment adds under src/instance/routes (docs/INSTANCES.md).
+          {/* Pages a deployment adds under src/instance/routes (docs/INSTANCES.md).
           Empty in Limen itself. */}
-      {instanceRoutes.map((route) => (
-        <Route key={route.path} path={route.path} element={route.element} />
-      ))}
+          {instanceRoutes.map((route) => (
+            <Route key={route.path} path={route.path} element={route.element} />
+          ))}
 
-      {/* Operator/admin surface (Candidate_Stack.md). ZeroOne theme scopes
+          {/* Operator/admin surface (Candidate_Stack.md). ZeroOne theme scopes
           to these routes via AdminThemeRoot; the session (AuthProvider) is
           app-wide in main.tsx so the marketplace header can read it too. */}
-      <Route element={<AdminThemeRoot />}>
-        <Route path="/admin/login" element={<AdminLoginPage />} />
-        <Route path="/admin/register" element={<AdminRegisterPage />} />
-        <Route
-          path="/admin"
-          element={
-            <RequireAdminAuth>
-              <AdminLayout />
-            </RequireAdminAuth>
-          }
-        >
-          <Route index element={<AdminDashboardPage />} />
-          <Route path="accounts" element={<AdminAccountsPage />} />
-          <Route path="locality" element={<AdminLocalityPage />} />
-          <Route path="themes" element={<AdminThemesPage />} />
-          <Route path="design">
-            {/* /admin/design predates the split; keep old links working. */}
-            <Route index element={<Navigate to="layout" replace />} />
-            <Route path="layout" element={<AdminDesignLayoutPage />} />
-            <Route path="branding" element={<AdminDesignBrandingPage />} />
+          <Route element={<AdminThemeRoot />}>
+            <Route path="/admin/login" element={<AdminLoginPage />} />
+            <Route path="/admin/register" element={<AdminRegisterPage />} />
+            <Route
+              path="/admin"
+              element={
+                <RequireAdminAuth>
+                  <AdminLayout />
+                </RequireAdminAuth>
+              }
+            >
+              <Route index element={<AdminDashboardPage />} />
+              <Route path="accounts" element={<AdminAccountsPage />} />
+              <Route path="locality" element={<AdminLocalityPage />} />
+              <Route path="themes" element={<AdminThemesPage />} />
+              <Route path="design">
+                {/* /admin/design predates the split; keep old links working. */}
+                <Route index element={<Navigate to="layout" replace />} />
+                <Route path="layout" element={<AdminDesignLayoutPage />} />
+                <Route path="branding" element={<AdminDesignBrandingPage />} />
+              </Route>
+            </Route>
           </Route>
-        </Route>
-      </Route>
-    </Routes>
+        </Routes>
+      </div>
+      {showListingOverCatalog && (
+        <div className="fixed inset-0 isolate z-40 overflow-y-auto bg-background">
+          <Routes location={location}>
+            <Route
+              path="/listings/:slug"
+              element={<ListingDetailPage returnToCatalog />}
+            />
+          </Routes>
+        </div>
+      )}
+    </Suspense>
   )
 }

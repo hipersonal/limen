@@ -6,23 +6,24 @@ deployment is an independent server run by whoever installs it. The mobile app
 connects to whichever server its user names, the way a Mastodon client does, so
 there is no central operator and nothing to ask permission from.
 
-> **Status: early prototype.** The admin surface, layout builder, public site
-> and mobile client work; listings can be published, but the clients' feed,
-> search and messaging are still demo fixtures. Interfaces will change.
-> See the [roadmap](ROADMAP.md) for what is next and where help is wanted.
+> **Status: early prototype.** The web marketplace uses real listings and
+> supports search by proximity, publishing and editing, seller profiles,
+> favorites and private messages. The Flutter app connects to a server, with
+> mobile sign-in and marketplace parity still pending. Interfaces will change.
+> See the [roadmap](ROADMAP.md) for what is next.
 
 ## What's in the repository
 
 | Path | What it is |
 | --- | --- |
-| [`apps/api`](apps/api) | Django + django-ninja API: sessions with mandatory TOTP for operators, invite-only registration, page layouts, server identity. |
+| [`apps/api`](apps/api) | Django + django-ninja API: member sessions and operator TOTP, invite-only registration, marketplace, page layouts and server identity. |
 | [`apps/web`](apps/web) | React 19 + Vite + Tailwind 4: the public site and the `/admin` operator panel. |
 | [`apps/flutter`](apps/flutter) | iOS / Android client. Pins no server at build time: users enter their server's address. |
 | [`packages/ui`](packages/ui) | The Limen design system: shadcn (base-luma) components plus a three-tier design-token pipeline. |
 
 ## Quick start
 
-You need **Node 20+** (with npm 10), **Python 3.12+** and
+You need **Node 22.13+** (with npm 10), **Python 3.12+** and
 [**uv**](https://docs.astral.sh/uv/). The Flutter SDK is only needed for the
 mobile app.
 
@@ -85,6 +86,12 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). The API's configuration is
 documented in [`apps/api/.env.example`](apps/api/.env.example), and it **refuses
 to start** in an unsafe configuration: without `DJANGO_SECRET_KEY` when
 `DJANGO_DEBUG=0`, or with debug on and a public hostname.
+
+For the December 1 staging work and the handoff to the fork, see the
+[staging handover](docs/STAGING-HANDOVER-2026-12-01.md) and
+[Unreleased changelog](CHANGELOG.md#unreleased).
+The broader product direction and ideas that are not yet implemented are in
+the [Merkado product vision](docs/PRODUCT-VISION.md).
 
 ## Design system
 

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom"
+import { ListingDetailLink } from "@/components/listing-detail-link"
 import { Coins, MapPin, Repeat } from "lucide-react"
 import { cva, type VariantProps } from "class-variance-authority"
 
@@ -21,7 +21,11 @@ import {
 import { deriveInitials } from "@workspace/ui/lib/initials"
 import { cn } from "@workspace/ui/lib/utils"
 
-import type { ExchangeTone, ListingConfig } from "@/data/listings"
+import {
+  listingText,
+  type ExchangeTone,
+  type ListingConfig,
+} from "@/data/listings"
 import { useI18n } from "@/i18n"
 import { LIMEN_CARD_SURFACE } from "@/lib/card-surface"
 
@@ -119,20 +123,12 @@ export function ListingCard({
   showIdentity?: boolean
   className?: string
 }) {
-  const { t } = useI18n()
-  const {
-    slug,
-    vendor,
-    thumbClassName,
-    image,
-    tone,
-    actionLabelKey,
-    actionVariant,
-  } = listing
+  const { t, locale } = useI18n()
+  const { slug, thumbClassName, image, tone, actionLabelKey, actionVariant } =
+    listing
   const cfg = SIZE_CONFIG[size]
   const href = `/listings/${slug}`
-  const title = t(`listing.${slug}.title`)
-  const author = t(`vendor.${vendor}.name`)
+  const { title, author, price, body, meta } = listingText(listing, t, locale)
   const authorInitials = deriveInitials(author)
   const ExchangeIcon = EXCHANGE_ICONS[tone]
 
@@ -145,11 +141,11 @@ export function ListingCard({
     >
       {/* Media leads the card and bleeds to its edges — the Card's own
           overflow-hidden clips the corners, so no rounding is set here. */}
-      <Link to={href} className="contents">
+      <ListingDetailLink to={href} className="contents">
         <div className={`${thumbClassName} limen-thumb--bleed`}>
           {image ? <img src={image} alt={title} loading="lazy" /> : null}
         </div>
-      </Link>
+      </ListingDetailLink>
 
       {/* Exchange chips overlay the media (Figma: top-start, 8px apart). */}
       <div className="absolute start-3 top-3 flex gap-2">
@@ -181,7 +177,7 @@ export function ListingCard({
             {size === "xl" && <AvatarBadge />}
           </Avatar>
         )}
-        <Link to={href} className="contents">
+        <ListingDetailLink to={href} className="contents">
           <CardTitle
             className={cn(
               showIdentity && "col-start-2",
@@ -195,7 +191,7 @@ export function ListingCard({
               {t("listing.postedBy", { name: author })}
             </CardDescription>
           )}
-        </Link>
+        </ListingDetailLink>
         <CardAction
           className={cn(
             "flex items-center gap-1.5 self-center",
@@ -206,24 +202,22 @@ export function ListingCard({
             className="size-4 text-muted-foreground"
             aria-hidden="true"
           />
-          <span className={listingPriceVariants({ size })}>
-            {t(`listing.${slug}.price`)}
-          </span>
+          <span className={listingPriceVariants({ size })}>{price}</span>
         </CardAction>
       </CardHeader>
 
       {cfg.showBody && (
         <CardContent>
-          <Link to={href} className="contents">
+          <ListingDetailLink to={href} className="contents">
             <p
               className={cn(
                 "m-0 text-[length:var(--typography-body-medium-size)] leading-[var(--typography-body-medium-line-height)] text-muted-foreground",
                 size === "rg" && "line-clamp-2"
               )}
             >
-              {t(`listing.${slug}.body`)}
+              {body}
             </p>
-          </Link>
+          </ListingDetailLink>
         </CardContent>
       )}
 
@@ -231,14 +225,25 @@ export function ListingCard({
         {cfg.showMeta ? (
           <p className="m-0 flex items-center gap-1 text-[length:var(--typography-label-small-size)] leading-[var(--typography-label-small-line-height)] text-muted-foreground">
             <MapPin className="size-4" aria-hidden="true" />
-            {t(`listing.${slug}.meta`)}
+            {meta}
           </p>
         ) : (
           <span aria-hidden="true" />
         )}
-        <Button variant={actionVariant} size={cfg.button}>
-          {t(actionLabelKey)}
-        </Button>
+        {listing.published ? (
+          <Button
+            variant={actionVariant}
+            size={cfg.button}
+            render={<ListingDetailLink to={href} />}
+            nativeButton={false}
+          >
+            {t("listing.view")}
+          </Button>
+        ) : (
+          <Button variant={actionVariant} size={cfg.button}>
+            {t(actionLabelKey)}
+          </Button>
+        )}
       </CardFooter>
     </Card>
   )

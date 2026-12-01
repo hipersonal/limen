@@ -1,0 +1,160 @@
+# Merkado product vision
+
+This document records the product ideas developed before and alongside the
+implementation. It describes the intended direction of Merkado, not a promise
+that every capability exists today. For implemented behavior and known gaps,
+see the [roadmap](../ROADMAP.md) and the
+[staging handover](STAGING-HANDOVER-2026-12-01.md).
+
+## 1. General concept
+
+Merkado is a platform for popular, collaborative and community-based economic
+activity. It aims to help people, independent workers, entrepreneurs and small
+businesses exchange goods and services.
+
+Its central combination is geographic proximity, community trust and active
+circulation of offers and needs. The project starts in Mar del Plata, with the
+possibility of expanding to other territories.
+
+Original premise: **«El verdadero libre mercado es el popular»** ("The true
+free market is the popular one").
+
+## 2. Listings and geolocation
+
+Members should be able to publish:
+
+- New and used goods.
+- Professional services and trades.
+- Handmade goods and small-business products.
+- Goods available for barter.
+- Requests for goods or services.
+
+Listings are intended to appear on a map at an approximate location spanning a
+few city blocks, without exposing a member's exact home address. Search should
+support categories, keywords, distance and exchange mode: money, barter or
+both.
+
+The current staging implementation supports published goods, prices and
+barter descriptions, map search and approximate public positions. A request
+board and structured exchange-mode matching are not implemented yet.
+
+## 3. Native barter
+
+Barter is intended to be a first-class transaction flow, rather than only text
+in a listing. An interested member should be able to choose one of their own
+listings as an offer. The resulting negotiation should bring together:
+
+- The original listing and the offered listing.
+- A private conversation between both parties.
+- Accept, reject and counter-offer actions.
+- Confirmation of the exchange and a later rating.
+
+This flow would structure exchanges and create a transaction history. Today,
+members can describe barter on a listing and message one another, but the
+structured offer, transaction confirmation and rating flow remain future work.
+
+## 4. Direct and reverse push
+
+Merkado aims to actively mobilize its community, beyond waiting for a member to
+search a catalogue.
+
+### Reverse push: ask the network
+
+A member could state a need, for example, "I need 50 tea sandwiches for
+Saturday." Merkado would identify people with related listings in a relevant
+geographic area and notify them. It could eventually include members who have
+declared relevant capabilities even if they have no active listing.
+
+### Direct push: offer to the network
+
+A member could actively circulate an offer as well as leave it in the
+catalogue, for example, "I have a second washing machine to sell or trade."
+The offer could reach community members who are not searching at that moment
+but may be interested or know someone who is.
+
+Both mechanisms should respect notification preferences, geographic reach and
+frequency limits to avoid overwhelming people. Neither push mechanism is
+implemented yet.
+
+## 5. Identity, trust and community
+
+An earlier growth concept proposed progressive membership through cascading
+invitations:
+
+- A limited number of invitations per member.
+- A record of who invited whom.
+- A waiting list and invitation tokens.
+- Progressive trust levels.
+- Identity verification using national identity documents to limit duplicate
+  accounts.
+- Reputation based on completed transactions.
+
+The aim is organic growth through recommendations and trusted relationships.
+The current project has operator-managed invitations, but not this complete
+membership, identity-verification or reputation system. Identity document
+handling would require a separate privacy, security and legal design before
+implementation.
+
+## 6. Karma
+
+Karma is envisioned as recognition for positive community participation. It
+could be earned through successful transactions, completed exchanges and
+ratings.
+
+In discussions during 2025, the original community-currency idea evolved
+toward benefits granted by the platform. Karma might unlock discounts,
+additional features or other ecosystem benefits without necessarily becoming
+a currency transferable between members. Issuance, spending, expiry and abuse
+prevention rules remain to be designed. Karma is not currently implemented.
+
+## 7. Classification and semantic intelligence
+
+Listings may belong to multiple categories and have visible tags. Internal
+"shadow tags" were also proposed to improve classification, audience matching
+and discovery without displaying every classification to members.
+
+Artificial intelligence could later interpret offers and requests semantically
+and improve matching without relying only on rigid categories. The current web
+client uses a frontend category catalogue and text filtering; shadow tags and
+semantic matching are not implemented.
+
+## 8. WhatsApp integration
+
+WhatsApp is intended as a complement to Merkado, not a replacement. A bot could
+let members browse goods and services, receive notifications, express needs
+and reach listings without continually opening the app. No WhatsApp bot or
+integration is currently implemented.
+
+## 9. Territorial identity
+
+Participating businesses and makers could use physical identity materials,
+such as stickers, credentials or membership badges. This would extend
+Merkado's identity into local streets and strengthen recognition of the
+community. The program and its assets remain future work.
+
+## 10. Economic sustainability
+
+The initial model proposes free access to essential features, with a possible
+later move toward freemium. Options considered include:
+
+- Featured listings.
+- Memberships and premium features.
+- Logistics services.
+- Payment integrations.
+- Transaction guarantees.
+- Commercial partnerships.
+
+Traditional advertising is not a priority for the initial stage. No paid plan,
+payment integration, logistics service or transaction guarantee is currently
+implemented.
+
+## 11. Strategic difference
+
+Merkado does not aim to be only a catalogue of goods and services or another
+Facebook Marketplace. It aims to become an active community economic network
+that connects offers and needs, supports exchange, builds trust and creates
+economic opportunities within a territory.
+
+A traditional marketplace waits for someone to search for what another person
+has posted. Merkado's longer-term ambition is to mobilize its community and
+help create that encounter.

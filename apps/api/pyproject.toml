@@ -13,6 +13,7 @@ dependencies = [
   "gunicorn>=23",
   "whitenoise>=6",
   "pillow>=11",
+  "psycopg[binary]>=3.2,<4",
 ]
 
 [dependency-groups]

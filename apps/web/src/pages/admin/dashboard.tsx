@@ -1,31 +1,40 @@
-import { Calendar, Download } from "lucide-react"
+import { useEffect, useState } from "react"
 
 import { Alert, AlertDescription } from "@workspace/ui/components/alert"
-
-import { Button } from "@workspace/ui/components/button"
 
 import { findBlock } from "@/data/block-registry"
 import { DEFAULT_DASHBOARD_LAYOUT } from "@/data/dashboard-blocks"
 import { type HomeBlockContext } from "@/data/page-blocks"
-import { type LayoutBlock } from "@/lib/api"
+import {
+  getDashboardMetrics,
+  type DashboardMetrics,
+  type LayoutBlock,
+} from "@/lib/api"
 import { usePageLayout } from "@/lib/use-page-layout"
 import { useI18n } from "@/i18n"
 
-/**
- * Dashboard Overview — composed from the layout an operator published under
- * Diseño, exactly as the public homepage is.
- *
- * The panels themselves live in data/dashboard-blocks.tsx; this file owns the
- * page chrome and the block loop. Figures are still static dummy data (see
- * data/admin-dashboard.ts) and all copy resolves through i18n.
- */
 export function AdminDashboardPage() {
-  const { t } = useI18n()
-  const { blocks, source } = usePageLayout("dashboard", DEFAULT_DASHBOARD_LAYOUT)
+  const { t, locale } = useI18n()
+  const { blocks } = usePageLayout("dashboard", DEFAULT_DASHBOARD_LAYOUT)
+  const [metrics, setMetrics] = useState<DashboardMetrics | null>(null)
+  const [failed, setFailed] = useState(false)
 
-  // The dashboard blocks need no cross-block state; they take the shared
-  // context purely for `t`, so the registry can hold one render signature.
-  const ctx = { t } as HomeBlockContext
+  useEffect(() => {
+    let current = true
+    getDashboardMetrics().then(
+      (data) => {
+        if (current) setMetrics(data)
+      },
+      () => {
+        if (current) setFailed(true)
+      }
+    )
+    return () => {
+      current = false
+    }
+  }, [])
+
+  const ctx = { t, dashboard: { metrics, locale, failed } } as HomeBlockContext
 
   return (
     <div id="admin-dashboard-page" className="flex flex-col gap-6">
@@ -44,29 +53,12 @@ export function AdminDashboardPage() {
             {t("admin.dashboard.subtitle")}
           </p>
         </div>
-        <div id="dashboard-header-actions" className="flex items-center gap-2">
-          <Button id="dashboard-date-range-button" variant="outline">
-            <Calendar />
-            {t("admin.dashboard.dateRange")}
-          </Button>
-          <Button id="dashboard-export-button" variant="outline">
-            <Download />
-            {t("admin.dashboard.export")}
-          </Button>
-        </div>
       </div>
 
-      {source !== "loading" && source !== "fresh" && (
-        <Alert
-          id="dashboard-layout-fallback"
-          variant={source === "seed" ? "destructive" : "default"}
-        >
-          <AlertDescription id="dashboard-layout-fallback-text">
-            {t(
-              source === "seed"
-                ? "home.layout.seedFallback"
-                : "home.layout.staleFallback"
-            )}
+      {failed && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            {t("admin.dashboard.metricsError")}
           </AlertDescription>
         </Alert>
       )}

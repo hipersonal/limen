@@ -79,7 +79,7 @@ async function fetchAccounts(): Promise<Accounts | null> {
 }
 
 /** The real page of the panel: user list + invite management against the
- *  Django API. Everything else on the dashboard is wireframe dummy data. */
+ *  Django API. */
 export function AdminAccountsPage() {
   const { t, locale } = useI18n()
   const [users, setUsers] = React.useState<AdminUser[] | null>(null)

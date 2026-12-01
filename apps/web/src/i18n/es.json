@@ -106,7 +106,104 @@
     "trueque": "Trueque",
     "neutral": "Otro"
   },
+  "market": {
+    "myListings": "Mis publicaciones",
+    "noListingsOnPage": "No hay publicaciones en esta página.",
+    "listingHidden": "Oculta",
+    "logoutError": "No se pudo cerrar la sesión. Volvé a intentar.",
+    "seller": "Vendedor",
+    "sellerMissing": "No encontramos este perfil de vendedor.",
+    "noListings": "Todavía no tiene anuncios publicados.",
+    "error": "No se pudo completar la operación.",
+    "loading": "Cargando…",
+    "signIn": "Ingresá para continuar",
+    "message": "Escribí un mensaje",
+    "messageSeller": "Enviar mensaje",
+    "offerBarter": "Ofrecer trueque",
+    "offerBarterShort": "Trueque",
+    "barterComingSoon": "La opción para ofrecer otro producto en trueque está en preparación.",
+    "send": "Enviar",
+    "sent": "Mensaje enviado.",
+    "saveFavorite": "Guardar en favoritos",
+    "removeFavorite": "Quitar de favoritos",
+    "saveShort": "Guardar",
+    "savedShort": "Guardado",
+    "reply": "Responder",
+    "byline": "De {sender} para {recipient}",
+    "empty": {
+      "favorites": "Todavía no guardaste anuncios.",
+      "messages": "Todavía no tenés mensajes."
+    }
+  },
+  "webListing": {
+    "allowLocation": "Permitir ubicación",
+    "myLocation": "Usar mi ubicación",
+    "chooseOrigin": "Elegir punto de búsqueda",
+    "searchRadius": "Radio de búsqueda",
+    "searchOrigin": "Centro de búsqueda",
+    "pickOriginHint": "Tocá el mapa para elegir el centro de búsqueda.",
+    "originSaveFailed": "No pudimos guardar el punto de búsqueda.",
+    "locationUnavailable": "No pudimos usar tu ubicación. Elegí un punto en el mapa.",
+    "nearbyCount": "{count} publicaciones dentro de {radius} km",
+    "nearbySingle": "1 publicación dentro de {radius} km",
+    "nearbyMapLimit": "{count} más cercanas",
+    "openNearbyMatches": "Ver todas",
+    "zoomGroup": "Acercar a estas publicaciones",
+    "closeDetail": "Cerrar publicación",
+    "heatmap": "Mapa de calor",
+    "heatmapLow": "Menos",
+    "heatmapHigh": "Más",
+    "approximateArea": "Zona aproximada",
+    "areaSingleListing": "1 publicación",
+    "closePopup": "Cerrar ventana del mapa",
+    "areaListings": "{count} publicaciones en esta zona",
+    "editTitle": "Editar publicación",
+    "editShort": "Editar",
+    "editSave": "Guardar cambios",
+    "editSaved": "Cambios guardados",
+    "editMissing": "No encontramos una publicación editable con ese enlace.",
+    "locationTitle": "Ubicación aproximada en el mapa",
+    "locationHint": "Tocá el mapa para marcar el lugar o usá el centro de la vista. En el mapa público se verá una zona aproximada alrededor de ese lugar.",
+    "locationUseCenter": "Marcar el centro del mapa",
+    "locationClear": "Quitar el pin",
+    "locationSelected": "Punto marcado en el mapa.",
+    "locationEdit": "Editar ubicación",
+    "locationShort": "Ubicación",
+    "locationSave": "Guardar ubicación",
+    "locationSaved": "Ubicación guardada.",
+    "mapResizeCategories": "Cambiar el ancho del panel de categorías",
+    "mapMoveCategories": "Mover el panel de categorías",
+    "mapShowCategories": "Mostrar categorías flotantes",
+    "mapNoCity": "El mapa todavía no tiene una localidad configurada.",
+    "mapUnavailable": "No se pudo cargar la configuración del mapa.",
+    "loadErrorFeed": "No se pudieron cargar los anuncios.",
+    "loading": "Cargando publicación…",
+    "loadError": "No se pudo cargar la publicación."
+  },
+  "listingResults": {
+    "nearest": "Más cerca",
+    "pagination": "Paginación",
+    "perPage": "Por página",
+    "previous": "Página anterior",
+    "next": "Página siguiente",
+    "title": "Explorador",
+    "refine": "Refinar resultados…",
+    "count": "{count} publicaciones",
+    "show": "Ver resultados",
+    "showArea": "Abrir zona en el Explorador",
+    "order": "Ordenar por",
+    "format": "Formato de vista",
+    "photos": "Solo fotos",
+    "list": "Lista",
+    "cards": "Tarjetas",
+    "newest": "Más nuevo",
+    "oldest": "Más antiguo",
+    "cheapest": "Más barato",
+    "priciest": "Más caro",
+    "empty": "No hay publicaciones que coincidan."
+  },
   "listing": {
+    "close": "Volver al mapa",
     "postedBy": "por {name}",
     "save": "Guardar",
     "contact": "Contactar",
@@ -237,25 +334,16 @@
       "brand": "Panel de administración",
       "brandSub": "Consola de gestión",
       "dashboard": "Tablero",
-      "categories": "Categorías",
-      "communities": "Comunidades",
-      "community": "Comunidad",
       "systemConfig": "Configuración",
       "accounts": "Cuentas",
       "locality": "Localidad",
-      "plugins": "Plugins",
       "themes": "Temas",
       "design": "Diseño",
-      "tools": "Herramientas",
       "logout": "Cerrar sesión",
       "userMenu": "Menú de usuario",
       "roleSuperuser": "Superusuario",
       "roleMember": "Miembro",
       "toggleSidebar": "Alternar barra lateral",
-      "search": "Buscar recursos, usuarios o ajustes…",
-      "notifications": "Notificaciones",
-      "settings": "Ajustes",
-      "createNew": "Crear nuevo",
       "designLayout": "Disposición",
       "designBranding": "Marca"
     },
@@ -403,6 +491,9 @@
       "lightOnlyNote": "Limen ZeroOne es solo claro por ahora."
     },
     "design": {
+      "mapOnly": "Solo mapa",
+      "mapOnlyHint": "Ocupa todo el espacio entre el encabezado y el pie. Se aplica al publicar.",
+      "mapOnlyConfirm": "¿Reemplazar los cambios del borrador por la disposición Solo mapa?",
       "title": "Disposición",
       "subtitle": "Ordená las secciones de cada página. Los cambios quedan en borrador hasta que publiques.",
       "statusDraft": "Cambios sin publicar",
@@ -538,60 +629,32 @@
       "paletteFamilyOwn": "{family} — sistema de diseño"
     },
     "dashboard": {
+      "defaultLayout": "Todavía no hay una disposición publicada para el panel. Se muestra la disposición por defecto.",
       "title": "Vista general del panel",
-      "subtitle": "Estadísticas y novedades en tiempo real de todo tu ecosistema CMS.",
-      "dateRange": "12 oct – 19 oct",
-      "export": "Exportar informe",
-      "recentActivity": "Actividad reciente",
-      "viewAll": "Ver todo",
+      "subtitle": "Datos de esta instancia al abrir el panel.",
+      "recentActivity": "Últimos anuncios publicados",
       "quickLinks": "Accesos rápidos",
-      "systemHealth": "Estado del sistema",
+      "systemHealth": "Conexión con la API",
+      "metricsError": "No se pudieron cargar las métricas. Recargá el panel para volver a intentar.",
       "stats": {
-        "users": "Usuarios totales",
-        "services": "Servicios activos",
-        "posts": "Publicaciones de la comunidad",
-        "plugins": "Plugins nuevos",
-        "lifetime": "Histórico"
-      },
-      "delta": {
-        "stable": "Estable"
-      },
-      "badge": {
-        "new": "NUEVO"
+        "users": "Cuentas registradas",
+        "services": "Anuncios de servicios",
+        "listings": "Anuncios publicados",
+        "invitations": "Invitaciones pendientes"
       },
       "activity": {
-        "schema": {
-          "text": "El sistema actualizó el esquema {highlight}.",
-          "highlight": "Catálogo principal",
-          "timestamp": "Hace 2 minutos",
-          "badge": "ESQUEMA"
-        },
-        "goods": {
-          "text": "El usuario #491 publicó un producto nuevo en Objetos.",
-          "timestamp": "Hace 14 minutos",
-          "badge": "OBJETOS"
-        },
-        "security": {
-          "text": "Alerta de seguridad: múltiples intentos de acceso fallidos en node_v4.",
-          "timestamp": "Hace 1 hora",
-          "badge": "CRÍTICO"
-        },
-        "plugin": {
-          "text": "El plugin \"Auto-SEO\" fue verificado y publicado con éxito.",
-          "timestamp": "Hace 3 horas",
-          "badge": "PLUGINS"
-        }
+        "empty": "Todavía no hay anuncios publicados."
       },
       "quick": {
-        "backups": "Backups",
-        "logs": "Logs",
-        "tickets": "Tickets",
-        "apiKeys": "Claves API"
+        "accounts": "Cuentas e invitaciones",
+        "locality": "Localidades",
+        "layout": "Diseño de páginas",
+        "branding": "Marca"
       },
       "health": {
-        "operational": "Operativo",
-        "cpu": "Uso de CPU",
-        "memory": "Memoria"
+        "connected": "La API respondió y consultó la base de datos.",
+        "unavailable": "No se pudo consultar la API.",
+        "checking": "Consultando la API…"
       }
     }
   },

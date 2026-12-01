@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Link, Navigate, useLocation } from "react-router-dom"
+import { Link, Navigate, useLocation, useParams } from "react-router-dom"
 import { ArrowLeft, ArrowRight, Check, CircleCheck } from "lucide-react"
 
 import { Alert, AlertDescription } from "@workspace/ui/components/alert"
@@ -29,14 +29,17 @@ import {
   PhotoPicker,
   type DraftPhoto,
 } from "@/components/publish/photo-picker"
+import { ListingLocationField } from "@/components/listing-location-field"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
-import { CATEGORIES } from "@/data/categories"
+import { POSTABLE_CATEGORIES } from "@/data/categories"
 import { useCities } from "@/data/cities"
 import { useI18n } from "@/i18n"
 import {
   ApiError,
   publishListing,
+  getOwnedListing,
+  editListing,
   type ListingAvailability,
   type ListingInput,
   type ListingMode,
@@ -49,12 +52,6 @@ const TITLE_MAX = 60
 const DESCRIPTION_MAX = 400
 const TAGS_MAX = 8
 const STEP_COUNT = 3
-
-/** "all" is a filter, not something you can post in; "trueque" is a trading
- *  mode here, chosen in step two. */
-const POSTABLE_CATEGORIES = CATEGORIES.filter(
-  (category) => category.slug !== "all" && category.slug !== "trueque"
-)
 
 const MODES: {
   value: ListingMode
@@ -84,6 +81,10 @@ const AVAILABILITIES: { value: ListingAvailability; labelKey: string }[] = [
   { value: "week", labelKey: "publish.where.week" },
 ]
 
+function releaseDraftPhoto(photo: DraftPhoto) {
+  if ("blob" in photo) URL.revokeObjectURL(photo.url)
+}
+
 const EMPTY: ListingInput = {
   title: "",
   category: "",
@@ -108,6 +109,7 @@ function canLeave(step: number, draft: ListingInput): boolean {
 
 export function PublishPage() {
   const session = useSession()
+  const { slug } = useParams()
   const location = useLocation()
 
   if (session.status === "anonymous") {
@@ -130,6 +132,8 @@ export function PublishPage() {
             <Skeleton className="h-10 w-64" />
             <Skeleton className="h-64 w-full" />
           </div>
+        ) : slug ? (
+          <EditFormLoader key={slug} slug={slug} />
         ) : (
           <PublishForm author={session.user.name || session.user.username} />
         )}
@@ -139,13 +143,85 @@ export function PublishPage() {
   )
 }
 
-function PublishForm({ author }: { author: string }) {
+function EditFormLoader({ slug }: { slug: string }) {
+  const { t } = useI18n()
+  const [listing, setListing] = React.useState<PublishedListing | null>(null)
+  const [error, setError] = React.useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (!/^[1-9]\d*$/.test(slug)) return
+    let current = true
+    getOwnedListing(slug).then(
+      (item) => {
+        if (current) setListing(item)
+      },
+      (reason: unknown) => {
+        if (current)
+          setError(
+            reason instanceof ApiError && reason.status === 404
+              ? "webListing.editMissing"
+              : "market.error"
+          )
+      }
+    )
+    return () => {
+      current = false
+    }
+  }, [slug])
+
+  if (!listing) {
+    return (
+      <p role="status">
+        {t(
+          error ??
+            (/^[1-9]\d*$/.test(slug)
+              ? "webListing.loading"
+              : "webListing.editMissing")
+        )}
+      </p>
+    )
+  }
+  return <PublishForm author={listing.author} existing={listing} />
+}
+
+function PublishForm({
+  author,
+  existing,
+}: {
+  author: string
+  existing?: PublishedListing
+}) {
   const { t, locale } = useI18n()
-  const { cities, defaultCity } = useCities()
+  const { cities, defaultCity, tileUrl, source: citiesSource } = useCities()
 
   const [step, setStep] = React.useState(0)
-  const [draft, setDraft] = React.useState<ListingInput>(EMPTY)
-  const [photos, setPhotos] = React.useState<DraftPhoto[]>([])
+  const [draft, setDraft] = React.useState<ListingInput>(() =>
+    existing
+      ? {
+          title: existing.title,
+          category: existing.category,
+          tags: existing.tags,
+          mode: existing.mode,
+          price: existing.price ?? "",
+          description: existing.description,
+          availability: existing.availability,
+          pickup: existing.pickup,
+          city: existing.city,
+          point:
+            existing.lng !== null && existing.lat !== null
+              ? { lng: existing.lng, lat: existing.lat }
+              : null,
+        }
+      : EMPTY
+  )
+  const [photos, setPhotos] = React.useState<DraftPhoto[]>(
+    () =>
+      existing?.images.map(({ id, url }) => ({
+        id: `saved-${id}`,
+        imageId: id,
+        url,
+      })) ?? []
+  )
   const [submitting, setSubmitting] = React.useState(false)
   const [errorCode, setErrorCode] = React.useState<string | null>(null)
   const [published, setPublished] = React.useState<PublishedListing | null>(
@@ -157,7 +233,11 @@ function PublishForm({ author }: { author: string }) {
 
   // The server's default city until someone picks another. Derived rather than
   // stored so the draft stays valid if the list arrives after first paint.
-  const city = draft.city || defaultCity
+  const city =
+    citiesSource !== "server" || cities.some(({ id }) => id === draft.city)
+      ? draft.city || defaultCity
+      : defaultCity
+  const point = draft.city && draft.city !== city ? null : (draft.point ?? null)
   const category = POSTABLE_CATEGORIES.find(
     (entry) => entry.slug === draft.category
   )
@@ -173,11 +253,7 @@ function PublishForm({ author }: { author: string }) {
   React.useEffect(() => {
     photosRef.current = photos
   }, [photos])
-  React.useEffect(
-    () => () =>
-      photosRef.current.forEach((photo) => URL.revokeObjectURL(photo.url)),
-    []
-  )
+  React.useEffect(() => () => photosRef.current.forEach(releaseDraftPhoto), [])
 
   function formatPrice(mode: ListingMode, raw: string | null): string | null {
     if (!acceptsPesos(mode) || raw === null) return null
@@ -204,10 +280,15 @@ function PublishForm({ author }: { author: string }) {
     setSubmitting(true)
     setErrorCode(null)
     try {
-      const listing = await publishListing(
-        { ...draft, city },
-        photos.map((photo) => photo.blob)
-      )
+      const files: Blob[] = []
+      const order = photos.map((photo) => {
+        if ("imageId" in photo) return photo.imageId
+        return -files.push(photo.blob)
+      })
+      const input = { ...draft, city, point }
+      const listing = existing
+        ? await editListing(existing.id, input, files, order)
+        : await publishListing(input, files)
       setPublished(listing)
     } catch (error) {
       setErrorCode(error instanceof ApiError ? error.detail : "generic")
@@ -217,7 +298,7 @@ function PublishForm({ author }: { author: string }) {
   }
 
   function startOver() {
-    photos.forEach((photo) => URL.revokeObjectURL(photo.url))
+    photos.forEach(releaseDraftPhoto)
     setPhotos([])
     setDraft(EMPTY)
     setStep(0)
@@ -233,9 +314,13 @@ function PublishForm({ author }: { author: string }) {
         <div className="flex flex-col items-center gap-3 text-center">
           <CircleCheck className="size-10 text-primary" aria-hidden="true" />
           <h1 className="m-0 font-heading text-[length:var(--typography-heading-large-size)] leading-[var(--typography-heading-large-line-height)] font-semibold">
-            {t("publish.done.title")}
+            {t(existing ? "webListing.editSaved" : "publish.done.title")}
           </h1>
-          <p className="m-0 text-muted-foreground">{t("publish.done.body")}</p>
+          {!existing && (
+            <p className="m-0 text-muted-foreground">
+              {t("publish.done.body")}
+            </p>
+          )}
         </div>
         <ListingPreviewCard
           title={published.title}
@@ -247,10 +332,25 @@ function PublishForm({ author }: { author: string }) {
           place={place}
         />
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <Button variant="outline" onClick={startOver}>
-            {t("publish.done.another")}
-          </Button>
-          <Button render={<Link to="/" />}>{t("publish.done.home")}</Button>
+          {existing ? (
+            <>
+              {published.is_published && (
+                <Button render={<Link to={`/listings/${published.id}`} />}>
+                  {t("listing.view")}
+                </Button>
+              )}
+              <Button variant="outline" render={<Link to="/my-listings" />}>
+                {t("market.myListings")}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="outline" onClick={startOver}>
+                {t("publish.done.another")}
+              </Button>
+              <Button render={<Link to="/" />}>{t("publish.done.home")}</Button>
+            </>
+          )}
         </div>
       </section>
     )
@@ -268,9 +368,12 @@ function PublishForm({ author }: { author: string }) {
       <header className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
           <h1 className="m-0 font-heading text-[length:var(--typography-heading-large-size)] leading-[var(--typography-heading-large-line-height)] font-semibold">
-            {t("publish.title")}
+            {t(existing ? "webListing.editTitle" : "publish.title")}
           </h1>
-          <Button variant="ghost" render={<Link to="/" />}>
+          <Button
+            variant="ghost"
+            render={<Link to={existing ? "/my-listings" : "/"} />}
+          >
             {t("publish.close")}
           </Button>
         </div>
@@ -497,7 +600,12 @@ function PublishForm({ author }: { author: string }) {
                     className="flex-wrap"
                     value={[city]}
                     onValueChange={(next) => {
-                      if (next[0]) set("city", next[0])
+                      if (next[0])
+                        setDraft((current) => ({
+                          ...current,
+                          city: next[0],
+                          point: null,
+                        }))
                     }}
                   >
                     {cities.map((entry) => (
@@ -538,6 +646,15 @@ function PublishForm({ author }: { author: string }) {
                   ))}
                 </ToggleGroup>
               </FieldSet>
+
+              <ListingLocationField
+                city={cities.find((entry) => entry.id === city)}
+                tileUrl={tileUrl}
+                point={point}
+                onChange={(point) =>
+                  setDraft((current) => ({ ...current, city, point }))
+                }
+              />
 
               <Field>
                 <FieldLabel htmlFor="publish-pickup">
@@ -582,7 +699,9 @@ function PublishForm({ author }: { author: string }) {
               {isLast ? (
                 <>
                   <Check aria-hidden="true" />
-                  {submitting ? t("publish.submitting") : t("publish.submit")}
+                  {submitting
+                    ? t("publish.submitting")
+                    : t(existing ? "webListing.editSave" : "publish.submit")}
                 </>
               ) : (
                 <>

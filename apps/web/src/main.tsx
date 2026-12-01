@@ -13,6 +13,7 @@ import { loadBrandPalette } from "@/lib/brand-palette.ts"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
 import { LocaleProvider } from "@/i18n"
 import { AuthProvider } from "@/lib/admin-auth"
+import { fetchServerInfo } from "@/lib/use-server-info"
 
 // Vite's BASE_URL carries a trailing slash ("/demo/", or "/" in dev). React
 // Router wants it without one, so strip it and fall back to "/" — that keeps
@@ -24,6 +25,14 @@ const basename = import.meta.env.BASE_URL.replace(/\/$/, "") || "/"
 // the render rather than inside it: it writes custom properties on :root, so
 // it has nothing to do with the React tree and no reason to wait for one.
 loadBrandPalette()
+void fetchServerInfo().then(
+  ({ name }) => {
+    if (name) document.title = name
+  },
+  () => {
+    // Keep the HTML title while the server is unavailable.
+  }
+)
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

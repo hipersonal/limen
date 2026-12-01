@@ -12,6 +12,52 @@ reads those before merging a release tag (see
 
 ## [Unreleased]
 
+### Added
+
+- Verified password sessions for regular web members and a database-backed
+  operator dashboard with current counts and recent listings.
+- The web marketplace reads real listings, listing tags, and seller
+  profiles. It supports owner editing with photo ordering, favorites, and
+  private listing messages and replies.
+- The map can fill the homepage body, with optional movable, resizable
+  categories. It supports text/category filters, a saved search center,
+  proximity radii, clustered counters and a citywide heatmap.
+- The Explorer and Favorites share photos, list and card formats, in-place
+  refinement, sorting and selectable pagination. Map popups support their own
+  pagination and open the selected group in the Explorer.
+
+### Changed
+
+- Public listing locations are rounded to approximate areas. Owners retain
+  access to their saved points and private editing data.
+- The marketplace uses fixed header/footer bars, compact cards and controls,
+  and an account menu with shortcuts. Closing a listing restores its map or
+  Explorer screen, including the search, pagination and scroll state.
+- MapLibre GL 6 uses a separately emitted worker. Updated Node, TypeScript,
+  token tooling and lockfiles, added Psycopg, and expanded UI/Flutter CI.
+
+### Fixed
+
+- The header waits for branding instead of showing a temporary default mark.
+  The tab title follows the deployment name.
+- Popups stay inside the map and above its search bar. Nearby result
+  counters remain legible when they overlap the search center.
+- Removed synthetic admin navigation badges and kept layout-fallback
+  notices out of the public production view.
+
+### Upgrade notes
+
+- Run Django migrations before serving the updated web build.
+  `accounts.0002_mapsearchorigin` adds private search-center preferences, and
+  `listings.0002_listingmessage_favorite` adds favorites and messages.
+- Use Node 22.13+ and install dependencies with the committed lockfiles.
+  Copy all Vite assets, including the MapLibre worker, with the web build.
+- To use the full-body map, publish the **Map only** preset in the layout
+  builder. `map.showCategories` is optional for existing layouts.
+- See the [staging handover](docs/STAGING-HANDOVER-2026-12-01.md) for the
+  deployment and test catalog, and the [API guide](apps/api/README.md) for
+  endpoint and privacy details.
+
 ## [0.1.0] - 2026-11-29
 
 ### Added

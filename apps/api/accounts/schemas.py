@@ -8,6 +8,7 @@ from datetime import datetime
 from uuid import UUID
 
 from ninja import Schema
+from pydantic import Field
 
 # ---- auth ------------------------------------------------------------------
 
@@ -15,10 +16,6 @@ from ninja import Schema
 class LoginIn(Schema):
     identifier: str  # email or username
     password: str
-
-
-class LoginOut(Schema):
-    status: str  # "mfa_required" | "mfa_setup_required"
 
 
 class TotpVerifyIn(Schema):
@@ -49,12 +46,26 @@ class UserOut(Schema):
         return bool(obj.totp_confirmed)
 
 
+class LoginOut(Schema):
+    status: str  # "authenticated" | "mfa_required" | "mfa_setup_required"
+    user: UserOut | None = None
+
+
 class SessionOut(Schema):
     user: UserOut
 
 
 class ErrorOut(Schema):
     detail: str
+
+
+class MapOriginPoint(Schema):
+    lng: float = Field(ge=-180, le=180)
+    lat: float = Field(ge=-85.051129, le=85.051129)
+
+
+class MapOriginOut(Schema):
+    point: MapOriginPoint | None
 
 
 # ---- users / invites -------------------------------------------------------
@@ -107,3 +118,17 @@ class RegisterIn(Schema):
     name: str
     email: str
     password: str
+
+
+class DashboardListingOut(Schema):
+    id: int
+    title: str
+    created_at: datetime
+
+
+class DashboardOut(Schema):
+    users: int
+    listings: int
+    services: int
+    invitations: int
+    recent_listings: list[DashboardListingOut]

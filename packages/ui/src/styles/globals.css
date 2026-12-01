@@ -82,7 +82,7 @@
     --chart-3: var(--color-secondary);
     --chart-4: var(--color-error);
     --chart-5: var(--color-outline);
-    --radius: var(--radius-lg);
+    --radius: var(--radius-md);
     --font-sans: var(--type-family-body);
     --font-heading: var(--type-family-headline);
     /* Sidebar surface mirrors the card mapping; brand accents reuse primary. */
@@ -134,7 +134,7 @@
 }
 
 [data-limen-theme="zero-one"] {
-    /* ZeroOne admin theme (DESIGN.md): 8px standard radius. Colours come from
+    /* ZeroOne admin theme (DESIGN.md): 6px standard radius. Colours come from
        the [data-limen-theme="zero-one"] block in tokens.css; light-only. */
     --radius: var(--radius-sm);
 }

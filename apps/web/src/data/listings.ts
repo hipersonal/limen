@@ -8,39 +8,30 @@
 import type { CityId } from "./cities"
 import type { VendorSlug } from "./vendors"
 
-export type ListingSlug =
-  | "bread"
-  | "medialunas"
-  | "focaccia"
-  | "starter"
-  | "repair"
-  | "veg"
-  | "tacos"
-  | "vinyl"
-  | "cleaning"
-  | "turntable"
-  | "plants"
+import type { PublishedListing } from "@/lib/api"
+
 export type ExchangeTone = "pesos" | "trueque"
 export type ActionVariant = "ghost" | "tertiary"
 export type ListingCategory = "food" | "services" | "goods" | "home"
 
 export interface ListingConfig {
-  slug: ListingSlug
+  slug: string
   /** Who posted it — the byline and the link to their profile
    *  (data/vendors.ts). The display name lives in `vendor.<slug>.name`. */
-  vendor: VendorSlug
+  vendor?: VendorSlug
   city: CityId
   /** [lng, lat] split into named fields to avoid coordinate-order slips. */
-  lng: number
-  lat: number
+  lng: number | null
+  lat: number | null
   thumbClassName: string
   /** Photo URL for the card thumbnail / detail hero; falls back to the
    *  thumbClassName gradient (see listing-media.css) when absent. Limen ships
    *  no photos: a deployment's listings carry their own, uploaded through the
    *  publication page and served from its database. */
   image?: string
+  published?: PublishedListing
   tone: ExchangeTone
-  category: ListingCategory
+  category: string
   actionLabelKey: "listing.contact" | "listing.save"
   actionVariant: ActionVariant
 }
@@ -191,4 +182,49 @@ export function getListing(
 
 export function listingsForCity(city: CityId): ListingConfig[] {
   return LISTINGS.filter((listing) => listing.city === city)
+}
+
+export function fromPublishedListing(
+  published: PublishedListing
+): ListingConfig {
+  return {
+    slug: String(published.id),
+    city: published.city,
+    lng: published.lng,
+    lat: published.lat,
+    thumbClassName: "limen-thumb",
+    image: published.images[0]?.url,
+    published,
+    tone: published.mode === "trueque" ? "trueque" : "pesos",
+    category: published.category,
+    actionLabelKey: "listing.contact",
+    actionVariant: "ghost",
+  }
+}
+
+export function listingText(
+  listing: ListingConfig,
+  t: (key: string) => string,
+  locale: string
+) {
+  const { published, slug, vendor } = listing
+  if (published) {
+    return {
+      title: published.title,
+      author: published.author,
+      body: published.description,
+      meta: published.pickup,
+      price:
+        published.price === null
+          ? t("exchange.trueque")
+          : `$${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(Number(published.price))}`,
+    }
+  }
+  return {
+    title: t(`listing.${slug}.title`),
+    author: t(`vendor.${vendor}.name`),
+    body: t(`listing.${slug}.body`),
+    meta: t(`listing.${slug}.meta`),
+    price: t(`listing.${slug}.price`),
+  }
 }

@@ -9,6 +9,7 @@ from accounts.testing import force_sign_in
 
 from . import images
 from .models import Listing, ListingImage
+from .privacy import ZONE_RADIUS_METERS, approximate_location
 
 User = get_user_model()
 
@@ -215,6 +216,110 @@ class ReadListingTests(TestCase):
         )
         self.client = Client()
 
+    def test_only_the_owner_can_set_or_remove_the_public_pin(self):
+        url = f"/api/listings/{self.listing.pk}/location"
+        point = {"city": "", "lng": -57.55, "lat": -38.0}
+
+        def patch(fields, **headers):
+            return self.client.patch(
+                url, fields, content_type="application/json", **headers
+            )
+
+        self.client = Client(enforce_csrf_checks=True)
+        self.client.get("/api/auth/csrf")
+
+        def csrf():
+            return {"HTTP_X_CSRFTOKEN": self.client.cookies["csrftoken"].value}
+
+        self.assertEqual(patch(point, **csrf()).status_code, 401)
+        other = User.objects.create_user("other", "other@example.test")
+        force_sign_in(self.client, other)
+        self.client.get("/api/auth/csrf")
+        self.assertEqual(patch(point, **csrf()).status_code, 404)
+        force_sign_in(self.client, self.ana)
+        self.client.get("/api/auth/csrf")
+        self.assertEqual(patch(point).status_code, 403)
+        self.assertEqual(patch({**point, "lat": None}, **csrf()).status_code, 400)
+        self.assertEqual(patch(point, **csrf()).status_code, 200)
+
+        result = Client().get(f"/api/listings/{self.listing.pk}").json()
+        center = approximate_location(-57.55, -38.0)
+        self.assertNotEqual(center, (-57.55, -38.0))
+        self.assertEqual((result["lng"], result["lat"]), center)
+        self.assertEqual(result["location_radius_m"], ZONE_RADIUS_METERS)
+
+        response = self.client.get(f"/api/listings/{self.listing.pk}/edit")
+        self.assertEqual(response.headers["Cache-Control"], "private, no-store")
+        self.assertEqual(
+            (response.json()["lng"], response.json()["lat"]), (-57.55, -38.0)
+        )
+        self.assertIsNone(response.json()["location_radius_m"])
+        removed = patch({"city": "", "lng": None, "lat": None}, **csrf())
+        self.assertEqual(removed.status_code, 200)
+        self.assertIsNone(removed.json()["lng"])
+
+    def test_nearby_listings_share_one_public_area_across_endpoints(self):
+        lng, lat = approximate_location(-57.55, -38)
+        Listing.objects.filter(pk=self.listing.pk).update(lng=lng + 0.0003, lat=lat)
+        Listing.objects.create(
+            owner=self.ana, title="Other nearby", lng=lng - 0.0003, lat=lat
+        )
+        force_sign_in(self.client, self.ana)
+        self.client.put(f"/api/market/favorites/{self.listing.pk}")
+        routes = [
+            self.client.get("/api/listings").json(),
+            self.client.get(f"/api/market/sellers/{self.ana.pk}").json()["listings"],
+            self.client.get("/api/market/favorites").json(),
+        ]
+        self.assertEqual([len(rows) for rows in routes], [2, 2, 1])
+        for row in (row for rows in routes for row in rows):
+            self.assertEqual(
+                (row["lng"], row["lat"], row["location_radius_m"]), (lng, lat, 225)
+            )
+
+    def test_owner_can_list_and_edit_even_hidden_listings_with_photos(self):
+        Listing.objects.filter(pk=self.listing.pk).update(is_published=False)
+        other = User.objects.create_user("other", "other@example.test")
+        Listing.objects.create(owner=other, title="Other")
+        url = f"/api/listings/{self.listing.pk}/edit"
+        body = form(title="Changed", photo_order=f"[-1,{self.image.pk}]")
+        self.assertEqual(self.client.get("/api/market/my-listings").status_code, 401)
+        force_sign_in(self.client, other)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.post(url, body).status_code, 404)
+
+        force_sign_in(self.client, self.ana)
+        result = self.client.get("/api/market/my-listings").json()
+        self.assertEqual([row["id"] for row in result], [self.listing.pk])
+        self.assertFalse(result[0]["is_published"])
+        old_image = result[0]["images"][0]["url"]
+        self.assertEqual(Client().get(old_image).status_code, 401)
+        self.assertEqual(
+            self.client.get(old_image).headers["Cache-Control"], "private, no-store"
+        )
+
+        saved = self.client.post(url, {**body, "photos": photo(color="blue")})
+        self.assertEqual(saved.status_code, 200, saved.content)
+        record = saved.json()
+        self.assertEqual(record["title"], "Changed")
+        self.assertFalse(record["is_published"])
+        self.assertEqual(len(record["images"]), 2)
+        self.assertEqual(record["images"][1]["id"], self.image.pk)
+        self.assertEqual(
+            Client().get(f"/api/listings/{self.listing.pk}").status_code, 404
+        )
+
+    def test_invalid_saved_photo_does_not_change_listing(self):
+        force_sign_in(self.client, self.ana)
+        url = f"/api/listings/{self.listing.pk}/edit"
+        bad = self.client.post(url, form(title="Changed", photo_order="[999999]"))
+        self.assertEqual(bad.status_code, 400)
+        self.listing.refresh_from_db()
+        self.assertEqual(self.listing.title, "Bread")
+        self.assertEqual(
+            list(self.listing.images.values_list("id", flat=True)), [self.image.pk]
+        )
+
     def test_the_feed_is_public_and_newest_first(self):
         newer = Listing.objects.create(
             owner=self.ana,
@@ -322,3 +427,65 @@ class DeleteListingTests(TestCase):
 
     def test_an_operator_can(self):
         self.assertEqual(self.delete(self.root).status_code, 204)
+
+
+class MarketTests(TestCase):
+    def setUp(self):
+        self.seller = User.objects.create_user(
+            "pedro", "pedro@example.test", first_name="Pedro"
+        )
+        self.buyer = User.objects.create_user(
+            "maria", "maria@example.test", first_name="María"
+        )
+        self.other = User.objects.create_user("otro", "otro@example.test")
+        self.listing = Listing.objects.create(owner=self.seller, title="Herramientas")
+        self.url = f"/api/market/messages/{self.listing.pk}"
+
+    def test_profile_only_shows_published_listings(self):
+        Listing.objects.create(owner=self.seller, title="Privado", is_published=False)
+        profile = self.client.get(f"/api/market/sellers/{self.seller.pk}")
+        self.assertEqual(profile.status_code, 200)
+        self.assertEqual(profile.json()["name"], "Pedro")
+        self.assertEqual(
+            [item["id"] for item in profile.json()["listings"]], [self.listing.pk]
+        )
+        self.assertEqual(
+            self.client.get(f"/api/market/sellers/{self.buyer.pk}").status_code, 404
+        )
+
+    def test_favorites_are_private_and_idempotent(self):
+        path = f"/api/market/favorites/{self.listing.pk}"
+        self.assertEqual(self.client.put(path).status_code, 401)
+        force_sign_in(self.client, self.buyer)
+        for _ in range(2):
+            self.assertEqual(self.client.put(path).json(), {"saved": True})
+        self.assertEqual(len(self.client.get("/api/market/favorites").json()), 1)
+        self.assertEqual(self.client.delete(path).json(), {"saved": False})
+        self.assertEqual(self.client.get("/api/market/favorites").json(), [])
+
+    def test_only_participants_can_read_and_reply_to_messages(self):
+        buyer = Client()
+        force_sign_in(buyer, self.buyer)
+        sent = buyer.post(
+            self.url, {"body": "Hola, Pedro"}, content_type="application/json"
+        )
+        self.assertEqual(sent.status_code, 201, sent.content)
+        message_id = sent.json()["id"]
+        force_sign_in(self.client, self.other)
+        self.assertEqual(self.client.get("/api/market/messages").json(), [])
+        reply = {"body": "Hola", "reply_to": message_id}
+        self.assertEqual(
+            self.client.post(
+                self.url, reply, content_type="application/json"
+            ).status_code,
+            404,
+        )
+        force_sign_in(self.client, self.seller)
+        self.assertEqual(len(self.client.get("/api/market/messages").json()), 1)
+        self.assertEqual(
+            self.client.post(
+                self.url, reply, content_type="application/json"
+            ).status_code,
+            201,
+        )
+        self.assertEqual(len(buyer.get("/api/market/messages").json()), 2)

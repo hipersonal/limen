@@ -13,7 +13,7 @@ people changing it.
 
 | Package | What it owns |
 | --- | --- |
-| `accounts/` | Users, invites, the two-phase sign-in (password, then TOTP), registration. `auth.py` holds the auth classes every endpoint uses; `security.py` the session mechanics. |
+| `accounts/` | Users, invites, password sign-in for members, TOTP for operators, registration. `auth.py` holds the auth classes every endpoint uses; `security.py` the session mechanics. |
 | `layouts/` | Operator-composed page layouts: draft and published block lists. `blocks.py` is the authoritative block catalog. |
 | `listings/` | What people post: a listing and its photos (`images.py` validates and re-encodes every upload; `rules.py` validates the fields). Photos are stored in the database. |
 | `server/` | The deployment's identity: name, branding, cities, locality, map tiles. Served to clients by `GET /api/server`. |
@@ -50,12 +50,37 @@ quiet.
 | is for operators | `superuser_auth` from `accounts/auth.py` |
 
 **Never use ninja's `django_auth`.** It accepts any authenticated Django
-session, and a session can be authenticated without the second factor. The
-classes in `accounts/auth.py` also require the marker that only a completed
-TOTP step sets.
+session. The classes in `accounts/auth.py` require a verified password session
+for members and a completed TOTP step for privileged accounts.
 
 Errors are `{"detail": "<machine_readable_code>"}` (`accounts.schemas.ErrorOut`).
 Return a short snake_case code a client can switch on, not a sentence.
+
+## Marketplace API
+
+| Endpoint under `/api` | Contract |
+| --- | --- |
+| `GET /listings` | Public published feed. Filter by `city` and `category`, and use `limit` (maximum 50) and `offset`. The web app retrieves successive pages and applies text and distance filtering in the browser. |
+| `GET /listings/{id}` and `GET /listings/{id}/images/{image_id}` | Public detail and versioned photos for published records. |
+| `POST /listings` | Authenticated creation with multipart fields and up to six photos. |
+| `GET /listings/{id}/edit`, `POST /listings/{id}/edit` | Owner-only edit data and update. The multipart `photo_order` is a JSON array of existing positive image IDs and negative, one-based upload positions. Updates are atomic. |
+| `PATCH /listings/{id}/location` | Update just the location of an owned, published listing. |
+| `GET /listings/{id}/owned-images/{image_id}` | Owner-only photos, including hidden listings. |
+| `DELETE /listings/{id}` | Delete a listing as its owner or a superuser. |
+| `GET /market/sellers/{seller}` | Public seller profile and up to 50 published listings. |
+| `GET /market/my-listings` | The session user's listings, including hidden records, with offset pagination. |
+| `GET /market/favorites` and `GET/PUT/DELETE /market/favorites/{id}` | Private favorites list, saved state, add and remove. The list returns up to 100 items. |
+| `GET /market/messages` and `POST /market/messages/{listing_id}` | The authenticated participant's inbox, up to 100 messages, and message or reply submission. |
+| `GET/PUT /auth/me/map-origin/{city}` | Read or save the signed-in user's search center for a configured city. Reads return `{"point": null}` if unset and use `Cache-Control: private, no-store`. The API resolves ownership from the session. |
+| `GET /dashboard` | Operator-only real counts and recent published listings. |
+
+Public payloads with a location return the deterministic center of an
+approximately 300 m grid cell and `location_radius_m: 225`. See
+[`listings/privacy.py`](listings/privacy.py). The exact saved point is still
+available for the owner through the private editing API, with `no-store` on
+the read paths. The map search center is a separate preference and is never
+included in public listing or seller responses. Photos are re-encoded to JPEG
+and metadata is stripped before storage.
 
 ## Adding an endpoint
 
@@ -97,8 +122,8 @@ For an operator-only endpoint, test every door, not just the happy path:
 - an operator, with the token → success, and the database changed as expected
 
 Sign a test client in with `accounts.testing.force_sign_in(client, user)`.
-`client.force_login` alone produces a session nobody passed TOTP for, which the
-API correctly refuses, so reserve it for the tests of that refusal.
+`client.force_login` alone bypasses the API’s sign-in flow. The API refuses
+those sessions, so reserve it for tests of that refusal.
 
 ## Migrations
 
