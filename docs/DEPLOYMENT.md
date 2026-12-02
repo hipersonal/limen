@@ -294,9 +294,10 @@ admin password or re-publish the default layouts.
 - `SECURE_SSL_REDIRECT` remains off when TLS terminates at an edge proxy; that
   proxy must redirect HTTP to HTTPS and forward `X-Forwarded-Proto` accurately.
   Django emits a one-year HSTS header on production HTTPS responses, but static
-  files bypass Django. Add the same HSTS header to the edge TLS vhost (see
-  "Apache with an edge proxy") for full-site coverage. The policy does not
-  include subdomains or enable preload.
+  files bypass Django. The staging Apache origin vhost also sets the same
+  header on all responses, so it reaches static files through the TLS edge.
+  For deployments whose origin does not set HSTS, add it to the edge TLS vhost
+  instead. The policy does not include subdomains or enable preload.
 
 ## Troubleshooting
 
@@ -340,17 +341,19 @@ After using Certbot on the edge, confirm that the HTTPS vhost uses the same
 Host-preserving proxy settings and sets `X-Forwarded-Proto` to `https`.
 Keep the app container's HTTP listener on the private network. Enable the
 Apache modules used by the vhosts, including `proxy`, `proxy_http` and
-`headers`, and check the config before reloading. Add HSTS to the TLS vhost so
-it covers both the static web root and proxied API responses:
+`headers`, and check the config before reloading. In the Merkado staging origin
+vhost, the following directives cover both static files and proxied API
+responses while keeping one HSTS value when Django also sets it:
 
 ```apache
+Header onsuccess unset Strict-Transport-Security
 Header always set Strict-Transport-Security "max-age=31536000"
 ```
 
 This one-year policy does not opt subdomains into HTTPS or request browser
-preloading. HSTS is honored only when delivered over valid HTTPS; the web app's
-first API response also receives HSTS from Django in production, but the edge
-header is needed to cover static responses.
+preloading. HSTS is honored by browsers only when the public response is
+delivered over valid HTTPS. CT100 terminates TLS and proxies to the CT108
+Apache origin, which emits the header for both the static web root and API.
 
 `REMOTE_ADDR` is the peer that connects directly to Gunicorn. If Apache on the
 app container proxies locally to `127.0.0.1:8000`, Django sees loopback rather

@@ -2207,3 +2207,21 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Created local checkpoint `8324b6b` (`Harden staging and paginate opportunity
   inbox`) for the reviewed staging/security and API pagination work. The
   working tree was clean after the commit. The `origin` remote was not used.
+
+### 95. Cover static staging responses with HSTS
+
+- Enabled the installed Apache `headers` module on CT108 and added one-year
+  HSTS to the `merkado.datalab.ar` origin vhost. `Header onsuccess unset` plus
+  `Header always set` keeps the proxied API's Django header from appearing
+  twice while covering static HTML and assets. CT100 and `/srv/limen/env` were
+  not changed.
+- Backed up the vhost to
+  `/srv/limen/backups/20261202T225851Z-apache-hsts/`, passed `apache2ctl -t`,
+  reloaded Apache and confirmed the service is active. A module check confirms
+  `headers_module (shared)` is loaded. Public HTTPS GETs to `/` and
+  `/api/server` both returned 200 with exactly one
+  `Strict-Transport-Security: max-age=31536000` header.
+- Updated deployment and changelog guidance to reflect the verified staging
+  topology. No app/database changes or migration were needed. The trusted
+  proxy CIDR configuration still awaits owner authorization; PostgreSQL CI and
+  client consumption of the new notice pagination remain open items.

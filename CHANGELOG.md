@@ -22,7 +22,7 @@ matching behavior.
   to 100 while keeping the existing default list response intact.
 - Django production responses use a configurable one-year HSTS max age by
   default; set `DJANGO_SECURE_HSTS_SECONDS=0` to disable it. Static web assets
-  served by a reverse proxy need an edge header for full-site HSTS coverage.
+  served by the staging Apache origin now receive the same HSTS policy.
 
 - Offer notices now preload listing categories and image metadata in batches,
   removing per-offer database queries while building the inbox. No migration.
