@@ -1847,7 +1847,7 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 ### 75. Synchronize the fork review branch
 
 - Fast-forwarded `merkado/codex/merkado-product-evolution` from `af2a638` to
-  `a4fc524` so the fork contains the current staging-reviewed checkpoints.
+  `98e9763` so the fork contains the current staging-reviewed checkpoints.
   GitHub's branch API confirmed the resulting SHA. Nothing was pushed to
   `origin`; no PR was opened or merged, and production was not deployed.
 - The CI workflow runs on pull requests or pushes to `main`, so this feature
@@ -1855,3 +1855,16 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   or container runtime; PostgreSQL-only concurrency tests remain unverified
   and were skipped in the 363-test SQLite run. No external CI minutes were
   triggered.
+
+### 76. Audit staging opportunity and exchange data
+
+- Read-only aggregate counts from the staging SQLite database: 7 accounts,
+  3,000 listings and 3,001 images; 1 open need, 1 active capacity, no saved
+  offer interests, no opportunity notices, 2 barter transactions and no
+  completed exchanges. No member-level fields or message contents were read
+  or changed.
+- Current opportunity data exercises the need/capacity setup only; the
+  offer-to-interest and transaction-completion paths have no persisted staging
+  examples. This is a staging-data gap, not evidence that those code paths
+  are missing. Do not seed them implicitly; any visible demonstration data
+  should be intentional and use the existing test accounts.
