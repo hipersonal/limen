@@ -2196,3 +2196,14 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   requests to both still receive 401, and `/` remains 200. Staging has too few
   real notices to verify multiple live pages, so that behavior is verified by
   the local integration fixture. No staging records were changed.
+
+### 94. Recheck PostgreSQL CI status on the published review branch
+
+- A read-only GitHub check found the published `codex/merkado-product-evolution`
+  head at `9df1853`; its workflow-run list is empty and its commit status has
+  zero checks. The local checkpoint `8324b6b` and subsequent pagination work
+  are not on that remote head. PostgreSQL execution therefore remains
+  unverified; no workflow was started and no push was made.
+- Created local checkpoint `8324b6b` (`Harden staging and paginate opportunity
+  inbox`) for the reviewed staging/security and API pagination work. The
+  working tree was clean after the commit. The `origin` remote was not used.
