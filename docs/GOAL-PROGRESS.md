@@ -1673,23 +1673,23 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   capacity creation; there is no new screen. Ruff is unavailable in this
   environment and was not run.
 
-### 68. Verify concurrent capacity quota enforcement on PostgreSQL
+### 68. Verify concurrent need and capacity quotas on PostgreSQL
 
-- Added a PostgreSQL-only API regression test that sends two authenticated
-  capacity requests for the same member at the same time with a daily limit of
-  one. It requires exactly one `201`, one `429`, and one stored capacity. The
-  test uses a committed session and independent request connections so it
-  exercises the endpoint's row lock rather than mocking the quota code.
+- Added PostgreSQL-only API regression tests that send two authenticated need
+  or capacity requests for the same member at the same time with a daily limit
+  of one. Each case requires exactly one `201`, one `429`, and one stored row.
+  They use a committed session and independent request connections so they
+  exercise the endpoint's row lock rather than mocking quota code.
 - Documented the database-specific coverage. This is test and documentation
   work only: no application behavior, schema, staging files, service state or
   staging data changed. The owner-facing flow remains
   `Oportunidades → Mis capacidades`.
 - Verification on the staging CT's virtualenv, with a separate in-memory
-  SQLite test database: the full API suite passed (357 tests, 7 skipped),
+  SQLite test database: the full API suite passed (358 tests, 8 skipped),
   Django checks and migration consistency passed, and Python compilation
-  passed. The focused quota tests passed; the PostgreSQL concurrency test was
-  skipped on SQLite as designed. Ruff is unavailable, and PostgreSQL CI has
-  not run for this unpushed commit, so the concurrency assertion still needs
-  that CI result.
+  passed. The focused sequential quota tests passed; PostgreSQL concurrency
+  tests are skipped on SQLite as designed. Ruff is unavailable, and PostgreSQL
+  CI has not run for this unpushed commit, so the concurrent assertions still
+  need that CI result.
 - No staging deployment or database backup was needed because only tests and
   documentation changed. No remote was pushed.

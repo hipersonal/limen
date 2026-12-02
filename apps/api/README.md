@@ -287,8 +287,9 @@ interests and 3,000 capacities distributed across 150 members. All five
 fixtures are opt-in locally with `LIMEN_RUN_PERFORMANCE_TESTS=1` and run in the
 PostgreSQL 16 CI job, whose workflow also applies migrations to an ephemeral
 database. It also exercises the PostgreSQL row lock that serializes concurrent
-capacity creation against each member's daily quota. The concurrency test is
-skipped on SQLite, which does not implement `SELECT FOR UPDATE` semantics.
+need and capacity creation against each member's daily quota. The concurrency
+test is skipped on SQLite, which does not implement `SELECT FOR UPDATE`
+semantics.
 The workflow is configured coverage; its result for unpushed local commits
 remains unverified.
 

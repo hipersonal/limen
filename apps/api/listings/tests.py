@@ -2910,49 +2910,67 @@ class OpportunityMatchingTests(TestCase):
         )
 
 
-@override_settings(LIMEN_OPPORTUNITY_CAPACITIES_PER_DAY=1)
+@override_settings(
+    LIMEN_OPPORTUNITY_CAPACITIES_PER_DAY=1,
+    LIMEN_OPPORTUNITY_NEEDS_PER_DAY=1,
+)
 @skipUnless(
     connection.vendor == "postgresql",
     "row-lock concurrency is PostgreSQL-specific",
 )
-class OpportunityCapacityConcurrencyTests(TransactionTestCase):
-    def test_parallel_capacity_creates_cannot_exceed_member_quota(self):
+class OpportunityCreationQuotaConcurrencyTests(TransactionTestCase):
+    def setUp(self):
         owner = User.objects.create_user("parallel-capacity", "parallel@example.test")
         authenticated = Client()
         force_sign_in(authenticated, owner)
-        session_key = authenticated.cookies["sessionid"].value
-        barrier = Barrier(2)
-        payload = {
-            "title": "Carpintería disponible",
-            "kind": "services",
-            "category": "services",
-            "is_active": False,
-        }
+        self.owner = owner
+        self.session_key = authenticated.cookies["sessionid"].value
 
-        def create_capacity(title):
+    def post_simultaneously(self, path, payload, titles):
+        barrier = Barrier(len(titles))
+
+        def post(title):
             close_old_connections()
             try:
                 client = Client()
-                client.cookies["sessionid"] = session_key
+                client.cookies["sessionid"] = self.session_key
                 barrier.wait(timeout=5)
                 return client.post(
-                    "/api/market/capacities",
+                    path,
                     data=json.dumps({**payload, "title": title}),
                     content_type="application/json",
                 ).status_code
             finally:
                 close_old_connections()
 
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            statuses = list(
-                pool.map(
-                    create_capacity,
-                    ("Oferta simultánea A", "Oferta simultánea B"),
-                )
-            )
+        with ThreadPoolExecutor(max_workers=len(titles)) as pool:
+            return list(pool.map(post, titles))
+
+    def test_parallel_capacity_creates_cannot_exceed_member_quota(self):
+        statuses = self.post_simultaneously(
+            "/api/market/capacities",
+            {
+                "kind": "services",
+                "category": "services",
+                "is_active": False,
+            },
+            ("Oferta simultánea A", "Oferta simultánea B"),
+        )
 
         self.assertCountEqual(statuses, [201, 429])
-        self.assertEqual(MemberCapacity.objects.filter(owner=owner).count(), 1)
+        self.assertEqual(
+            MemberCapacity.objects.filter(owner=self.owner).count(), 1
+        )
+
+    def test_parallel_need_creates_cannot_exceed_member_quota(self):
+        statuses = self.post_simultaneously(
+            "/api/market/needs",
+            {"category": "food", "city": ""},
+            ("Necesidad simultánea A", "Necesidad simultánea B"),
+        )
+
+        self.assertCountEqual(statuses, [201, 429])
+        self.assertEqual(MarketNeed.objects.filter(owner=self.owner).count(), 1)
 
 
 class BarterTransactionTests(TestCase):
