@@ -120,7 +120,29 @@
   }
 
   .limen-map-categories {
+    left: 0 !important;
+    translate: none !important;
     inline-size: 100%;
+    border-block-start: 0;
+    border-inline: 0;
+    border-radius: 0 0 var(--component-card-radius) var(--component-card-radius);
+  }
+
+  .limen-map-categories-rail {
+    inset: 0 0 auto;
+    z-index: 21;
+  }
+
+  .home-map-only:has(#home-city-toggle) .limen-map-categories-rail {
+    inset-block-start: 0;
+  }
+
+  .home-map-only:has(#home-map-categories) #home-city-toggle {
+    inset-block-start: 3.25rem;
+  }
+
+  .home-map-only:has(#home-map-categories details[open]) #home-city-toggle {
+    inset-block-start: 8rem;
   }
 
   #home-map-categories-drag,

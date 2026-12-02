@@ -1255,3 +1255,18 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   `/srv/limen/backups/20261202-115652-messages-return-to-thread/`. The public
   home, JS/CSS bundles and `/api/server` returned HTTP 200. This was a web-only
   deploy; API and database were untouched. Awaiting the owner's verification.
+
+### 48. Dock map categories under the mobile header
+
+- On viewports below 48rem, map categories now form a full-width collapsible
+  strip at the top of the map, just below the fixed header. Its trigger shows
+  the active category icon and localized name (including “Todas”); opening it
+  reveals the horizontal, touch-scrollable category row, and choosing one
+  closes the strip. When the city selector is enabled, it sits below the dock
+  so the controls do not overlap. Desktop remains unchanged in this increment.
+- Web typecheck, ESLint and root-hosted production build passed; the existing
+  MapLibre bundle-size warning remains. The staging webroot was backed up to
+  `/srv/limen/backups/20261202-122459-mobile-category-dock/`. Public home,
+  JS/CSS bundles and `/api/server` returned HTTP 200; the served bundle has the
+  mobile dock and selected-category label. No API or database changes were
+  needed. Awaiting the owner's visual review on mobile.

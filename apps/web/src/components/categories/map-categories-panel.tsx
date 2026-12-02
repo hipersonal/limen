@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -18,6 +19,7 @@ const WIDTH_KEY = "limen.map.categories.width"
 const MIN_WIDTH = 192
 const MAX_WIDTH = 640
 const DEFAULT_WIDTH = 256
+const MOBILE_QUERY = "(width < 48rem)"
 const clamp = (position: number) => Math.max(0, Math.min(1, position))
 
 function readNumber(key: string, fallback: number) {
@@ -49,6 +51,12 @@ export function MapCategoriesPanel({
 }) {
   const { t, locale } = useI18n()
   const selectedCategory = categories.find(({ slug }) => slug === category)
+  const selected = selectedCategory ?? CATEGORIES[0]
+  const selectedLabel = categoryLabel(selected, locale, t)
+  const [isMobile, setIsMobile] = useState(() =>
+    window.matchMedia(MOBILE_QUERY).matches
+  )
+  const [mobileOpen, setMobileOpen] = useState(false)
   const [position, setPosition] = useState(() =>
     clamp(readNumber(POSITION_KEY, 0))
   )
@@ -68,6 +76,13 @@ export function MapCategoriesPanel({
     left: number
   } | null>(null)
   const percent = `${position * 100}%`
+
+  useEffect(() => {
+    const media = window.matchMedia(MOBILE_QUERY)
+    const update = (event: MediaQueryListEvent) => setIsMobile(event.matches)
+    media.addEventListener("change", update)
+    return () => media.removeEventListener("change", update)
+  }, [])
 
   function savePosition(value: number) {
     setPosition(value)
@@ -211,15 +226,29 @@ export function MapCategoriesPanel({
         >
           <GripHorizontal aria-hidden="true" />
         </Button>
-        <details className="group" open>
+        <details
+          className="group"
+          open={!isMobile || mobileOpen}
+          onToggle={(event) => {
+            if (isMobile) setMobileOpen(event.currentTarget.open)
+          }}
+        >
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-2 ps-3 pe-10 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-            <span className="min-w-0 truncate">
+            <span className="hidden min-w-0 truncate sm:block">
               {t("home.categoriesHeading")}
               {category !== "all" && (
                 <span className="font-medium text-primary group-open:hidden">
-                  {" · "}{categoryLabel(selectedCategory ?? CATEGORIES[0], locale, t)}
+                  {" · "}{selectedLabel}
                 </span>
               )}
+            </span>
+            <span className="flex min-w-0 items-center gap-2 sm:hidden">
+              <span aria-hidden="true" className="text-base leading-none">
+                {selected.emoji}
+              </span>
+              <span className="truncate">
+                {t("webListing.mapCategoryFilter")} · {selectedLabel}
+              </span>
             </span>
             <ChevronDown
               aria-hidden="true"
@@ -231,7 +260,10 @@ export function MapCategoriesPanel({
             cardIdPrefix="map-category-card"
             categories={categories}
             value={category}
-            onValueChange={setCategory}
+            onValueChange={(value) => {
+              setCategory(value)
+              setMobileOpen(false)
+            }}
           />
           <div className="limen-map-categories-resize">
             <Button

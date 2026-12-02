@@ -14,6 +14,9 @@ reads those before merging a release tag (see
 
 ### Added
 
+- On mobile, map categories now dock directly under the header in a collapsible
+  strip. The collapsed trigger keeps the selected category's icon and name
+  visible; choosing a category closes the strip.
 - Opening a listing from a message bubble now records the active contact in the
   messages URL. Closing the listing returns to that conversation.
 - Fixed the messages chat reply placeholder, made linked listing titles open
