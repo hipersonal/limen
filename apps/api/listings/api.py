@@ -1935,7 +1935,7 @@ def _message_conversation_rows(user, candidate_limit: int):
             "unread_count": conversation["unread_count"],
         }
 
-    barter_exchanges = (
+    barter_activity = list(
         BarterTransaction.objects.filter(
             Q(requester=user) | Q(listing_owner=user)
         )
@@ -1945,6 +1945,10 @@ def _message_conversation_rows(user, candidate_limit: int):
                 default=F("requester_id"),
                 output_field=IntegerField(),
             ),
+        )
+        .values("participant_id")
+        .annotate(
+            last_activity_at=Max("updated_at"),
             unread_barter_count=Count(
                 "messages",
                 filter=Q(
@@ -1960,11 +1964,40 @@ def _message_conversation_rows(user, candidate_limit: int):
                 distinct=True,
             ),
         )
-        .select_related("requester", "listing_owner")
-        .order_by("-updated_at", "-pk")
+        .order_by("-last_activity_at", "-participant_id")[:candidate_limit]
     )
-    for exchange in barter_exchanges:
-        participant_id = exchange.participant_id
+    barter_participant_ids = [
+        activity["participant_id"] for activity in barter_activity
+    ]
+    latest_barter_transactions = (
+        BarterTransaction.objects.filter(
+            Q(requester=user, listing_owner_id__in=barter_participant_ids)
+            | Q(listing_owner=user, requester_id__in=barter_participant_ids)
+        )
+        .annotate(
+            participant_id=Case(
+                When(requester=user, then=F("listing_owner_id")),
+                default=F("requester_id"),
+                output_field=IntegerField(),
+            ),
+            conversation_position=Window(
+                expression=RowNumber(),
+                partition_by=[F("participant_id")],
+                order_by=[F("updated_at").desc(), F("pk").desc()],
+            ),
+        )
+        .filter(conversation_position=1)
+        .order_by()
+        .select_related("requester", "listing_owner")
+    )
+    latest_barter_by_participant = {
+        exchange.participant_id: exchange for exchange in latest_barter_transactions
+    }
+    for activity in barter_activity:
+        participant_id = activity["participant_id"]
+        exchange = latest_barter_by_participant.get(participant_id)
+        if exchange is None:
+            continue
         row = result_by_participant.get(participant_id)
         if row is None:
             participant = (
@@ -1984,7 +2017,8 @@ def _message_conversation_rows(user, candidate_limit: int):
             }
             result_by_participant[participant_id] = row
         row["unread_count"] += (
-            exchange.unread_barter_count + exchange.unread_barter_event_count
+            activity["unread_barter_count"]
+            + activity["unread_barter_event_count"]
         )
         if exchange.updated_at > row["last_activity_at"]:
             row.update(

@@ -2009,3 +2009,29 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   branch. Vite still reports the existing MapLibre chunk at about 1.12 MB
   uncompressed (306.88 kB gzip); this is a bundle-size warning, not a failed
   build. No frontend source or staging files changed during verification.
+
+### 85. Bound barter contact rows materialized by the messages API
+
+- The paged contact-list helper previously iterated every barter transaction
+  for the member, even though the response returns only one page. It now groups
+  barter activity by participant in SQL, applies `offset + limit + 1` to the
+  grouped contacts, and loads the newest transaction only for those contacts.
+  Unread messages/events are still aggregated per participant and merged with
+  direct-message activity before the existing chronological page is selected.
+- Added a regression with 105 barter contacts, a repeated exchange with one
+  contact, combined direct/barter activity and unread events. It verifies all
+  three pages, stable participant coverage, chronological merging, unread
+  count and the SQL `LIMIT` on the grouped contact query. The full API suite
+  passed 368 tests with 12 expected skips; Django checks, migration checks and
+  Python compilation passed. Ruff is not installed in this environment and was
+  not run. No migration or test-data change was needed.
+- Deployed only `listings/api.py` to staging after backing up the previous
+  source at `/srv/limen/backups/20261202T220121Z-bound-message-contact-page/`.
+  The deployed source hash matches the checkout, `limen-api.service` is active,
+  and HTTPS smoke checks returned 200 for `/` and `/api/openapi.json`, and 401
+  for the private contact-list endpoint without a session. No staging records
+  were changed.
+- This bounds ORM rows and Python objects returned for a page, but the database
+  still aggregates a member's barter history to rank contacts and count
+  unread activity. PostgreSQL plans and large-history latency remain unverified;
+  further optimization should be evidence-driven.

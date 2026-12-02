@@ -13,6 +13,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import close_old_connections, connection, transaction
 from django.test import Client, TestCase, TransactionTestCase, override_settings, tag
 from django.test.utils import CaptureQueriesContext
+from django.utils.dateparse import parse_datetime
 from django.utils import timezone
 from PIL import Image
 
@@ -3548,6 +3549,108 @@ class BarterTransactionTests(TestCase):
                 f"/api/market/barters/messages/{message_id}/read",
             ).status_code,
             404,
+        )
+
+    def test_contact_pages_merge_large_barter_history_with_message_activity(self):
+        contacts = [
+            User(
+                username=f"bartercontact{index}",
+                email=f"bartercontact{index}@example.test",
+                first_name=f"Contact {index}",
+                password="!",
+            )
+            for index in range(105)
+        ]
+        User.objects.bulk_create(contacts)
+        contacts = list(
+            User.objects.filter(username__startswith="bartercontact").order_by(
+                "username"
+            )
+        )
+        now = timezone.now()
+        transactions = [
+            BarterTransaction(
+                requester=contact,
+                listing_owner=self.owner,
+                target_title=f"Target {index}",
+                updated_at=now - timedelta(minutes=index + 1),
+            )
+            for index, contact in enumerate(contacts)
+        ]
+        BarterTransaction.objects.bulk_create(transactions)
+        for index, exchange in enumerate(transactions):
+            exchange.updated_at = now - timedelta(minutes=index + 1)
+        BarterTransaction.objects.bulk_update(transactions, ["updated_at"])
+        duplicate = BarterTransaction.objects.create(
+            requester=contacts[0],
+            listing_owner=self.owner,
+            target_title="Older target",
+        )
+        BarterMessage.objects.create(
+            transaction=transactions[0],
+            sender=contacts[0],
+            body="Oferta enviada",
+        )
+        BarterEvent.objects.create(
+            transaction=duplicate,
+            actor=contacts[0],
+            actor_name=contacts[0].get_full_name(),
+            action=BarterEvent.Action.COUNTEROFFER,
+            to_status=BarterTransaction.Status.PENDING,
+        )
+        ListingMessage.objects.create(
+            listing=None,
+            listing_title="",
+            sender=contacts[0],
+            recipient=self.owner,
+            body="Consulta general",
+        )
+
+        client = self.clients[self.owner.pk][0]
+        with CaptureQueriesContext(connection) as captured:
+            first_page = client.get(
+                "/api/market/messages/conversation-list?limit=50&offset=0"
+            )
+        barter_group_query = next(
+            query["sql"]
+            for query in captured
+            if "listings_bartertransaction" in query["sql"]
+            and "GROUP BY" in query["sql"].upper()
+        )
+        self.assertIn("LIMIT 51", barter_group_query.upper())
+        pages = [
+            first_page,
+            *[
+                client.get(
+                    f"/api/market/messages/conversation-list?limit=50&offset={offset}"
+                )
+                for offset in (50, 100)
+            ],
+        ]
+        self.assertTrue(all(page.status_code == 200 for page in pages))
+        rows = [row for page in pages for row in page.json()["items"]]
+        self.assertEqual(len(rows), 105)
+        self.assertEqual(
+            {row["participant_id"] for row in rows},
+            {contact.pk for contact in contacts},
+        )
+        activity_order = [
+            (parse_datetime(row["last_activity_at"]), row["participant_id"])
+            for row in rows
+        ]
+        inversions = [
+            (index, previous, current)
+            for index, (previous, current) in enumerate(
+                zip(activity_order, activity_order[1:])
+            )
+            if previous < current
+        ]
+        self.assertFalse(inversions, inversions[:5])
+        self.assertEqual(rows[0]["participant_id"], contacts[0].pk)
+        self.assertEqual(rows[0]["last_activity_kind"], "listing")
+        self.assertEqual(rows[0]["unread_count"], 3)
+        self.assertEqual(
+            [page.json()["has_more"] for page in pages], [True, True, False]
         )
 
     def test_counteroffer_is_audited_and_requires_bilateral_confirmation(self):
