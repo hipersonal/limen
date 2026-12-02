@@ -1758,6 +1758,21 @@ def unread_message_count(request, response: HttpResponse):
         "messages": ListingMessage.objects.filter(
             recipient=request.auth, read_at__isnull=True, is_hidden=False
         ).count()
+        + BarterMessage.objects.filter(
+            Q(transaction__requester=request.auth)
+            | Q(transaction__listing_owner=request.auth),
+            read_at__isnull=True,
+            is_hidden=False,
+        )
+        .exclude(sender=request.auth)
+        .count()
+        + BarterEvent.objects.filter(
+            Q(transaction__requester=request.auth)
+            | Q(transaction__listing_owner=request.auth),
+            read_at__isnull=True,
+        )
+        .exclude(actor=request.auth)
+        .count()
     }
 
 
@@ -1817,22 +1832,87 @@ def message_conversations(request, response: HttpResponse):
         )
         latest_by_participant[peer_id] = message
     participants = User.objects.in_bulk(participant_ids)
-    result = []
+    result_by_participant = {}
     for conversation in conversations:
         participant_id = conversation["participant_id"]
         participant = participants.get(participant_id)
         last_message = latest_by_participant.get(participant_id)
         if participant is None or last_message is None:
             continue
-        result.append(
-            {
+        result_by_participant[participant.pk] = {
+            "participant_id": participant.pk,
+            "participant": _public_name(participant),
+            "last_message": _message_payload(last_message),
+            "last_activity_at": last_message.created_at,
+            "last_activity_kind": "listing",
+            "last_activity_body": _message_payload(last_message)["body"],
+            "last_activity_listing_title": last_message.listing_title,
+            "unread_count": conversation["unread_count"],
+        }
+
+    barter_exchanges = (
+        BarterTransaction.objects.filter(
+            Q(requester=user) | Q(listing_owner=user)
+        )
+        .annotate(
+            participant_id=Case(
+                When(requester=user, then=F("listing_owner_id")),
+                default=F("requester_id"),
+                output_field=IntegerField(),
+            ),
+            unread_barter_count=Count(
+                "messages",
+                filter=Q(
+                    messages__read_at__isnull=True,
+                    messages__is_hidden=False,
+                )
+                & ~Q(messages__sender=user),
+                distinct=True,
+            ),
+            unread_barter_event_count=Count(
+                "events",
+                filter=Q(events__read_at__isnull=True) & ~Q(events__actor=user),
+                distinct=True,
+            ),
+        )
+        .select_related("requester", "listing_owner")
+        .order_by("-updated_at", "-pk")
+    )
+    for exchange in barter_exchanges:
+        participant_id = exchange.participant_id
+        row = result_by_participant.get(participant_id)
+        if row is None:
+            participant = (
+                exchange.listing_owner if exchange.requester_id == user.pk else exchange.requester
+            )
+            row = {
                 "participant_id": participant.pk,
                 "participant": _public_name(participant),
-                "last_message": _message_payload(last_message),
-                "unread_count": conversation["unread_count"],
+                "last_message": None,
+                "last_activity_at": exchange.updated_at,
+                "last_activity_kind": "barter",
+                "last_activity_body": "",
+                "last_activity_listing_title": exchange.target_title,
+                "unread_count": 0,
             }
+            result_by_participant[participant_id] = row
+        row["unread_count"] += (
+            exchange.unread_barter_count + exchange.unread_barter_event_count
         )
-    return result
+        if exchange.updated_at > row["last_activity_at"]:
+            row.update(
+                last_message=None,
+                last_activity_at=exchange.updated_at,
+                last_activity_kind="barter",
+                last_activity_body="",
+                last_activity_listing_title=exchange.target_title,
+            )
+
+    return sorted(
+        result_by_participant.values(),
+        key=lambda row: (row["last_activity_at"], row["participant_id"]),
+        reverse=True,
+    )[:100]
 
 
 @market_router.get(
@@ -2070,6 +2150,7 @@ def _barter_payload(exchange):
                 "to_status": event.to_status,
                 "offer_id": event.offer_id,
                 "created_at": event.created_at,
+                "read_at": event.read_at,
             }
             for event in events
         ],
@@ -2080,6 +2161,7 @@ def _barter_payload(exchange):
                 "sender": _public_name(message.sender),
                 "body": message.body,
                 "created_at": message.created_at,
+                "read_at": message.read_at,
             }
             for message in exchange.messages.filter(is_hidden=False).select_related(
                 "sender"
@@ -2102,18 +2184,76 @@ def _barter_for_user(exchange_id, user, *, lock=False):
 
 
 @market_router.get("/barters", auth=session_auth, response=list[BarterTransactionOut])
-def barters(request, response: HttpResponse):
+def barters(
+    request, response: HttpResponse, participant_id: int | None = None
+):
     response["Cache-Control"] = "private, no-store"
-    exchanges = (
-        BarterTransaction.objects.filter(
-            Q(requester=request.auth) | Q(listing_owner=request.auth)
+    participant_filter = Q(requester=request.auth) | Q(listing_owner=request.auth)
+    if participant_id is not None:
+        if participant_id == request.auth.pk:
+            return []
+        participant_filter &= Q(
+            Q(requester=request.auth, listing_owner_id=participant_id)
+            | Q(listing_owner=request.auth, requester_id=participant_id)
         )
+    exchanges = (
+        BarterTransaction.objects.filter(participant_filter)
         .select_related("requester", "listing_owner", "target_listing")
         .prefetch_related("offers__proposed_by", "events__actor", "messages__sender")[
             :100
         ]
     )
     return [_barter_payload(exchange) for exchange in exchanges]
+
+
+@market_router.put(
+    "/barters/messages/{message_id}/read",
+    auth=session_auth,
+    response={200: MessageReadOut, 404: ErrorOut},
+)
+def mark_barter_message_read(request, message_id: int):
+    updated = BarterMessage.objects.filter(
+        pk=message_id,
+        is_hidden=False,
+        read_at__isnull=True,
+    ).filter(
+        Q(transaction__requester=request.auth)
+        | Q(transaction__listing_owner=request.auth)
+    ).exclude(sender=request.auth).update(read_at=timezone.now())
+    exists = BarterMessage.objects.filter(
+        pk=message_id,
+        is_hidden=False,
+    ).filter(
+        Q(transaction__requester=request.auth)
+        | Q(transaction__listing_owner=request.auth)
+    ).exclude(sender=request.auth).exists()
+    if not exists:
+        return 404, {"detail": "not_found"}
+    return {"read": bool(updated) or exists}
+
+
+@market_router.put(
+    "/barters/events/{event_id}/read",
+    auth=session_auth,
+    response={200: MessageReadOut, 404: ErrorOut},
+)
+def mark_barter_event_read(request, event_id: int):
+    updated = BarterEvent.objects.filter(
+        pk=event_id,
+        read_at__isnull=True,
+    ).filter(
+        Q(transaction__requester=request.auth)
+        | Q(transaction__listing_owner=request.auth)
+    ).exclude(actor=request.auth).update(read_at=timezone.now())
+    exists = BarterEvent.objects.filter(
+        pk=event_id,
+    ).filter(
+        Q(transaction__requester=request.auth)
+        | Q(transaction__listing_owner=request.auth)
+    ).exclude(actor=request.auth).exists()
+    if not exists:
+        return 404, {"detail": "not_found"}
+    return {"read": bool(updated) or exists}
 
 
 @market_router.get(
@@ -2328,12 +2468,15 @@ def barter_message(request, exchange_id: int, payload: BarterMessageIn):
     message = BarterMessage.objects.create(
         transaction=exchange, sender=request.auth, body=body
     )
+    exchange.updated_at = timezone.now()
+    exchange.save(update_fields=["updated_at"])
     return 201, {
         "id": message.pk,
         "sender_id": message.sender_id,
         "sender": _public_name(message.sender),
         "body": message.body,
         "created_at": message.created_at,
+        "read_at": message.read_at,
     }
 
 

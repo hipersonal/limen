@@ -1359,3 +1359,47 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   and deployed web assets only. Chromium verified expanded/minimized widths,
   two-column grid, selected-category accessible name, preference persistence,
   both dock sides and unchanged mobile behavior. No API or database changes.
+
+### 55. Unify barter negotiation with Messages
+
+- Trueque activity is now part of the contact inbox. Offer and counteroffer
+  cards link both publications, show their current state, and expose only the
+  actions available to the participant for that transaction. Barter messages
+  and lifecycle events are chronological with listing messages; the composer
+  can target a listing conversation or an active barter. Creating an offer
+  links back to Messages, `/exchanges` redirects there, and the redundant
+  “Mensajes” page title is removed.
+- Unread totals include incoming barter messages and lifecycle events alongside
+  listing messages. They are marked read only when visible in the open thread;
+  historic barter activity is backfilled as read by migration
+  `listings.0027_bartermessage_read_at`, with indexes for unread lookups.
+- Verification: all 344 API tests passed (6 skipped); the focused message and
+  barter tests passed (13); Django checks and migration consistency passed;
+  web typecheck, ESLint and production build passed. The known large MapLibre
+  bundle warning remains. Chromium logged in as staging test user `maria` and
+  verified the inbox contact list, linked offer cards, barter actions and reply
+  composer. Public home and app assets loaded successfully; unauthenticated API
+  401s were expected.
+- Staging CT 108 backup: `/srv/limen/backups/20261202T164201Z-unified-messages-barter/`.
+  Migration 0027 was applied using the API service's `/srv/limen/env`, then
+  `limen-api.service` was restarted. Frontend assets were built with
+  `VITE_BASE=/` to match this root-hosted Apache vhost and copied into
+  `/srv/limen/www`; existing brand assets were preserved. An initial manual
+  migration without the systemd environment initialized only the pre-existing
+  empty `/srv/limen/app/db.sqlite3`; the live database was untouched by that
+  command. The migration was then applied to the configured staging database,
+  after an online SQLite backup of the real DB.
+- After owner feedback, removed the redundant page-level “Mensajes” title. The
+  updated root-hosted web build is backed up at
+  `/srv/limen/backups/20261202T164839Z-messages-title-removal/`. Chromium signed
+  in as `maria` and confirmed the contact/chat container begins immediately
+  below the app header, with barter cards and message composer visible.
+- The first web copy used Vite's `/demo/` default, while this Apache vhost is
+  root-hosted. Chromium caught the resulting module path mismatch before
+  completing the smoke check; the build was immediately redone with
+  `VITE_BASE=/` and redeployed. The current page and scripts load correctly.
+- Only a staging test login was used; the browser did not click barter actions
+  or send messages.
+- No production changes, external service calls or pushes were made. Next:
+  owner review of the unified conversation and unread badges at
+  `https://merkado.datalab.ar/messages` before another UX increment.

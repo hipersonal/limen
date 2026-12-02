@@ -55,7 +55,9 @@ const AdminReportsPage = lazy(() =>
   }))
 )
 const AdminMessageReportsPage = lazy(() =>
-  import("@/pages/admin/message-reports").then((module) => ({ default: module.AdminMessageReportsPage }))
+  import("@/pages/admin/message-reports").then((module) => ({
+    default: module.AdminMessageReportsPage,
+  }))
 )
 const AdminThemesPage = lazy(() =>
   import("@/pages/admin/themes").then((module) => ({
@@ -71,7 +73,6 @@ const MyListingsPage = lazy(() => import("@/pages/my-listings"))
 const MyReportsPage = lazy(() => import("@/pages/my-reports"))
 const MyInvitesPage = lazy(() => import("@/pages/my-invites"))
 const MyDevicesPage = lazy(() => import("@/pages/my-devices"))
-const BarterExchangesPage = lazy(() => import("@/pages/barter-exchanges"))
 const PublishPage = lazy(() =>
   import("@/pages/publish").then((module) => ({ default: module.PublishPage }))
 )
@@ -98,7 +99,10 @@ export function App() {
           <Route path="/my-reports" element={<MyReportsPage />} />
           <Route path="/my-invites" element={<MyInvitesPage />} />
           <Route path="/my-devices" element={<MyDevicesPage />} />
-          <Route path="/exchanges" element={<BarterExchangesPage />} />
+          <Route
+            path="/exchanges"
+            element={<Navigate to="/messages" replace />}
+          />
           <Route path="/listings/:slug/edit" element={<PublishPage />} />
           <Route
             path="/favorites"
@@ -141,7 +145,10 @@ export function App() {
               <Route path="accounts" element={<AdminAccountsPage />} />
               <Route path="categories" element={<AdminCategoriesPage />} />
               <Route path="reports" element={<AdminReportsPage />} />
-              <Route path="message-reports" element={<AdminMessageReportsPage />} />
+              <Route
+                path="message-reports"
+                element={<AdminMessageReportsPage />}
+              />
               <Route path="locality" element={<AdminLocalityPage />} />
               <Route path="themes" element={<AdminThemesPage />} />
               <Route path="design">

@@ -1,5 +1,16 @@
 import { useState } from "react"
-import { BellRing, Bookmark, ClipboardList, Flag, LogIn, LogOut, Plus, Repeat, Smartphone, User, UserPlus } from "lucide-react"
+import {
+  BellRing,
+  Bookmark,
+  ClipboardList,
+  Flag,
+  LogIn,
+  LogOut,
+  Plus,
+  Smartphone,
+  User,
+  UserPlus,
+} from "lucide-react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 
 import { Button } from "@workspace/ui/components/button"
@@ -52,7 +63,10 @@ export function AccountMenu() {
           }
         >
           {name ? (
-            <span aria-hidden="true" className="grid size-7 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+            <span
+              aria-hidden="true"
+              className="grid size-7 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
+            >
               {initials}
             </span>
           ) : (
@@ -62,7 +76,11 @@ export function AccountMenu() {
         <DropdownMenuContent align="end" id="header-account-menu">
           {user ? (
             <>
-              <IdentitySummary name={name} initials={initials} className="max-w-64 px-2 py-2" />
+              <IdentitySummary
+                name={name}
+                initials={initials}
+                className="max-w-64 px-2 py-2"
+              />
               <DropdownMenuSeparator />
               <DropdownMenuItem render={<Link to="/my-listings" />}>
                 <ClipboardList aria-hidden="true" />
@@ -87,10 +105,6 @@ export function AccountMenu() {
               <DropdownMenuItem render={<Link to="/opportunities" />}>
                 <BellRing aria-hidden="true" />
                 {t("nav.opportunities")}
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link to="/exchanges" />}>
-                <Repeat aria-hidden="true" />
-                {t("market.barterExchanges")}
               </DropdownMenuItem>
             </>
           ) : (

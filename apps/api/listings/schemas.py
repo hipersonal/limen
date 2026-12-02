@@ -172,7 +172,11 @@ class MessageOut(Schema):
 class MessageConversationOut(Schema):
     participant_id: int
     participant: str
-    last_message: MessageOut
+    last_message: MessageOut | None
+    last_activity_at: datetime
+    last_activity_kind: str
+    last_activity_body: str
+    last_activity_listing_title: str
     unread_count: int
 
 
@@ -318,6 +322,7 @@ class BarterMessageOut(Schema):
     sender: str
     body: str
     created_at: datetime
+    read_at: datetime | None = None
 
 
 class BarterOfferOut(Schema):
@@ -339,6 +344,7 @@ class BarterEventOut(Schema):
     to_status: str
     offer_id: int | None
     created_at: datetime
+    read_at: datetime | None = None
 
 
 class BarterTransactionOut(Schema):

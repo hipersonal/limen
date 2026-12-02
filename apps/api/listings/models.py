@@ -574,10 +574,17 @@ class BarterMessage(models.Model):
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     body = models.CharField(max_length=1000)
     is_hidden = models.BooleanField(default=False)
+    read_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["created_at", "pk"]
+        indexes = [
+            models.Index(
+                fields=["transaction", "read_at", "is_hidden"],
+                name="barter_msg_unread_idx",
+            )
+        ]
 
     def __str__(self):
         return f"Barter message {self.pk}"
@@ -611,11 +618,18 @@ class BarterEvent(models.Model):
     offer = models.ForeignKey(
         BarterOffer, on_delete=models.SET_NULL, null=True, blank=True
     )
+    read_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["created_at", "pk"]
-        indexes = [models.Index(fields=["transaction", "created_at"])]
+        indexes = [
+            models.Index(fields=["transaction", "created_at"]),
+            models.Index(
+                fields=["transaction", "read_at", "created_at"],
+                name="barter_evt_unread_idx",
+            ),
+        ]
 
     def __str__(self):
         return f"Barter event {self.pk}: {self.action}"

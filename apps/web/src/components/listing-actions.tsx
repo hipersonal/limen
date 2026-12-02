@@ -3,7 +3,12 @@ import { Link, useLocation } from "react-router-dom"
 import { Bookmark, Flag, Pencil, Repeat, Send } from "lucide-react"
 
 import { Button } from "@workspace/ui/components/button"
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@workspace/ui/components/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@workspace/ui/components/dialog"
 import { Textarea } from "@workspace/ui/components/textarea"
 
 import { EditListingLocation } from "@/components/edit-listing-location"
@@ -105,13 +110,17 @@ function SignedInActions({
   const [blockBusy, setBlockBusy] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
-  const [ownListings, setOwnListings] = useState<BarterListingOption[] | null>(null)
+  const [ownListings, setOwnListings] = useState<BarterListingOption[] | null>(
+    null
+  )
   const [selectedOffer, setSelectedOffer] = useState("")
   const [barterBusy, setBarterBusy] = useState(false)
   const [barterSent, setBarterSent] = useState(false)
+  const [barterContactId, setBarterContactId] = useState<number | null>(null)
   const [barterOpen, setBarterOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
-  const [reportReason, setReportReason] = useState<ListingReport["reason"]>("other")
+  const [reportReason, setReportReason] =
+    useState<ListingReport["reason"]>("other")
   const [reportDetails, setReportDetails] = useState("")
   const [reportSent, setReportSent] = useState(false)
 
@@ -132,14 +141,21 @@ function SignedInActions({
 
   useEffect(() => {
     let current = true
-    const request = userId === listing.author_id
-      ? Promise.resolve({ blocked: false })
-      : getMemberBlockState(listing.author_id)
+    const request =
+      userId === listing.author_id
+        ? Promise.resolve({ blocked: false })
+        : getMemberBlockState(listing.author_id)
     request.then(
-      (result) => { if (current) setSellerBlocked(result.blocked) },
-      () => { if (current) setSellerBlocked(false) },
+      (result) => {
+        if (current) setSellerBlocked(result.blocked)
+      },
+      () => {
+        if (current) setSellerBlocked(false)
+      }
     )
-    return () => { current = false }
+    return () => {
+      current = false
+    }
   }, [listing.author_id, userId])
 
   async function loadBarterListings() {
@@ -174,7 +190,8 @@ function SignedInActions({
     setBarterBusy(true)
     setError(false)
     try {
-      await createBarter(listing.id, Number(selectedOffer))
+      const exchange = await createBarter(listing.id, Number(selectedOffer))
+      setBarterContactId(exchange.listing_owner_id)
       setBarterSent(true)
     } catch {
       setError(true)
@@ -213,7 +230,9 @@ function SignedInActions({
   }
 
   const isOwner = userId === listing.author_id
-  const favoriteLabel = t(saved ? "market.removeFavorite" : "market.saveFavorite")
+  const favoriteLabel = t(
+    saved ? "market.removeFavorite" : "market.saveFavorite"
+  )
 
   return (
     <>
@@ -232,11 +251,22 @@ function SignedInActions({
           <EditListingLocation listing={listing} />
         </>
       ) : sellerBlocked === null ? (
-        <p role="status" className="text-sm text-muted-foreground">{t("market.loading")}</p>
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("market.loading")}
+        </p>
       ) : sellerBlocked ? (
         <div className="flex basis-full flex-wrap items-center gap-2">
-          <p role="status" className="m-0 text-sm text-muted-foreground">{t("market.memberSilenced")}</p>
-          <Button type="button" variant="outline" disabled={blockBusy} onClick={() => void unblockSeller()}>{t("market.unblockMember")}</Button>
+          <p role="status" className="m-0 text-sm text-muted-foreground">
+            {t("market.memberSilenced")}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={blockBusy}
+            onClick={() => void unblockSeller()}
+          >
+            {t("market.unblockMember")}
+          </Button>
         </div>
       ) : (
         <>
@@ -246,20 +276,41 @@ function SignedInActions({
               {t("market.messageSeller")}
             </DialogTrigger>
             <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl">
-              <DialogTitle className="pe-10">{t("market.messageSeller")}</DialogTitle>
+              <DialogTitle className="pe-10">
+                {t("market.messageSeller")}
+              </DialogTitle>
               <MessageForm listingId={listing.id} />
             </DialogContent>
           </Dialog>
           {listing.mode !== "pesos" && (
             <Dialog open={barterOpen} onOpenChange={setBarterOpen}>
-              <DialogTrigger render={<Button variant="outline" onClick={() => void loadBarterListings()} /> }>
+              <DialogTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    onClick={() => void loadBarterListings()}
+                  />
+                }
+              >
                 <Repeat aria-hidden="true" />
                 {t("market.offerBarterShort")}
               </DialogTrigger>
               <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl">
-                <DialogTitle className="pe-10">{t("market.offerBarter")}</DialogTitle>
+                <DialogTitle className="pe-10">
+                  {t("market.offerBarter")}
+                </DialogTitle>
                 {barterSent ? (
-                  <p role="status">{t("market.barterSent")}</p>
+                  <div className="space-y-2">
+                    <p role="status">{t("market.barterSent")}</p>
+                    {barterContactId && (
+                      <Link
+                        className="text-sm text-primary underline"
+                        to={`/messages?contact=${barterContactId}`}
+                      >
+                        {t("market.goToMessages")}
+                      </Link>
+                    )}
+                  </div>
                 ) : ownListings === null ? (
                   <p role="status">{t("market.loading")}</p>
                 ) : ownListings.length === 0 ? (
@@ -271,14 +322,25 @@ function SignedInActions({
                       <select
                         className="w-full rounded-md border bg-background px-3 py-2"
                         value={selectedOffer}
-                        onChange={(event) => setSelectedOffer(event.target.value)}
+                        onChange={(event) =>
+                          setSelectedOffer(event.target.value)
+                        }
                         required
                       >
-                        <option value="">{t("market.chooseListingPlaceholder")}</option>
-                        {ownListings.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+                        <option value="">
+                          {t("market.chooseListingPlaceholder")}
+                        </option>
+                        {ownListings.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.title}
+                          </option>
+                        ))}
                       </select>
                     </label>
-                    <Button type="submit" disabled={!selectedOffer || barterBusy}>
+                    <Button
+                      type="submit"
+                      disabled={!selectedOffer || barterBusy}
+                    >
                       {t("market.sendBarterOffer")}
                     </Button>
                     {error && <p role="alert">{t("market.error")}</p>}
@@ -288,24 +350,62 @@ function SignedInActions({
             </Dialog>
           )}
           <Dialog open={reportOpen} onOpenChange={setReportOpen}>
-            <DialogTrigger render={<Button type="button" variant="ghost" onClick={() => setReportSent(false)} />}>
+            <DialogTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setReportSent(false)}
+                />
+              }
+            >
               <Flag aria-hidden="true" />
               {t("market.reportListing")}
             </DialogTrigger>
             <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl">
-              <DialogTitle className="pe-10">{t("market.reportListing")}</DialogTitle>
+              <DialogTitle className="pe-10">
+                {t("market.reportListing")}
+              </DialogTitle>
               {reportSent ? (
                 <p role="status">{t("market.reportSent")}</p>
               ) : (
                 <form onSubmit={submitReport} className="space-y-4">
                   <label className="block space-y-1 text-sm">
                     <span>{t("market.reportReason")}</span>
-                    <select className="w-full rounded-md border bg-background px-3 py-2" value={reportReason} onChange={(event) => setReportReason(event.target.value as ListingReport["reason"])}>
-                      {(["spam", "misleading", "prohibited", "privacy", "other"] as const).map((reason) => <option key={reason} value={reason}>{t(`market.reportReasons.${reason}`)}</option>)}
+                    <select
+                      className="w-full rounded-md border bg-background px-3 py-2"
+                      value={reportReason}
+                      onChange={(event) =>
+                        setReportReason(
+                          event.target.value as ListingReport["reason"]
+                        )
+                      }
+                    >
+                      {(
+                        [
+                          "spam",
+                          "misleading",
+                          "prohibited",
+                          "privacy",
+                          "other",
+                        ] as const
+                      ).map((reason) => (
+                        <option key={reason} value={reason}>
+                          {t(`market.reportReasons.${reason}`)}
+                        </option>
+                      ))}
                     </select>
                   </label>
-                  <Textarea value={reportDetails} maxLength={500} onChange={(event) => setReportDetails(event.target.value)} aria-label={t("market.reportDetails")} placeholder={t("market.reportDetails")} />
-                  <Button type="submit" disabled={busy}>{t("market.sendReport")}</Button>
+                  <Textarea
+                    value={reportDetails}
+                    maxLength={500}
+                    onChange={(event) => setReportDetails(event.target.value)}
+                    aria-label={t("market.reportDetails")}
+                    placeholder={t("market.reportDetails")}
+                  />
+                  <Button type="submit" disabled={busy}>
+                    {t("market.sendReport")}
+                  </Button>
                   {error && <p role="alert">{t("market.error")}</p>}
                 </form>
               )}
@@ -327,7 +427,11 @@ function SignedInActions({
         />
         {t(saved ? "market.savedShort" : "market.saveShort")}
       </Button>
-      {error && <p className="basis-full" role="alert">{t("market.error")}</p>}
+      {error && (
+        <p className="basis-full" role="alert">
+          {t("market.error")}
+        </p>
+      )}
     </>
   )
 }

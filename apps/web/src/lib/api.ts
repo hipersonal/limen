@@ -343,11 +343,7 @@ export interface PublishedListing {
 }
 
 export type ListingSearchSort =
-  | "newest"
-  | "oldest"
-  | "price_asc"
-  | "price_desc"
-  | "nearest"
+  "newest" | "oldest" | "price_asc" | "price_desc" | "nearest"
 
 export interface ListingSearchParams {
   city?: string
@@ -388,7 +384,10 @@ export interface ListingCategory {
   tags: string[]
 }
 
-export type ListingCategoryInput = Omit<ListingCategory, "listing_count" | "tags">
+export type ListingCategoryInput = Omit<
+  ListingCategory,
+  "listing_count" | "tags"
+>
 
 export function getListingCategories() {
   return api<ListingCategory[]>("/market/categories")
@@ -405,9 +404,7 @@ export function saveListingCategories(categories: ListingCategoryInput[]) {
   })
 }
 
-export async function searchPublishedListingPage(
-  params: ListingSearchParams
-) {
+export async function searchPublishedListingPage(params: ListingSearchParams) {
   const query = new URLSearchParams()
   if (params.city) query.set("city", params.city)
   if (params.category) query.set("category", params.category)
@@ -581,7 +578,11 @@ export interface ListingMessage {
 export interface MessageConversation {
   participant_id: number
   participant: string
-  last_message: ListingMessage
+  last_message: ListingMessage | null
+  last_activity_at: string
+  last_activity_kind: "listing" | "barter"
+  last_activity_body: string
+  last_activity_listing_title: string
   unread_count: number
 }
 
@@ -619,16 +620,30 @@ export function setFavorite(id: number, saved: boolean) {
   })
 }
 
-export interface MemberBlockState { blocked: boolean }
-export interface MemberBlock { id: number; blocked_id: number; blocked_name: string; created_at: string }
-export interface MemberBlockPage { items: MemberBlock[]; offset: number; limit: number; next_offset: number | null }
+export interface MemberBlockState {
+  blocked: boolean
+}
+export interface MemberBlock {
+  id: number
+  blocked_id: number
+  blocked_name: string
+  created_at: string
+}
+export interface MemberBlockPage {
+  items: MemberBlock[]
+  offset: number
+  limit: number
+  next_offset: number | null
+}
 
 export function getMemberBlockState(memberId: number) {
   return api<MemberBlockState>(`/market/blocks/${memberId}`)
 }
 
 export function setMemberBlocked(memberId: number, blocked: boolean) {
-  return api<MemberBlockState>(`/market/blocks/${memberId}`, { method: blocked ? "PUT" : "DELETE" })
+  return api<MemberBlockState>(`/market/blocks/${memberId}`, {
+    method: blocked ? "PUT" : "DELETE",
+  })
 }
 
 export function getMemberBlocks(offset = 0, limit = 50) {
@@ -643,7 +658,10 @@ export function getMessageConversations() {
   return api<MessageConversation[]>("/market/messages/conversations")
 }
 
-export function getMessageConversation(participantId: number, beforeId?: number) {
+export function getMessageConversation(
+  participantId: number,
+  beforeId?: number
+) {
   const params = new URLSearchParams()
   if (beforeId !== undefined) params.set("before_id", String(beforeId))
   const suffix = params.size ? `?${params}` : ""
@@ -665,27 +683,72 @@ export function sendListingMessage(id: number, body: string, replyTo?: number) {
   })
 }
 
-export function reportMessage(target: MessageReport["target_type"], id: number, reason: ListingReport["reason"], details = "") {
-  const path = target === "listing" ? `messages/${id}` : target === "barter" ? `barters/messages/${id}` : `opportunity-messages/${id}`
-  return api<MessageReport>(`/market/${path}/reports`, { method: "POST", body: { reason, details } })
+export function reportMessage(
+  target: MessageReport["target_type"],
+  id: number,
+  reason: ListingReport["reason"],
+  details = ""
+) {
+  const path =
+    target === "listing"
+      ? `messages/${id}`
+      : target === "barter"
+        ? `barters/messages/${id}`
+        : `opportunity-messages/${id}`
+  return api<MessageReport>(`/market/${path}/reports`, {
+    method: "POST",
+    body: { reason, details },
+  })
 }
 
 export interface MessageReport {
-  id: number; target_type: "listing" | "barter" | "opportunity"; message_id: number; message_body: string; sender_name: string; recipient_name: string;
-  reporter: string; reason: ListingReport["reason"]; details: string;
-  status: ListingReport["status"]; reviewer: string | null; created_at: string;
-  reviewed_at: string | null; message_hidden_by_report: boolean;
-  reviews: { id: number; reviewer: string; action: "hide" | "dismiss" | "restore"; created_at: string }[]
+  id: number
+  target_type: "listing" | "barter" | "opportunity"
+  message_id: number
+  message_body: string
+  sender_name: string
+  recipient_name: string
+  reporter: string
+  reason: ListingReport["reason"]
+  details: string
+  status: ListingReport["status"]
+  reviewer: string | null
+  created_at: string
+  reviewed_at: string | null
+  message_hidden_by_report: boolean
+  reviews: {
+    id: number
+    reviewer: string
+    action: "hide" | "dismiss" | "restore"
+    created_at: string
+  }[]
 }
 
-export interface MessageReportPage { items: MessageReport[]; offset: number; limit: number; next_offset: number | null }
-
-export function getAdminMessageReports(status = "open", offset = 0, limit = 50) {
-  return api<MessageReportPage>(`/market/message-reports/admin?status=${encodeURIComponent(status)}&offset=${offset}&limit=${limit}`)
+export interface MessageReportPage {
+  items: MessageReport[]
+  offset: number
+  limit: number
+  next_offset: number | null
 }
 
-export function reviewMessageReport(id: number, action: "hide" | "dismiss" | "restore") {
-  return api<MessageReport>(`/market/message-reports/${id}/admin`, { method: "POST", body: { action } })
+export function getAdminMessageReports(
+  status = "open",
+  offset = 0,
+  limit = 50
+) {
+  return api<MessageReportPage>(
+    `/market/message-reports/admin?status=${encodeURIComponent(status)}&offset=${offset}&limit=${limit}`
+  )
+}
+
+export function reviewMessageReport(
+  id: number,
+  action: "hide" | "dismiss" | "restore"
+) {
+  return api<MessageReport>(`/market/message-reports/${id}/admin`, {
+    method: "POST",
+    body: { action },
+  })
 }
 
 export interface BarterOffer {
@@ -702,11 +765,18 @@ export interface BarterEvent {
   id: number
   actor_id: number | null
   actor: string
-  action: "offer_created" | "counteroffer" | "accepted" | "rejected" | "cancelled" | "completion_confirmed"
+  action:
+    | "offer_created"
+    | "counteroffer"
+    | "accepted"
+    | "rejected"
+    | "cancelled"
+    | "completion_confirmed"
   from_status: string
   to_status: string
   offer_id: number | null
   created_at: string
+  read_at: string | null
 }
 
 export interface BarterMessage {
@@ -715,6 +785,7 @@ export interface BarterMessage {
   sender: string
   body: string
   created_at: string
+  read_at: string | null
 }
 
 export interface BarterTransaction {
@@ -744,14 +815,29 @@ export async function getBarterListingOptions() {
   const pageSize = 50
   const listings: BarterListingOption[] = []
   for (let offset = 0; ; offset += pageSize) {
-    const page = await api<BarterListingOption[]>(`/market/barter-listings?offset=${offset}`)
+    const page = await api<BarterListingOption[]>(
+      `/market/barter-listings?offset=${offset}`
+    )
     listings.push(...page)
     if (page.length < pageSize) return listings
   }
 }
 
-export function getBarterTransactions() {
-  return api<BarterTransaction[]>("/market/barters")
+export function getBarterTransactions(participantId?: number) {
+  const query = participantId ? `?participant_id=${participantId}` : ""
+  return api<BarterTransaction[]>(`/market/barters${query}`)
+}
+
+export function markBarterMessageRead(id: number) {
+  return api<{ read: boolean }>(`/market/barters/messages/${id}/read`, {
+    method: "PUT",
+  })
+}
+
+export function markBarterEventRead(id: number) {
+  return api<{ read: boolean }>(`/market/barters/events/${id}/read`, {
+    method: "PUT",
+  })
 }
 
 export function createBarter(targetId: number, offeredListingId: number) {
@@ -772,9 +858,12 @@ export function actOnBarter(
   exchangeId: number,
   action: "accept" | "reject" | "cancel" | "confirm"
 ) {
-  return api<BarterTransaction>(`/market/barters/${exchangeId}/actions/${action}`, {
-    method: "POST",
-  })
+  return api<BarterTransaction>(
+    `/market/barters/${exchangeId}/actions/${action}`,
+    {
+      method: "POST",
+    }
+  )
 }
 
 export function sendBarterMessage(exchangeId: number, body: string) {
@@ -798,7 +887,13 @@ export interface ListingReport {
   listing_hidden_by_report: boolean
   created_at: string
   reviewed_at: string | null
-  reviews: { id: number; reviewer_id: number | null; reviewer: string; action: "hide" | "dismiss" | "restore"; created_at: string }[]
+  reviews: {
+    id: number
+    reviewer_id: number | null
+    reviewer: string
+    action: "hide" | "dismiss" | "restore"
+    created_at: string
+  }[]
 }
 
 export interface ListingReportPage {
@@ -832,7 +927,7 @@ export interface MemberListingReportPage {
 export function reportListing(
   id: number,
   reason: ListingReport["reason"],
-  details: string,
+  details: string
 ) {
   return api<ListingReport>(`/market/listings/${id}/reports`, {
     method: "POST",
@@ -842,15 +937,24 @@ export function reportListing(
 
 export function getMyListingReports(offset = 0, limit = 25) {
   return api<MemberListingReportPage>(
-    `/market/my-reports?offset=${offset}&limit=${limit}`,
+    `/market/my-reports?offset=${offset}&limit=${limit}`
   )
 }
 
-export function getAdminListingReports(status = "open", offset = 0, limit = 50) {
-  return api<ListingReportPage>(`/market/reports/admin?status=${encodeURIComponent(status)}&offset=${offset}&limit=${limit}`)
+export function getAdminListingReports(
+  status = "open",
+  offset = 0,
+  limit = 50
+) {
+  return api<ListingReportPage>(
+    `/market/reports/admin?status=${encodeURIComponent(status)}&offset=${offset}&limit=${limit}`
+  )
 }
 
-export function reviewListingReport(id: number, action: "hide" | "dismiss" | "restore") {
+export function reviewListingReport(
+  id: number,
+  action: "hide" | "dismiss" | "restore"
+) {
   return api<ListingReport>(`/market/reports/${id}/admin`, {
     method: "POST",
     body: { action },
@@ -878,16 +982,36 @@ export interface MarketNeed {
 
 export type MarketNeedInput = Pick<
   MarketNeed,
-  "title" | "description" | "kind" | "category" | "tags" | "city" | "lng" | "lat" | "radius_km"
+  | "title"
+  | "description"
+  | "kind"
+  | "category"
+  | "tags"
+  | "city"
+  | "lng"
+  | "lat"
+  | "radius_km"
 > & { expires_in_days: number }
 
-export interface MemberCapacity extends Omit<MarketNeed, "status" | "expires_at" | "owner_id" | "owner" | "location_radius_m"> {
+export interface MemberCapacity extends Omit<
+  MarketNeed,
+  "status" | "expires_at" | "owner_id" | "owner" | "location_radius_m"
+> {
   is_active: boolean
 }
 
 export type MemberCapacityInput = Pick<
   MemberCapacity,
-  "title" | "description" | "kind" | "category" | "tags" | "city" | "lng" | "lat" | "radius_km" | "is_active"
+  | "title"
+  | "description"
+  | "kind"
+  | "category"
+  | "tags"
+  | "city"
+  | "lng"
+  | "lat"
+  | "radius_km"
+  | "is_active"
 >
 
 export interface OpportunityNotice {
@@ -911,7 +1035,10 @@ export interface OpportunityNotice {
   read_at: string | null
 }
 
-interface OfferNotice extends Omit<OpportunityNotice, "source_type" | "need_id" | "radius_km"> {
+interface OfferNotice extends Omit<
+  OpportunityNotice,
+  "source_type" | "need_id" | "radius_km"
+> {
   listing_id: number
 }
 
@@ -930,7 +1057,14 @@ export interface MarketInterest {
 
 export type MarketInterestInput = Pick<
   MarketInterest,
-  "kind" | "category" | "tags" | "city" | "lng" | "lat" | "radius_km" | "is_active"
+  | "kind"
+  | "category"
+  | "tags"
+  | "city"
+  | "lng"
+  | "lat"
+  | "radius_km"
+  | "is_active"
 >
 
 export interface OpportunityMessage {
@@ -996,21 +1130,29 @@ export function setMemberCapacityActive(id: number, isActive: boolean) {
 
 export function getOpportunities() {
   return Promise.all([
-    api<Array<Omit<OpportunityNotice, "source_type" | "listing_id"> & { need_id: number }>>("/market/opportunities"),
+    api<
+      Array<
+        Omit<OpportunityNotice, "source_type" | "listing_id"> & {
+          need_id: number
+        }
+      >
+    >("/market/opportunities"),
     api<OfferNotice[]>("/market/offers"),
-  ]).then(([needs, offers]) => [
-    ...needs.map((notice): OpportunityNotice => ({
-      ...notice,
-      source_type: "need",
-      listing_id: null,
-    })),
-    ...offers.map((notice): OpportunityNotice => ({
-      ...notice,
-      source_type: "listing",
-      need_id: null,
-      radius_km: null,
-    })),
-  ].sort((a, b) => b.created_at.localeCompare(a.created_at)))
+  ]).then(([needs, offers]) =>
+    [
+      ...needs.map((notice): OpportunityNotice => ({
+        ...notice,
+        source_type: "need",
+        listing_id: null,
+      })),
+      ...offers.map((notice): OpportunityNotice => ({
+        ...notice,
+        source_type: "listing",
+        need_id: null,
+        radius_km: null,
+      })),
+    ].sort((a, b) => b.created_at.localeCompare(a.created_at))
+  )
 }
 
 export function getOpportunityPreferences() {
@@ -1019,7 +1161,7 @@ export function getOpportunityPreferences() {
 
 export function setOpportunityPreferences(
   receiveListingMatches: boolean,
-  receiveOffers: boolean,
+  receiveOffers: boolean
 ) {
   return api<OpportunityPreference>("/market/opportunity-preferences", {
     method: "PUT",

@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type RefObject,
+} from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { ArrowLeft, Send } from "lucide-react"
 
@@ -13,12 +20,24 @@ import { fromPublishedListing } from "@/data/listings"
 import { useI18n } from "@/i18n"
 import { useAdminAuth } from "@/lib/admin-auth"
 import {
+  actOnBarter,
+  counterBarter,
   getFavorites,
+  getBarterListingOptions,
+  getBarterTransactions,
   getMessageConversation,
   getMessageConversations,
+  markBarterEventRead,
+  markBarterMessageRead,
   markListingMessageRead,
+  sendBarterMessage,
   sendListingMessage,
   UNREAD_MESSAGES_CHANGED_EVENT,
+  type BarterEvent,
+  type BarterListingOption,
+  type BarterMessage,
+  type BarterOffer,
+  type BarterTransaction,
   type MessageConversation,
   type ListingMessage,
   type PublishedListing,
@@ -53,7 +72,8 @@ export function MarketInboxPage({
             : "mx-auto w-full max-w-6xl flex-1 space-y-5 p-6"
         }
       >
-        {(!isFavorites || state.status !== "authenticated") && (
+        {kind !== "messages" &&
+          (!isFavorites || state.status !== "authenticated") && (
           <h1
             className={
               isFavorites || kind === "messages"
@@ -135,6 +155,102 @@ function Favorites({ covered }: { covered: boolean }) {
   )
 }
 
+type ThreadActivity =
+  | {
+      key: string
+      kind: "listing"
+      created_at: string
+      message: ListingMessage
+    }
+  | {
+      key: string
+      kind: "barter-message"
+      created_at: string
+      exchange: BarterTransaction
+      message: BarterMessage
+    }
+  | {
+      key: string
+      kind: "barter-offer"
+      created_at: string
+      exchange: BarterTransaction
+      offer: BarterOffer
+      event?: BarterEvent
+    }
+  | {
+      key: string
+      kind: "barter-event"
+      created_at: string
+      exchange: BarterTransaction
+      event: BarterEvent
+    }
+
+type ReplyContext =
+  | {
+      id: string
+      kind: "listing"
+      label: string
+      listingId: number
+      replyTo: number
+    }
+  | { id: string; kind: "barter"; label: string; exchangeId: number }
+
+function threadActivities(
+  messages: ListingMessage[],
+  exchanges: BarterTransaction[]
+): ThreadActivity[] {
+  const activities: ThreadActivity[] = messages.map((message) => ({
+    key: `listing:${message.id}`,
+    kind: "listing",
+    created_at: message.created_at,
+    message,
+  }))
+
+  for (const exchange of exchanges) {
+    for (const offer of exchange.offers) {
+      const event = exchange.events.find(
+        (entry) =>
+          entry.offer_id === offer.id &&
+          (entry.action === "offer_created" || entry.action === "counteroffer")
+      )
+      activities.push({
+        key: `barter-offer:${offer.id}`,
+        kind: "barter-offer",
+        created_at: offer.created_at,
+        exchange,
+        offer,
+        event,
+      })
+    }
+    for (const message of exchange.messages) {
+      activities.push({
+        key: `barter-message:${message.id}`,
+        kind: "barter-message",
+        created_at: message.created_at,
+        exchange,
+        message,
+      })
+    }
+    for (const event of exchange.events) {
+      if (event.action === "offer_created" || event.action === "counteroffer")
+        continue
+      activities.push({
+        key: `barter-event:${event.id}`,
+        kind: "barter-event",
+        created_at: event.created_at,
+        exchange,
+        event,
+      })
+    }
+  }
+
+  return activities.sort(
+    (a, b) =>
+      new Date(a.created_at).getTime() - new Date(b.created_at).getTime() ||
+      a.key.localeCompare(b.key)
+  )
+}
+
 function Inbox({ userId }: { userId: number }) {
   const { t, locale } = useI18n()
   const location = useLocation()
@@ -143,12 +259,19 @@ function Inbox({ userId }: { userId: number }) {
     const contact = Number(new URLSearchParams(location.search).get("contact"))
     return Number.isSafeInteger(contact) && contact > 0 ? contact : null
   })
-  const [conversations, setConversations] = useState<MessageConversation[] | null>(null)
+  const [conversations, setConversations] = useState<
+    MessageConversation[] | null
+  >(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [items, setItems] = useState<ListingMessage[] | null>(null)
+  const [exchanges, setExchanges] = useState<BarterTransaction[] | null>(null)
+  const [barterListings, setBarterListings] = useState<
+    BarterListingOption[] | null
+  >(null)
   const [hasMore, setHasMore] = useState(false)
   const [loadingOlder, setLoadingOlder] = useState(false)
   const [body, setBody] = useState("")
+  const [replyContextId, setReplyContextId] = useState("")
   const [sending, setSending] = useState(false)
   const [failed, setFailed] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -160,12 +283,16 @@ function Inbox({ userId }: { userId: number }) {
         if (current) {
           setConversations(data)
           setItems(null)
+          setExchanges(null)
           const requested = data.find(
             (conversation) => conversation.participant_id === requestedContactId
           )
           setSelectedId(
             (selected) =>
-              selected ?? requested?.participant_id ?? data[0]?.participant_id ?? null
+              selected ??
+              requested?.participant_id ??
+              data[0]?.participant_id ??
+              null
           )
         }
       },
@@ -178,29 +305,106 @@ function Inbox({ userId }: { userId: number }) {
     }
   }, [requestedContactId])
 
-  const selected = conversations?.find((item) => item.participant_id === selectedId)
+  const selected = conversations?.find(
+    (item) => item.participant_id === selectedId
+  )
 
-  const handleRead = useCallback((message: ListingMessage) => {
-    setItems((current) => current?.map((entry) => entry.id === message.id ? { ...entry, read_at: message.read_at } : entry) ?? null)
-    setConversations((current) => current?.map((entry) => entry.participant_id === selectedId ? { ...entry, unread_count: Math.max(0, entry.unread_count - 1) } : entry) ?? null)
-    window.dispatchEvent(new Event(UNREAD_MESSAGES_CHANGED_EVENT))
-  }, [selectedId])
+  const handleRead = useCallback(
+    (message: ListingMessage) => {
+      setItems(
+        (current) =>
+          current?.map((entry) =>
+            entry.id === message.id
+              ? { ...entry, read_at: message.read_at }
+              : entry
+          ) ?? null
+      )
+      setConversations(
+        (current) =>
+          current?.map((entry) =>
+            entry.participant_id === selectedId
+              ? { ...entry, unread_count: Math.max(0, entry.unread_count - 1) }
+              : entry
+          ) ?? null
+      )
+      window.dispatchEvent(new Event(UNREAD_MESSAGES_CHANGED_EVENT))
+    },
+    [selectedId]
+  )
 
-  const selectConversation = useCallback((participantId: number) => {
-    if (selectedId === participantId) return
-    setItems(null)
-    setSelectedId(participantId)
-    const params = new URLSearchParams(location.search)
-    params.set("contact", String(participantId))
-    navigate(
-      { pathname: location.pathname, search: `?${params.toString()}` },
-      { replace: true, state: location.state },
+  const handleBarterRead = useCallback(
+    (exchangeId: number, kind: "message" | "event", id: number) => {
+      const readAt = new Date().toISOString()
+      setExchanges(
+        (current) =>
+          current?.map((exchange) =>
+            exchange.id !== exchangeId
+              ? exchange
+              : kind === "message"
+                ? {
+                    ...exchange,
+                    messages: exchange.messages.map((message) =>
+                      message.id === id
+                        ? { ...message, read_at: readAt }
+                        : message
+                    ),
+                  }
+                : {
+                    ...exchange,
+                    events: exchange.events.map((event) =>
+                      event.id === id ? { ...event, read_at: readAt } : event
+                    ),
+                  }
+          ) ?? null
+      )
+      setConversations(
+        (current) =>
+          current?.map((entry) =>
+            entry.participant_id === selectedId
+              ? { ...entry, unread_count: Math.max(0, entry.unread_count - 1) }
+              : entry
+          ) ?? null
+      )
+      window.dispatchEvent(new Event(UNREAD_MESSAGES_CHANGED_EVENT))
+    },
+    [selectedId]
+  )
+
+  const refreshExchange = useCallback(async (updated: BarterTransaction) => {
+    setExchanges(
+      (current) =>
+        current?.map((exchange) =>
+          exchange.id === updated.id ? updated : exchange
+        ) ?? null
     )
-  }, [location, navigate, selectedId])
+    const rows = await getMessageConversations()
+    setConversations(rows)
+  }, [])
+
+  const selectConversation = useCallback(
+    (participantId: number) => {
+      if (selectedId === participantId) return
+      setItems(null)
+      setExchanges(null)
+      setSelectedId(participantId)
+      setBody("")
+      setReplyContextId("")
+      const params = new URLSearchParams(location.search)
+      params.set("contact", String(participantId))
+      navigate(
+        { pathname: location.pathname, search: `?${params.toString()}` },
+        { replace: true, state: location.state }
+      )
+    },
+    [location, navigate, selectedId]
+  )
 
   const backToContacts = useCallback(() => {
     setItems(null)
+    setExchanges(null)
     setSelectedId(null)
+    setBody("")
+    setReplyContextId("")
     const params = new URLSearchParams(location.search)
     params.delete("contact")
     navigate(
@@ -208,98 +412,764 @@ function Inbox({ userId }: { userId: number }) {
         pathname: location.pathname,
         search: params.size ? `?${params.toString()}` : "",
       },
-      { replace: true, state: location.state },
+      { replace: true, state: location.state }
     )
   }, [location, navigate])
 
-  const loadThread = useCallback(async (participantId: number, beforeId?: number) => {
-    const page = await getMessageConversation(participantId, beforeId)
-    setItems((previous) => beforeId ? [...page.items, ...(previous ?? [])] : page.items)
-    setHasMore(page.has_more)
-    return page
-  }, [])
+  const loadThread = useCallback(
+    async (participantId: number, beforeId?: number) => {
+      const [page, barterThreads] = await Promise.all([
+        getMessageConversation(participantId, beforeId),
+        beforeId === undefined
+          ? getBarterTransactions(participantId)
+          : Promise.resolve(null),
+      ])
+      setItems((previous) =>
+        beforeId ? [...page.items, ...(previous ?? [])] : page.items
+      )
+      if (barterThreads) setExchanges(barterThreads)
+      setHasMore(page.has_more)
+      return page
+    },
+    []
+  )
 
   useEffect(() => {
     if (selectedId === null) return
     let current = true
-    getMessageConversation(selectedId).then(
-      (page) => {
+    Promise.all([
+      getMessageConversation(selectedId),
+      getBarterTransactions(selectedId),
+    ]).then(
+      ([page, barterThreads]) => {
         if (current) {
           setItems(page.items)
+          setExchanges(barterThreads)
           setHasMore(page.has_more)
-          requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ block: "end" }))
+          requestAnimationFrame(() =>
+            bottomRef.current?.scrollIntoView({ block: "end" })
+          )
         }
       },
-      () => current && setFailed(true),
+      () => current && setFailed(true)
     )
-    return () => { current = false }
+    return () => {
+      current = false
+    }
   }, [selectedId])
 
+  useEffect(() => {
+    if (
+      barterListings !== null ||
+      !exchanges?.some((exchange) => exchange.status === "pending")
+    )
+      return
+    let current = true
+    getBarterListingOptions().then(
+      (rows) => {
+        if (current) setBarterListings(rows)
+      },
+      () => {
+        if (current) setBarterListings([])
+      }
+    )
+    return () => {
+      current = false
+    }
+  }, [barterListings, exchanges])
+
   if (failed) return <p role="alert">{t("market.error")}</p>
-  if (!conversations) return <p className="px-3" role="status">{t("market.loading")}</p>
+  if (!conversations)
+    return (
+      <p className="px-3" role="status">
+        {t("market.loading")}
+      </p>
+    )
 
   const date = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
   })
+  const activities =
+    items && exchanges ? threadActivities(items, exchanges) : null
+  const replyOptions: ReplyContext[] = []
+  if (items) {
+    const seenListings = new Set<number>()
+    for (const message of [...items].reverse()) {
+      const listingId = message.listing_id ?? 0
+      if (seenListings.has(listingId)) continue
+      seenListings.add(listingId)
+      replyOptions.push({
+        id: `listing:${listingId}`,
+        kind: "listing",
+        label: `${t("market.listingContext")} · ${message.listing_title}`,
+        listingId,
+        replyTo: message.id,
+      })
+    }
+  }
+  for (const exchange of exchanges ?? []) {
+    if (exchange.status === "pending" || exchange.status === "accepted") {
+      replyOptions.push({
+        id: `barter:${exchange.id}`,
+        kind: "barter",
+        label: `${t("market.barterActivity")} · ${exchange.target_title}`,
+        exchangeId: exchange.id,
+      })
+    }
+  }
+  const latestActivity = activities?.at(-1)
+  const defaultReplyId =
+    latestActivity?.kind === "listing"
+      ? `listing:${latestActivity.message.listing_id ?? 0}`
+      : latestActivity &&
+          (latestActivity.exchange.status === "pending" ||
+            latestActivity.exchange.status === "accepted")
+        ? `barter:${latestActivity.exchange.id}`
+        : replyOptions[0]?.id
+  const replyContext =
+    replyOptions.find((option) => option.id === replyContextId) ??
+    replyOptions.find((option) => option.id === defaultReplyId) ??
+    replyOptions[0]
 
   return (
     <section className="mx-2 mb-2 flex min-h-0 flex-1 overflow-hidden rounded-xl border bg-card sm:mx-4">
-      <aside className={`w-full shrink-0 overflow-y-auto border-r sm:w-72 lg:w-80 ${selectedId !== null ? "hidden sm:block" : "block"}`} aria-label={t("market.contacts")}>
-        <h2 className="border-b px-4 py-3 text-sm font-semibold">{t("market.contacts")}</h2>
+      <aside
+        className={`w-full shrink-0 overflow-y-auto border-r sm:w-72 lg:w-80 ${selectedId !== null ? "hidden sm:block" : "block"}`}
+        aria-label={t("market.contacts")}
+      >
+        <h2 className="border-b px-4 py-3 text-sm font-semibold">
+          {t("market.contacts")}
+        </h2>
         {conversations.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">{t("market.empty.messages")}</p>
-        ) : conversations.map((conversation) => {
-          const last = conversation.last_message
-          return (
-            <button key={conversation.participant_id} type="button" onClick={() => selectConversation(conversation.participant_id)} className={`flex w-full gap-3 border-b p-3 text-left transition-colors hover:bg-muted/70 ${selectedId === conversation.participant_id ? "bg-muted" : ""}`} aria-current={selectedId === conversation.participant_id ? "true" : undefined}>
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary" aria-hidden="true">{conversation.participant.slice(0, 1).toLocaleUpperCase()}</span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-medium">{conversation.participant}</span><time className="shrink-0 text-xs text-muted-foreground">{date.format(new Date(last.created_at))}</time></span>
-                <span className="mt-1 block truncate text-xs text-muted-foreground">{last.sender_id === userId ? `${t("market.you")}: ` : ""}{last.body}</span>
-                <span className="block truncate text-xs text-muted-foreground">{last.listing_title}</span>
-              </span>
-              {conversation.unread_count > 0 && <span className="mt-1 grid size-5 shrink-0 place-items-center rounded-full bg-primary text-[10px] font-semibold text-white">{conversation.unread_count > 99 ? "99+" : conversation.unread_count}</span>}
-            </button>
-          )
-        })}
+          <p className="p-4 text-sm text-muted-foreground">
+            {t("market.empty.messages")}
+          </p>
+        ) : (
+          conversations.map((conversation) => {
+            const last = conversation.last_message
+            const preview =
+              conversation.last_activity_kind === "barter"
+                ? `${t("market.barterActivity")} · ${conversation.last_activity_listing_title}`
+                : `${last?.sender_id === userId ? `${t("market.you")}: ` : ""}${conversation.last_activity_body}`
+            return (
+              <button
+                key={conversation.participant_id}
+                type="button"
+                onClick={() => selectConversation(conversation.participant_id)}
+                className={`flex w-full gap-3 border-b p-3 text-left transition-colors hover:bg-muted/70 ${selectedId === conversation.participant_id ? "bg-muted" : ""}`}
+                aria-current={
+                  selectedId === conversation.participant_id
+                    ? "true"
+                    : undefined
+                }
+              >
+                <span
+                  className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+                  aria-hidden="true"
+                >
+                  {conversation.participant.slice(0, 1).toLocaleUpperCase()}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="truncate text-sm font-medium">
+                      {conversation.participant}
+                    </span>
+                    <time className="shrink-0 text-xs text-muted-foreground">
+                      {date.format(new Date(conversation.last_activity_at))}
+                    </time>
+                  </span>
+                  <span className="mt-1 block truncate text-xs text-muted-foreground">
+                    {preview}
+                  </span>
+                </span>
+                {conversation.unread_count > 0 && (
+                  <span className="mt-1 grid size-5 shrink-0 place-items-center rounded-full bg-primary text-[10px] font-semibold text-white">
+                    {conversation.unread_count > 99
+                      ? "99+"
+                      : conversation.unread_count}
+                  </span>
+                )}
+              </button>
+            )
+          })
+        )}
       </aside>
-      <div className={`min-w-0 flex-1 flex-col ${selectedId !== null ? "flex" : "hidden sm:flex"}`}>
+      <div
+        className={`min-w-0 flex-1 flex-col ${selectedId !== null ? "flex" : "hidden sm:flex"}`}
+      >
         {!selected ? (
-          <div className="grid flex-1 place-items-center text-sm text-muted-foreground">{t("market.chooseConversation")}</div>
+          <div className="grid flex-1 place-items-center text-sm text-muted-foreground">
+            {t("market.chooseConversation")}
+          </div>
         ) : (
           <>
             <header className="flex shrink-0 items-center gap-3 border-b px-3 py-2.5 sm:px-4">
-              <Button type="button" variant="ghost" size="icon" className="sm:hidden" onClick={backToContacts} aria-label={t("market.backToContacts")} title={t("market.backToContacts")}><ArrowLeft className="size-4" /></Button>
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary" aria-hidden="true">{selected.participant.slice(0, 1).toLocaleUpperCase()}</span>
-              <div className="min-w-0"><h2 className="truncate text-sm font-semibold">{selected.participant}</h2><p className="truncate text-xs text-muted-foreground">{t("market.conversationAbout", { listing: selected.last_message.listing_title })}</p></div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="sm:hidden"
+                onClick={backToContacts}
+                aria-label={t("market.backToContacts")}
+                title={t("market.backToContacts")}
+              >
+                <ArrowLeft className="size-4" />
+              </Button>
+              <span
+                className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+                aria-hidden="true"
+              >
+                {selected.participant.slice(0, 1).toLocaleUpperCase()}
+              </span>
+              <div className="min-w-0">
+                <h2 className="truncate text-sm font-semibold">
+                  {selected.participant}
+                </h2>
+                <p className="truncate text-xs text-muted-foreground">
+                  {selected.last_activity_listing_title
+                    ? t("market.conversationAbout", {
+                        listing: selected.last_activity_listing_title,
+                      })
+                    : t("market.barterActivity")}
+                </p>
+              </div>
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto bg-muted/20 px-3 py-4 sm:px-5">
-              {hasMore && items?.length ? <div className="mb-4 text-center"><Button type="button" variant="outline" size="sm" disabled={loadingOlder} onClick={async () => { setLoadingOlder(true); try { await loadThread(selected.participant_id, items[0]?.id) } finally { setLoadingOlder(false) } }}>{loadingOlder ? t("market.loading") : t("market.loadEarlier")}</Button></div> : null}
-              {!items ? <p role="status" className="text-center text-sm">{t("market.loading")}</p> : items.length === 0 ? <p className="text-center text-sm text-muted-foreground">{t("market.empty.messages")}</p> : <div className="mx-auto flex max-w-3xl flex-col gap-2">{items.map((item, index) => <ChatBubble key={item.id} item={item} userId={userId} date={date} previous={items[index - 1]} onRead={handleRead} />)}</div>}
+              {hasMore && items?.length ? (
+                <div className="mb-4 text-center">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={loadingOlder}
+                    onClick={async () => {
+                      setLoadingOlder(true)
+                      try {
+                        await loadThread(selected.participant_id, items[0]?.id)
+                      } finally {
+                        setLoadingOlder(false)
+                      }
+                    }}
+                  >
+                    {loadingOlder
+                      ? t("market.loading")
+                      : t("market.loadEarlier")}
+                  </Button>
+                </div>
+              ) : null}
+              {!activities ? (
+                <p role="status" className="text-center text-sm">
+                  {t("market.loading")}
+                </p>
+              ) : activities.length === 0 ? (
+                <p className="text-center text-sm text-muted-foreground">
+                  {t("market.empty.messages")}
+                </p>
+              ) : (
+                <div className="mx-auto flex max-w-3xl flex-col gap-2">
+                  {activities.map((activity, index) =>
+                    activity.kind === "listing" ? (
+                      <ChatBubble
+                        key={activity.key}
+                        item={activity.message}
+                        userId={userId}
+                        date={date}
+                        previous={
+                          activities
+                            .slice(0, index)
+                            .reverse()
+                            .find((entry) => entry.kind === "listing")?.message
+                        }
+                        onRead={handleRead}
+                      />
+                    ) : activity.kind === "barter-message" ? (
+                      <BarterMessageBubble
+                        key={activity.key}
+                        exchange={activity.exchange}
+                        message={activity.message}
+                        userId={userId}
+                        date={date}
+                        onRead={handleBarterRead}
+                      />
+                    ) : activity.kind === "barter-offer" ? (
+                      <BarterOfferBubble
+                        key={activity.key}
+                        exchange={activity.exchange}
+                        offer={activity.offer}
+                        event={activity.event}
+                        userId={userId}
+                        date={date}
+                        ownListings={barterListings ?? []}
+                        onRead={handleBarterRead}
+                        onUpdate={refreshExchange}
+                      />
+                    ) : (
+                      <BarterEventBubble
+                        key={activity.key}
+                        exchange={activity.exchange}
+                        event={activity.event}
+                        userId={userId}
+                        date={date}
+                        onRead={handleBarterRead}
+                      />
+                    )
+                  )}
+                </div>
+              )}
               <div ref={bottomRef} />
             </div>
-            <form className="flex shrink-0 items-end gap-2 border-t bg-background p-3 sm:px-4" onSubmit={async (event) => {
-              event.preventDefault()
-              const text = body.trim()
-              const replyTo = items?.at(-1)
-              if (!text || !replyTo || sending) return
-              setSending(true)
-              try {
-                const sent = await sendListingMessage(replyTo.listing_id ?? 0, text, replyTo.id)
-                setItems((current) => [...(current ?? []), sent])
-                setConversations((current) => current?.map((entry) => entry.participant_id === selected.participant_id ? { ...entry, last_message: sent } : entry) ?? null)
-                setBody("")
-                requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ block: "end" }))
-              } catch { setFailed(true) } finally { setSending(false) }
-            }}>
-              <Textarea aria-label={t("market.message")} placeholder={t("market.replyPlaceholder")} rows={1} maxLength={1000} value={body} onChange={(event) => setBody(event.target.value)} className="max-h-32 min-h-10 resize-y" />
-              <Button type="submit" size="icon" disabled={!body.trim() || sending} aria-label={t("market.send")} title={t("market.send")}><Send className="size-4" /></Button>
+            <form
+              className="flex shrink-0 items-end gap-2 border-t bg-background p-3 sm:px-4"
+              onSubmit={async (event) => {
+                event.preventDefault()
+                const text = body.trim()
+                if (!text || !replyContext || sending) return
+                setSending(true)
+                try {
+                  if (replyContext.kind === "barter") {
+                    const sent = await sendBarterMessage(
+                      replyContext.exchangeId,
+                      text
+                    )
+                    setExchanges(
+                      (current) =>
+                        current?.map((exchange) =>
+                          exchange.id === replyContext.exchangeId
+                            ? {
+                                ...exchange,
+                                messages: [...exchange.messages, sent],
+                                updated_at: sent.created_at,
+                              }
+                            : exchange
+                        ) ?? null
+                    )
+                    setConversations(await getMessageConversations())
+                  } else {
+                    const sent = await sendListingMessage(
+                      replyContext.listingId,
+                      text,
+                      replyContext.replyTo
+                    )
+                    setItems((current) => [...(current ?? []), sent])
+                    setConversations(
+                      (current) =>
+                        current?.map((entry) =>
+                          entry.participant_id === selected.participant_id
+                            ? {
+                                ...entry,
+                                last_message: sent,
+                                last_activity_at: sent.created_at,
+                                last_activity_kind: "listing",
+                                last_activity_body: sent.body,
+                                last_activity_listing_title: sent.listing_title,
+                              }
+                            : entry
+                        ) ?? null
+                    )
+                  }
+                  setBody("")
+                  requestAnimationFrame(() =>
+                    bottomRef.current?.scrollIntoView({ block: "end" })
+                  )
+                } catch {
+                  setFailed(true)
+                } finally {
+                  setSending(false)
+                }
+              }}
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                {replyOptions.length > 1 ? (
+                  <select
+                    aria-label={t("market.replyContext")}
+                    className="max-w-full rounded-md border bg-background px-2 py-1 text-xs"
+                    value={replyContext?.id ?? ""}
+                    onChange={(event) => setReplyContextId(event.target.value)}
+                  >
+                    {replyOptions.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : replyContext ? (
+                  <p className="m-0 truncate text-[11px] text-muted-foreground">
+                    {replyContext.label}
+                  </p>
+                ) : null}
+                <Textarea
+                  aria-label={t("market.message")}
+                  placeholder={
+                    replyContext?.kind === "barter"
+                      ? t("market.barterMessagePlaceholder")
+                      : t("market.replyPlaceholder")
+                  }
+                  rows={1}
+                  maxLength={1000}
+                  value={body}
+                  onChange={(event) => setBody(event.target.value)}
+                  className="max-h-32 min-h-10 resize-y"
+                />
+              </div>
+              <Button
+                type="submit"
+                size="icon"
+                disabled={!body.trim() || sending || !replyContext}
+                aria-label={t("market.send")}
+                title={t("market.send")}
+              >
+                <Send className="size-4" />
+              </Button>
             </form>
           </>
         )}
       </div>
     </section>
+  )
+}
+
+function useReadWhenVisible(
+  ref: RefObject<HTMLDivElement | null>,
+  shouldRead: boolean,
+  markRead: () => Promise<void>
+) {
+  const attempted = useRef(false)
+  useEffect(() => {
+    if (!shouldRead || !ref.current) return
+    let current = true
+    const mark = () => {
+      if (attempted.current) return
+      attempted.current = true
+      markRead().catch(() => {
+        attempted.current = false
+      })
+    }
+    if (typeof IntersectionObserver === "undefined") {
+      mark()
+      return () => {
+        current = false
+      }
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect()
+          if (current) mark()
+        }
+      },
+      { threshold: 0.2 }
+    )
+    observer.observe(ref.current)
+    return () => {
+      current = false
+      observer.disconnect()
+    }
+  }, [markRead, ref, shouldRead])
+}
+
+function BarterMessageBubble({
+  exchange,
+  message,
+  userId,
+  date,
+  onRead,
+}: {
+  exchange: BarterTransaction
+  message: BarterMessage
+  userId: number
+  date: Intl.DateTimeFormat
+  onRead: (exchangeId: number, kind: "message" | "event", id: number) => void
+}) {
+  const { t } = useI18n()
+  const location = useLocation()
+  const rowRef = useRef<HTMLDivElement>(null)
+  const mine = message.sender_id === userId
+  const markRead = useCallback(async () => {
+    const result = await markBarterMessageRead(message.id)
+    if (result.read) onRead(exchange.id, "message", message.id)
+  }, [exchange.id, message.id, onRead])
+  useReadWhenVisible(rowRef, !mine && !message.read_at, markRead)
+
+  return (
+    <div
+      ref={rowRef}
+      className={`flex ${mine ? "justify-end" : "justify-start"}`}
+    >
+      <article
+        className={`max-w-[88%] rounded-2xl px-3 py-2 shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm border bg-background"}`}
+      >
+        <p
+          className={`mb-1 flex flex-wrap items-center gap-1 text-[11px] font-medium ${mine ? "text-primary-foreground/80" : "text-primary"}`}
+        >
+          <span>{t("market.barterActivity")}</span>
+          <span aria-hidden="true">·</span>
+          {exchange.target_listing_id ? (
+            <ListingDetailLink
+              className="underline decoration-current/50 underline-offset-2"
+              to={`/listings/${exchange.target_listing_id}`}
+              state={{ listingOrigin: location }}
+            >
+              {exchange.target_title}
+            </ListingDetailLink>
+          ) : (
+            <span>{exchange.target_title}</span>
+          )}
+        </p>
+        <p className="text-sm break-words whitespace-pre-wrap">
+          {message.body}
+        </p>
+        <div
+          className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-primary-foreground/70" : "text-muted-foreground"}`}
+        >
+          <time dateTime={message.created_at}>
+            {date.format(new Date(message.created_at))}
+          </time>
+          {!mine && (
+            <details className="text-foreground">
+              <summary className="cursor-pointer">⋯</summary>
+              <MessageReportForm target="barter" messageId={message.id} />
+            </details>
+          )}
+        </div>
+      </article>
+    </div>
+  )
+}
+
+function BarterOfferBubble({
+  exchange,
+  offer,
+  event,
+  userId,
+  date,
+  ownListings,
+  onRead,
+  onUpdate,
+}: {
+  exchange: BarterTransaction
+  offer: BarterOffer
+  event?: BarterEvent
+  userId: number
+  date: Intl.DateTimeFormat
+  ownListings: BarterListingOption[]
+  onRead: (exchangeId: number, kind: "message" | "event", id: number) => void
+  onUpdate: (exchange: BarterTransaction) => Promise<void>
+}) {
+  const { t } = useI18n()
+  const location = useLocation()
+  const rowRef = useRef<HTMLDivElement>(null)
+  const [selected, setSelected] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const mine = offer.proposed_by_id === userId
+  const latest = exchange.offers.at(-1)?.id === offer.id
+  const canRespond = latest && exchange.status === "pending" && !mine
+  const ownConfirmation =
+    exchange.requester_id === userId
+      ? exchange.requester_confirmed
+      : exchange.owner_confirmed
+  const markRead = useCallback(async () => {
+    if (!event) return
+    const result = await markBarterEventRead(event.id)
+    if (result.read) onRead(exchange.id, "event", event.id)
+  }, [event, exchange.id, onRead])
+  useReadWhenVisible(
+    rowRef,
+    Boolean(event && !mine && !event.read_at),
+    markRead
+  )
+
+  async function run(action: "accept" | "reject" | "cancel" | "confirm") {
+    if (busy) return
+    setBusy(true)
+    setFailed(false)
+    try {
+      await onUpdate(await actOnBarter(exchange.id, action))
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function counter(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!selected || busy) return
+    setBusy(true)
+    setFailed(false)
+    try {
+      await onUpdate(await counterBarter(exchange.id, Number(selected)))
+      setSelected("")
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div
+      ref={rowRef}
+      className={`flex ${mine ? "justify-end" : "justify-start"}`}
+    >
+      <article
+        className={`w-full max-w-[88%] space-y-2 rounded-xl border p-3 shadow-sm sm:max-w-[75%] ${mine ? "border-primary/20 bg-primary/5" : "bg-background"}`}
+      >
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold">
+            {t("market.barterOfferCard")}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {t(`market.offerStatus.${offer.status}`)}
+          </span>
+        </header>
+        <p className="m-0 text-sm">
+          <span className="font-medium">{offer.proposed_by}</span>{" "}
+          {t("market.barterOfferVerb")}{" "}
+          {offer.offered_listing_id ? (
+            <ListingDetailLink
+              className="font-semibold text-primary underline underline-offset-2"
+              to={`/listings/${offer.offered_listing_id}`}
+              state={{ listingOrigin: location }}
+            >
+              {offer.offered_title}
+            </ListingDetailLink>
+          ) : (
+            <span className="font-semibold">{offer.offered_title}</span>
+          )}
+        </p>
+        <p className="m-0 text-xs text-muted-foreground">
+          {t("market.barterTargetLabel")}{" "}
+          {exchange.target_listing_id ? (
+            <ListingDetailLink
+              className="underline underline-offset-2"
+              to={`/listings/${exchange.target_listing_id}`}
+              state={{ listingOrigin: location }}
+            >
+              {exchange.target_title}
+            </ListingDetailLink>
+          ) : (
+            exchange.target_title
+          )}
+        </p>
+        <time
+          className="block text-right text-[10px] text-muted-foreground"
+          dateTime={offer.created_at}
+        >
+          {date.format(new Date(offer.created_at))}
+        </time>
+        {latest && canRespond && (
+          <div className="flex flex-wrap gap-2 border-t pt-2">
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={() => void run("accept")}
+            >
+              {t("market.acceptOffer")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void run("reject")}
+            >
+              {t("market.rejectOffer")}
+            </Button>
+            {ownListings.length > 0 && (
+              <form
+                className="flex min-w-0 flex-1 gap-2"
+                onSubmit={(event) => void counter(event)}
+              >
+                <select
+                  aria-label={t("market.chooseBarterListing")}
+                  className="min-w-0 flex-1 rounded-md border bg-background px-2 text-xs"
+                  value={selected}
+                  onChange={(event) => setSelected(event.target.value)}
+                  required
+                >
+                  <option value="">
+                    {t("market.chooseListingPlaceholder")}
+                  </option>
+                  {ownListings
+                    .filter(
+                      (listing) => listing.id !== exchange.target_listing_id
+                    )
+                    .map((listing) => (
+                      <option key={listing.id} value={listing.id}>
+                        {listing.title}
+                      </option>
+                    ))}
+                </select>
+                <Button
+                  size="sm"
+                  type="submit"
+                  variant="outline"
+                  disabled={busy || !selected}
+                >
+                  {t("market.counterOffer")}
+                </Button>
+              </form>
+            )}
+          </div>
+        )}
+        {latest && exchange.status === "accepted" && !ownConfirmation && (
+          <Button size="sm" disabled={busy} onClick={() => void run("confirm")}>
+            {t("market.confirmExchange")}
+          </Button>
+        )}
+        {latest &&
+          (exchange.status === "pending" || exchange.status === "accepted") && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => void run("cancel")}
+            >
+              {t("market.cancelExchange")}
+            </Button>
+          )}
+        {failed && (
+          <p role="alert" className="m-0 text-xs text-destructive">
+            {t("market.error")}
+          </p>
+        )}
+      </article>
+    </div>
+  )
+}
+
+function BarterEventBubble({
+  exchange,
+  event,
+  userId,
+  date,
+  onRead,
+}: {
+  exchange: BarterTransaction
+  event: BarterEvent
+  userId: number
+  date: Intl.DateTimeFormat
+  onRead: (exchangeId: number, kind: "message" | "event", id: number) => void
+}) {
+  const { t } = useI18n()
+  const rowRef = useRef<HTMLDivElement>(null)
+  const mine = event.actor_id === userId
+  const markRead = useCallback(async () => {
+    const result = await markBarterEventRead(event.id)
+    if (result.read) onRead(exchange.id, "event", event.id)
+  }, [event.id, exchange.id, onRead])
+  useReadWhenVisible(rowRef, !mine && !event.read_at, markRead)
+  return (
+    <div ref={rowRef} className="flex justify-center">
+      <p className="m-0 rounded-full bg-muted px-3 py-1 text-center text-xs text-muted-foreground">
+        <span className="font-medium">{event.actor}</span>{" "}
+        {t(`market.barterEvent.${event.action}`)} · {exchange.target_title}
+        <time className="ms-2" dateTime={event.created_at}>
+          {date.format(new Date(event.created_at))}
+        </time>
+      </p>
+    </div>
   )
 }
 
@@ -331,11 +1201,12 @@ function ChatBubble({
       attempted.current = true
       markListingMessageRead(item.id).then(
         ({ read }) => {
-          if (current && read) onRead({ ...item, read_at: new Date().toISOString() })
+          if (current && read)
+            onRead({ ...item, read_at: new Date().toISOString() })
         },
         () => {
           attempted.current = false
-        },
+        }
       )
     }
     if (typeof IntersectionObserver === "undefined") {
@@ -351,7 +1222,7 @@ function ChatBubble({
           markRead()
         }
       },
-      { threshold: 0.2 },
+      { threshold: 0.2 }
     )
     observer.observe(row)
     return () => {
@@ -361,23 +1232,52 @@ function ChatBubble({
   }, [item, onRead, userId])
 
   const mine = item.sender_id === userId
-  const newListingContext = !previous || previous.listing_id !== item.listing_id || previous.listing_title !== item.listing_title
-  return <div ref={rowRef} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-    <article className={`max-w-[88%] rounded-2xl px-3 py-2 shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm border bg-background"}`}>
-      {newListingContext && <p className={`mb-1 flex items-center gap-1 text-[11px] font-medium ${mine ? "text-primary-foreground/80" : "text-primary"}`}>
-        <span aria-hidden="true">↳</span>
-        <span>{t("market.listingContext")} ·</span>
-        {item.listing_id ? (
-          <ListingDetailLink className="underline decoration-current/50 underline-offset-2 hover:decoration-current" to={`/listings/${item.listing_id}`} state={{ listingOrigin: location }}>
-            {item.listing_title}
-          </ListingDetailLink>
-        ) : <span>{item.listing_title}</span>}
-      </p>}
-      <p className="break-words whitespace-pre-wrap text-sm">{item.body}</p>
-      <div className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
-        <time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time>
-        {!mine && item.body !== "[Mensaje oculto por moderación]" && <details className="text-foreground"><summary className="cursor-pointer">⋯</summary><MessageReportForm target="listing" messageId={item.id} /></details>}
-      </div>
-    </article>
-  </div>
+  const newListingContext =
+    !previous ||
+    previous.listing_id !== item.listing_id ||
+    previous.listing_title !== item.listing_title
+  return (
+    <div
+      ref={rowRef}
+      className={`flex ${mine ? "justify-end" : "justify-start"}`}
+    >
+      <article
+        className={`max-w-[88%] rounded-2xl px-3 py-2 shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm border bg-background"}`}
+      >
+        {newListingContext && (
+          <p
+            className={`mb-1 flex items-center gap-1 text-[11px] font-medium ${mine ? "text-primary-foreground/80" : "text-primary"}`}
+          >
+            <span aria-hidden="true">↳</span>
+            <span>{t("market.listingContext")} ·</span>
+            {item.listing_id ? (
+              <ListingDetailLink
+                className="underline decoration-current/50 underline-offset-2 hover:decoration-current"
+                to={`/listings/${item.listing_id}`}
+                state={{ listingOrigin: location }}
+              >
+                {item.listing_title}
+              </ListingDetailLink>
+            ) : (
+              <span>{item.listing_title}</span>
+            )}
+          </p>
+        )}
+        <p className="text-sm break-words whitespace-pre-wrap">{item.body}</p>
+        <div
+          className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-primary-foreground/70" : "text-muted-foreground"}`}
+        >
+          <time dateTime={item.created_at}>
+            {date.format(new Date(item.created_at))}
+          </time>
+          {!mine && item.body !== "[Mensaje oculto por moderación]" && (
+            <details className="text-foreground">
+              <summary className="cursor-pointer">⋯</summary>
+              <MessageReportForm target="listing" messageId={item.id} />
+            </details>
+          )}
+        </div>
+      </article>
+    </div>
+  )
 }

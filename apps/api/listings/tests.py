@@ -2596,6 +2596,81 @@ class BarterTransactionTests(TestCase):
             HTTP_X_CSRFTOKEN=token,
         )
 
+    def put(self, user, path, data=None):
+        client, token = self.clients[user.pk]
+        return client.put(
+            path,
+            data=json.dumps(data or {}),
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+
+    def test_barter_activity_joins_messages_inbox_and_unread_badges(self):
+        created = self.post(
+            self.requester,
+            f"/api/market/barters/{self.target.pk}",
+            {"offered_listing_id": self.offer.pk},
+        )
+        self.assertEqual(created.status_code, 201, created.content)
+        exchange_id = created.json()["id"]
+        event_id = created.json()["events"][0]["id"]
+
+        sent = self.post(
+            self.requester,
+            f"/api/market/barters/{exchange_id}/messages",
+            {"body": "¿Te sirve la guitarra?"},
+        )
+        self.assertEqual(sent.status_code, 201, sent.content)
+        message_id = sent.json()["id"]
+
+        inbox = self.clients[self.owner.pk][0].get(
+            "/api/market/messages/conversations"
+        )
+        self.assertEqual(inbox.status_code, 200, inbox.content)
+        self.assertEqual(len(inbox.json()), 1)
+        row = inbox.json()[0]
+        self.assertEqual(row["participant_id"], self.requester.pk)
+        self.assertIsNone(row["last_message"])
+        self.assertEqual(row["last_activity_kind"], "barter")
+        self.assertEqual(row["last_activity_listing_title"], "Bicycle")
+        self.assertEqual(row["unread_count"], 2)
+
+        count = self.clients[self.owner.pk][0].get("/api/market/unread-count")
+        self.assertEqual(count.json()["messages"], 2)
+        thread = self.clients[self.owner.pk][0].get(
+            f"/api/market/barters?participant_id={self.requester.pk}"
+        )
+        self.assertEqual(len(thread.json()), 1)
+        self.assertEqual(thread.json()[0]["messages"][0]["read_at"], None)
+
+        self.assertEqual(
+            self.put(
+                self.owner,
+                f"/api/market/barters/messages/{message_id}/read",
+            ).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.put(
+                self.owner,
+                f"/api/market/barters/events/{event_id}/read",
+            ).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.clients[self.owner.pk][0]
+            .get("/api/market/unread-count")
+            .json()["messages"],
+            0,
+        )
+        self.assertEqual(
+            self.put(
+                self.other,
+                f"/api/market/barters/messages/{message_id}/read",
+            ).status_code,
+            404,
+        )
+
     def test_counteroffer_is_audited_and_requires_bilateral_confirmation(self):
         response = self.post(
             self.requester,

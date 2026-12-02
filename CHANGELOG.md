@@ -29,19 +29,27 @@ reads those before merging a release tag (see
   visible; choosing a category closes the strip.
 - Opening a listing from a message bubble now records the active contact in the
   messages URL. Closing the listing returns to that conversation.
+- Trueque negotiation now lives in the Messages thread: offers and
+  counteroffers appear as linked activity cards with the available actions,
+  and `/exchanges` redirects to `/messages`. Incoming barter messages and
+  lifecycle events contribute to the unread badge and become read when shown.
+  Apply `listings.0027_bartermessage_read_at`.
 - Fixed the messages chat reply placeholder, made linked listing titles open
   their publication, and kept the selected thread visible when its contact is
   clicked again.
 - The web messages inbox groups listing conversations by contact. Selecting a
   contact opens the chronological chat, shows each listing reference inline,
   keeps the reply composer at the bottom, and pages older history. The API
-  exposes private contact summaries and thread pages; no migration is needed.
+  exposes private contact summaries and thread pages. The redundant page title
+  is omitted so the contact and chat container start directly below the app
+  header.
 - The web header shows the same unread incoming listing-message count on the
-  messages icon and notifications bell. Counts persist until each incoming
-  message becomes visible in the inbox; the bell opens that inbox. The compact
-  badge uses white digits. Existing messages are treated as read when the
-  read-state migration is applied. Apply
-  `listings.0026_listingmessage_read_state`.
+  messages icon and notifications bell. Counts persist until incoming message
+  or barter activity becomes visible in its thread; the bell opens that inbox.
+  The compact badge uses white digits. Existing listing messages and barter
+  activity are treated as read by migrations
+  `listings.0026_listingmessage_read_state` and
+  `listings.0027_bartermessage_read_at`.
 - Owners can pause and reactivate their own listings from **My listings**.
   Owner pause is stored separately from operator moderation, removes listings
   from public search, category counts, matching and barter, and can be undone

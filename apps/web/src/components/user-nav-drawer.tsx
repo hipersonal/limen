@@ -75,11 +75,6 @@ export function UserNavDrawer() {
               {t("nav.opportunities")}
             </Link>
           )}
-          {user && (
-            <Link to="/exchanges" onClick={() => setIsOpen(false)}>
-              {t("market.barterExchanges")}
-            </Link>
-          )}
           {state.status === "anonymous" && (
             <Link
               to="/admin/login"
