@@ -11,6 +11,7 @@ from .models import (
     ListingCategoryAssignment,
     ListingTag,
     MarketInterest,
+    MarketInterestTag,
     MarketNeed,
     MemberBlock,
     MemberCapacity,
@@ -411,11 +412,14 @@ def _interest_candidates(listing: Listing):
         city__in=["", listing.city],
     ).exclude(owner_id=listing.owner_id)
     if listing.tags:
-        interests = interests.filter(Q(tags=[]) | Q(tag_index__tag__in=listing.tags))
+        matching_tags = MarketInterestTag.objects.filter(
+            interest_id=OuterRef("pk"), tag__in=listing.tags
+        )
+        interests = interests.filter(Q(tags=[]) | Exists(matching_tags))
     return (
         interests.annotate(_blocked=Exists(blocks_between))
         .filter(_blocked=False)
-        .distinct()
+        .order_by()
     )
 
 

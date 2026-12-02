@@ -2534,6 +2534,24 @@ class OpportunityMatchingTests(TestCase):
         )
         self.assertFalse(untagged_interest.tag_index.exists())
 
+    def test_offer_interest_candidates_do_not_duplicate_multiple_tag_matches(self):
+        self.listing.tags = ["flour", "whole-grain"]
+        self.listing.save(update_fields=["tags"])
+        OpportunityPreference.objects.create(user=self.requester, receive_offers=True)
+        interest = MarketInterest.objects.create(
+            owner=self.requester,
+            kind=Listing.Kind.GOODS,
+            category="food",
+            tags=["flour", "whole-grain"],
+            city=self.listing.city,
+        )
+
+        candidates = matching._interest_candidates(self.listing)
+
+        self.assertFalse(candidates.ordered)
+        self.assertEqual(list(candidates.values_list("pk", flat=True)), [interest.pk])
+        self.assertEqual(matching.notify_listing_interests(self.listing), 1)
+
     def test_offer_matching_query_count_stays_bounded_with_many_interests(self):
         """A representative fixture guards against one query per subscriber."""
         OpportunityPreference.objects.create(user=self.requester, receive_offers=True)

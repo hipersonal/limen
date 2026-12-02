@@ -1819,3 +1819,25 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   `limen-api.service` (active). Public API docs and listing search both
   returned HTTP 200, and the deployed source matches the worktree. No remote
   was pushed.
+
+### 74. Remove unused ordering from offer-to-interest matching
+
+- A read-only plan for a tagged staging listing showed that offer matching
+  inherited `MarketInterest`'s newest-first ordering even though fan-out stores
+  recipient IDs in a set. It now clears that ordering. Its tag filter also
+  uses a correlated `EXISTS` against the normalized `MarketInterestTag` table,
+  avoiding repeated interest rows when several tags match.
+- Added a regression test proving that one interest matching two listing tags
+  appears once and creates one notice. All 36 focused matching tests passed,
+  including the 3,000-interest fixture (150 candidates/recipients, 7 SQL
+  statements, 16.6 ms). Django checks, migration consistency, Python
+  compilation and `git diff --check` passed. After deployment, the tagged
+  query plan used the interest-tag index without a temporary ordering or
+  distinct B-tree. The sampled listing had zero matching interests, so live
+  recipient equivalence is covered by the isolated fixture.
+- No migration, dependency, UI or data change. Deployed only
+  `listings/matching.py` after backing up `/srv/limen/app` at
+  `/srv/limen/backups/20261202T203253Z-offer-interest-exists/`; restarted
+  `limen-api.service` (active). API docs returned HTTP 200 and the private
+  offers endpoint returned the expected HTTP 401 when smoke-checked without a
+  session. The deployed source matches the worktree; no remote was pushed.
