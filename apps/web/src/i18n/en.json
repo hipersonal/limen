@@ -170,6 +170,7 @@
     "loading": "Loading…",
     "signIn": "Sign in to continue",
     "message": "Write a message",
+    "replyPlaceholder": "Write a reply…",
     "messageSeller": "Send a message",
     "offerBarter": "Offer a barter",
     "offerBarterShort": "Barter",
@@ -298,7 +299,7 @@
     "chooseConversation": "Choose a contact to view the conversation.",
     "backToContacts": "Back to contacts",
     "conversationAbout": "Conversation · {listing}",
-    "listingReference": "Listing · {listing}",
+    "listingContext": "Listing",
     "loadEarlier": "Load earlier messages",
     "byline": "From {sender} to {recipient}",
     "empty": {

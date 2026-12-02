@@ -14,6 +14,9 @@ reads those before merging a release tag (see
 
 ### Added
 
+- Fixed the messages chat reply placeholder, made linked listing titles open
+  their publication, and kept the selected thread visible when its contact is
+  clicked again.
 - The web messages inbox groups listing conversations by contact. Selecting a
   contact opens the chronological chat, shows each listing reference inline,
   keeps the reply composer at the bottom, and pages older history. The API

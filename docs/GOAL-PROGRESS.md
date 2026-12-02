@@ -1219,3 +1219,27 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   the inbox returned 401. The owner can review `/messages` on staging; no
   production deploy, schema migration or `origin` push occurred. Awaiting the
   owner's product review before choosing the next increment.
+
+### 46. Fix reviewed messages-inbox details
+
+- The owner reported the reply placeholder exposing the translation key,
+  publication references being plain text, and the open conversation becoming
+  stuck on “Loading” after selecting its contact. Added the missing market
+  placeholder translations, linked a live listing title to `/listings/{id}`
+  (deleted listings retain a non-linked snapshot), and prevented clicking the
+  already-selected contact from clearing the thread without triggering a new
+  fetch.
+- Read-only checks against the live staging database confirmed that Claudio's
+  contact summary and Maria's three-message history return in milliseconds.
+  This isolated the endless loading state to the frontend click handler: it
+  cleared `items` while keeping `selectedId` unchanged, so the fetching effect
+  did not run again.
+- Verification: web typecheck and ESLint passed; the root-hosted production
+  build passed with the known large MapLibre chunk warning. Read-only calls
+  against staging confirmed Claudio and `clau` each receive Maria's three
+  messages in about 1 ms, so the API and data are healthy.
+- The correction was deployed as web-only staging assets after backing up the
+  webroot to `/srv/limen/backups/20261202-115257-messages-chat-fixes/`.
+  Public `/`, its JS/CSS bundles, `/api/server` and OpenAPI returned HTTP 200;
+  the served JS contains the corrected translations and inbox code. No API
+  restart or database change was needed. Awaiting the owner's re-check.

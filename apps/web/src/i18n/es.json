@@ -170,6 +170,7 @@
     "loading": "Cargando…",
     "signIn": "Ingresá para continuar",
     "message": "Escribí un mensaje",
+    "replyPlaceholder": "Escribí una respuesta…",
     "messageSeller": "Enviar mensaje",
     "offerBarter": "Ofrecer trueque",
     "offerBarterShort": "Trueque",
@@ -298,7 +299,7 @@
     "chooseConversation": "Elegí un contacto para ver la conversación.",
     "backToContacts": "Volver a los contactos",
     "conversationAbout": "Conversación · {listing}",
-    "listingReference": "Publicación · {listing}",
+    "listingContext": "Publicación",
     "loadEarlier": "Cargar mensajes anteriores",
     "byline": "De {sender} para {recipient}",
     "empty": {

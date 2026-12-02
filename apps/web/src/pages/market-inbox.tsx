@@ -213,7 +213,11 @@ function Inbox({ userId }: { userId: number }) {
         ) : conversations.map((conversation) => {
           const last = conversation.last_message
           return (
-            <button key={conversation.participant_id} type="button" onClick={() => { setItems(null); setSelectedId(conversation.participant_id) }} className={`flex w-full gap-3 border-b p-3 text-left transition-colors hover:bg-muted/70 ${selectedId === conversation.participant_id ? "bg-muted" : ""}`} aria-current={selectedId === conversation.participant_id ? "true" : undefined}>
+            <button key={conversation.participant_id} type="button" onClick={() => {
+              if (selectedId === conversation.participant_id) return
+              setItems(null)
+              setSelectedId(conversation.participant_id)
+            }} className={`flex w-full gap-3 border-b p-3 text-left transition-colors hover:bg-muted/70 ${selectedId === conversation.participant_id ? "bg-muted" : ""}`} aria-current={selectedId === conversation.participant_id ? "true" : undefined}>
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary" aria-hidden="true">{conversation.participant.slice(0, 1).toLocaleUpperCase()}</span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-medium">{conversation.participant}</span><time className="shrink-0 text-xs text-muted-foreground">{date.format(new Date(last.created_at))}</time></span>
@@ -324,7 +328,15 @@ function ChatBubble({
   const newListingContext = !previous || previous.listing_id !== item.listing_id || previous.listing_title !== item.listing_title
   return <div ref={rowRef} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
     <article className={`max-w-[88%] rounded-2xl px-3 py-2 shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm border bg-background"}`}>
-      {newListingContext && <p className={`mb-1 flex items-center gap-1 text-[11px] font-medium ${mine ? "text-primary-foreground/80" : "text-primary"}`}><span aria-hidden="true">↳</span>{t("market.listingReference", { listing: item.listing_title })}</p>}
+      {newListingContext && <p className={`mb-1 flex items-center gap-1 text-[11px] font-medium ${mine ? "text-primary-foreground/80" : "text-primary"}`}>
+        <span aria-hidden="true">↳</span>
+        <span>{t("market.listingContext")} ·</span>
+        {item.listing_id ? (
+          <Link className="underline decoration-current/50 underline-offset-2 hover:decoration-current" to={`/listings/${item.listing_id}`}>
+            {item.listing_title}
+          </Link>
+        ) : <span>{item.listing_title}</span>}
+      </p>}
       <p className="break-words whitespace-pre-wrap text-sm">{item.body}</p>
       <div className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
         <time dateTime={item.created_at}>{date.format(new Date(item.created_at))}</time>
