@@ -270,6 +270,7 @@ export interface GeocodeResult {
 
 export type ListingMode = "pesos" | "trueque" | "both"
 export type ListingAvailability = "now" | "today" | "week"
+export type ListingKind = "goods" | "services"
 
 export interface PublishedListingImage {
   id: number
@@ -281,6 +282,7 @@ export interface PublishedListingImage {
 export interface PublishedListing {
   id: number
   title: string
+  kind: ListingKind
   category: string
   tags: string[]
   mode: ListingMode
@@ -310,6 +312,7 @@ export type ListingSearchSort =
 export interface ListingSearchParams {
   city?: string
   category?: string
+  kind?: ListingKind
   query?: string
   mode?: ListingMode
   lat?: number
@@ -368,6 +371,7 @@ export async function searchPublishedListingPage(
   const query = new URLSearchParams()
   if (params.city) query.set("city", params.city)
   if (params.category) query.set("category", params.category)
+  if (params.kind) query.set("kind", params.kind)
   if (params.query) query.set("query", params.query)
   if (params.mode) query.set("mode", params.mode)
   if (params.lat !== undefined) query.set("lat", String(params.lat))
@@ -433,6 +437,7 @@ export function updateListingLocation(
  *  the photo files (POST /api/listings). */
 export interface ListingInput {
   title: string
+  kind: ListingKind
   category: string
   tags: string[]
   mode: ListingMode
@@ -447,6 +452,7 @@ export interface ListingInput {
 function listingForm(input: ListingInput, photos: Blob[]) {
   const body = new FormData()
   body.set("title", input.title)
+  body.set("kind", input.kind)
   body.set("category", input.category)
   for (const tag of input.tags) body.append("tags", tag)
   body.set("mode", input.mode)

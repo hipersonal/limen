@@ -572,6 +572,7 @@ class ListingOut {
   const ListingOut({
     required this.id,
     required this.title,
+    required this.kind,
     required this.category,
     required this.tags,
     required this.mode,
@@ -592,6 +593,7 @@ class ListingOut {
 
   final int id;
   final String title;
+  final String kind;
   final String category;
   final List<String> tags;
   final String mode;
@@ -612,6 +614,7 @@ class ListingOut {
   factory ListingOut.fromJson(Map<String, dynamic> json) => ListingOut(
         id: json['id'] as int,
         title: json['title'] as String,
+        kind: json['kind'] as String,
         category: json['category'] as String,
         tags: (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
         mode: json['mode'] as String,
@@ -633,6 +636,7 @@ class ListingOut {
   Map<String, dynamic> toJson() => <String, dynamic>{
         'id': id,
         'title': title,
+        'kind': kind,
         'category': category,
         'tags': tags.map((e) => e).toList(),
         'mode': mode,
@@ -656,6 +660,7 @@ class ListingOut {
 class ListingIn {
   const ListingIn({
     required this.title,
+    this.kind,
     required this.category,
     this.tags,
     required this.mode,
@@ -669,6 +674,7 @@ class ListingIn {
   });
 
   final String title;
+  final String? kind;
   final String category;
   final List<String>? tags;
   final String mode;
@@ -682,6 +688,7 @@ class ListingIn {
 
   factory ListingIn.fromJson(Map<String, dynamic> json) => ListingIn(
         title: json['title'] as String,
+        kind: json['kind'] == null ? null : json['kind'] as String,
         category: json['category'] as String,
         tags: json['tags'] == null ? null : (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
         mode: json['mode'] as String,
@@ -696,6 +703,7 @@ class ListingIn {
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'title': title,
+        if (kind != null) 'kind': kind,
         'category': category,
         if (tags != null) 'tags': tags?.map((e) => e).toList(),
         'mode': mode,
@@ -713,6 +721,7 @@ class ListingIn {
 class ListingEditIn {
   const ListingEditIn({
     required this.title,
+    this.kind,
     required this.category,
     this.tags,
     required this.mode,
@@ -727,6 +736,7 @@ class ListingEditIn {
   });
 
   final String title;
+  final String? kind;
   final String category;
   final List<String>? tags;
   final String mode;
@@ -741,6 +751,7 @@ class ListingEditIn {
 
   factory ListingEditIn.fromJson(Map<String, dynamic> json) => ListingEditIn(
         title: json['title'] as String,
+        kind: json['kind'] == null ? null : json['kind'] as String,
         category: json['category'] as String,
         tags: json['tags'] == null ? null : (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
         mode: json['mode'] as String,
@@ -756,6 +767,7 @@ class ListingEditIn {
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'title': title,
+        if (kind != null) 'kind': kind,
         'category': category,
         if (tags != null) 'tags': tags?.map((e) => e).toList(),
         'mode': mode,

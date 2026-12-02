@@ -18,9 +18,10 @@ def _distance_km(first: tuple[float, float], second: tuple[float, float]) -> flo
     lng2, lat2 = second
     dlat = radians(lat2 - lat1)
     dlng = radians(lng2 - lng1)
-    value = sin(dlat / 2) ** 2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(
-        dlng / 2
-    ) ** 2
+    value = (
+        sin(dlat / 2) ** 2
+        + cos(radians(lat1)) * cos(radians(lat2)) * sin(dlng / 2) ** 2
+    )
     return 6371 * 2 * asin(sqrt(min(1, value)))
 
 

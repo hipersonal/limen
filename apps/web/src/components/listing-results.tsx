@@ -18,6 +18,7 @@ import {
 } from "@/data/listings"
 import {
   searchPublishedListingPage,
+  type ListingKind,
   type ListingSearchParams,
   type ListingSearchSort,
 } from "@/lib/api"
@@ -80,7 +81,14 @@ function FullListingResultRow({ listing }: { listing: ListingConfig }) {
         )}
       </span>
       <span className="min-w-0">
-        <span className="block font-semibold break-words">{title}</span>
+        <span className="flex flex-wrap items-center gap-2 font-semibold break-words">
+          {title}
+          {listing.published?.kind === "services" && (
+            <span className="rounded-sm bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">
+              {t("listingResults.kindServices")}
+            </span>
+          )}
+        </span>
         {body && (
           <span className="mt-1 line-clamp-2 text-sm break-words text-muted-foreground">
             {body}
@@ -138,6 +146,7 @@ export function ListingResults({
   const [query, setQuery] = useState("")
   const [serverPage, setServerPage] = useState(1)
   const [serverPageSize, setServerPageSize] = useState(10)
+  const [kindFilter, setKindFilter] = useState<ListingKind | "all">("all")
   const [serverResult, setServerResult] = useState<{
     key: string
     items: ListingConfig[]
@@ -200,12 +209,13 @@ export function ListingResults({
     if (!search) return null
     return {
       ...search,
+      ...(kindFilter === "all" ? {} : { kind: kindFilter }),
       query: [search.query, query].filter(Boolean).join(" "),
       sort: serverSort,
       limit: serverPageSize,
       offset: (serverPage - 1) * serverPageSize,
     } satisfies ListingSearchParams
-  }, [search, query, serverSort, serverPage, serverPageSize])
+  }, [search, query, kindFilter, serverSort, serverPage, serverPageSize])
   const serverKey = serverParams ? JSON.stringify(serverParams) : ""
 
   useEffect(() => {
@@ -314,6 +324,21 @@ export function ListingResults({
           />
         </div>
         <div className="col-start-2 row-start-1 ms-auto flex flex-wrap items-center justify-end gap-2 lg:col-start-3">
+          {search && (
+            <select
+              aria-label={t("listingResults.kind")}
+              className="h-8 rounded-md border bg-background px-2 text-sm"
+              value={kindFilter}
+              onChange={(event) => {
+                setKindFilter(event.target.value as ListingKind | "all")
+                setServerPage(1)
+              }}
+            >
+              <option value="all">{t("listingResults.kindAll")}</option>
+              <option value="goods">{t("listingResults.kindGoods")}</option>
+              <option value="services">{t("listingResults.kindServices")}</option>
+            </select>
+          )}
           <select
             aria-label={t("listingResults.order")}
             className="h-8 rounded-md border bg-background px-2 text-sm"

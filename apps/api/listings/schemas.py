@@ -18,6 +18,7 @@ class ListingIn(Schema):
     """
 
     title: str
+    kind: str = "goods"  # "goods" | "services"
     category: str
     tags: list[str] = []
     mode: str  # "pesos" | "trueque" | "both"
@@ -50,6 +51,7 @@ class ListingImageOut(Schema):
 class ListingOut(Schema):
     id: int
     title: str
+    kind: str
     category: str
     tags: list[str]
     mode: str

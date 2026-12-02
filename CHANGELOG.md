@@ -65,6 +65,10 @@ reads those before merging a release tag (see
   results, server-side category and submitted text filters, real listing
   photos and a public listing detail screen. The mobile map still does not
   render result markers, and private actions await native member auth.
+- Listings now persist whether they offer goods or services. The web publish
+  form collects the type, and the server-side Explorer can filter by it.
+  Existing rows and older clients default to goods. The dashboard's service
+  KPI now counts this explicit type rather than assuming it from a category.
 
 ### Upgrade notes
 
@@ -84,6 +88,9 @@ reads those before merging a release tag (see
   `listings.0012_listingreport_listing_hidden_by_report_and_more` before
   serving report submission and moderation. Configure
   `LIMEN_LISTING_REPORTS_PER_DAY` (default 5) per community if needed.
+- Apply `listings.0013_listing_kind` before serving the product/service
+  publishing and Explorer filter changes. Existing listings are classified as
+  goods by the migration default.
 
 ### Changed
 

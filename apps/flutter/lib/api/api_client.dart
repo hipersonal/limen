@@ -260,6 +260,7 @@ class LimenApiClient {
   Future<ListingPageOut> searchListings({
     String? city,
     String? category,
+    String? kind,
     String? query,
     String? mode,
     double? lat,
@@ -272,6 +273,7 @@ class LimenApiClient {
     final query = <String, dynamic>{
       'city': ?city,
       'category': ?category,
+      'kind': ?kind,
       'query': ?query,
       'mode': ?mode,
       'lat': ?lat,

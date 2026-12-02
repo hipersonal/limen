@@ -206,7 +206,7 @@ def save_map_origin(request, city: str, payload: MapOriginPoint):
 def dashboard(request):
     listings = Listing.objects.filter(is_published=True)
     counts = listings.aggregate(
-        listings=Count("pk"), services=Count("pk", filter=Q(category="services"))
+        listings=Count("pk"), services=Count("pk", filter=Q(kind=Listing.Kind.SERVICES))
     )
     return {
         **counts,

@@ -34,6 +34,9 @@ def clean(payload: ListingIn, *, allow_inactive_category: bool = False) -> dict:
     if len(title) > TITLE_MAX:
         raise ListingError("title_too_long")
 
+    if payload.kind not in Listing.Kind.values:
+        raise ListingError("invalid_listing_kind")
+
     category = payload.category.strip()
     category_exists = ListingCategory.objects.filter(
         slug=category, is_active=True
@@ -76,6 +79,7 @@ def clean(payload: ListingIn, *, allow_inactive_category: bool = False) -> dict:
 
     return {
         "title": title,
+        "kind": payload.kind,
         "category": category,
         "tags": tags,
         "mode": payload.mode,

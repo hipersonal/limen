@@ -30,6 +30,10 @@ class ListingCategory(models.Model):
 
 
 class Listing(models.Model):
+    class Kind(models.TextChoices):
+        GOODS = "goods", "Goods"
+        SERVICES = "services", "Services"
+
     class Mode(models.TextChoices):
         PESOS = "pesos", "Cash"
         TRUEQUE = "trueque", "Barter"
@@ -46,6 +50,7 @@ class Listing(models.Model):
         related_name="listings",
     )
     title = models.CharField(max_length=60)
+    kind = models.CharField(max_length=8, choices=Kind.choices, default=Kind.GOODS)
     # A slug from ListingCategory. Kept as a string so deactivating a category
     # never destroys or invalidates existing listing history.
     category = models.SlugField(max_length=40)
@@ -71,6 +76,10 @@ class Listing(models.Model):
             models.Index(
                 fields=["city", "category", "is_published", "-created_at"],
                 name="listing_feed_created_idx",
+            ),
+            models.Index(
+                fields=["city", "kind", "category", "is_published", "-created_at"],
+                name="listing_kind_feed_idx",
             ),
             models.Index(fields=["city", "lat", "lng"], name="listing_city_geo_idx"),
         ]

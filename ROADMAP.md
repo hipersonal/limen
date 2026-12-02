@@ -27,7 +27,8 @@ before you start.
   listing detail. It has no member session yet, so map result markers and
   private/member actions remain unavailable.
 - **Publishing a listing**: a signed-in user posts a listing with up to six
-  photos from `/publish` on the web, with a crop step and a live preview. The
+  photos from `/publish` on the web, classifies it as a good or service, and
+  uses a crop step and live preview. The
   server validates it, re-encodes the photos (dropping their GPS tags) and
   stores them. The Flutter wizard does the same, but the app cannot sign in yet.
 - **Web marketplace**: regular members sign in with a password, browse real
@@ -77,8 +78,9 @@ Ranked by what each step unblocks.
    *Blocks authenticated Flutter features.*
 2. **Finish the listings read side.** Homepage layouts use paginated server
    search and Flutter now uses that API for its feed and public detail. Add
-   map result markers and any remaining read-side facets after mobile
-   authentication is in place. Radius search narrows candidates in SQL and
+   map result markers and remaining read-side facets after mobile
+   authentication is in place. Public listings distinguish goods and services,
+   and the web Explorer filters by type. Radius search narrows candidates in SQL and
    calculates distance against approximate public-grid positions in Python.
 3. **Token authentication and CORS.** Bearer tokens beside the operator sessions,
    and cross-origin headers for browsers. *Unblocks all three Flutter targets.*

@@ -87,6 +87,7 @@ function releaseDraftPhoto(photo: DraftPhoto) {
 
 const EMPTY: ListingInput = {
   title: "",
+  kind: "goods",
   category: "",
   tags: [],
   mode: "pesos",
@@ -200,6 +201,7 @@ function PublishForm({
     existing
       ? {
           title: existing.title,
+          kind: existing.kind,
           category: existing.category,
           tags: existing.tags,
           mode: existing.mode,
@@ -434,6 +436,27 @@ function PublishForm({
 
           {step === 0 && (
             <FieldGroup>
+              <FieldSet>
+                <FieldLegend variant="label">{t("publish.what.kind")}</FieldLegend>
+                <ToggleGroup
+                  id="publish-kind"
+                  variant="outline"
+                  value={[draft.kind]}
+                  onValueChange={(next) => {
+                    if (next[0] === "goods" || next[0] === "services") {
+                      set("kind", next[0])
+                    }
+                  }}
+                >
+                  <ToggleGroupItem value="goods" className={CHOICE_PRESSED}>
+                    {t("publish.what.goods")}
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="services" className={CHOICE_PRESSED}>
+                    {t("publish.what.services")}
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </FieldSet>
+
               <Field>
                 <FieldLabel>{t("publish.what.photos")}</FieldLabel>
                 <FieldDescription>

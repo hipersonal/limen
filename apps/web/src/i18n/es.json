@@ -256,6 +256,10 @@
     "show": "Ver resultados",
     "showArea": "Abrir zona en el Explorador",
     "order": "Ordenar por",
+    "kind": "Tipo de publicación",
+    "kindAll": "Todos los tipos",
+    "kindGoods": "Productos",
+    "kindServices": "Servicios",
     "format": "Formato de vista",
     "photos": "Solo fotos",
     "list": "Lista",
@@ -816,7 +820,10 @@
       "tagsHint": "Elegí hasta {max}.",
       "categoryHint": "Elegí la que más se acerque.",
       "takePhoto": "Sacar una foto",
-      "chooseFromLibrary": "Elegir de tu galería"
+      "chooseFromLibrary": "Elegir de tu galería",
+      "kind": "¿Qué ofrecés?",
+      "goods": "Producto",
+      "services": "Servicio"
     },
     "how": {
       "title": "¿Cómo lo intercambiás?",

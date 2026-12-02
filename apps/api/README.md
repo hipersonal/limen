@@ -61,7 +61,7 @@ Return a short snake_case code a client can switch on, not a sentence.
 | Endpoint under `/api` | Contract |
 | --- | --- |
 | `GET /listings` | Backward-compatible public published feed. Filter by `city` and `category`, and use `limit` (maximum 50) and `offset`. Returns a bare list. |
-| `GET /market/listings` | Public search with `city`, `category`, `query`, `mode`, optional `lat`/`lng`/`radius_km`, `sort`, `limit` and `offset`. Returns `items`, `total`, and stable next-page metadata. Page size is at most 200 and radius at most 50 km. Radius matches use the same approximate grid centers exposed publicly. |
+| `GET /market/listings` | Public search with `city`, `category`, `kind` (`goods` or `services`), `query`, `mode`, optional `lat`/`lng`/`radius_km`, `sort`, `limit` and `offset`. Returns `items`, `total`, and stable next-page metadata. Page size is at most 200 and radius at most 50 km. Radius matches use the same approximate grid centers exposed publicly. |
 | `GET /market/listing-density` | Public city/category/text-filtered heatmap points aggregated into the same approximate grid cells used in listing responses. Returns a count per public cell without individual listing records or exact coordinates. |
 | `GET /market/categories` | Active instance categories with real published-listing counts and tags ranked by the number of published listings carrying each tag. Hidden listings do not contribute. |
 | `GET/PUT /market/categories/admin` | Superuser category catalogue, including inactive entries. Saving replaces active state and ordering; omitted slugs become inactive. |
@@ -84,7 +84,7 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `POST /market/listings/{id}/reports` | Authenticated members can privately report another member's published listing. One open report per member/listing; per-day submission limit is configurable. |
 | `GET /market/reports/admin?status=...`, `POST /market/reports/{id}/admin` | Superuser-only moderation queue with audit history. Reviewers may dismiss, hide or restore listings; restore only reverses a hide performed by that report. |
 | `GET/PUT /auth/me/map-origin/{city}` | Read or save the signed-in user's search center for a configured city. Reads return `{"point": null}` if unset and use `Cache-Control: private, no-store`. The API resolves ownership from the session. |
-| `GET /dashboard` | Operator-only real counts and recent published listings. |
+| `GET /dashboard` | Operator-only counts of users, published listings, published service offers (`kind=services`), active invitations, and recent published listings. |
 
 Public payloads with a location return the deterministic center of an
 approximately 300 m grid cell and `location_radius_m: 225`. See
@@ -94,7 +94,7 @@ the read paths. The map search center is a separate preference and is never
 included in public listing or seller responses. Photos are re-encoded to JPEG
 and metadata is stripped before storage.
 
-`GET /market/listings` first applies city, category, text and exchange-mode
+`GET /market/listings` first applies city, category, listing kind, text and exchange-mode
 filters in the database. Geographic queries narrow candidates with the city
 and coordinate index, then calculate exact distance against the public grid
 center in Python so SQLite and PostgreSQL return the same privacy-preserving

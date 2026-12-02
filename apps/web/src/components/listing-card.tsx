@@ -152,6 +152,9 @@ export function ListingCard({
         <Badge variant={tone} dot>
           {t(`exchange.${tone}`)}
         </Badge>
+        {listing.published?.kind === "services" && (
+          <Badge variant="secondary">{t("listingResults.kindServices")}</Badge>
+        )}
       </div>
 
       {/* Avatar spans both title rows, so the header grid gains a leading

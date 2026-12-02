@@ -35,17 +35,24 @@ production data was changed.
 
 | Area | Verified state | Gap, dependency or risk |
 | --- | --- | --- |
-| Goods listings | Create/edit, hide, photos, tags, city and approximate location work through the API and web; server-side search pages the public feed. | Offers remain the single `Listing` model; dedicated service offers are represented as private member capacities so far. |
+| Goods and service listings | Create/edit, hide, photos, tags, city and approximate location work through the API and web; server-side search pages the public feed. Listing kind (`goods`/`services`) is explicit and searchable. | Service-specific fulfillment fields (format, duration, qualifications) are not modeled yet. |
 | Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. | Category tag aggregation scans published tag JSON; query-count and large-catalog performance are unmeasured. |
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | Performance at large catalogues is unmeasured. No PostGIS dependency is justified yet. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require an active configured slug. Existing category slugs are preserved by the migration. | The web now consumes the public category API. Tags remain up to eight slug strings in JSON; multi-category assignment and a normalized tag taxonomy are still absent. |
-| Money and barter | Listings allow cash, barter or both; price and descriptive barter text are stored. Private messages and replies work. | No offer/counter-offer state, offered listing, bilateral confirmation, transaction history or ratings. A message reply is not a durable conversation/transaction model. |
+| Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
 | Direct/reverse push | Private goods/service needs and capacities, deterministic matching, opt-in listing matching, deduplicated internal notices and private replies are implemented. | Needs are not yet structured transactions; no broad offer broadcast, user-configurable matching categories beyond records, background channel delivery, moderation, or match-performance benchmark. Matching remains deterministic and database-local. |
-| Community and trust | Operator-managed, single-use invitation tokens are hashed, expire and are revocable. Seller profiles and private favorites exist. | No member invitation relationships/quotas, reports, moderation workflow, transaction reputation or trust levels. Login, registration and TOTP attempts have no shared rate limit; TOTP count is per pre-auth session. |
+| Community and trust | Operator-managed, single-use invitation tokens are hashed, expire and are revocable. Seller profiles, favorites, member listing reports and superuser hide/dismiss/restore moderation with audit history exist. | No member invitation relationships/quotas, appeals, message moderation, transaction reputation or trust levels. Login, registration and TOTP attempts have no shared rate limit; TOTP count is per pre-auth session. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching is substring search in the browser. | No multiple persisted categories, visible/shadow-tag model, semantic matching provider interface or local-model integration. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map and a publishing wizard. | No member sign-in, favorites, messages, structured exchange, internal notifications or parity feed. No WhatsApp integration. |
 | Operations and quality | Django tests and UI tests run in CI. Migrations are checked. SQLite is the local/default test database; Psycopg is installed. | No PostgreSQL CI job, performance fixture/benchmark, query budget for search, metrics or shared login throttling. Media bytes in the DB are simple and portable, but increase backup and database costs. |
+
+### Baseline note
+
+The matrix above records the initial audit and should be read together with the
+incremental sections below. Its Flutter row is historical: section 8 replaces
+the browse gap with a public feed/detail implementation, but Flutter runtime
+verification is still pending because the SDK is absent here.
 
 ### Baseline checks
 
@@ -381,6 +388,32 @@ must include an end-to-end user flow before it is called complete.
   client change. Do not treat mobile compilation as passing. No API schema or
   database migration changed.
 
+### 9. Make listing type (good/service) a persisted, searchable field
+
+- Added `Listing.kind` (`goods` or `services`) with migration
+  `listings.0013_listing_kind`; existing records receive the backwards
+  compatible `goods` default. Added a city/type/category/publication/date index
+  for the type-filtered feed.
+- The server validates and returns `kind`, and `/api/market/listings` accepts
+  the type filter. The web publication flow now asks Product/Service and keeps
+  the value while editing. The full-body Explorer exposes an all/products/
+  services filter and sends it to the server. The dashboard service KPI now
+  counts this explicit type instead of inferring from category. Spanish and
+  English copy are included.
+- Verification: all 281 API tests pass; Ruff lint and formatting, Django system
+  and migration checks pass.
+  Web typecheck, lint, production build and UI tests (24) pass. OpenAPI and the
+  generated Dart client were regenerated (75 models, 74 operations). Flutter
+  analyze/test/build could not run because Flutter/Dart are not installed;
+  PostgreSQL compatibility was not exercised. The production web build still
+  reports the known large MapLibre chunk warning.
+- The migration is additive and defaults old rows to goods. It was checked for
+  model/migration consistency but was not applied to any staging or production
+  database.
+- This does not yet add service-specific fields (format, duration,
+  qualifications) or an actionable availability schedule; those need domain
+  design and remain follow-up work.
+
 ## Current blockers
 
 No technical blocker prevents work. Product policy is still needed before
@@ -390,6 +423,8 @@ reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Checkpoint the verified source changes. Next continue independent domain
-coverage for public service offers, while recording native session design as
-the dependency for mobile favorites, messaging, opportunities and barter.
+Checkpoint the verified listing-kind increment. Next inspect service-offer
+needs for a minimal configurable representation and add an instance-configured
+service detail only if it fits existing publication flows. Native session
+design remains the dependency for mobile favorites, messaging, opportunities
+and barter.

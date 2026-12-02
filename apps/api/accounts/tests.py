@@ -683,7 +683,10 @@ class UserAndInviteAdminTests(AccountsTestCase):
                 created_by=self.admin, token_hash=uuid.uuid4().hex, **fields
             )
         service = Listing.objects.create(
-            owner=self.member, title="Repair", category="services"
+            owner=self.member,
+            title="Repair",
+            category="home",
+            kind=Listing.Kind.SERVICES,
         )
         goods = Listing.objects.create(
             owner=self.member, title="Book", category="goods"

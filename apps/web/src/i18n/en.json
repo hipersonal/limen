@@ -256,6 +256,10 @@
     "show": "Show results",
     "showArea": "Open area in Explorer",
     "order": "Sort by",
+    "kind": "Listing type",
+    "kindAll": "All types",
+    "kindGoods": "Products",
+    "kindServices": "Services",
     "format": "View format",
     "photos": "Photos only",
     "list": "List",
@@ -816,7 +820,10 @@
       "tagsHint": "Pick up to {max}.",
       "categoryHint": "Choose the closest fit.",
       "takePhoto": "Take a photo",
-      "chooseFromLibrary": "Choose from your library"
+      "chooseFromLibrary": "Choose from your library",
+      "kind": "What are you offering?",
+      "goods": "Product",
+      "services": "Service"
     },
     "how": {
       "title": "How are you trading it?",

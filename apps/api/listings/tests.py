@@ -158,6 +158,17 @@ class CreateListingTests(TestCase):
             list(listing.images.values_list("position", flat=True)), [0, 1]
         )
 
+    def test_publishes_a_service_and_preserves_the_legacy_goods_default(self):
+        response = self.post(form(kind="services", category="services"))
+
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()["kind"], "services")
+        self.assertEqual(Listing.objects.get().kind, Listing.Kind.SERVICES)
+
+        legacy = self.post(form(title="A product"))
+        self.assertEqual(legacy.status_code, 201, legacy.content)
+        self.assertEqual(legacy.json()["kind"], "goods")
+
     def test_a_listing_may_have_no_photos(self):
         response = self.post()
         self.assertEqual(response.status_code, 201)
@@ -176,6 +187,7 @@ class CreateListingTests(TestCase):
             "invalid_tag": form(tags=["ok", "Not A Tag"]),
             "too_many_tags": form(tags=[f"t{n}" for n in range(9)]),
             "invalid_mode": form(mode="gift"),
+            "invalid_listing_kind": form(kind="anything"),
             "price_required": form(price=""),
             "invalid_price": form(price="abc"),
             "invalid_availability": form(availability="never"),
@@ -457,6 +469,32 @@ class ReadListingTests(TestCase):
             {item["id"] for item in cash_results},
             {self.listing.pk, cash.pk, both.pk},
         )
+
+    def test_search_filters_and_returns_public_listing_kind(self):
+        service = Listing.objects.create(
+            owner=self.ana,
+            title="Bicycle repair",
+            category="services",
+            kind=Listing.Kind.SERVICES,
+            mode=Listing.Mode.PESOS,
+            price="2500",
+            availability=Listing.Availability.NOW,
+            city="example",
+        )
+
+        response = self.client.get("/api/market/listings?kind=services")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [item["id"] for item in response.json()["items"]], [service.pk]
+        )
+        self.assertEqual(response.json()["items"][0]["kind"], "services")
+
+    def test_search_rejects_unknown_listing_kind(self):
+        response = self.client.get("/api/market/listings?kind=anything")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["detail"], "invalid_listing_kind")
 
     def test_radius_search_pages_nearest_public_areas(self):
         near = Listing.objects.create(

@@ -854,6 +854,11 @@
                     "title": "Title",
                     "type": "string"
                   },
+                  "kind": {
+                    "default": "goods",
+                    "title": "Kind",
+                    "type": "string"
+                  },
                   "category": {
                     "title": "Category",
                     "type": "string"
@@ -1047,6 +1052,11 @@
                 "properties": {
                   "title": {
                     "title": "Title",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "default": "goods",
+                    "title": "Kind",
                     "type": "string"
                   },
                   "category": {
@@ -1399,6 +1409,16 @@
             "schema": {
               "default": "",
               "title": "Category",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "default": "",
+              "title": "Kind",
               "type": "string"
             },
             "required": false
@@ -4383,6 +4403,10 @@
             "title": "Title",
             "type": "string"
           },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
           "category": {
             "title": "Category",
             "type": "string"
@@ -4486,6 +4510,7 @@
         "required": [
           "id",
           "title",
+          "kind",
           "category",
           "tags",
           "mode",
@@ -4510,6 +4535,11 @@
         "properties": {
           "title": {
             "title": "Title",
+            "type": "string"
+          },
+          "kind": {
+            "default": "goods",
+            "title": "Kind",
             "type": "string"
           },
           "category": {
@@ -4588,6 +4618,11 @@
         "properties": {
           "title": {
             "title": "Title",
+            "type": "string"
+          },
+          "kind": {
+            "default": "goods",
+            "title": "Kind",
             "type": "string"
           },
           "category": {

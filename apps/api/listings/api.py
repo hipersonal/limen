@@ -112,6 +112,7 @@ def _payload(listing: Listing, *, owner_location: bool = False) -> dict:
     return {
         "id": listing.pk,
         "title": listing.title,
+        "kind": listing.kind,
         "category": listing.category,
         "tags": listing.tags,
         "mode": listing.mode,
@@ -175,6 +176,7 @@ def search_listings(
     request,
     city: str = Query(""),
     category: str = Query(""),
+    kind: str = Query(""),
     query: str = Query(""),
     mode: str = Query(""),
     lat: float | None = Query(None),
@@ -194,6 +196,8 @@ def search_listings(
         return 400, {"detail": "search_text_too_long"}
     if len(city) > 40 or len(category) > 40:
         return 400, {"detail": "invalid_filter"}
+    if kind and kind not in Listing.Kind.values:
+        return 400, {"detail": "invalid_listing_kind"}
     if mode and mode not in {
         Listing.Mode.PESOS,
         Listing.Mode.TRUEQUE,
@@ -224,6 +228,8 @@ def search_listings(
         queryset = queryset.filter(city=city)
     if category:
         queryset = queryset.filter(category=category)
+    if kind:
+        queryset = queryset.filter(kind=kind)
     queryset = apply_text_filter(queryset, query)
     if mode == Listing.Mode.PESOS:
         queryset = queryset.filter(mode__in=[Listing.Mode.PESOS, Listing.Mode.BOTH])
