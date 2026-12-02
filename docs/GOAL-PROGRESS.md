@@ -1128,9 +1128,10 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   `check`, migration drift check and `collectstatic`, restarted `limen-api`,
   then published the hashed web assets before replacing `index.html`.
   Local-vhost and public-domain smoke checks returned HTTP 200 for the home
-  page and `/api/server`. Browser review of **Mis publicaciones** is now the
-  next checkpoint. Flutter remains paused; no production deploy or push to
-  `origin` occurred.
+  page and `/api/server`. Before reviewing **Mis publicaciones**, the owner
+  explicitly requested the unread-message badge as the next increment; both
+  increments are now available in staging for review. Flutter remains paused;
+  no production deploy or push to `origin` occurred.
 
 ### 42. Persistent unread-message badges in the header
 
