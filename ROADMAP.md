@@ -44,8 +44,12 @@ before you start.
   and optional arrangement details; member sign-in is still unavailable.
 - **Web marketplace**: regular members sign in with a password, browse real
   listings and seller profiles, edit their own listings, save favorites and
-  send private messages. The inbox groups listing messages by contact, shows
-  listing context inside the thread and supports paginated history. The
+  send private messages. The inbox groups direct messages and barter activity
+  by contact, pages the contact list and thread history, shows listing context
+  inside the thread and maintains unread counts. Contact rows are bounded to
+  each requested page in the API; a local 3,000-transaction SQLite fixture
+  measured 5 queries / 22.4 ms. The database still aggregates each member's
+  barter history, and PostgreSQL performance remains to be verified. The
   operator dashboard reads database counts and recent listings.
 - **Needs and capacities**: members can request goods/services, declare what
   they can provide, receive deterministic opt-in matches in a rate-limited

@@ -1989,11 +1989,12 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 
 ### 83. Recheck the API suite and record the staging filesystem blocker
 
-- Re-ran the complete Django API suite from the current review branch: all
-  367 tests passed, with 12 skips. The skips are the existing PostgreSQL
-  locking and opt-in performance cases. Django's system check passed; its only
-  warning was the absent local `staticfiles/` directory. The focused listings
-  suite also passed (137 tests, 11 skips).
+- Re-ran the complete Django API suite from the current review branch: 367
+  tests were discovered, 355 passed and 12 were skipped. The skips are the
+  existing PostgreSQL locking and opt-in performance cases. Django's system
+  check passed; its only warning was the absent local `staticfiles/` directory.
+  The focused listings suite discovered 137 tests, 126 passed and 11 were
+  skipped.
 - The owner requested expansion after increasing the CT disk. The execution
   environment still reports `/` as 10.7 GiB with 1.4 GiB available, mounted
   read-only. Although `findmnt` names the root logical volume, `/dev/mapper`
@@ -2041,13 +2042,20 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 
 - Added an opt-in benchmark fixture with 1,500 contacts, 3,000 barter
   transactions, 3,000 unread messages and 3,000 unread events. A page of 50
-  contacts returned the expected unread counts in 5 SQL queries and 24.9 ms
-  on in-memory SQLite. The test asserts the grouped query limits its result to
+  contacts returned the expected unread counts in 5 SQL queries; it measured
+  24.9 ms in its isolated run and 22.4 ms in the full performance run on
+  in-memory SQLite. The test asserts the grouped query limits its result to
   the requested page plus one.
 - The normal full API suite discovered 369 tests: 356 passed and 13 were
   skipped, including the new opt-in benchmark and existing
   PostgreSQL/performance cases. The new benchmark itself was explicitly
   enabled and passed. No staging data was used for the benchmark.
+- All seven opt-in performance tests passed together in 2.99 seconds. The same
+  run measured listing search at 4 queries / 25.1 ms, need matching at 9 / 8.8
+  ms, capacity matching at 8 / 16.5 ms, offer-to-needs fan-out at 44 / 226 ms,
+  interest matching at 8 / 20.7 ms, and the two opportunity pages at 7 / 11.7
+  ms and 9 / 18.5 ms. These are reproducible local SQLite baselines, not
+  staging or PostgreSQL latency claims.
 - `EXPLAIN QUERY PLAN` against staging's SQLite schema selected the requester
   and listing-owner transaction indexes and the transaction foreign-key
   indexes for messages and events. SQLite uses temporary B-trees for group by,
