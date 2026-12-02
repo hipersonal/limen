@@ -1074,6 +1074,104 @@ class UserAndInviteAdminTests(AccountsTestCase):
         )
 
 
+class MemberInviteTests(AccountsTestCase):
+    def setUp(self):
+        super().setUp()
+        self.member = make_user("member-inviter@example.com", enrolled=False)
+
+    def sign_in_member(self):
+        force_sign_in(self.client, self.member)
+
+    def create_invite(self, email=""):
+        return self.post("/api/auth/me/invites", {"email": email})
+
+    def test_members_can_issue_and_list_personal_invites(self):
+        self.assertEqual(self.client.get("/api/auth/me/invites").status_code, 401)
+        self.sign_in_member()
+        response = self.create_invite("friend@example.test")
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response["Cache-Control"], "no-store")
+        body = response.json()
+        invite = Invite.objects.get(pk=body["id"])
+        self.assertEqual(invite.created_by, self.member)
+        self.assertEqual(invite.email, "friend@example.test")
+        self.assertEqual(invite.token_hash, security.hash_invite_token(body["token"]))
+        self.assertNotIn(body["token"], invite.token_hash)
+
+        listed = self.client.get("/api/auth/me/invites")
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual(listed["Cache-Control"], "private, no-store")
+        self.assertEqual(listed.json()["used_in_window"], 1)
+        self.assertEqual(listed.json()["limit"], 3)
+        self.assertEqual(listed.json()["items"][0]["status"], "pending")
+        self.assertNotIn(body["token"], listed.content.decode())
+
+    def test_redeeming_a_member_invite_records_the_invitation_relationship(self):
+        self.sign_in_member()
+        created = self.create_invite("friend@example.test")
+        self.assertEqual(created.status_code, 201)
+        registration = self.post(
+            "/api/register",
+            {
+                "token": created.json()["token"],
+                "name": "Friend",
+                "email": "friend@example.test",
+                "password": PASSWORD,
+            },
+        )
+        self.assertEqual(registration.status_code, 200, registration.content)
+        invite = Invite.objects.get(pk=created.json()["id"])
+        self.assertEqual(invite.created_by, self.member)
+        self.assertEqual(invite.used_by.email, "friend@example.test")
+        force_sign_in(self.client, self.member)
+        own_invites = self.client.get("/api/auth/me/invites").json()
+        self.assertEqual(own_invites["items"][0]["status"], "used")
+        self.assertEqual(
+            own_invites["items"][0]["used_by_email"], "friend@example.test"
+        )
+
+    @override_settings(LIMEN_MEMBER_INVITES_PER_30_DAYS=1)
+    def test_quota_counts_used_and_revoked_invites_and_returns_retry_after(self):
+        self.sign_in_member()
+        created = self.create_invite()
+        self.assertEqual(created.status_code, 201)
+        limited = self.create_invite()
+        self.assertEqual(limited.status_code, 429)
+        self.assertGreater(int(limited["Retry-After"]), 0)
+        self.assertEqual(limited.json()["detail"], "member_invite_limit_reached")
+
+        invite = Invite.objects.get(created_by=self.member)
+        revoke = self.client.delete(f"/api/auth/me/invites/{invite.pk}")
+        self.assertEqual(revoke.status_code, 204)
+        self.assertEqual(self.create_invite().status_code, 429)
+
+    def test_members_can_only_revoke_their_own_pending_invite(self):
+        self.sign_in_member()
+        own = self.create_invite().json()
+        other = make_user("other-inviter@example.com", enrolled=False)
+        _, other_invite = self.make_invite(created_by=other)
+        self.assertEqual(
+            self.client.delete(f"/api/auth/me/invites/{other_invite.pk}").status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.delete(f"/api/auth/me/invites/{own['id']}").status_code,
+            204,
+        )
+        raw = self.client.get("/api/register/validate", {"token": own["token"]}).json()
+        self.assertEqual(raw["reason"], "revoked")
+
+    def test_invalid_email_and_disabled_policy_are_rejected(self):
+        self.sign_in_member()
+        invalid = self.create_invite("not an email")
+        self.assertEqual(invalid.status_code, 400)
+        self.assertEqual(invalid.json()["detail"], "invalid_email")
+        with override_settings(LIMEN_MEMBER_INVITES_PER_30_DAYS=0):
+            disabled = self.create_invite()
+        self.assertEqual(disabled.status_code, 403)
+        self.assertEqual(disabled.json()["detail"], "member_invites_disabled")
+
+
 # ---- registration ------------------------------------------------------------
 
 

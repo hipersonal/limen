@@ -93,6 +93,27 @@ export interface Invite {
   used_by_email: string | null
 }
 
+export interface MemberInvitePage {
+  items: Invite[]
+  used_in_window: number
+  limit: number
+}
+
+export function getMyInvites() {
+  return api<MemberInvitePage>("/auth/me/invites")
+}
+
+export function createMyInvite(email = "") {
+  return api<InviteCreated>("/auth/me/invites", {
+    method: "POST",
+    body: { email },
+  })
+}
+
+export function revokeMyInvite(id: string) {
+  return api<void>(`/auth/me/invites/${id}`, { method: "DELETE" })
+}
+
 // ---- server identity (contract: apps/api/server/schemas.py) ---------------
 // GET /api/server — public and cookie-free. Only the fields the web client
 // reads are listed; the Flutter client is generated from the full schema.

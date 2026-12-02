@@ -111,6 +111,12 @@ class InviteListOut(Schema):
     items: list[InviteOut]
 
 
+class MemberInviteListOut(Schema):
+    items: list[InviteOut]
+    used_in_window: int
+    limit: int
+
+
 # ---- registration ----------------------------------------------------------
 
 

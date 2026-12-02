@@ -36,16 +36,16 @@ production data was changed.
 | Area | Verified state | Gap, dependency or risk |
 | --- | --- | --- |
 | Goods and service listings | Create/edit, hide, photos, tags, city and approximate location work through the API and web; server-side search pages the public feed. Listing kind (`goods`/`services`) is explicit and searchable. Service offers also carry an optional free-form arrangement/schedule note. | Structured service mode, duration, qualifications and coverage are not modeled. Flutter cannot publish service-kind listings yet. |
-| Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. | Category tag aggregation scans published tag JSON; query-count and large-catalog performance are unmeasured. |
-| Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | Performance at large catalogues is unmeasured. No PostGIS dependency is justified yet. |
+| Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. A 3,000-listing SQLite benchmark returned a page in 3 SQL queries (18.8 ms in this local run). | Category tag aggregation still scans published tag JSON. PostgreSQL benchmark results and real deployment latency are unknown. |
+| Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | The 3,000-row baseline is SQLite only. No PostGIS dependency is justified by current evidence. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require an active configured slug. Existing category slugs are preserved by the migration. | The web now consumes the public category API. Tags remain up to eight slug strings in JSON; multi-category assignment and a normalized tag taxonomy are still absent. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
 | Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Future offer notices use the same capped in-app inbox. A 250-interest fixture asserts bounded query count. | No external/background channel, semantic matching or wall-clock/PostgreSQL benchmark. Matching is synchronous and database-local. |
-| Community and trust | Operator-managed, single-use invitation tokens are hashed, expire and are revocable. Seller profiles, favorites, member listing reports and superuser hide/dismiss/restore moderation with audit history exist. Password, registration, invite validation and TOTP failures use shared DB-backed limits. | No member invitation relationships/quotas, appeals, message moderation, transaction reputation or trust levels. Proxy address attribution depends on `LIMEN_TRUSTED_PROXY_CIDRS`; PostgreSQL concurrency is not yet verified. |
+| Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Seller profiles, favorites, member listing reports and superuser hide/dismiss/restore moderation with audit history exist. Auth failures use shared DB-backed limits. | No waitlist, appeals, message moderation, transaction reputation or trust levels. Proxy address attribution depends on `LIMEN_TRUSTED_PROXY_CIDRS`; PostgreSQL concurrency is not yet verified. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags support deterministic matching. | No multiple persisted categories, private shadow-tag model, semantic matching provider interface or local-model integration. Basic exchange must remain independent of AI. |
-| Mobile and channels | Flutter has server discovery, branding, layouts, map and a publishing wizard. | No member sign-in, favorites, messages, structured exchange, internal notifications or parity feed. No WhatsApp integration. |
-| Operations and quality | Django tests and UI tests run in CI. Migrations are checked. A matching query-count fixture covers 250 candidate interests. Auth throttles and cleanup use the application database. SQLite is the local/default test database; Psycopg is installed. | No PostgreSQL CI job or wall-clock performance benchmark; search has no query budget or metrics. Media bytes in the DB are simple and portable, but increase backup and database costs. |
+| Mobile and channels | Flutter has server discovery, branding, layouts, map and a publishing wizard. OpenAPI now exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
+| Operations and quality | Django and UI tests run in CI; migrations are checked. Matching query-count fixtures cover 250 interests. Auth throttles and token cleanup use the application database. A PostgreSQL 16 CI job runs the API suite and spatial benchmark. | The PostgreSQL job has not been verified from this checkout. Local performance evidence is SQLite only, with no real deployment latency or runtime metrics. Media bytes in the DB increase backup and database costs. |
 
 ### Baseline note
 
@@ -612,15 +612,43 @@ reversible foundations continues meanwhile.
   store the token in plain preferences. Current secure-storage package choice
   remains unverified in this environment.
 
+### 20. Let members invite people into their community
+
+- Added owner-scoped invitation history and creation/revocation endpoints.
+  The existing single-use token model now records member inviter and redeemer
+  as a traceable relationship; the raw token remains returned once only.
+- Added a per-instance rolling quota (`LIMEN_MEMBER_INVITES_PER_30_DAYS`,
+  default 3, range 0–50; 0 disables member invitations). Used and revoked
+  invitations consume quota for their 30-day window. The quota check is
+  serialized by locking the issuer row, and `Retry-After` indicates when an
+  invite slot is expected to reopen. Admin invite controls remain separate.
+- Hypothesis: a small initial cap supports trusted local growth without making
+  the invite graph an irreversible gate. Communities can change the quota or
+  disable it, so this does not establish a permanent cascade policy.
+- Added the member-facing invitation page, account-menu and drawer links,
+  optional email binding, copyable invite URL, status/history and pending-link
+  revocation. The UI makes clear that links expire in seven days and no email
+  is sent. Private invite listing responses are `private, no-store`.
+- No new dependency or migration was needed. Email addresses are validated;
+  invitation history is scoped to its issuer. A member can see the email of a
+  person who redeemed their invite, as already exposed in the operator history.
+- Tests cover quota enforcement, revocation, owner isolation, validation,
+  cache policy, one-time token handling and the complete registration path.
+  Full API suite passed (307 discovered, 305 run, 2 expected skips); Ruff,
+  formatting, migration consistency and Django checks passed. Web lint and
+  production build passed; Vite still reports the existing large MapLibre
+  bundle warning.
+
 ## Next concrete objective
 
 Integrate the new bearer API into Flutter using OS-backed credential storage,
 then implement mobile sign-in/sign-out and authenticated member actions. Run
 Flutter formatting/analyzer/tests for the publisher, feed filter and auth when
-the SDK is available. Capture the PostgreSQL benchmark, migration and
-concurrency results from CI; verify trusted-proxy attribution only with the
-actual configured staging proxy network, which must not be guessed. The client
-must use an OS-backed credential store rather than plain preferences.
+the SDK is available. Capture the PostgreSQL benchmark, invitation quota,
+migration and concurrency results from CI; verify trusted-proxy attribution
+only with the actual configured staging proxy network, which must not be
+guessed. The client must use an OS-backed credential store rather than plain
+preferences.
 The current candidate is `flutter_secure_storage` 11.2.0: its [package
 documentation](https://pub.dev/packages/flutter_secure_storage) lists Android
 and iOS secure storage, while its web implementation requires HTTPS.

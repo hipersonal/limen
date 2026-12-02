@@ -64,6 +64,14 @@ origin allowlist before cross-origin access is enabled.
 Schedule `uv run python manage.py cleanup_mobile_tokens` daily; revoked or
 expired rows are retained for 30 days before pruning.
 
+Members can view, create and revoke their own invitations through
+`GET/POST /auth/me/invites` and `DELETE /auth/me/invites/{id}`. The default is
+three invitations per member in a rolling 30-day window, including invitations
+already used or revoked; set `LIMEN_MEMBER_INVITES_PER_30_DAYS=0` to disable
+this feature (allowed range: 0–50). Invite relationships are recorded through
+the existing `Invite.created_by` and `Invite.used_by` fields. Links expire
+after seven days, and the instance does not send invitation email.
+
 **Never use ninja's `django_auth`.** It accepts any authenticated Django
 session. The classes in `accounts/auth.py` require a verified password session
 for members and a completed TOTP step for privileged accounts.

@@ -230,6 +230,118 @@ class MapOriginPoint {
       };
 }
 
+/// Generated from the `InviteOut` OpenAPI schema.
+class InviteOut {
+  const InviteOut({
+    required this.id,
+    required this.email,
+    required this.status,
+    required this.createdAt,
+    required this.expiresAt,
+    this.usedByEmail,
+  });
+
+  final String id;
+  final String email;
+  final String status;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+  final String? usedByEmail;
+
+  factory InviteOut.fromJson(Map<String, dynamic> json) => InviteOut(
+        id: json['id'] as String,
+        email: json['email'] as String,
+        status: json['status'] as String,
+        createdAt: DateTime.parse(json['created_at'] as String),
+        expiresAt: DateTime.parse(json['expires_at'] as String),
+        usedByEmail: json['used_by_email'] == null ? null : json['used_by_email'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'email': email,
+        'status': status,
+        'created_at': createdAt.toIso8601String(),
+        'expires_at': expiresAt.toIso8601String(),
+        if (usedByEmail != null) 'used_by_email': usedByEmail,
+      };
+}
+
+/// Generated from the `MemberInviteListOut` OpenAPI schema.
+class MemberInviteListOut {
+  const MemberInviteListOut({
+    required this.items,
+    required this.usedInWindow,
+    required this.limit,
+  });
+
+  final List<InviteOut> items;
+  final int usedInWindow;
+  final int limit;
+
+  factory MemberInviteListOut.fromJson(Map<String, dynamic> json) => MemberInviteListOut(
+        items: (json['items'] as List<dynamic>).map((e) => InviteOut.fromJson(e as Map<String, dynamic>)).toList(),
+        usedInWindow: json['used_in_window'] as int,
+        limit: json['limit'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+        'used_in_window': usedInWindow,
+        'limit': limit,
+      };
+}
+
+/// Generated from the `InviteCreateOut` OpenAPI schema.
+class InviteCreateOut {
+  const InviteCreateOut({
+    required this.id,
+    required this.email,
+    required this.token,
+    required this.url,
+    required this.expiresAt,
+  });
+
+  final String id;
+  final String email;
+  final String token;
+  final String url;
+  final DateTime expiresAt;
+
+  factory InviteCreateOut.fromJson(Map<String, dynamic> json) => InviteCreateOut(
+        id: json['id'] as String,
+        email: json['email'] as String,
+        token: json['token'] as String,
+        url: json['url'] as String,
+        expiresAt: DateTime.parse(json['expires_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'email': email,
+        'token': token,
+        'url': url,
+        'expires_at': expiresAt.toIso8601String(),
+      };
+}
+
+/// Generated from the `InviteCreateIn` OpenAPI schema.
+class InviteCreateIn {
+  const InviteCreateIn({
+    this.email,
+  });
+
+  final String? email;
+
+  factory InviteCreateIn.fromJson(Map<String, dynamic> json) => InviteCreateIn(
+        email: json['email'] == null ? null : json['email'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        if (email != null) 'email': email,
+      };
+}
+
 /// Generated from the `DashboardListingOut` OpenAPI schema.
 class DashboardListingOut {
   const DashboardListingOut({
@@ -305,56 +417,6 @@ class UserListOut {
       };
 }
 
-/// Generated from the `InviteCreateOut` OpenAPI schema.
-class InviteCreateOut {
-  const InviteCreateOut({
-    required this.id,
-    required this.email,
-    required this.token,
-    required this.url,
-    required this.expiresAt,
-  });
-
-  final String id;
-  final String email;
-  final String token;
-  final String url;
-  final DateTime expiresAt;
-
-  factory InviteCreateOut.fromJson(Map<String, dynamic> json) => InviteCreateOut(
-        id: json['id'] as String,
-        email: json['email'] as String,
-        token: json['token'] as String,
-        url: json['url'] as String,
-        expiresAt: DateTime.parse(json['expires_at'] as String),
-      );
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'email': email,
-        'token': token,
-        'url': url,
-        'expires_at': expiresAt.toIso8601String(),
-      };
-}
-
-/// Generated from the `InviteCreateIn` OpenAPI schema.
-class InviteCreateIn {
-  const InviteCreateIn({
-    this.email,
-  });
-
-  final String? email;
-
-  factory InviteCreateIn.fromJson(Map<String, dynamic> json) => InviteCreateIn(
-        email: json['email'] == null ? null : json['email'] as String,
-      );
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-        if (email != null) 'email': email,
-      };
-}
-
 /// Generated from the `InviteListOut` OpenAPI schema.
 class InviteListOut {
   const InviteListOut({
@@ -369,43 +431,6 @@ class InviteListOut {
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'items': items.map((e) => e.toJson()).toList(),
-      };
-}
-
-/// Generated from the `InviteOut` OpenAPI schema.
-class InviteOut {
-  const InviteOut({
-    required this.id,
-    required this.email,
-    required this.status,
-    required this.createdAt,
-    required this.expiresAt,
-    this.usedByEmail,
-  });
-
-  final String id;
-  final String email;
-  final String status;
-  final DateTime createdAt;
-  final DateTime expiresAt;
-  final String? usedByEmail;
-
-  factory InviteOut.fromJson(Map<String, dynamic> json) => InviteOut(
-        id: json['id'] as String,
-        email: json['email'] as String,
-        status: json['status'] as String,
-        createdAt: DateTime.parse(json['created_at'] as String),
-        expiresAt: DateTime.parse(json['expires_at'] as String),
-        usedByEmail: json['used_by_email'] == null ? null : json['used_by_email'] as String,
-      );
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'email': email,
-        'status': status,
-        'created_at': createdAt.toIso8601String(),
-        'expires_at': expiresAt.toIso8601String(),
-        if (usedByEmail != null) 'used_by_email': usedByEmail,
       };
 }
 

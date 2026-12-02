@@ -184,6 +184,33 @@
       "reviewed": "reviewed {date}",
       "pagination": "Report pages"
     },
+    "myInvites": {
+      "title": "My invitations",
+      "inviteSomeone": "Invite someone to Merkado",
+      "quota": "You have used {used} of {limit} invitations available in the last 30 days.",
+      "disabled": "Member invitations are disabled in this community.",
+      "emailLabel": "Person's email",
+      "emailOptional": "Optional",
+      "explanation": "The link expires in 7 days. We do not send email; share it directly with the person.",
+      "create": "Create invitation",
+      "created": "Invitation created. It expires on {date}.",
+      "inviteLink": "Invitation link",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "history": "Invitations sent",
+      "empty": "You have not sent any invitations yet.",
+      "openInvite": "Open invitation link",
+      "expiresOn": "Expires on {date}",
+      "revoke": "Revoke",
+      "loadError": "Your invitations could not be loaded.",
+      "error": "The action could not be completed. Check your available quota and try again.",
+      "status": {
+        "pending": "Pending",
+        "used": "Redeemed",
+        "expired": "Expired",
+        "revoked": "Revoked"
+      }
+    },
     "reportSent": "Report submitted for review.",
     "reportReason": "What is the issue?",
     "reportDetails": "Briefly tell us what happened (optional)",

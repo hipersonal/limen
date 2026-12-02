@@ -432,6 +432,139 @@
         ]
       }
     },
+    "/api/auth/me/invites": {
+      "get": {
+        "operationId": "accounts_api_list_member_invites",
+        "summary": "List Member Invites",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberInviteListOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "accounts_api_create_member_invite",
+        "summary": "Create Member Invite",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteCreateOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/auth/me/invites/{invite_id}": {
+      "delete": {
+        "operationId": "accounts_api_revoke_member_invite",
+        "summary": "Revoke Member Invite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Invite Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/dashboard": {
       "get": {
         "operationId": "accounts_api_dashboard",
@@ -492,6 +625,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InviteCreateOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -4561,6 +4704,125 @@
         "title": "MapOriginPoint",
         "type": "object"
       },
+      "InviteOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "used_by_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Used By Email"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "status",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "InviteOut",
+        "type": "object"
+      },
+      "MemberInviteListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InviteOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "used_in_window": {
+            "title": "Used In Window",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "used_in_window",
+          "limit"
+        ],
+        "title": "MemberInviteListOut",
+        "type": "object"
+      },
+      "InviteCreateOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "token",
+          "url",
+          "expires_at"
+        ],
+        "title": "InviteCreateOut",
+        "type": "object"
+      },
+      "InviteCreateIn": {
+        "properties": {
+          "email": {
+            "default": "",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "title": "InviteCreateIn",
+        "type": "object"
+      },
       "DashboardListingOut": {
         "properties": {
           "id": {
@@ -4637,52 +4899,6 @@
         "title": "UserListOut",
         "type": "object"
       },
-      "InviteCreateOut": {
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "email": {
-            "title": "Email",
-            "type": "string"
-          },
-          "token": {
-            "title": "Token",
-            "type": "string"
-          },
-          "url": {
-            "title": "Url",
-            "type": "string"
-          },
-          "expires_at": {
-            "format": "date-time",
-            "title": "Expires At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "email",
-          "token",
-          "url",
-          "expires_at"
-        ],
-        "title": "InviteCreateOut",
-        "type": "object"
-      },
-      "InviteCreateIn": {
-        "properties": {
-          "email": {
-            "default": "",
-            "title": "Email",
-            "type": "string"
-          }
-        },
-        "title": "InviteCreateIn",
-        "type": "object"
-      },
       "InviteListOut": {
         "properties": {
           "items": {
@@ -4697,53 +4913,6 @@
           "items"
         ],
         "title": "InviteListOut",
-        "type": "object"
-      },
-      "InviteOut": {
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "email": {
-            "title": "Email",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "expires_at": {
-            "format": "date-time",
-            "title": "Expires At",
-            "type": "string"
-          },
-          "used_by_email": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Used By Email"
-          }
-        },
-        "required": [
-          "id",
-          "email",
-          "status",
-          "created_at",
-          "expires_at"
-        ],
-        "title": "InviteOut",
         "type": "object"
       },
       "RegisterValidateOut": {

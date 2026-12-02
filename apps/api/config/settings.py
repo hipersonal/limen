@@ -112,6 +112,13 @@ LIMEN_TRUSTED_PROXY_CIDRS = _env_list("LIMEN_TRUSTED_PROXY_CIDRS", "")
 LIMEN_MOBILE_TOKEN_TTL_DAYS = int(os.environ.get("LIMEN_MOBILE_TOKEN_TTL_DAYS", "30"))
 if not 1 <= LIMEN_MOBILE_TOKEN_TTL_DAYS <= 90:
     raise ImproperlyConfigured("LIMEN_MOBILE_TOKEN_TTL_DAYS must be between 1 and 90")
+LIMEN_MEMBER_INVITES_PER_30_DAYS = int(
+    os.environ.get("LIMEN_MEMBER_INVITES_PER_30_DAYS", "3")
+)
+if not 0 <= LIMEN_MEMBER_INVITES_PER_30_DAYS <= 50:
+    raise ImproperlyConfigured(
+        "LIMEN_MEMBER_INVITES_PER_30_DAYS must be between 0 and 50"
+    )
 try:
     for trusted_proxy_cidr in LIMEN_TRUSTED_PROXY_CIDRS:
         ipaddress.ip_network(trusted_proxy_cidr, strict=False)

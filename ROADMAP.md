@@ -43,6 +43,11 @@ before you start.
 - **Needs and capacities**: members can request goods/services, declare what
   they can provide, receive deterministic opt-in matches in a rate-limited
   internal inbox and reply privately. No external push channel is used.
+- **Community invitations**: members can issue a configured number of
+  single-use invitation links per rolling 30-day window. The system records
+  inviter and redeemer, lets inviters revoke pending links and keeps member
+  history private. No automated email, waitlist or cascading trust-level
+  policy exists yet.
 - **Offer circulation**: members can subscribe privately to future offers by
   type, category, tags and city/radius. Notices are opt-in, deduplicated, and
   share the internal inbox's daily cap.
@@ -108,7 +113,9 @@ Ranked by what each step unblocks.
    setting.
 6. **Moderation follow-through.** Extend review coverage to messages and member
    reports, with appeals and appropriate retention rules. Listing reports
-   already have an operator queue and audited reversible actions.
+   already have an operator queue and audited reversible actions. Configurable
+   member invites now record inviter/redeemer; waitlist and trust-level policies
+   remain open product work.
 7. **Hardening.** Shared per-account/address auth throttles are implemented.
    Verify them with the PostgreSQL 16 CI job and staging proxy settings; then
    extend PostgreSQL CI coverage to any remaining backend-specific paths. A

@@ -95,6 +95,10 @@ reads those before merging a release tag (see
   token endpoints; a daily cleanup command prunes tokens after 30 days of
   revocation/expiry. Secure token persistence and authenticated Flutter flows
   remain pending.
+- Members can issue and revoke single-use invitation links, inspect their
+  invite history and see who redeemed each link. A configurable rolling
+  30-day quota defaults to three and can be disabled per instance; no email is
+  sent automatically.
 
 ### Upgrade notes
 
@@ -131,6 +135,9 @@ reads those before merging a release tag (see
   authentication. `LIMEN_MOBILE_TOKEN_TTL_DAYS` defaults to 30 and accepts
   values from 1 to 90. Existing web sessions and operator TOTP enrollment are
   unaffected.
+- Set `LIMEN_MEMBER_INVITES_PER_30_DAYS` to configure the member-issued invite
+  quota (default 3, allowed range 0–50; zero disables member invitations). No
+  migration or external mail provider is required.
 
 ### Changed
 

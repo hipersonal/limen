@@ -184,6 +184,33 @@
       "reviewed": "revisado el {date}",
       "pagination": "Páginas de reportes"
     },
+    "myInvites": {
+      "title": "Mis invitaciones",
+      "inviteSomeone": "Invitá a alguien a Merkado",
+      "quota": "Usaste {used} de {limit} invitaciones disponibles en los últimos 30 días.",
+      "disabled": "Las invitaciones de miembros están deshabilitadas en esta comunidad.",
+      "emailLabel": "Correo de la persona",
+      "emailOptional": "Opcional",
+      "explanation": "El enlace vence en 7 días. No enviamos correos: compartilo directamente con esa persona.",
+      "create": "Crear invitación",
+      "created": "Invitación creada. Vence el {date}.",
+      "inviteLink": "Enlace de invitación",
+      "copy": "Copiar enlace",
+      "copied": "Copiado",
+      "history": "Invitaciones emitidas",
+      "empty": "Todavía no emitiste invitaciones.",
+      "openInvite": "Enlace abierto",
+      "expiresOn": "Vence el {date}",
+      "revoke": "Revocar",
+      "loadError": "No se pudieron cargar tus invitaciones.",
+      "error": "No se pudo completar la operación. Revisá el cupo disponible e intentá de nuevo.",
+      "status": {
+        "pending": "Pendiente",
+        "used": "Canjeada",
+        "expired": "Vencida",
+        "revoked": "Revocada"
+      }
+    },
     "reportSent": "Reporte enviado para revisión.",
     "reportReason": "¿Qué querés reportar?",
     "reportDetails": "Contanos brevemente qué pasó (opcional)",

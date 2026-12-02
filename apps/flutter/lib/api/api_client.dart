@@ -101,6 +101,30 @@ class LimenApiClient {
     await _dio.put<void>('/api/auth/me/map-origin/$city', data: body.toJson());
   }
 
+  /// List Member Invites
+  /// `GET /api/auth/me/invites`
+  Future<MemberInviteListOut> listMemberInvites() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/auth/me/invites');
+    return MemberInviteListOut.fromJson(response.data!);
+  }
+
+  /// Create Member Invite
+  /// `POST /api/auth/me/invites`
+  Future<InviteCreateOut> createMemberInvite({
+    required InviteCreateIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/auth/me/invites', data: body.toJson());
+    return InviteCreateOut.fromJson(response.data!);
+  }
+
+  /// Revoke Member Invite
+  /// `DELETE /api/auth/me/invites/{invite_id}`
+  Future<void> revokeMemberInvite({
+    required String inviteId,
+  }) async {
+    await _dio.delete<void>('/api/auth/me/invites/$inviteId');
+  }
+
   /// Dashboard
   /// `GET /api/dashboard`
   Future<DashboardOut> dashboard() async {

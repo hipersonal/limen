@@ -5,11 +5,13 @@ contract; security.py for the pre-auth session mechanics."""
 import hashlib
 import secrets
 from datetime import timedelta
+from uuid import UUID
 
 from django.conf import settings
 from django.contrib.auth import authenticate, logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import HttpResponse
@@ -34,6 +36,7 @@ from .schemas import (
     LoginOut,
     MapOriginOut,
     MapOriginPoint,
+    MemberInviteListOut,
     MobileTokenOut,
     RegisterIn,
     RegisterValidateOut,
@@ -325,6 +328,107 @@ def save_map_origin(request, city: str, payload: MapOriginPoint):
     return 204, None
 
 
+def _invite_payload(invite: Invite, raw: str) -> dict:
+    url = f"{settings.FRONTEND_ORIGIN}/admin/register?token={raw}"
+    return {
+        "id": invite.id,
+        "email": invite.email,
+        "token": raw,
+        "url": url,
+        "expires_at": invite.expires_at,
+    }
+
+
+def _clean_invite_email(value: str) -> tuple[str | None, tuple[int, dict] | None]:
+    email = value.strip()
+    if not email:
+        return "", None
+    if len(email) > 254:
+        return None, (400, {"detail": "invalid_email"})
+    try:
+        validate_email(email)
+    except ValidationError:
+        return None, (400, {"detail": "invalid_email"})
+    return email, None
+
+
+@api.get("/auth/me/invites", auth=session_auth, response=MemberInviteListOut)
+def list_member_invites(request, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
+    window_start = timezone.now() - timedelta(days=30)
+    invitations = Invite.objects.filter(created_by=request.auth).select_related(
+        "used_by"
+    )
+    return {
+        "items": list(invitations),
+        "used_in_window": invitations.filter(created_at__gte=window_start).count(),
+        "limit": settings.LIMEN_MEMBER_INVITES_PER_30_DAYS,
+    }
+
+
+@api.post(
+    "/auth/me/invites",
+    auth=session_auth,
+    response={201: InviteCreateOut, 400: ErrorOut, 403: ErrorOut, 429: ErrorOut},
+)
+def create_member_invite(request, payload: InviteCreateIn, response: HttpResponse):
+    limit = settings.LIMEN_MEMBER_INVITES_PER_30_DAYS
+    if limit == 0:
+        return 403, {"detail": "member_invites_disabled"}
+    email, error = _clean_invite_email(payload.email)
+    if error:
+        return error
+
+    window_start = timezone.now() - timedelta(days=30)
+    with transaction.atomic():
+        User.objects.select_for_update().get(pk=request.auth.pk)
+        used = Invite.objects.filter(
+            created_by=request.auth, created_at__gte=window_start
+        ).count()
+        if used >= limit:
+            oldest = (
+                Invite.objects.filter(
+                    created_by=request.auth, created_at__gte=window_start
+                )
+                .order_by("created_at")
+                .values_list("created_at", flat=True)
+                .first()
+            )
+            retry_after = max(
+                1, int((oldest + timedelta(days=30) - timezone.now()).total_seconds())
+            )
+            response["Retry-After"] = str(retry_after)
+            return 429, {"detail": "member_invite_limit_reached"}
+
+        raw, token_hash = security.new_invite_token()
+        invite = Invite.objects.create(
+            email=email,
+            token_hash=token_hash,
+            created_by=request.auth,
+            expires_at=timezone.now() + security.INVITE_TTL,
+        )
+    response["Cache-Control"] = "no-store"
+    return 201, _invite_payload(invite, raw)
+
+
+@api.delete(
+    "/auth/me/invites/{invite_id}",
+    auth=session_auth,
+    response={204: None, 404: ErrorOut},
+)
+def revoke_member_invite(request, invite_id: UUID):
+    updated = Invite.objects.filter(
+        pk=invite_id,
+        created_by=request.auth,
+        used_at__isnull=True,
+        revoked_at__isnull=True,
+        expires_at__gt=timezone.now(),
+    ).update(revoked_at=timezone.now())
+    if not updated:
+        return 404, {"detail": "not_found"}
+    return 204, None
+
+
 # ---- users / invites (superuser only) ---------------------------------------
 
 
@@ -349,23 +453,23 @@ def list_users(request):
     return 200, {"items": list(User.objects.order_by("date_joined"))}
 
 
-@api.post("/invites", auth=superuser_auth, response={201: InviteCreateOut})
+@api.post(
+    "/invites",
+    auth=superuser_auth,
+    response={201: InviteCreateOut, 400: ErrorOut},
+)
 def create_invite(request, payload: InviteCreateIn):
+    email, error = _clean_invite_email(payload.email)
+    if error:
+        return error
     raw, token_hash = security.new_invite_token()
     invite = Invite.objects.create(
-        email=payload.email.strip(),
+        email=email,
         token_hash=token_hash,
         created_by=request.auth,
         expires_at=timezone.now() + security.INVITE_TTL,
     )
-    url = f"{settings.FRONTEND_ORIGIN}/admin/register?token={raw}"
-    return 201, {
-        "id": invite.id,
-        "email": invite.email,
-        "token": raw,
-        "url": url,
-        "expires_at": invite.expires_at,
-    }
+    return 201, _invite_payload(invite, raw)
 
 
 @api.get("/invites", auth=superuser_auth, response={200: InviteListOut})
