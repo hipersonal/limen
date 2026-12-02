@@ -37,7 +37,7 @@ production data was changed.
 | --- | --- | --- |
 | Goods and service listings | Create/edit, hide, photos, tags, city and approximate location work through the API and web; server-side search pages the public feed. Listing kind (`goods`/`services`) is explicit and searchable. Service offers also carry an optional free-form arrangement/schedule note. | Structured service mode, duration, qualifications and coverage are not modeled. Flutter cannot publish service-kind listings yet. |
 | Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. A current 3,000-listing SQLite benchmark returned a page in 4 SQL queries (25 ms in this local run). Category tag aggregation uses a normalized relational projection rather than scanning listing JSON. | PostgreSQL benchmark results and real deployment latency are unknown. |
-| Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | The 3,000-row baseline is SQLite only. No PostGIS dependency is justified by current evidence. |
+| Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | The 3,000-row baseline and staging are SQLite. A read-only CT108 SQL microbenchmark found 1.3–2.2 ms catalogue/bounding-box reads at 3,000 listings, but this is not end-to-end request latency. No PostGIS dependency is justified by current evidence. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require active configured slugs. Listings support up to ten category assignments while retaining the primary slug for old clients. The web consumes the catalog API and displays all assigned category labels across discovery surfaces. Tags remain up to eight slug strings in JSON, with a normalized relational projection used for aggregation and matching. | PostgreSQL plans for multi-category joins remain unverified. A first-class, operator-managed tag taxonomy is absent; tags are still free-form validated slugs. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
 | Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opted-in published goods and service listings; deduplicated notices and private need replies. Need and capacity creation have configurable daily member limits. Future offer notices use the same capped in-app inbox. Fan-out synchronizes with preference and interest changes to preserve opt-out; pausing/deleting an interest prunes unsupported pending notices while preserving delivered history and notices backed by another active interest. A 3,000-interest fixture asserts bounded query count. | No external/background channel, semantic matching or PostgreSQL execution/benchmark. Matching is synchronous and database-local. |
@@ -2247,16 +2247,30 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   `https://merkado.datalab.ar/messages`.
 - No API, database, or user data changed. No push was made.
 
-### 97. Recheck the available API test environment
+### 97. Locate the existing Django test environment
 
 - Tried to run the API suite from the current clone. `python` is not installed,
   `python3` has no Django module, and `uv` is unavailable. The deployed
-  application tree has no discoverable virtualenv in this execution
-  namespace. No dependencies were installed, and no staging database was
-  opened or changed.
-- The latest frontend increment did pass its TypeScript production build, but
-  that does not verify backend behavior. Until an existing Django environment
-  is exposed, API tests cannot be rerun from this session. The next product
-  step remains to wait for the owner's review of the Messages spacing, then
-  consume paginated opportunity notices in the UI as a separately reviewable
-  increment. Flutter remains paused; no push was made.
+  virtualenv was initially missed because its Python binaries are symlinks.
+  A follow-up found `/srv/limen/venv/bin/python`; see the API suite results in
+  section 98. No dependencies were installed.
+
+### 98. Revalidate the API suite and staging catalog query plans
+
+- Ran the clone's complete Django suite using the already installed staging
+  virtualenv, with Django's temporary test database: 376 tests passed with 13
+  expected skips. Django system checks reported no issues. The warning that
+  the clone lacks a `staticfiles/` directory did not fail checks or tests.
+- Opened the staging SQLite file read-only and ran `EXPLAIN QUERY PLAN` plus
+  20 direct SQL samples per query. The 3,000-row catalogue's city feed used
+  `listing_city_geo_idx` and a temporary B-tree for sorting (1.312 ms median
+  for a 24-row page); city/category used `listing_feed_created_idx` and a
+  temporary B-tree for the final ID tie-break (0.028 ms median, 14 matches);
+  a broad city bounding-box scan returned 3,000 candidate rows in 2.157 ms
+  median. These microbenchmarks do not represent full API latency, but they do
+  not justify adding more indexes at this catalogue size. No staging data or
+  schema changed.
+- The web build and public asset smoke checks remain recorded in section 96.
+  The next product-facing increment remains the web consumer for opportunity
+  notice pagination, after the owner reviews the current Messages spacing.
+  Flutter remains paused; no push was made.
