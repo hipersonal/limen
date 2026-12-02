@@ -1131,3 +1131,29 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   page and `/api/server`. Browser review of **Mis publicaciones** is now the
   next checkpoint. Flutter remains paused; no production deploy or push to
   `origin` occurred.
+
+### 42. Persistent unread-message badges in the header
+
+- Added a private unread count for incoming listing messages, shown on both the
+  header Messages icon and notifications bell. The bell now opens the Messages
+  inbox. The count refreshes on sign-in, every 30 seconds, and immediately
+  after read acknowledgements.
+- Added per-message `read_at` state and a recipient-only read endpoint. In the
+  web inbox, an incoming message is acknowledged once its row enters the
+  viewport; sender's own messages do not count. Existing messages are
+  backfilled as read because the prior app had no read-state evidence. The
+  count currently covers listing inquiry messages, matching the existing
+  `/messages` surface; barter and opportunity conversations remain separate.
+- Verification: complete API suite passed (341 tests, 6 expected skips),
+  `check` and migration drift check passed. Web ESLint and production build
+  passed; the existing large MapLibre bundle warning remains. Staging backup,
+  migration rehearsal and deployment completed. The exact staging DB copy
+  passed `quick_check` after migration and retained 3,000 listings; its five
+  historical messages were backfilled as read. The live DB also passes
+  `quick_check` and retains 3,000 listings. `limen-api` is active; public
+  `/`, `/api/server`, `/api/market/listings?limit=1` and `/api/openapi.json`
+  returned 200. The protected unread-count endpoint returns 401 without a
+  session, and the public OpenAPI document contains the new route. The built
+  header bundle is live at `/assets/index-GzH3TKNO.js`. Backup is in
+  `/srv/limen/backups/20261202-134157-unread-message-badges/`. Flutter remains
+  paused; no production deploy or push to `origin` occurred.

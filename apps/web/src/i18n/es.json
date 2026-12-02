@@ -8,6 +8,8 @@
     "opportunities": "Oportunidades",
     "wall": "Muro",
     "notifications": "Notificaciones",
+    "unreadMessageOne": "{count} mensaje sin leer",
+    "unreadMessages": "{count} mensajes sin leer",
     "help": "Ayuda",
     "home": "Inicio",
     "search": "Buscar en tu zona…",

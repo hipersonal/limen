@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 
 import { ListingResults } from "@/components/listing-results"
@@ -12,6 +12,8 @@ import { useAdminAuth } from "@/lib/admin-auth"
 import {
   getFavorites,
   getMessages,
+  markListingMessageRead,
+  UNREAD_MESSAGES_CHANGED_EVENT,
   type ListingMessage,
   type PublishedListing,
 } from "@/lib/api"
@@ -70,7 +72,7 @@ export function MarketInboxPage({
           (isFavorites ? (
             <Favorites key={state.user.id} covered={covered} />
           ) : (
-            <Inbox key={state.user.id} />
+            <Inbox key={state.user.id} userId={state.user.id} />
           ))}
       </main>
       <SiteFooter />
@@ -125,7 +127,7 @@ function Favorites({ covered }: { covered: boolean }) {
   )
 }
 
-function Inbox() {
+function Inbox({ userId }: { userId: number }) {
   const { t, locale } = useI18n()
   const [items, setItems] = useState<ListingMessage[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -145,6 +147,15 @@ function Inbox() {
     }
   }, [])
 
+  const handleRead = useCallback((messageId: number, readAt: string) => {
+    setItems((previous) =>
+      previous?.map((item) =>
+        item.id === messageId ? { ...item, read_at: readAt } : item
+      ) ?? null
+    )
+    window.dispatchEvent(new Event(UNREAD_MESSAGES_CHANGED_EVENT))
+  }, [])
+
   if (failed) return <p role="alert">{t("market.error")}</p>
   if (!items) return <p role="status">{t("market.loading")}</p>
   if (items.length === 0) return <p>{t("market.empty.messages")}</p>
@@ -157,36 +168,102 @@ function Inbox() {
   return (
     <ul className="space-y-4">
       {items.map((item) => (
-        <li key={item.id} className="space-y-2 rounded-lg border p-4">
-          <h2 className="font-semibold">{item.listing_title}</h2>
-          <p className="text-sm text-muted-foreground">
-            {t("market.byline", {
-              sender: item.sender,
-              recipient: item.recipient,
-            })}{" "}
-            ·{" "}
-            <time dateTime={item.created_at}>
-              {date.format(new Date(item.created_at))}
-            </time>
-          </p>
-          <p className="break-words whitespace-pre-wrap">{item.body}</p>
-          {item.body !== "[Mensaje oculto por moderación]" && (
-            <MessageReportForm target="listing" messageId={item.id} />
-          )}
-          <details>
-            <summary className="mb-3 cursor-pointer">
-              {t("market.reply")}
-            </summary>
-            <MessageForm
-              listingId={item.listing_id ?? 0}
-              replyTo={item.id}
-              onSent={(message) =>
-                setItems((previous) => [message, ...(previous ?? [])])
-              }
-            />
-          </details>
-        </li>
+        <InboxMessage
+          key={item.id}
+          item={item}
+          userId={userId}
+          date={date}
+          onRead={handleRead}
+          onSent={(message) =>
+            setItems((previous) => [message, ...(previous ?? [])])
+          }
+        />
       ))}
     </ul>
+  )
+}
+
+function InboxMessage({
+  item,
+  userId,
+  date,
+  onRead,
+  onSent,
+}: {
+  item: ListingMessage
+  userId: number
+  date: Intl.DateTimeFormat
+  onRead: (id: number, readAt: string) => void
+  onSent: (message: ListingMessage) => void
+}) {
+  const { t } = useI18n()
+  const rowRef = useRef<HTMLLIElement>(null)
+  const attempted = useRef(false)
+
+  useEffect(() => {
+    if (item.sender_id === userId || item.read_at) return
+    const row = rowRef.current
+    if (!row) return
+    let current = true
+    const markRead = () => {
+      if (attempted.current) return
+      attempted.current = true
+      markListingMessageRead(item.id).then(
+        ({ read }) => {
+          if (current && read) onRead(item.id, new Date().toISOString())
+        },
+        () => {
+          attempted.current = false
+        },
+      )
+    }
+    if (typeof IntersectionObserver === "undefined") {
+      markRead()
+      return () => {
+        current = false
+      }
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect()
+          markRead()
+        }
+      },
+      { threshold: 0.2 },
+    )
+    observer.observe(row)
+    return () => {
+      current = false
+      observer.disconnect()
+    }
+  }, [item.id, item.read_at, item.sender_id, onRead, userId])
+
+  return (
+    <li ref={rowRef} className="space-y-2 rounded-lg border p-4">
+      <h2 className="font-semibold">{item.listing_title}</h2>
+      <p className="text-sm text-muted-foreground">
+        {t("market.byline", {
+          sender: item.sender,
+          recipient: item.recipient,
+        })}{" "}
+        ·{" "}
+        <time dateTime={item.created_at}>
+          {date.format(new Date(item.created_at))}
+        </time>
+      </p>
+      <p className="break-words whitespace-pre-wrap">{item.body}</p>
+      {item.body !== "[Mensaje oculto por moderación]" && (
+        <MessageReportForm target="listing" messageId={item.id} />
+      )}
+      <details>
+        <summary className="mb-3 cursor-pointer">{t("market.reply")}</summary>
+        <MessageForm
+          listingId={item.listing_id ?? 0}
+          replyTo={item.id}
+          onSent={onSent}
+        />
+      </details>
+    </li>
   )
 }

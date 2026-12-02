@@ -84,6 +84,7 @@ from .schemas import (
     MemberListingReportPageOut,
     MessageIn,
     MessageOut,
+    MessageReadOut,
     MessageReportIn,
     MessageReportOut,
     MessageReportPageOut,
@@ -95,6 +96,7 @@ from .schemas import (
     OpportunityPreferenceOut,
     OpportunityReadOut,
     SellerOut,
+    UnreadMessageCountOut,
 )
 from .search import apply_text_filter, within_public_radius
 
@@ -1725,6 +1727,21 @@ def _message_payload(message):
         if message.is_hidden
         else message.body,
         "created_at": message.created_at,
+        "read_at": message.read_at,
+    }
+
+
+@market_router.get(
+    "/unread-count",
+    auth=session_auth,
+    response=UnreadMessageCountOut,
+)
+def unread_message_count(request, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
+    return {
+        "messages": ListingMessage.objects.filter(
+            recipient=request.auth, read_at__isnull=True, is_hidden=False
+        ).count()
     }
 
 
@@ -1732,6 +1749,26 @@ def _message_payload(message):
 def messages(request, response: HttpResponse):
     response["Cache-Control"] = "private, no-store"
     return [_message_payload(message) for message in _messages_for(request.auth)[:100]]
+
+
+@market_router.put(
+    "/messages/{message_id}/read",
+    auth=session_auth,
+    response={200: MessageReadOut, 404: ErrorOut},
+)
+def mark_message_read(request, message_id: int):
+    updated = ListingMessage.objects.filter(
+        pk=message_id,
+        recipient=request.auth,
+        is_hidden=False,
+        read_at__isnull=True,
+    ).update(read_at=timezone.now())
+    exists = ListingMessage.objects.filter(
+        pk=message_id, recipient=request.auth, is_hidden=False
+    ).exists()
+    if not exists:
+        return 404, {"detail": "not_found"}
+    return {"read": bool(updated) or exists}
 
 
 @market_router.post(

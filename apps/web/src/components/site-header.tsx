@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import {
   Bell,
@@ -25,6 +26,10 @@ import { UserNavDrawer } from "@/components/user-nav-drawer"
 import { useServerInfo } from "@/lib/use-server-info"
 import { useI18n } from "@/i18n"
 import { useAdminAuth } from "@/lib/admin-auth"
+import {
+  getUnreadMessageCount,
+  UNREAD_MESSAGES_CHANGED_EVENT,
+} from "@/lib/api"
 
 interface SiteHeaderProps {
   /** Show a compact search field in the header — used to stand in for a
@@ -66,6 +71,18 @@ function HeaderSidebarTrigger() {
   )
 }
 
+function UnreadBadge({ count }: { count: number }) {
+  if (count <= 0) return null
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute -end-2 -top-2 grid min-h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-[10px] leading-none font-bold text-destructive-foreground"
+    >
+      {count > 99 ? "99+" : count}
+    </span>
+  )
+}
+
 /**
  * Shared topnav (Figma "Header - TopNavBar"): brand wordmark + primary nav on
  * the left, an optional scroll-triggered search in the middle, and the
@@ -86,7 +103,44 @@ export function SiteHeader({
   // shoppers.
   const isAdmin =
     authState.status === "authenticated" && authState.user.is_superuser
+  const memberId = authState.status === "authenticated" ? authState.user.id : null
+  const [unread, setUnread] = useState({ memberId: null as number | null, count: 0 })
+  const unreadMessages = unread.memberId === memberId ? unread.count : 0
   const navLinks = NAV_LINKS.filter((link) => !link.adminOnly || isAdmin)
+
+  useEffect(() => {
+    if (memberId === null) {
+      return
+    }
+    let current = true
+    const refresh = () => {
+      getUnreadMessageCount().then(
+        ({ messages }) => {
+          if (current) setUnread({ memberId, count: messages })
+        },
+        () => {},
+      )
+    }
+    refresh()
+    const timer = window.setInterval(refresh, 30_000)
+    window.addEventListener(UNREAD_MESSAGES_CHANGED_EVENT, refresh)
+    return () => {
+      current = false
+      window.clearInterval(timer)
+      window.removeEventListener(UNREAD_MESSAGES_CHANGED_EVENT, refresh)
+    }
+  }, [memberId])
+
+  const unreadLabel =
+    unreadMessages === 1
+      ? t("nav.unreadMessageOne", { count: unreadMessages })
+      : t("nav.unreadMessages", { count: unreadMessages })
+  const messagesLabel =
+    unreadMessages > 0 ? `${t("nav.messages")}: ${unreadLabel}` : t("nav.messages")
+  const notificationsLabel =
+    unreadMessages > 0
+      ? `${t("nav.notifications")}: ${unreadLabel}`
+      : t("nav.notifications")
 
   return (
     <>
@@ -137,10 +191,14 @@ export function SiteHeader({
                   id={`header-nav-${key}`}
                   variant="ghost"
                   size="icon"
-                  aria-label={t(`nav.${key}`)}
+                  aria-label={key === "messages" ? messagesLabel : t(`nav.${key}`)}
+                  title={key === "messages" ? messagesLabel : t(`nav.${key}`)}
                   render={<Link to={to} />}
                 >
-                  <Icon />
+                  <span className="relative inline-flex">
+                    <Icon />
+                    {key === "messages" && <UnreadBadge count={unreadMessages} />}
+                  </span>
                 </Button>
               ))}
             </nav>
@@ -181,9 +239,14 @@ export function SiteHeader({
             id="header-notifications-button"
             variant="ghost"
             size="icon"
-            aria-label={t("nav.notifications")}
+            aria-label={notificationsLabel}
+            title={notificationsLabel}
+            render={<Link to="/messages" />}
           >
-            <Bell />
+            <span className="relative inline-flex">
+              <Bell />
+              <UnreadBadge count={unreadMessages} />
+            </span>
           </Button>
           {/* Help / theme / locale are secondary: below `sm` they move into
             UserNavDrawer (see its `sm:hidden` preferences block) so the

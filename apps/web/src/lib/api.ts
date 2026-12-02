@@ -575,6 +575,17 @@ export interface ListingMessage {
   recipient: string
   body: string
   created_at: string
+  read_at: string | null
+}
+
+export interface UnreadMessageCount {
+  messages: number
+}
+
+export const UNREAD_MESSAGES_CHANGED_EVENT = "merkado:unread-messages-changed"
+
+export function getUnreadMessageCount() {
+  return api<UnreadMessageCount>("/market/unread-count")
 }
 
 export function getSeller(slug: string) {
@@ -613,6 +624,12 @@ export function getMemberBlocks(offset = 0, limit = 50) {
 
 export function getMessages() {
   return api<ListingMessage[]>("/market/messages")
+}
+
+export function markListingMessageRead(id: number) {
+  return api<{ read: boolean }>(`/market/messages/${id}/read`, {
+    method: "PUT",
+  })
 }
 
 export function sendListingMessage(id: number, body: string, replyTo?: number) {

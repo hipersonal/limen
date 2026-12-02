@@ -166,6 +166,15 @@ class MessageOut(Schema):
     recipient: str
     body: str
     created_at: datetime
+    read_at: datetime | None = None
+
+
+class UnreadMessageCountOut(Schema):
+    messages: int
+
+
+class MessageReadOut(Schema):
+    read: bool
 
 
 class ListingReportIn(Schema):

@@ -1401,6 +1401,42 @@ class MarketTests(TestCase):
         )
         self.assertEqual(len(buyer.get("/api/market/messages").json()), 2)
 
+    def test_unread_message_count_clears_only_after_recipient_reads_message(self):
+        buyer = Client()
+        force_sign_in(buyer, self.buyer)
+        sent = buyer.post(
+            self.url, {"body": "¿Sigue disponible?"}, content_type="application/json"
+        )
+        self.assertEqual(sent.status_code, 201, sent.content)
+        message_id = sent.json()["id"]
+
+        self.assertEqual(self.client.get("/api/market/unread-count").status_code, 401)
+        force_sign_in(self.client, self.seller)
+        count = self.client.get("/api/market/unread-count")
+        self.assertEqual(count.json(), {"messages": 1})
+        self.assertEqual(count.headers["Cache-Control"], "private, no-store")
+        inbox_message = self.client.get("/api/market/messages").json()[0]
+        self.assertIsNone(inbox_message["read_at"])
+        self.assertEqual(
+            self.client.get("/api/market/unread-count").json(), {"messages": 1}
+        )
+
+        force_sign_in(self.client, self.other)
+        self.assertEqual(
+            self.client.put(f"/api/market/messages/{message_id}/read").status_code,
+            404,
+        )
+        force_sign_in(self.client, self.seller)
+        self.assertEqual(
+            self.client.put(f"/api/market/messages/{message_id}/read").json(),
+            {"read": True},
+        )
+        self.assertEqual(
+            self.client.get("/api/market/unread-count").json(), {"messages": 0}
+        )
+        buyer_count = buyer.get("/api/market/unread-count")
+        self.assertEqual(buyer_count.json(), {"messages": 0})
+
 
 class ListingCategoryTests(TestCase):
     def test_secondary_category_counts_and_tag_totals_include_the_listing(self):

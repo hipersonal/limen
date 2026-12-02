@@ -276,10 +276,17 @@ class ListingMessage(models.Model):
     )
     body = models.CharField(max_length=1000)
     is_hidden = models.BooleanField(default=False)
+    read_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(
+                fields=["recipient", "read_at", "is_hidden"],
+                name="listing_msg_unread_idx",
+            )
+        ]
 
     def __str__(self):
         return f"Message {self.pk}"

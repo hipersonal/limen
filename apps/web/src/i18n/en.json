@@ -8,6 +8,8 @@
     "opportunities": "Opportunities",
     "wall": "Wall",
     "notifications": "Notifications",
+    "unreadMessageOne": "{count} unread message",
+    "unreadMessages": "{count} unread messages",
     "help": "Help",
     "home": "Home",
     "search": "Search your area…",
