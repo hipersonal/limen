@@ -41,11 +41,11 @@ production data was changed.
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require active configured slugs. Listings support up to ten category assignments while retaining the primary slug for old clients. The web consumes the catalog API and displays all assigned category labels across discovery surfaces. Tags remain up to eight slug strings in JSON, with a normalized relational projection used for aggregation and matching. | PostgreSQL plans for multi-category joins remain unverified. A first-class, operator-managed tag taxonomy is absent; tags are still free-form validated slugs. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
 | Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Future offer notices use the same capped in-app inbox. A 250-interest fixture asserts bounded query count. | No external/background channel, semantic matching or wall-clock/PostgreSQL benchmark. Matching is synchronous and database-local. |
-| Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Members can silence/un-silence other members to stop direct contact and push notices. Listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. | Appeals, member/profile reporting, waitlist, transaction reputation and trust levels are absent. Proxy address attribution depends on `LIMEN_TRUSTED_PROXY_CIDRS`; PostgreSQL concurrency is not yet verified. |
+| Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Members can silence/un-silence other members to stop direct contact and push notices. Listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. | Appeals, member/profile reporting, waitlist, transaction reputation and trust levels are absent. Staging currently leaves `LIMEN_TRUSTED_PROXY_CIDRS` empty, so address limits share the local Gunicorn peer; the exact two-hop client-address policy needs configuration. PostgreSQL concurrency is not yet verified. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map, a publishing wizard, public paginated browsing and detail. Its feed and detail now resolve all assigned category labels from the instance catalog, with slug fallback. OpenAPI exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
-| Operations and quality | Django and UI tests run in CI; migrations are checked. Matching query-count fixtures cover 250 interests. Auth throttles and token cleanup use the application database. A PostgreSQL 16 CI job runs the API suite, spatial benchmark and 3,000-listing opportunity fan-out benchmark. | The PostgreSQL job has not been verified from this checkout. Local performance evidence is SQLite only, with no real deployment latency or runtime metrics. Media bytes in the DB increase backup and database costs. |
+| Operations and quality | Django and UI tests run in CI; migrations are checked. Matching query-count fixtures cover 250 interests. Auth throttles and token cleanup use the application database. A PostgreSQL 16 CI job runs the API suite, spatial benchmark and 3,000-listing opportunity fan-out benchmark. | The PostgreSQL job has not been verified from this checkout. Local performance evidence is SQLite only, with no real deployment latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Media bytes in the DB increase backup and database costs. |
 
 ### Baseline note
 
@@ -1509,3 +1509,33 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   deployed. The served HTML and JS return HTTP 200; the JS contains the
   pagination route and English/Spanish load and retry labels. The API route
   still returns 401 when requested anonymously.
+
+### 60. Audit the effective staging authentication and proxy settings
+
+- Loaded only non-secret effective Django settings from CT 108's systemd
+  environment: `DEBUG=False`, host/CSRF origin scoped to `merkado.datalab.ar`,
+  secure/HTTP-only/Lax session cookies, and 10 account / 30 address login
+  failures per 15 minutes. The public HTTP URL returns 301 to HTTPS. Django's
+  deployment check warns that HSTS is not set and that Django itself does not
+  force HTTPS.
+- Confirmed Gunicorn binds `127.0.0.1:8000` and local Apache proxies `/api/`
+  to that listener. `LIMEN_TRUSTED_PROXY_CIDRS` is empty in the active CT 108
+  environment. Consequently, `client_address()` ignores forwarded headers and
+  uses loopback for the shared address bucket, so one address limit is shared
+  across external visitors. For this topology, the expected trust chain is
+  loopback plus the known CT 100 edge proxy
+  (`127.0.0.1/32,192.168.0.100/32`), assuming CT 100 forwards the client IP and
+  CT 108 Apache adds its peer. A regression test exercises this exact two-hop
+  chain and the failure mode when loopback is omitted.
+- The `cleanup_auth_throttles` command exists, but no matching cron entry or
+  systemd timer is installed on staging; old hashed buckets therefore remain
+  until the command is run manually. No environment, Apache, systemd, or
+  database settings were changed during this audit.
+- Updated deployment docs to describe local reverse-proxy hops accurately.
+  Focused auth tests and `check --deploy` were run. The latter emits only the
+  HSTS and application-level HTTPS redirect warnings; CT 100's observed HTTP
+  redirect handles the latter. No staging deploy was needed for docs/tests.
+- Next: owner authorization is required before changing the protected CT 108
+  environment to correct the shared proxy-address bucket. HSTS policy and a
+  maintenance timer also need explicit infrastructure decisions. Continue with
+  independent code-level work while preserving Flutter's pause.

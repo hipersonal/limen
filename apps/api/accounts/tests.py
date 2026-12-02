@@ -376,6 +376,19 @@ class AuthRateLimitTests(AccountsTestCase):
         with override_settings(LIMEN_TRUSTED_PROXY_CIDRS=[]):
             self.assertEqual(throttling.client_address(request), "203.0.113.4")
 
+    def test_two_hop_proxy_chain_trusts_the_local_apache_and_edge(self):
+        request = RequestFactory().get(
+            "/",
+            HTTP_X_FORWARDED_FOR="198.51.100.8, 192.168.0.100",
+        )
+        request.META["REMOTE_ADDR"] = "127.0.0.1"
+        with override_settings(
+            LIMEN_TRUSTED_PROXY_CIDRS=["127.0.0.1/32", "192.168.0.100/32"]
+        ):
+            self.assertEqual(throttling.client_address(request), "198.51.100.8")
+        with override_settings(LIMEN_TRUSTED_PROXY_CIDRS=["192.168.0.100/32"]):
+            self.assertEqual(throttling.client_address(request), "127.0.0.1")
+
     def test_throttle_keys_are_hashed_and_prunable(self):
         now = timezone.now()
         throttling.record_failure("login_account", "user:123", now=now)

@@ -338,13 +338,17 @@ Keep the app container's HTTP listener on the private network. Enable the
 Apache modules used by the vhosts, including `proxy`, `proxy_http` and
 `headers`, and check the config before reloading.
 
-The app sees the edge proxy as `REMOTE_ADDR`. To rate-limit by visitor address,
-set `LIMEN_TRUSTED_PROXY_CIDRS` in the app container to the exact private
-address/CIDR of ct100 (for example `192.168.0.100/32`). The rate limiter then
-uses the rightmost untrusted hop in `X-Forwarded-For`; it ignores that header
-when the immediate peer is outside the configured networks. Do not add broad
-LAN ranges unless every host in them is a trusted proxy. If this setting is
-left blank, login remains limited per account and the shared proxy address.
+`REMOTE_ADDR` is the peer that connects directly to Gunicorn. If Apache on the
+app container proxies locally to `127.0.0.1:8000`, Django sees loopback rather
+than the edge proxy. To rate-limit by visitor address, list each trusted hop
+between Gunicorn and the client in `LIMEN_TRUSTED_PROXY_CIDRS`, and verify that
+each proxy appends `X-Forwarded-For` correctly. For example, a local Apache plus
+an edge proxy could use `127.0.0.1/32,192.0.2.10/32`. The limiter walks the
+forwarded chain from right to left and selects the first untrusted address; it
+ignores the header when the direct peer is outside configured networks. Do not
+add broad LAN ranges unless every host in them is a trusted proxy. If this
+setting is blank, per-address limits use `REMOTE_ADDR`; with local Apache and
+Gunicorn that can be one shared loopback bucket for all visitors.
 Schedule `uv run python manage.py cleanup_auth_throttles` once a day to remove
 old hashed keys; the command never touches users or sessions.
 
