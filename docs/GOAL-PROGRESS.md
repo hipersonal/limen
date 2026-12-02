@@ -2380,3 +2380,20 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   review of the Messages spacing. A backend foundation for read state on
   opportunity conversations is identified, but it affects unread badges and
   should be planned after that review.
+
+### 105. Measure opportunity inbox and notice query plans
+
+- Read-only inspection of `/srv/limen/data/db.sqlite3` found zero current
+  opportunity notices. The delivered-count, pending-delivery and page queries
+  use the existing covering index on `(recipient_id, delivered_at,
+  created_at DESC)`. SQLite reports a temporary B-tree for some requested
+  orderings, but the staging data does not establish a need for another index.
+- Ran the existing `OpportunityMatchingScaleTests` with its isolated in-memory
+  test database and 3,000 notice fixture. Need inbox pages took 12.1–15.1 ms
+  with 7 SQL queries; offer pages took 19.0–20.0 ms with 9 queries. The full
+  five-test performance class passed in 1.881 s. Matching/fan-out measurements
+  also passed: 3,000-offer-to-need fan-out completed in 218.7 ms / 44 queries.
+  These are local SQLite measurements, not PostgreSQL or end-to-end latency.
+- No index migration was justified, and neither the staging database nor code
+  changed during this measurement. PostgreSQL plans remain an open operational
+  check; no local PostgreSQL or Docker is installed.
