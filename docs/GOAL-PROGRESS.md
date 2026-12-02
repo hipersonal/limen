@@ -1492,11 +1492,14 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   active. Smoke checks returned HTTP 200 for `/messages`, HTTP 401 for the
   unauthenticated new API route (as expected), and confirmed the route in the
   live OpenAPI document. The served JavaScript bundle contains the new API
-  path and both localized labels. No database or production changes. An
-  authenticated browser review was not run, because opening the inbox marks
-  visible messages as read; the owner can inspect the pagination control at
-  `https://merkado.datalab.ar/messages` when the account has more than 50
-  contacts. Await owner review before another UX increment.
+  path and both localized labels. No production changes. The actual Maria
+  account has only three contacts, so its live data does not naturally show
+  the page control. Chromium was authenticated with Maria while injecting a
+  55-row conversation-list response only in that browser and intercepting all
+  read-mark requests; it confirmed 50 rows initially, then 55 after loading
+  the next page, with the control disappearing. No staging messages or read
+  states were changed. Await owner review at
+  `https://merkado.datalab.ar/messages` before another UX increment.
 - After adding a localized retry label for a failed page load, backed up the
   webroot at
   `/srv/limen/backups/20261202T182304Z-message-contact-pagination-retry/` and
