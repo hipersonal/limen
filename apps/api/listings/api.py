@@ -96,6 +96,7 @@ from .schemas import (
     MemberCapacityOut,
     MemberCapacityStatusIn,
     MemberListingReportPageOut,
+    MessageConversationListOut,
     MessageConversationOut,
     MessageConversationPageOut,
     MessageIn,
@@ -1782,15 +1783,7 @@ def messages(request, response: HttpResponse):
     return [_message_payload(message) for message in _messages_for(request.auth)[:100]]
 
 
-@market_router.get(
-    "/messages/conversations",
-    auth=session_auth,
-    response=list[MessageConversationOut],
-)
-def message_conversations(request, response: HttpResponse):
-    """Return one inbox row per person, ordered by the latest message."""
-    response["Cache-Control"] = "private, no-store"
-    user = request.auth
+def _message_conversation_rows(user, candidate_limit: int):
     messages_with_participant = _messages_for(user).annotate(
         participant_id=Case(
             When(sender=user, then=F("recipient_id")),
@@ -1807,7 +1800,7 @@ def message_conversations(request, response: HttpResponse):
                 "pk", filter=Q(recipient=user, read_at__isnull=True)
             ),
         )
-        .order_by("-last_created_at", "-participant_id")[:100]
+        .order_by("-last_created_at", "-participant_id")[:candidate_limit]
     )
     participant_ids = [row["participant_id"] for row in conversations]
     latest_message_ids = (
@@ -1883,7 +1876,9 @@ def message_conversations(request, response: HttpResponse):
         row = result_by_participant.get(participant_id)
         if row is None:
             participant = (
-                exchange.listing_owner if exchange.requester_id == user.pk else exchange.requester
+                exchange.listing_owner
+                if exchange.requester_id == user.pk
+                else exchange.requester
             )
             row = {
                 "participant_id": participant.pk,
@@ -1912,7 +1907,41 @@ def message_conversations(request, response: HttpResponse):
         result_by_participant.values(),
         key=lambda row: (row["last_activity_at"], row["participant_id"]),
         reverse=True,
-    )[:100]
+    )
+
+
+@market_router.get(
+    "/messages/conversations",
+    auth=session_auth,
+    response=list[MessageConversationOut],
+)
+def message_conversations(request, response: HttpResponse):
+    """Return the legacy bounded inbox list for existing clients."""
+    response["Cache-Control"] = "private, no-store"
+    return _message_conversation_rows(request.auth, 100)[:100]
+
+
+@market_router.get(
+    "/messages/conversation-list",
+    auth=session_auth,
+    response=MessageConversationListOut,
+)
+def message_conversation_list(
+    request,
+    response: HttpResponse,
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+):
+    """Return a page of inbox contacts ordered by latest activity."""
+    response["Cache-Control"] = "private, no-store"
+    candidates = _message_conversation_rows(request.auth, offset + limit + 1)
+    page = candidates[offset : offset + limit]
+    next_offset = offset + len(page) if len(candidates) > offset + limit else None
+    return {
+        "items": page,
+        "has_more": next_offset is not None,
+        "next_offset": next_offset,
+    }
 
 
 @market_router.get(

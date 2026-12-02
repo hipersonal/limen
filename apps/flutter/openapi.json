@@ -1798,6 +1798,67 @@
         ]
       }
     },
+    "/api/listings/{listing_id}/availability": {
+      "patch": {
+        "operationId": "listings_api_set_listing_paused",
+        "summary": "Set Listing Paused",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "schema": {
+              "title": "Listing Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Let only the owner pause or reactivate, independent of moderation.",
+        "tags": [
+          "listings"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListingAvailabilityIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/market/listings": {
       "get": {
         "operationId": "listings_api_search_listings",
@@ -3517,6 +3578,36 @@
         ]
       }
     },
+    "/api/market/unread-count": {
+      "get": {
+        "operationId": "listings_api_unread_message_count",
+        "summary": "Unread Message Count",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadMessageCountOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/market/messages": {
       "get": {
         "operationId": "listings_api_messages",
@@ -3533,6 +3624,282 @@
                   },
                   "title": "Response",
                   "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/messages/conversations": {
+      "get": {
+        "operationId": "listings_api_message_conversations",
+        "summary": "Message Conversations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MessageConversationOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Return the legacy bounded inbox list for existing clients.",
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/messages/conversation-list": {
+      "get": {
+        "operationId": "listings_api_message_conversation_list",
+        "summary": "Message Conversation List",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageConversationListOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Return a page of inbox contacts ordered by latest activity.",
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/messages/conversations/{participant_id}": {
+      "get": {
+        "operationId": "listings_api_message_conversation",
+        "summary": "Message Conversation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "participant_id",
+            "schema": {
+              "title": "Participant Id",
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "before_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageConversationPageOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Read one person's chronological message history, newest page first.",
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "listings_api_send_general_message",
+        "summary": "Send General Message",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "participant_id",
+            "schema": {
+              "title": "Participant Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Send an unlinked message to a person already in the user's inbox.",
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/messages/{message_id}/read": {
+      "put": {
+        "operationId": "listings_api_mark_message_read",
+        "summary": "Mark Message Read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "schema": {
+              "title": "Message Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageReadOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -3895,7 +4262,24 @@
       "get": {
         "operationId": "listings_api_barters",
         "summary": "Barters",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "participant_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Participant Id"
+            },
+            "required": false
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -3907,6 +4291,106 @@
                   },
                   "title": "Response",
                   "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/barters/messages/{message_id}/read": {
+      "put": {
+        "operationId": "listings_api_mark_barter_message_read",
+        "summary": "Mark Barter Message Read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "schema": {
+              "title": "Message Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageReadOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/barters/events/{event_id}/read": {
+      "put": {
+        "operationId": "listings_api_mark_barter_event_read",
+        "summary": "Mark Barter Event Read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "schema": {
+              "title": "Event Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageReadOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -6007,6 +6491,11 @@
             "title": "Is Published",
             "type": "boolean"
           },
+          "owner_paused": {
+            "default": false,
+            "title": "Owner Paused",
+            "type": "boolean"
+          },
           "images": {
             "items": {
               "$ref": "#/components/schemas/ListingImageOut"
@@ -6294,6 +6783,19 @@
           "lat"
         ],
         "title": "ListingLocationIn",
+        "type": "object"
+      },
+      "ListingAvailabilityIn": {
+        "properties": {
+          "paused": {
+            "title": "Paused",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "paused"
+        ],
+        "title": "ListingAvailabilityIn",
         "type": "object"
       },
       "ListingPageOut": {
@@ -7666,6 +8168,19 @@
         "title": "MessageIn",
         "type": "object"
       },
+      "UnreadMessageCountOut": {
+        "properties": {
+          "messages": {
+            "title": "Messages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "messages"
+        ],
+        "title": "UnreadMessageCountOut",
+        "type": "object"
+      },
       "MessageOut": {
         "properties": {
           "id": {
@@ -7707,6 +8222,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
           }
         },
         "required": [
@@ -7720,6 +8247,140 @@
           "created_at"
         ],
         "title": "MessageOut",
+        "type": "object"
+      },
+      "MessageConversationOut": {
+        "properties": {
+          "participant_id": {
+            "title": "Participant Id",
+            "type": "integer"
+          },
+          "participant": {
+            "title": "Participant",
+            "type": "string"
+          },
+          "last_message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_activity_at": {
+            "format": "date-time",
+            "title": "Last Activity At",
+            "type": "string"
+          },
+          "last_activity_kind": {
+            "title": "Last Activity Kind",
+            "type": "string"
+          },
+          "last_activity_body": {
+            "title": "Last Activity Body",
+            "type": "string"
+          },
+          "last_activity_listing_title": {
+            "title": "Last Activity Listing Title",
+            "type": "string"
+          },
+          "unread_count": {
+            "title": "Unread Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "participant_id",
+          "participant",
+          "last_message",
+          "last_activity_at",
+          "last_activity_kind",
+          "last_activity_body",
+          "last_activity_listing_title",
+          "unread_count"
+        ],
+        "title": "MessageConversationOut",
+        "type": "object"
+      },
+      "MessageConversationListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MessageConversationOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "required": [
+          "items",
+          "has_more",
+          "next_offset"
+        ],
+        "title": "MessageConversationListOut",
+        "type": "object"
+      },
+      "MessageConversationPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MessageOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "next_before_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before Id"
+          }
+        },
+        "required": [
+          "items",
+          "has_more",
+          "next_before_id"
+        ],
+        "title": "MessageConversationPageOut",
+        "type": "object"
+      },
+      "MessageReadOut": {
+        "properties": {
+          "read": {
+            "title": "Read",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "read"
+        ],
+        "title": "MessageReadOut",
         "type": "object"
       },
       "MessageReportIn": {
@@ -7788,6 +8449,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
           }
         },
         "required": [
@@ -7825,6 +8498,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
           }
         },
         "required": [

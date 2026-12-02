@@ -1444,6 +1444,59 @@ class MarketTests(TestCase):
         )
         self.assertFalse(older.json()["has_more"])
 
+    def test_inbox_contact_pages_cover_conversations_beyond_legacy_limit(self):
+        contacts = [
+            User(
+                username=f"contact{index}",
+                email=f"contact{index}@example.test",
+                password="!",
+            )
+            for index in range(105)
+        ]
+        User.objects.bulk_create(contacts)
+        contacts = list(User.objects.filter(username__startswith="contact"))
+        ListingMessage.objects.bulk_create(
+            [
+                ListingMessage(
+                    listing=None,
+                    listing_title="",
+                    sender=contact,
+                    recipient=self.seller,
+                    body=f"Mensaje {contact.pk}",
+                )
+                for contact in contacts
+            ]
+        )
+
+        force_sign_in(self.client, self.seller)
+        legacy = self.client.get("/api/market/messages/conversations")
+        self.assertEqual(legacy.status_code, 200, legacy.content)
+        self.assertEqual(len(legacy.json()), 100)
+
+        pages = [
+            self.client.get(
+                f"/api/market/messages/conversation-list?limit=50&offset={offset}"
+            )
+            for offset in (0, 50, 100)
+        ]
+        self.assertTrue(all(page.status_code == 200 for page in pages))
+        self.assertEqual(
+            [len(page.json()["items"]) for page in pages], [50, 50, 5]
+        )
+        self.assertEqual(
+            [page.json()["has_more"] for page in pages], [True, True, False]
+        )
+        self.assertEqual(
+            [page.json()["next_offset"] for page in pages], [50, 100, None]
+        )
+        participant_ids = [
+            row["participant_id"]
+            for page in pages
+            for row in page.json()["items"]
+        ]
+        self.assertEqual(len(set(participant_ids)), 105)
+        self.assertEqual(set(participant_ids), {contact.pk for contact in contacts})
+
     def test_existing_contact_can_send_a_message_without_listing_context(self):
         buyer = Client()
         force_sign_in(buyer, self.buyer)

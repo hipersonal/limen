@@ -25,8 +25,8 @@ import {
   getFavorites,
   getBarterListingOptions,
   getBarterTransactions,
+  getMessageConversationListPage,
   getMessageConversation,
-  getMessageConversations,
   markBarterEventRead,
   markBarterMessageRead,
   markListingMessageRead,
@@ -264,6 +264,11 @@ function Inbox({ userId }: { userId: number }) {
   const [conversations, setConversations] = useState<
     MessageConversation[] | null
   >(null)
+  const [conversationNextOffset, setConversationNextOffset] = useState<
+    number | null
+  >(null)
+  const [loadingConversations, setLoadingConversations] = useState(false)
+  const [conversationPageFailed, setConversationPageFailed] = useState(false)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [items, setItems] = useState<ListingMessage[] | null>(null)
   const [exchanges, setExchanges] = useState<BarterTransaction[] | null>(null)
@@ -280,10 +285,26 @@ function Inbox({ userId }: { userId: number }) {
 
   useEffect(() => {
     let current = true
-    getMessageConversations().then(
-      (data) => {
+    getMessageConversationListPage()
+      .then(async (firstPage) => {
+        let data = [...firstPage.items]
+        let nextOffset = firstPage.next_offset
+        let hasMorePages = firstPage.has_more
+        while (
+          requestedContactId !== null &&
+          !data.some(
+            (conversation) => conversation.participant_id === requestedContactId
+          ) &&
+          nextOffset !== null
+        ) {
+          const page = await getMessageConversationListPage(nextOffset)
+          data = [...data, ...page.items]
+          nextOffset = page.next_offset
+          hasMorePages = page.has_more
+        }
         if (current) {
           setConversations(data)
+          setConversationNextOffset(hasMorePages ? nextOffset : null)
           setItems(null)
           setExchanges(null)
           const requested = data.find(
@@ -297,18 +318,64 @@ function Inbox({ userId }: { userId: number }) {
               null
           )
         }
-      },
-      () => {
+      })
+      .catch(() => {
         if (current) setFailed(true)
-      }
-    )
+      })
     return () => {
       current = false
     }
   }, [requestedContactId])
 
+  const loadMoreConversations = useCallback(async () => {
+    if (loadingConversations || conversationNextOffset === null) return
+    setLoadingConversations(true)
+    setConversationPageFailed(false)
+    try {
+      const page = await getMessageConversationListPage(conversationNextOffset)
+      setConversations((current) => {
+        const rows = current ?? []
+        const known = new Set(
+          rows.map((conversation) => conversation.participant_id)
+        )
+        return [
+          ...rows,
+          ...page.items.filter(
+            (conversation) => !known.has(conversation.participant_id)
+          ),
+        ]
+      })
+      setConversationNextOffset(page.next_offset)
+    } catch {
+      setConversationPageFailed(true)
+    } finally {
+      setLoadingConversations(false)
+    }
+  }, [conversationNextOffset, loadingConversations])
+
   const selected = conversations?.find(
     (item) => item.participant_id === selectedId
+  )
+
+  const updateConversationActivity = useCallback(
+    (participantId: number, update: Partial<MessageConversation>) => {
+      setConversations(
+        (current) =>
+          current
+            ?.map((conversation) =>
+              conversation.participant_id === participantId
+                ? { ...conversation, ...update }
+                : conversation
+            )
+            .sort(
+              (a, b) =>
+                Date.parse(b.last_activity_at) -
+                  Date.parse(a.last_activity_at) ||
+                b.participant_id - a.participant_id
+            ) ?? null
+      )
+    },
+    []
   )
 
   const handleRead = useCallback(
@@ -372,16 +439,27 @@ function Inbox({ userId }: { userId: number }) {
     [selectedId]
   )
 
-  const refreshExchange = useCallback(async (updated: BarterTransaction) => {
-    setExchanges(
-      (current) =>
-        current?.map((exchange) =>
-          exchange.id === updated.id ? updated : exchange
-        ) ?? null
-    )
-    const rows = await getMessageConversations()
-    setConversations(rows)
-  }, [])
+  const refreshExchange = useCallback(
+    async (updated: BarterTransaction) => {
+      setExchanges(
+        (current) =>
+          current?.map((exchange) =>
+            exchange.id === updated.id ? updated : exchange
+          ) ?? null
+      )
+      const participantId =
+        updated.requester_id === userId
+          ? updated.listing_owner_id
+          : updated.requester_id
+      updateConversationActivity(participantId, {
+        last_activity_at: updated.updated_at,
+        last_activity_kind: "barter",
+        last_activity_body: "",
+        last_activity_listing_title: updated.target_title,
+      })
+    },
+    [updateConversationActivity, userId]
+  )
 
   const selectConversation = useCallback(
     (participantId: number) => {
@@ -609,6 +687,22 @@ function Inbox({ userId }: { userId: number }) {
             )
           })
         )}
+        {conversationNextOffset !== null && conversations.length > 0 && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="w-full rounded-none border-t text-xs"
+            onClick={loadMoreConversations}
+            disabled={loadingConversations}
+          >
+            {loadingConversations
+              ? t("market.loading")
+              : conversationPageFailed
+                ? t("market.retryConversations")
+                : t("market.loadMoreConversations")}
+          </Button>
+        )}
       </aside>
       <div
         className={`min-w-0 flex-1 flex-col ${selectedId !== null ? "flex" : "hidden sm:flex"}`}
@@ -743,6 +837,9 @@ function Inbox({ userId }: { userId: number }) {
                 setSending(true)
                 try {
                   if (replyContext.kind === "barter") {
+                    const exchange = exchanges?.find(
+                      (entry) => entry.id === replyContext.exchangeId
+                    )
                     const sent = await sendBarterMessage(
                       replyContext.exchangeId,
                       text
@@ -759,14 +856,25 @@ function Inbox({ userId }: { userId: number }) {
                             : exchange
                         ) ?? null
                     )
-                    setConversations(await getMessageConversations())
+                    updateConversationActivity(selected.participant_id, {
+                      last_activity_at: sent.created_at,
+                      last_activity_kind: "barter",
+                      last_activity_body: "",
+                      last_activity_listing_title: exchange?.target_title ?? "",
+                    })
                   } else if (replyContext.kind === "general") {
                     const sent = await sendGeneralMessage(
                       selected.participant_id,
                       text
                     )
                     setItems((current) => [...(current ?? []), sent])
-                    setConversations(await getMessageConversations())
+                    updateConversationActivity(selected.participant_id, {
+                      last_message: sent,
+                      last_activity_at: sent.created_at,
+                      last_activity_kind: "listing",
+                      last_activity_body: sent.body,
+                      last_activity_listing_title: sent.listing_title,
+                    })
                   } else {
                     const sent = await sendListingMessage(
                       replyContext.listingId,
@@ -774,21 +882,13 @@ function Inbox({ userId }: { userId: number }) {
                       replyContext.replyTo
                     )
                     setItems((current) => [...(current ?? []), sent])
-                    setConversations(
-                      (current) =>
-                        current?.map((entry) =>
-                          entry.participant_id === selected.participant_id
-                            ? {
-                                ...entry,
-                                last_message: sent,
-                                last_activity_at: sent.created_at,
-                                last_activity_kind: "listing",
-                                last_activity_body: sent.body,
-                                last_activity_listing_title: sent.listing_title,
-                              }
-                            : entry
-                        ) ?? null
-                    )
+                    updateConversationActivity(selected.participant_id, {
+                      last_message: sent,
+                      last_activity_at: sent.created_at,
+                      last_activity_kind: "listing",
+                      last_activity_body: sent.body,
+                      last_activity_listing_title: sent.listing_title,
+                    })
                   }
                   setBody("")
                   requestAnimationFrame(() =>

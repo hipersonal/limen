@@ -309,6 +309,16 @@ class LimenApiClient {
     await _dio.get<void>('/api/listings/$listingId/owned-images/$imageId');
   }
 
+  /// Set Listing Paused
+  /// `PATCH /api/listings/{listing_id}/availability`
+  Future<ListingOut> setListingPaused({
+    required int listingId,
+    required ListingAvailabilityIn body,
+  }) async {
+    final response = await _dio.patch<Map<String, dynamic>>('/api/listings/$listingId/availability', data: body.toJson());
+    return ListingOut.fromJson(response.data!);
+  }
+
   /// Search Listings
   /// `GET /api/market/listings`
   Future<ListingPageOut> searchListings({
@@ -645,11 +655,73 @@ class LimenApiClient {
     return OpportunityMessageOut.fromJson(response.data!);
   }
 
+  /// Unread Message Count
+  /// `GET /api/market/unread-count`
+  Future<UnreadMessageCountOut> unreadMessageCount() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/unread-count');
+    return UnreadMessageCountOut.fromJson(response.data!);
+  }
+
   /// Messages
   /// `GET /api/market/messages`
   Future<List<MessageOut>> messages() async {
     final response = await _dio.get<List<dynamic>>('/api/market/messages');
     return response.data!.map((e) => MessageOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Message Conversations
+  /// `GET /api/market/messages/conversations`
+  Future<List<MessageConversationOut>> messageConversations() async {
+    final response = await _dio.get<List<dynamic>>('/api/market/messages/conversations');
+    return response.data!.map((e) => MessageConversationOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Message Conversation List
+  /// `GET /api/market/messages/conversation-list`
+  Future<MessageConversationListOut> messageConversationList({
+    int? limit,
+    int? offset,
+  }) async {
+    final query = <String, dynamic>{
+      'limit': ?limit,
+      'offset': ?offset,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/messages/conversation-list', queryParameters: query);
+    return MessageConversationListOut.fromJson(response.data!);
+  }
+
+  /// Message Conversation
+  /// `GET /api/market/messages/conversations/{participant_id}`
+  Future<MessageConversationPageOut> messageConversation({
+    required int participantId,
+    int? beforeId,
+    int? limit,
+  }) async {
+    final query = <String, dynamic>{
+      'before_id': ?beforeId,
+      'limit': ?limit,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/messages/conversations/$participantId', queryParameters: query);
+    return MessageConversationPageOut.fromJson(response.data!);
+  }
+
+  /// Send General Message
+  /// `POST /api/market/messages/conversations/{participant_id}`
+  Future<MessageOut> sendGeneralMessage({
+    required int participantId,
+    required MessageIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/messages/conversations/$participantId', data: body.toJson());
+    return MessageOut.fromJson(response.data!);
+  }
+
+  /// Mark Message Read
+  /// `PUT /api/market/messages/{message_id}/read`
+  Future<MessageReadOut> markMessageRead({
+    required int messageId,
+  }) async {
+    final response = await _dio.put<Map<String, dynamic>>('/api/market/messages/$messageId/read');
+    return MessageReadOut.fromJson(response.data!);
   }
 
   /// Send Message
@@ -694,9 +766,32 @@ class LimenApiClient {
 
   /// Barters
   /// `GET /api/market/barters`
-  Future<List<BarterTransactionOut>> barters() async {
-    final response = await _dio.get<List<dynamic>>('/api/market/barters');
+  Future<List<BarterTransactionOut>> barters({
+    int? participantId,
+  }) async {
+    final query = <String, dynamic>{
+      'participant_id': ?participantId,
+    };
+    final response = await _dio.get<List<dynamic>>('/api/market/barters', queryParameters: query);
     return response.data!.map((e) => BarterTransactionOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Mark Barter Message Read
+  /// `PUT /api/market/barters/messages/{message_id}/read`
+  Future<MessageReadOut> markBarterMessageRead({
+    required int messageId,
+  }) async {
+    final response = await _dio.put<Map<String, dynamic>>('/api/market/barters/messages/$messageId/read');
+    return MessageReadOut.fromJson(response.data!);
+  }
+
+  /// Mark Barter Event Read
+  /// `PUT /api/market/barters/events/{event_id}/read`
+  Future<MessageReadOut> markBarterEventRead({
+    required int eventId,
+  }) async {
+    final response = await _dio.put<Map<String, dynamic>>('/api/market/barters/events/$eventId/read');
+    return MessageReadOut.fromJson(response.data!);
   }
 
   /// Barter Listings

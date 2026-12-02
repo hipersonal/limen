@@ -586,6 +586,12 @@ export interface MessageConversation {
   unread_count: number
 }
 
+export interface MessageConversationListPage {
+  items: MessageConversation[]
+  has_more: boolean
+  next_offset: number | null
+}
+
 export interface MessageConversationPage {
   items: ListingMessage[]
   has_more: boolean
@@ -656,6 +662,12 @@ export function getMessages() {
 
 export function getMessageConversations() {
   return api<MessageConversation[]>("/market/messages/conversations")
+}
+
+export function getMessageConversationListPage(offset = 0, limit = 50) {
+  return api<MessageConversationListPage>(
+    `/market/messages/conversation-list?offset=${offset}&limit=${limit}`
+  )
 }
 
 export function getMessageConversation(

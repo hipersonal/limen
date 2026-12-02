@@ -1467,3 +1467,42 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   change.
 - The owner expanded the staging disk. The mounted ext4 filesystem now reports
   11 GB total, 3 GB free (71% used), so no further resize was needed.
+
+### 59. Page the Messages contact list
+
+- The existing contact-summary API returned only its newest 100 rows. Added a
+  separate paginated endpoint, preserving the legacy endpoint and response
+  contract. The web inbox loads 50 contacts at a time and offers “Ver más
+  conversaciones”; a deep link to a contact beyond the first page loads through
+  to that contact. Sending a message or updating barter activity now reorders
+  the loaded contact locally without discarding later pages. No migration or
+  Flutter feature was added.
+- Added API coverage for all 105 contacts across three pages, `has_more`,
+  offsets, de-duplication and the unchanged legacy 100-row response. The full
+  API suite passed (347 tests, 6 skipped); Django checks and migration
+  consistency passed. Web typecheck, ESLint, Prettier and production build
+  passed; the existing MapLibre chunk-size warning remains. Ruff is not
+  installed in the staging virtualenv, so it was not run.
+- Regenerated the committed OpenAPI snapshot and Dart client from the checked-in
+  Django API, which also brought in several existing API routes absent from
+  the previous snapshot. This is generated contract maintenance only; Flutter
+  runtime/analyzer checks remain paused/unavailable.
+- Staging CT 108 backup: `/srv/limen/backups/20261202T181723Z-message-contact-pagination/`.
+  Deployed the API source and root-hosted web assets; `limen-api.service` is
+  active. Smoke checks returned HTTP 200 for `/messages`, HTTP 401 for the
+  unauthenticated new API route (as expected), and confirmed the route in the
+  live OpenAPI document. The served JavaScript bundle contains the new API
+  path and both localized labels. No database or production changes. An
+  authenticated browser review was not run, because opening the inbox marks
+  visible messages as read; the owner can inspect the pagination control at
+  `https://merkado.datalab.ar/messages` when the account has more than 50
+  contacts. Await owner review before another UX increment.
+- After adding a localized retry label for a failed page load, backed up the
+  webroot at
+  `/srv/limen/backups/20261202T182304Z-message-contact-pagination-retry/` and
+  republished the bundle. The final local-preview correction was then backed
+  up at
+  `/srv/limen/backups/20261202T182500Z-message-contact-pagination-final/` and
+  deployed. The served HTML and JS return HTTP 200; the JS contains the
+  pagination route and English/Spanish load and retry labels. The API route
+  still returns 401 when requested anonymously.

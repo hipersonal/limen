@@ -180,6 +180,12 @@ class MessageConversationOut(Schema):
     unread_count: int
 
 
+class MessageConversationListOut(Schema):
+    items: list[MessageConversationOut]
+    has_more: bool
+    next_offset: int | None
+
+
 class MessageConversationPageOut(Schema):
     items: list[MessageOut]
     has_more: bool

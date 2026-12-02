@@ -304,6 +304,8 @@
     "savedShort": "Saved",
     "reply": "Reply",
     "contacts": "Contacts",
+    "loadMoreConversations": "Load more conversations",
+    "retryConversations": "Retry",
     "you": "You",
     "chooseConversation": "Choose a contact to view the conversation.",
     "backToContacts": "Back to contacts",

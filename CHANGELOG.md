@@ -27,6 +27,10 @@ reads those before merging a release tag (see
   context label and selector share one compact row (or collapse to a single
   context line when there is only one option); Enter submits and Shift+Enter
   inserts a line break.
+- The Messages contact list now loads in server-side pages of 50, with a
+  localized “Load more conversations” control. Older conversation summaries
+  are no longer hidden by the legacy 100-contact response limit; that original
+  API route remains available to existing clients.
 - Fixed the desktop categories panel starting 60px below the map when docked
   left without a city selector.
 - On desktop, the map category panel docks to either side, minimizes to a thin

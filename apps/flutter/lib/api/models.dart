@@ -693,6 +693,7 @@ class ListingOut {
     required this.author,
     required this.authorId,
     required this.isPublished,
+    this.ownerPaused,
     required this.images,
     required this.createdAt,
   });
@@ -716,6 +717,7 @@ class ListingOut {
   final String author;
   final int authorId;
   final bool isPublished;
+  final bool? ownerPaused;
   final List<ListingImageOut> images;
   final DateTime createdAt;
 
@@ -739,6 +741,7 @@ class ListingOut {
         author: json['author'] as String,
         authorId: json['author_id'] as int,
         isPublished: json['is_published'] as bool,
+        ownerPaused: json['owner_paused'] == null ? null : json['owner_paused'] as bool,
         images: (json['images'] as List<dynamic>).map((e) => ListingImageOut.fromJson(e as Map<String, dynamic>)).toList(),
         createdAt: DateTime.parse(json['created_at'] as String),
       );
@@ -763,6 +766,7 @@ class ListingOut {
         'author': author,
         'author_id': authorId,
         'is_published': isPublished,
+        if (ownerPaused != null) 'owner_paused': ownerPaused,
         'images': images.map((e) => e.toJson()).toList(),
         'created_at': createdAt.toIso8601String(),
       };
@@ -932,6 +936,23 @@ class ListingLocationIn {
         'city': city,
         if (lng != null) 'lng': lng,
         if (lat != null) 'lat': lat,
+      };
+}
+
+/// Generated from the `ListingAvailabilityIn` OpenAPI schema.
+class ListingAvailabilityIn {
+  const ListingAvailabilityIn({
+    required this.paused,
+  });
+
+  final bool paused;
+
+  factory ListingAvailabilityIn.fromJson(Map<String, dynamic> json) => ListingAvailabilityIn(
+        paused: json['paused'] as bool,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'paused': paused,
       };
 }
 
@@ -2021,6 +2042,23 @@ class MessageIn {
       };
 }
 
+/// Generated from the `UnreadMessageCountOut` OpenAPI schema.
+class UnreadMessageCountOut {
+  const UnreadMessageCountOut({
+    required this.messages,
+  });
+
+  final int messages;
+
+  factory UnreadMessageCountOut.fromJson(Map<String, dynamic> json) => UnreadMessageCountOut(
+        messages: json['messages'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'messages': messages,
+      };
+}
+
 /// Generated from the `MessageOut` OpenAPI schema.
 class MessageOut {
   const MessageOut({
@@ -2032,6 +2070,7 @@ class MessageOut {
     required this.recipient,
     required this.body,
     required this.createdAt,
+    this.readAt,
   });
 
   final int id;
@@ -2042,6 +2081,7 @@ class MessageOut {
   final String recipient;
   final String body;
   final DateTime createdAt;
+  final DateTime? readAt;
 
   factory MessageOut.fromJson(Map<String, dynamic> json) => MessageOut(
         id: json['id'] as int,
@@ -2052,6 +2092,7 @@ class MessageOut {
         recipient: json['recipient'] as String,
         body: json['body'] as String,
         createdAt: DateTime.parse(json['created_at'] as String),
+        readAt: json['read_at'] == null ? null : DateTime.parse(json['read_at'] as String),
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -2063,6 +2104,119 @@ class MessageOut {
         'recipient': recipient,
         'body': body,
         'created_at': createdAt.toIso8601String(),
+        if (readAt != null) 'read_at': readAt?.toIso8601String(),
+      };
+}
+
+/// Generated from the `MessageConversationOut` OpenAPI schema.
+class MessageConversationOut {
+  const MessageConversationOut({
+    required this.participantId,
+    required this.participant,
+    this.lastMessage,
+    required this.lastActivityAt,
+    required this.lastActivityKind,
+    required this.lastActivityBody,
+    required this.lastActivityListingTitle,
+    required this.unreadCount,
+  });
+
+  final int participantId;
+  final String participant;
+  final MessageOut? lastMessage;
+  final DateTime lastActivityAt;
+  final String lastActivityKind;
+  final String lastActivityBody;
+  final String lastActivityListingTitle;
+  final int unreadCount;
+
+  factory MessageConversationOut.fromJson(Map<String, dynamic> json) => MessageConversationOut(
+        participantId: json['participant_id'] as int,
+        participant: json['participant'] as String,
+        lastMessage: json['last_message'] == null ? null : MessageOut.fromJson(json['last_message'] as Map<String, dynamic>),
+        lastActivityAt: DateTime.parse(json['last_activity_at'] as String),
+        lastActivityKind: json['last_activity_kind'] as String,
+        lastActivityBody: json['last_activity_body'] as String,
+        lastActivityListingTitle: json['last_activity_listing_title'] as String,
+        unreadCount: json['unread_count'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'participant_id': participantId,
+        'participant': participant,
+        if (lastMessage != null) 'last_message': lastMessage?.toJson(),
+        'last_activity_at': lastActivityAt.toIso8601String(),
+        'last_activity_kind': lastActivityKind,
+        'last_activity_body': lastActivityBody,
+        'last_activity_listing_title': lastActivityListingTitle,
+        'unread_count': unreadCount,
+      };
+}
+
+/// Generated from the `MessageConversationListOut` OpenAPI schema.
+class MessageConversationListOut {
+  const MessageConversationListOut({
+    required this.items,
+    required this.hasMore,
+    this.nextOffset,
+  });
+
+  final List<MessageConversationOut> items;
+  final bool hasMore;
+  final int? nextOffset;
+
+  factory MessageConversationListOut.fromJson(Map<String, dynamic> json) => MessageConversationListOut(
+        items: (json['items'] as List<dynamic>).map((e) => MessageConversationOut.fromJson(e as Map<String, dynamic>)).toList(),
+        hasMore: json['has_more'] as bool,
+        nextOffset: json['next_offset'] == null ? null : json['next_offset'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+        'has_more': hasMore,
+        if (nextOffset != null) 'next_offset': nextOffset,
+      };
+}
+
+/// Generated from the `MessageConversationPageOut` OpenAPI schema.
+class MessageConversationPageOut {
+  const MessageConversationPageOut({
+    required this.items,
+    required this.hasMore,
+    this.nextBeforeId,
+  });
+
+  final List<MessageOut> items;
+  final bool hasMore;
+  final int? nextBeforeId;
+
+  factory MessageConversationPageOut.fromJson(Map<String, dynamic> json) => MessageConversationPageOut(
+        items: (json['items'] as List<dynamic>).map((e) => MessageOut.fromJson(e as Map<String, dynamic>)).toList(),
+        hasMore: json['has_more'] as bool,
+        nextBeforeId: json['next_before_id'] == null ? null : json['next_before_id'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+        'has_more': hasMore,
+        if (nextBeforeId != null) 'next_before_id': nextBeforeId,
+      };
+}
+
+/// Generated from the `MessageReadOut` OpenAPI schema.
+class MessageReadOut {
+  const MessageReadOut({
+    required this.read,
+  });
+
+  final bool read;
+
+  factory MessageReadOut.fromJson(Map<String, dynamic> json) => MessageReadOut(
+        read: json['read'] as bool,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'read': read,
       };
 }
 
@@ -2098,6 +2252,7 @@ class BarterEventOut {
     required this.toStatus,
     this.offerId,
     required this.createdAt,
+    this.readAt,
   });
 
   final int id;
@@ -2108,6 +2263,7 @@ class BarterEventOut {
   final String toStatus;
   final int? offerId;
   final DateTime createdAt;
+  final DateTime? readAt;
 
   factory BarterEventOut.fromJson(Map<String, dynamic> json) => BarterEventOut(
         id: json['id'] as int,
@@ -2118,6 +2274,7 @@ class BarterEventOut {
         toStatus: json['to_status'] as String,
         offerId: json['offer_id'] == null ? null : json['offer_id'] as int,
         createdAt: DateTime.parse(json['created_at'] as String),
+        readAt: json['read_at'] == null ? null : DateTime.parse(json['read_at'] as String),
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -2129,6 +2286,7 @@ class BarterEventOut {
         'to_status': toStatus,
         if (offerId != null) 'offer_id': offerId,
         'created_at': createdAt.toIso8601String(),
+        if (readAt != null) 'read_at': readAt?.toIso8601String(),
       };
 }
 
@@ -2140,6 +2298,7 @@ class BarterMessageOut {
     required this.sender,
     required this.body,
     required this.createdAt,
+    this.readAt,
   });
 
   final int id;
@@ -2147,6 +2306,7 @@ class BarterMessageOut {
   final String sender;
   final String body;
   final DateTime createdAt;
+  final DateTime? readAt;
 
   factory BarterMessageOut.fromJson(Map<String, dynamic> json) => BarterMessageOut(
         id: json['id'] as int,
@@ -2154,6 +2314,7 @@ class BarterMessageOut {
         sender: json['sender'] as String,
         body: json['body'] as String,
         createdAt: DateTime.parse(json['created_at'] as String),
+        readAt: json['read_at'] == null ? null : DateTime.parse(json['read_at'] as String),
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -2162,6 +2323,7 @@ class BarterMessageOut {
         'sender': sender,
         'body': body,
         'created_at': createdAt.toIso8601String(),
+        if (readAt != null) 'read_at': readAt?.toIso8601String(),
       };
 }
 
