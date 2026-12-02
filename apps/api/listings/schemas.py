@@ -169,6 +169,19 @@ class MessageOut(Schema):
     read_at: datetime | None = None
 
 
+class MessageConversationOut(Schema):
+    participant_id: int
+    participant: str
+    last_message: MessageOut
+    unread_count: int
+
+
+class MessageConversationPageOut(Schema):
+    items: list[MessageOut]
+    has_more: bool
+    next_before_id: int | None
+
+
 class UnreadMessageCountOut(Schema):
     messages: int
 

@@ -44,8 +44,9 @@ before you start.
   and optional arrangement details; member sign-in is still unavailable.
 - **Web marketplace**: regular members sign in with a password, browse real
   listings and seller profiles, edit their own listings, save favorites and
-  send private messages. The operator dashboard reads database counts and
-  recent listings.
+  send private messages. The inbox groups listing messages by contact, shows
+  listing context inside the thread and supports paginated history. The
+  operator dashboard reads database counts and recent listings.
 - **Needs and capacities**: members can request goods/services, declare what
   they can provide, receive deterministic opt-in matches in a rate-limited
   internal inbox and reply privately. Matching has a reproducible 3,000-listing

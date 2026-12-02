@@ -1192,3 +1192,30 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   HTTP 200. The bundle contains the 16 px minimum and white digit styles.
   Browser review of the size/color tweak is pending. Flutter remains paused;
   no API or database change is part of this adjustment.
+
+### 45. Group listing messages into contact conversations
+
+- Replaced the flat message list with a responsive two-pane inbox: one row per
+  contact, latest-message preview/time, unread count and a chronological chat.
+  Each message keeps its listing title in the bubble when the listing context
+  changes. Replies stay linked to the last message, and older history loads in
+  pages. On mobile, selecting a contact opens the thread with a back control.
+- Added private conversation-summary and paginated-thread API endpoints while
+  keeping the existing flat endpoint for compatibility. Summaries are bounded
+  to 100 contacts and thread pages default to 50 (maximum 100). The current
+  model already stores each message's listing snapshot, so no migration is
+  required. API tests cover contact grouping across two listings, unread
+  aggregation, pagination and private access.
+- Verification: the complete API suite passed (343 tests, 6 expected skips),
+  Django system checks and migration consistency passed; web typecheck, ESLint
+  and root-hosted production build passed. The build retains the existing
+  large MapLibre chunk warning. No database migration was needed.
+- Staging deployment: backed up API source, web root and the live SQLite DB to
+  `/srv/limen/backups/20261202-113515-messages-inbox/`; the DB backup passed
+  `PRAGMA quick_check`. Synced the tracked API source, restarted `limen-api`,
+  and published root-based hashed web assets before replacing `index.html`.
+  Public home, both assets, `/api/server` and `/api/openapi.json` returned
+  HTTP 200; both conversation routes are in OpenAPI, and anonymous access to
+  the inbox returned 401. The owner can review `/messages` on staging; no
+  production deploy, schema migration or `origin` push occurred. Awaiting the
+  owner's product review before choosing the next increment.

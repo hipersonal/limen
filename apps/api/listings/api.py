@@ -13,7 +13,21 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q
+from django.db.models import (
+    Case,
+    Count,
+    Exists,
+    F,
+    IntegerField,
+    Max,
+    OuterRef,
+    Prefetch,
+    Q,
+    Subquery,
+    When,
+    Window,
+)
+from django.db.models.functions import RowNumber
 from django.http import HttpResponse
 from django.urls import reverse
 from django.utils import timezone
@@ -82,6 +96,8 @@ from .schemas import (
     MemberCapacityOut,
     MemberCapacityStatusIn,
     MemberListingReportPageOut,
+    MessageConversationOut,
+    MessageConversationPageOut,
     MessageIn,
     MessageOut,
     MessageReadOut,
@@ -1749,6 +1765,109 @@ def unread_message_count(request, response: HttpResponse):
 def messages(request, response: HttpResponse):
     response["Cache-Control"] = "private, no-store"
     return [_message_payload(message) for message in _messages_for(request.auth)[:100]]
+
+
+@market_router.get(
+    "/messages/conversations",
+    auth=session_auth,
+    response=list[MessageConversationOut],
+)
+def message_conversations(request, response: HttpResponse):
+    """Return one inbox row per person, ordered by the latest message."""
+    response["Cache-Control"] = "private, no-store"
+    user = request.auth
+    messages_with_participant = _messages_for(user).annotate(
+        participant_id=Case(
+            When(sender=user, then=F("recipient_id")),
+            default=F("sender_id"),
+            output_field=IntegerField(),
+        )
+    )
+    conversations = list(
+        messages_with_participant
+        .values("participant_id")
+        .annotate(
+            last_created_at=Max("created_at"),
+            unread_count=Count(
+                "pk", filter=Q(recipient=user, read_at__isnull=True)
+            ),
+        )
+        .order_by("-last_created_at", "-participant_id")[:100]
+    )
+    participant_ids = [row["participant_id"] for row in conversations]
+    latest_message_ids = (
+        messages_with_participant.filter(participant_id__in=participant_ids)
+        .annotate(
+            conversation_position=Window(
+                expression=RowNumber(),
+                partition_by=[F("participant_id")],
+                order_by=[F("created_at").desc(), F("pk").desc()],
+            )
+        )
+        .filter(conversation_position=1)
+        .values("pk")
+    )
+    latest_messages = ListingMessage.objects.filter(
+        pk__in=Subquery(latest_message_ids)
+    ).select_related("sender", "recipient")
+    latest_by_participant = {}
+    for message in latest_messages:
+        peer_id = (
+            message.recipient_id if message.sender_id == user.pk else message.sender_id
+        )
+        latest_by_participant[peer_id] = message
+    participants = User.objects.in_bulk(participant_ids)
+    result = []
+    for conversation in conversations:
+        participant_id = conversation["participant_id"]
+        participant = participants.get(participant_id)
+        last_message = latest_by_participant.get(participant_id)
+        if participant is None or last_message is None:
+            continue
+        result.append(
+            {
+                "participant_id": participant.pk,
+                "participant": _public_name(participant),
+                "last_message": _message_payload(last_message),
+                "unread_count": conversation["unread_count"],
+            }
+        )
+    return result
+
+
+@market_router.get(
+    "/messages/conversations/{participant_id}",
+    auth=session_auth,
+    response=MessageConversationPageOut,
+)
+def message_conversation(
+    request,
+    response: HttpResponse,
+    participant_id: int,
+    before_id: int | None = None,
+    limit: int = 50,
+):
+    """Read one person's chronological message history, newest page first."""
+    response["Cache-Control"] = "private, no-store"
+    if participant_id == request.auth.pk or not User.objects.filter(
+        pk=participant_id
+    ).exists():
+        return {"items": [], "has_more": False, "next_before_id": None}
+    query = _messages_for(request.auth).filter(
+        Q(sender_id=request.auth.pk, recipient_id=participant_id)
+        | Q(sender_id=participant_id, recipient_id=request.auth.pk)
+    )
+    if before_id is not None:
+        query = query.filter(pk__lt=before_id)
+    rows = list(query.order_by("-created_at", "-pk")[: min(max(limit, 1), 100) + 1])
+    has_more = len(rows) > min(max(limit, 1), 100)
+    rows = rows[: min(max(limit, 1), 100)]
+    rows.reverse()
+    return {
+        "items": [_message_payload(message) for message in rows],
+        "has_more": has_more,
+        "next_before_id": rows[0].pk if has_more and rows else None,
+    }
 
 
 @market_router.put(

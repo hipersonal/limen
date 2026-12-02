@@ -293,6 +293,13 @@
     "saveShort": "Guardar",
     "savedShort": "Guardado",
     "reply": "Responder",
+    "contacts": "Contactos",
+    "you": "Vos",
+    "chooseConversation": "Elegí un contacto para ver la conversación.",
+    "backToContacts": "Volver a los contactos",
+    "conversationAbout": "Conversación · {listing}",
+    "listingReference": "Publicación · {listing}",
+    "loadEarlier": "Cargar mensajes anteriores",
     "byline": "De {sender} para {recipient}",
     "empty": {
       "favorites": "Todavía no guardaste anuncios.",

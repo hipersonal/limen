@@ -1401,6 +1401,58 @@ class MarketTests(TestCase):
         )
         self.assertEqual(len(buyer.get("/api/market/messages").json()), 2)
 
+    def test_inbox_groups_all_listing_messages_by_person_and_paginates_history(self):
+        buyer = Client()
+        force_sign_in(buyer, self.buyer)
+        first = buyer.post(
+            self.url, {"body": "Consulta por herramientas"},
+            content_type="application/json",
+        )
+        second_listing = Listing.objects.create(owner=self.seller, title="Bicicleta")
+        second = buyer.post(
+            f"/api/market/messages/{second_listing.pk}",
+            {"body": "Consulta por bicicleta"},
+            content_type="application/json",
+        )
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(second.status_code, 201)
+
+        force_sign_in(self.client, self.seller)
+        inbox = self.client.get("/api/market/messages/conversations")
+        self.assertEqual(inbox.status_code, 200, inbox.content)
+        self.assertEqual(len(inbox.json()), 1)
+        row = inbox.json()[0]
+        self.assertEqual(row["participant_id"], self.buyer.pk)
+        self.assertEqual(row["participant"], "María")
+        self.assertEqual(row["last_message"]["listing_title"], "Bicicleta")
+        self.assertEqual(row["unread_count"], 2)
+
+        path = f"/api/market/messages/conversations/{self.buyer.pk}"
+        page = self.client.get(f"{path}?limit=1")
+        self.assertEqual(page.status_code, 200, page.content)
+        self.assertEqual(
+            [item["listing_title"] for item in page.json()["items"]], ["Bicicleta"]
+        )
+        self.assertTrue(page.json()["has_more"])
+        older = self.client.get(
+            f"{path}?limit=1&before_id={page.json()['next_before_id']}"
+        )
+        self.assertEqual(
+            [item["listing_title"] for item in older.json()["items"]],
+            ["Herramientas"],
+        )
+        self.assertFalse(older.json()["has_more"])
+
+    def test_conversation_history_is_private_and_empty_for_unknown_contact(self):
+        force_sign_in(self.client, self.buyer)
+        self.assertEqual(
+            self.client.get("/api/market/messages/conversations").status_code, 200
+        )
+        self.assertEqual(
+            self.client.get("/api/market/messages/conversations/999999").json(),
+            {"items": [], "has_more": False, "next_before_id": None},
+        )
+
     def test_unread_message_count_clears_only_after_recipient_reads_message(self):
         buyer = Client()
         force_sign_in(buyer, self.buyer)

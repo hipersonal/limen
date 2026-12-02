@@ -578,6 +578,19 @@ export interface ListingMessage {
   read_at: string | null
 }
 
+export interface MessageConversation {
+  participant_id: number
+  participant: string
+  last_message: ListingMessage
+  unread_count: number
+}
+
+export interface MessageConversationPage {
+  items: ListingMessage[]
+  has_more: boolean
+  next_before_id: number | null
+}
+
 export interface UnreadMessageCount {
   messages: number
 }
@@ -624,6 +637,19 @@ export function getMemberBlocks(offset = 0, limit = 50) {
 
 export function getMessages() {
   return api<ListingMessage[]>("/market/messages")
+}
+
+export function getMessageConversations() {
+  return api<MessageConversation[]>("/market/messages/conversations")
+}
+
+export function getMessageConversation(participantId: number, beforeId?: number) {
+  const params = new URLSearchParams()
+  if (beforeId !== undefined) params.set("before_id", String(beforeId))
+  const suffix = params.size ? `?${params}` : ""
+  return api<MessageConversationPage>(
+    `/market/messages/conversations/${participantId}${suffix}`
+  )
 }
 
 export function markListingMessageRead(id: number) {

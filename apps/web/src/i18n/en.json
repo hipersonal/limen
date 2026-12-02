@@ -293,6 +293,13 @@
     "saveShort": "Save",
     "savedShort": "Saved",
     "reply": "Reply",
+    "contacts": "Contacts",
+    "you": "You",
+    "chooseConversation": "Choose a contact to view the conversation.",
+    "backToContacts": "Back to contacts",
+    "conversationAbout": "Conversation · {listing}",
+    "listingReference": "Listing · {listing}",
+    "loadEarlier": "Load earlier messages",
     "byline": "From {sender} to {recipient}",
     "empty": {
       "favorites": "You have no saved listings yet.",

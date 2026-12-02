@@ -14,6 +14,10 @@ reads those before merging a release tag (see
 
 ### Added
 
+- The web messages inbox groups listing conversations by contact. Selecting a
+  contact opens the chronological chat, shows each listing reference inline,
+  keeps the reply composer at the bottom, and pages older history. The API
+  exposes private contact summaries and thread pages; no migration is needed.
 - The web header shows the same unread incoming listing-message count on the
   messages icon and notifications bell. Counts persist until each incoming
   message becomes visible in the inbox; the bell opens that inbox. The compact
