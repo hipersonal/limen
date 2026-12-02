@@ -1868,3 +1868,16 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   examples. This is a staging-data gap, not evidence that those code paths
   are missing. Do not seed them implicitly; any visible demonstration data
   should be intentional and use the existing test accounts.
+
+### 77. Reconcile skipped SQLite tests with PostgreSQL CI coverage
+
+- The 10 skips from the full SQLite API run are accounted for: 5 tests require
+  PostgreSQL row locks (auth throttle, need/capacity creation quotas and both
+  opportunity opt-out races), and 5 scale tests require
+  `LIMEN_RUN_PERFORMANCE_TESTS=1`.
+- `.github/workflows/ci.yml` configures PostgreSQL 16, runs the full API suite
+  against it, then explicitly enables both scale-test classes. Thus the
+  workflow is configured to execute all 10 skipped tests. This checkout has
+  no local PostgreSQL or container runtime and no GitHub Actions run has yet
+  verified that configuration; this is source-level coverage inspection, not
+  a passing PostgreSQL result.
