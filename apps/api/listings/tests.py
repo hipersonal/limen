@@ -3042,6 +3042,31 @@ class OpportunityMatchingTests(TestCase):
             404,
         )
 
+    def test_pending_opportunity_notice_cannot_be_marked_read_before_delivery(self):
+        matching.notify_need(self.need)
+        notice = OpportunityNotice.objects.get(
+            need=self.need, recipient=self.supplier
+        )
+        client = Client()
+        force_sign_in(client, self.supplier)
+        read_url = f"/api/market/opportunities/{notice.pk}/read"
+
+        response = client.put(read_url)
+        self.assertEqual(response.status_code, 404)
+        notice.refresh_from_db()
+        self.assertIsNone(notice.read_at)
+        self.assertIsNone(notice.delivered_at)
+
+        self.assertEqual(client.get("/api/market/opportunities").status_code, 200)
+        notice.refresh_from_db()
+        self.assertIsNotNone(notice.delivered_at)
+        self.assertIsNone(notice.read_at)
+        response = client.put(read_url)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json(), {"read": True})
+        notice.refresh_from_db()
+        self.assertIsNotNone(notice.read_at)
+
     def test_matched_supplier_can_contact_requester_and_reply_is_private(self):
         matching.notify_need(self.need)
         supplier_client = Client()

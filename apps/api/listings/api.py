@@ -1643,7 +1643,8 @@ def _deliver_pending_notices(user, *, source: str, now):
                 ]
             )
             OpportunityNotice.objects.filter(pk__in=pending_ids).update(
-                delivered_at=now
+                delivered_at=now,
+                read_at=None,
             )
 
 
@@ -1703,15 +1704,15 @@ def my_offer_notices(
     response={200: OpportunityReadOut, 404: ErrorOut},
 )
 def mark_opportunity_read(request, notice_id: int):
-    updated = OpportunityNotice.objects.filter(
-        recipient=request.auth, pk=notice_id, read_at__isnull=True
-    ).update(read_at=timezone.now())
-    exists = OpportunityNotice.objects.filter(
-        recipient=request.auth, pk=notice_id
-    ).exists()
-    if not exists:
+    delivered = OpportunityNotice.objects.filter(
+        recipient=request.auth,
+        pk=notice_id,
+        delivered_at__isnull=False,
+    )
+    updated = delivered.filter(read_at__isnull=True).update(read_at=timezone.now())
+    if not updated and not delivered.filter(read_at__isnull=False).exists():
         return 404, {"detail": "not_found"}
-    return {"read": bool(updated) or exists}
+    return {"read": True}
 
 
 def _opportunity_messages_for(need: MarketNeed, user: User):

@@ -30,6 +30,8 @@ matching behavior.
 - Opportunity matches now authorize a first private message only after their
   notice has been delivered. Existing conversations remain readable after a
   need closes.
+- Pending opportunity notices can no longer be marked read before delivery,
+  preserving the unread count until the member receives the notice.
 
 ### Changed
 - The Messages scroll area now keeps an 8px right gutter at every breakpoint;

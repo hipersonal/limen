@@ -2318,3 +2318,20 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   `/api/server` and 401 for the private opportunities and need-message routes
   without a session; all responses retained one-year HSTS. No migration,
   database update or push was made.
+
+### 101. Keep pending opportunity notices unread until delivery
+
+- Restricted the read-acknowledgement endpoint to notices with `delivered_at`
+  set. The delivery transaction also clears any pre-existing `read_at` on a
+  pending row, repairing state created by the old behavior and ensuring the
+  unread badge reflects actual delivery.
+- Added a regression test for rejection before delivery, a still-null
+  `read_at`, successful acknowledgement after inbox delivery, and persisted
+  read state. Focused tests and the full API suite passed: 380 tests, 13
+  skipped; Django checks reported no issues.
+- Backed up and deployed the API source to
+  `/srv/limen/backups/20261202T232659Z-delivered-notice-read-state/`, then
+  restarted `limen-api.service` (active). Public checks returned 200 for
+  `/api/server` and 401 for `/api/market/opportunities` and `/api/market/offers`
+  without a session; each retained one-year HSTS. No migration or push was
+  made.
