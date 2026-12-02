@@ -18,6 +18,8 @@ matching behavior.
 ## [Unreleased]
 
 ### Added
+- Added a report-only-by-default command for pruning undelivered opportunity
+  notices whose need is closed or expired; `--execute` is required to delete.
 - Private need and offer notice endpoints now accept `offset` and `limit` up
   to 100 while keeping the existing default list response intact.
 - Django production responses use a configurable one-year HSTS max age by

@@ -9,6 +9,7 @@ from unittest import skipUnless
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import close_old_connections, connection, transaction
 from django.test import Client, TestCase, TransactionTestCase, override_settings, tag
@@ -4575,3 +4576,58 @@ class ListingReportTests(TestCase):
         self.assertEqual(first.json()["next_offset"], 50)
         self.assertEqual(len(second.json()["items"]), 1)
         self.assertIsNone(second.json()["next_offset"])
+
+
+class OpportunityNoticeCleanupTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user("need-owner", "need@example.test")
+        self.recipient = User.objects.create_user(
+            "notice-recipient", "recipient@example.test"
+        )
+
+    def create_notice(self, *, status, expires_at, delivered=False):
+        need = MarketNeed.objects.create(
+            owner=self.owner,
+            title=f"Need {MarketNeed.objects.count()}",
+            category="food",
+            status=status,
+            expires_at=expires_at,
+        )
+        return OpportunityNotice.objects.create(
+            recipient=self.recipient,
+            need=need,
+            delivered_at=timezone.now() if delivered else None,
+        )
+
+    def test_dry_run_and_execute_preserve_delivered_and_active_notices(self):
+        now = timezone.now()
+        closed = self.create_notice(
+            status=MarketNeed.Status.CLOSED, expires_at=now + timedelta(days=1)
+        )
+        expired = self.create_notice(
+            status=MarketNeed.Status.OPEN, expires_at=now - timedelta(seconds=1)
+        )
+        active = self.create_notice(
+            status=MarketNeed.Status.OPEN, expires_at=now + timedelta(days=1)
+        )
+        delivered = self.create_notice(
+            status=MarketNeed.Status.OPEN,
+            expires_at=now - timedelta(seconds=1),
+            delivered=True,
+        )
+
+        output = io.StringIO()
+        call_command("cleanup_opportunity_notices", stdout=output)
+
+        self.assertIn("Found 2 undelivered notices", output.getvalue())
+        self.assertIn("Dry run: no notices deleted", output.getvalue())
+        self.assertEqual(OpportunityNotice.objects.count(), 4)
+
+        output = io.StringIO()
+        call_command("cleanup_opportunity_notices", "--execute", stdout=output)
+
+        self.assertIn("Deleted 2 undelivered notices", output.getvalue())
+        self.assertFalse(OpportunityNotice.objects.filter(pk=closed.pk).exists())
+        self.assertFalse(OpportunityNotice.objects.filter(pk=expired.pk).exists())
+        self.assertTrue(OpportunityNotice.objects.filter(pk=active.pk).exists())
+        self.assertTrue(OpportunityNotice.objects.filter(pk=delivered.pk).exists())

@@ -21,6 +21,8 @@ for the instance setup and deployment changes recorded on December 1.
 The core Django commands in this guide (migrate, `collectstatic`, `seed_demo`,
 gunicorn on a Unix socket, host checking, static files) have been run against
 a fresh database. `cleanup_auth_throttles` is a periodic maintenance command.
+`cleanup_opportunity_notices` is a manually run, report-only-by-default
+maintenance command; it only deletes when passed `--execute`.
 The nginx and systemd snippets and the update procedure in section 9 are
 templates: read them before pasting.
 
@@ -368,6 +370,12 @@ setting is blank, per-address limits use `REMOTE_ADDR`; with local Apache and
 Gunicorn that can be one shared loopback bucket for all visitors.
 Schedule `uv run python manage.py cleanup_auth_throttles` once a day to remove
 old hashed keys; the command never touches users or sessions.
+
+To inspect notices that were never delivered because their need was closed or
+expired, run `uv run python manage.py cleanup_opportunity_notices`. The command
+prints the candidate count and changes nothing by default. Pass `--execute` to
+delete only those undelivered notice rows; delivered history is preserved. Do
+not schedule this cleanup until a notification retention policy is agreed.
 
 On the app container, bind the systemd Gunicorn service to `127.0.0.1:8000`
 in place of the Unix socket in [section 6](#6-run-it). The app vhost is:

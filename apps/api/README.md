@@ -162,6 +162,12 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `GET/PUT /auth/me/map-origin/{city}` | Read or save the signed-in user's search center for a configured city. Reads return `{"point": null}` if unset and use `Cache-Control: private, no-store`. The API resolves ownership from the session. |
 | `GET /dashboard` | Operator-only counts of users, published listings, published service offers (`kind=services`), active invitations, and recent published listings. |
 
+Undelivered notices for needs that were closed or expired can be inspected with
+`python manage.py cleanup_opportunity_notices`. It is report-only by default;
+add `--execute` to delete those rows. Delivered notices are retained as
+history. This command is intentionally not scheduled until a notification
+retention policy is defined.
+
 Needs, capacities and offer interests accept an optional `mode` (`pesos`,
 `trueque` or `both`). `both` matches either individual mode. Omitting the field
 defaults to `both` for older clients, and migration
