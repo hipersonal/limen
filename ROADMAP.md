@@ -56,7 +56,9 @@ The Flutter app has a partial public browse path but does not have marketplace
 parity. The web/API now support
 private needs and capacities, deterministic matching, a rate-limited internal
 opportunities inbox and private replies. Members opt into matching existing
-listings; no external push channel is configured. Structured barter proposals,
+listings; there is not yet an interest subscription for members who want new
+offers without opening a need. No external push channel is configured.
+Structured barter proposals,
 counteroffers, private negotiation and bilateral completion confirmation are
 implemented on the web and API. Member listing reports and a superuser
 moderation queue support hide, restore and dismiss actions with an audit

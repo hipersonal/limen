@@ -440,7 +440,9 @@ reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Verify and checkpoint report-status visibility. Then continue by inspecting
-service-offer needs for a minimal configurable representation. Native session
+Next implement opt-in interest subscriptions for new-offer notifications.
+Current offer-to-need matching only reaches members who already have an open
+need; interest subscriptions can extend that reach without unsolicited default
+notifications. Then return to service-offer fulfillment fields. Native session
 design remains the dependency for mobile favorites, messaging, opportunities
 and barter.
