@@ -36,7 +36,7 @@ production data was changed.
 | Area | Verified state | Gap, dependency or risk |
 | --- | --- | --- |
 | Goods and service listings | Create/edit, hide, photos, tags, city and approximate location work through the API and web; server-side search pages the public feed. Listing kind (`goods`/`services`) is explicit and searchable. Service offers also carry an optional free-form arrangement/schedule note. | Structured service mode, duration, qualifications and coverage are not modeled. Flutter cannot publish service-kind listings yet. |
-| Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. A 3,000-listing SQLite benchmark returned a page in 3 SQL queries (18.8 ms in this local run). Category tag aggregation uses a normalized relational projection rather than scanning listing JSON. | PostgreSQL benchmark results and real deployment latency are unknown. |
+| Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. A current 3,000-listing SQLite benchmark returned a page in 4 SQL queries (25 ms in this local run). Category tag aggregation uses a normalized relational projection rather than scanning listing JSON. | PostgreSQL benchmark results and real deployment latency are unknown. |
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | The 3,000-row baseline is SQLite only. No PostGIS dependency is justified by current evidence. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require active configured slugs. Listings support up to ten category assignments while retaining the primary slug for old clients. The web consumes the catalog API and displays all assigned category labels across discovery surfaces. Tags remain up to eight slug strings in JSON, with a normalized relational projection used for aggregation and matching. | PostgreSQL plans for multi-category joins remain unverified. A first-class, operator-managed tag taxonomy is absent; tags are still free-form validated slugs. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
@@ -1693,3 +1693,19 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   need that CI result.
 - No staging deployment or database backup was needed because only tests and
   documentation changed. No remote was pushed.
+
+### 69. Refresh the 3,000-record SQLite performance baseline
+
+- Ran all five opt-in performance fixtures on Python 3.13.5, SQLite 3.46.1,
+  using an in-memory test database. Search returned 24 of 3,000 listings in 4
+  SQL queries / 25.0 ms. Reverse need matching scanned 150 compatible rows
+  from 3,000 listings in 6 queries / 8.5 ms; capacity matching produced 150
+  recipient notices from 3,000 capacities in 6 queries / 15.8 ms. Offer
+  matching produced 3,000 notices from 3,000 needs in 42 statements / 257.4
+  ms. Direct-offer matching narrowed 3,000 interests to 150 recipients in 4
+  queries / 15.1 ms.
+- This confirms bounded database work for the tested 3,000-row fixtures and
+  does not justify adding a background queue based on this local result. It is
+  not evidence for PostgreSQL, concurrent workload, real staging latency or a
+  larger catalog. No application code, dependencies, staging files or data
+  changed.
