@@ -1603,3 +1603,22 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   Deployment backup: `/srv/limen/backups/20261202T190144Z-need-optout/`.
 - Next: owner can inspect the already-deployed `/favorites` pagination before
   another discovery-view change; the opt-out correction needs no UI review.
+
+### 65. Scope the missing exchange mode on needs and community matching
+
+- Rechecked the models, API schemas, web forms and matching functions against
+  the product vision. `Listing` already distinguishes `pesos`, `trueque` and
+  `both`; `MarketNeed`, `MemberCapacity` and `MarketInterest` do not. Reverse
+  matching therefore cannot exclude a cash-only provider from a barter-only
+  need (or vice versa), and direct offer interests cannot constrain the
+  exchange mode either. The existing product vision already records this gap.
+- A coherent increment should add the same mode to all three community models,
+  default legacy and older-client records to `both` to preserve their current
+  matching behavior, and match when supply and demand modes overlap. `both`
+  should mean either modality is acceptable, consistent with listing behavior.
+  It needs one migration, backward-compatible API defaults, three web form
+  selectors, localized labels, deterministic matching tests, OpenAPI refresh,
+  and a staging review. No new package or external service is needed.
+- This is a product-facing discovery change. Hold implementation until the
+  owner has reviewed the already-deployed Favorites increment, per the staging
+  feedback workflow; no application code or data changed during this audit.
