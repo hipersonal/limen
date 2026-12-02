@@ -1977,8 +1977,8 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Added prefetches for each listing's categories and image metadata; image
   blobs stay deferred. The fixture now guards that both response query counts
   remain bounded instead of growing with notice count. The full API suite
-  passed 367 tests with 12 skips. Django checks and migration consistency
-  passed; no migration or schema change.
+  discovered 367 tests: 355 passed and 12 were skipped. Django checks and
+  migration consistency passed; no migration or schema change.
 - Deployed only `listings/api.py` after backing up the previous file at
   `/srv/limen/backups/20261202T214413Z-opportunity-inbox-prefetch/`; restarted
   `limen-api.service` (active). HTTPS smoke checks returned 200 for `/`,
@@ -2022,9 +2022,10 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   contact, combined direct/barter activity and unread events. It verifies all
   three pages, stable participant coverage, chronological merging, unread
   count and the SQL `LIMIT` on the grouped contact query. The full API suite
-  passed 368 tests with 12 expected skips; Django checks, migration checks and
-  Python compilation passed. Ruff is not installed in this environment and was
-  not run. No migration or test-data change was needed.
+  discovered 368 tests: 356 passed and 12 were skipped. Django checks,
+  migration checks and Python compilation passed. Ruff is not installed in
+  this environment and was not run. No migration or test-data change was
+  needed.
 - Deployed only `listings/api.py` to staging after backing up the previous
   source at `/srv/limen/backups/20261202T220121Z-bound-message-contact-page/`.
   The deployed source hash matches the checkout, `limen-api.service` is active,
@@ -2035,3 +2036,22 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   still aggregates a member's barter history to rank contacts and count
   unread activity. PostgreSQL plans and large-history latency remain unverified;
   further optimization should be evidence-driven.
+
+### 86. Measure the paged message inbox at barter community scale
+
+- Added an opt-in benchmark fixture with 1,500 contacts, 3,000 barter
+  transactions, 3,000 unread messages and 3,000 unread events. A page of 50
+  contacts returned the expected unread counts in 5 SQL queries and 24.9 ms
+  on in-memory SQLite. The test asserts the grouped query limits its result to
+  the requested page plus one.
+- The normal full API suite discovered 369 tests: 356 passed and 13 were
+  skipped, including the new opt-in benchmark and existing
+  PostgreSQL/performance cases. The new benchmark itself was explicitly
+  enabled and passed. No staging data was used for the benchmark.
+- `EXPLAIN QUERY PLAN` against staging's SQLite schema selected the requester
+  and listing-owner transaction indexes and the transaction foreign-key
+  indexes for messages and events. SQLite uses temporary B-trees for group by,
+  distinct counts and final ordering. This is schema/query-plan evidence only;
+  staging has too little barter history to establish latency, and PostgreSQL
+  execution remains unverified. No schema, staging record or runtime code
+  changed in this measurement increment.

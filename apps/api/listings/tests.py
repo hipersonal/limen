@@ -1395,6 +1395,95 @@ class OpportunityMatchingScaleTests(TestCase):
         )
 
 
+@tag("performance")
+@skipUnless(
+    os.environ.get("LIMEN_RUN_PERFORMANCE_TESTS") == "1",
+    "Set LIMEN_RUN_PERFORMANCE_TESTS=1 to run isolated performance benchmarks.",
+)
+class MessageInboxScaleTests(TestCase):
+    """Measure paged contact aggregation over a large barter history."""
+
+    def test_contact_page_over_three_thousand_barter_transactions(self):
+        owner = User.objects.create_user(
+            "message-scale-owner", "message-scale@example.test"
+        )
+        contacts = User.objects.bulk_create(
+            [
+                User(
+                    username=f"message-scale-contact-{index}",
+                    email=f"message-scale-contact-{index}@example.test",
+                    first_name=f"Contact {index}",
+                    password="!",
+                )
+                for index in range(1500)
+            ],
+            batch_size=500,
+        )
+        now = timezone.now()
+        transactions = [
+            BarterTransaction(
+                requester=contact,
+                listing_owner=owner,
+                target_title=f"Scale target {contact.pk}-{version}",
+            )
+            for contact in contacts
+            for version in range(2)
+        ]
+        BarterTransaction.objects.bulk_create(transactions, batch_size=500)
+        messages = [
+            BarterMessage(
+                transaction=exchange,
+                sender=exchange.requester,
+                body="Propuesta de prueba",
+            )
+            for exchange in transactions
+        ]
+        BarterMessage.objects.bulk_create(messages, batch_size=500)
+        events = [
+            BarterEvent(
+                transaction=exchange,
+                actor=exchange.requester,
+                actor_name=exchange.requester.get_full_name(),
+                action=BarterEvent.Action.OFFER_CREATED,
+                to_status=BarterTransaction.Status.PENDING,
+            )
+            for exchange in transactions
+        ]
+        BarterEvent.objects.bulk_create(events, batch_size=500)
+        for index, exchange in enumerate(transactions):
+            exchange.updated_at = now - timedelta(minutes=1 - index % 2)
+        BarterTransaction.objects.bulk_update(transactions, ["updated_at"])
+
+        client = Client()
+        force_sign_in(client, owner)
+        started = perf_counter()
+        with CaptureQueriesContext(connection) as queries:
+            response = client.get(
+                "/api/market/messages/conversation-list?limit=50&offset=0"
+            )
+        elapsed_ms = (perf_counter() - started) * 1_000
+
+        self.assertEqual(response.status_code, 200, response.content)
+        page = response.json()
+        self.assertEqual(len(page["items"]), 50)
+        self.assertTrue(page["has_more"])
+        self.assertEqual(page["next_offset"], 50)
+        self.assertTrue(all(row["unread_count"] == 4 for row in page["items"]))
+        barter_group_query = next(
+            query["sql"]
+            for query in queries
+            if "listings_bartertransaction" in query["sql"]
+            and "GROUP BY" in query["sql"].upper()
+        )
+        self.assertIn("LIMIT 51", barter_group_query.upper())
+        self.assertLessEqual(len(queries), 12, [query["sql"] for query in queries])
+        print(
+            "PERF message_contact_page"
+            f" backend={connection.vendor} transactions=3000 contacts=1500"
+            f" page=50 sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
+        )
+
+
 class DeleteListingTests(TestCase):
     def setUp(self):
         self.ana = User.objects.create_user("ana", "ana@example.test", "x")
