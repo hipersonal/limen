@@ -397,15 +397,54 @@ class MemberCapacity(models.Model):
         return self.title
 
 
+class MarketInterest(models.Model):
+    """A member's private, opt-in filter for new local offers."""
+
+    class Kind(models.TextChoices):
+        GOODS = "goods", "Goods"
+        SERVICES = "services", "Services"
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="market_interests",
+    )
+    kind = models.CharField(max_length=8, choices=Kind.choices, default=Kind.GOODS)
+    category = models.SlugField(max_length=40)
+    tags = models.JSONField(default=list, blank=True)
+    city = models.CharField(max_length=40, blank=True)
+    # Private center chosen by the member; matching compares public grid cells.
+    lng = models.FloatField(null=True, blank=True)
+    lat = models.FloatField(null=True, blank=True)
+    radius_km = models.PositiveSmallIntegerField(default=5)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        indexes = [
+            models.Index(fields=["is_active", "city", "category", "kind"]),
+            models.Index(fields=["owner", "created_at"]),
+        ]
+
+    def __str__(self):
+        return f"{self.kind} interest: {self.category} ({self.owner_id})"
+
+
 class OpportunityNotice(models.Model):
-    """Private, deduplicated in-app notice that a local need may fit a member."""
+    """Private, deduplicated in-app notice for a need or matching new offer."""
 
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="opportunity_notices",
     )
-    need = models.ForeignKey(MarketNeed, on_delete=models.CASCADE)
+    need = models.ForeignKey(
+        MarketNeed, on_delete=models.CASCADE, null=True, blank=True
+    )
+    listing = models.ForeignKey(
+        Listing, on_delete=models.CASCADE, null=True, blank=True
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
     read_at = models.DateTimeField(null=True, blank=True)
@@ -414,8 +453,22 @@ class OpportunityNotice(models.Model):
         ordering = ["-created_at", "-pk"]
         constraints = [
             models.UniqueConstraint(
-                fields=["recipient", "need"], name="unique_need_notice_recipient"
-            )
+                fields=["recipient", "need"],
+                condition=models.Q(need__isnull=False),
+                name="unique_need_notice_recipient",
+            ),
+            models.UniqueConstraint(
+                fields=["recipient", "listing"],
+                condition=models.Q(listing__isnull=False),
+                name="unique_listing_notice_recipient",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(need__isnull=False, listing__isnull=True)
+                    | models.Q(need__isnull=True, listing__isnull=False)
+                ),
+                name="opportunity_notice_one_source",
+            ),
         ]
         indexes = [
             models.Index(fields=["recipient", "read_at", "-created_at"]),
@@ -435,6 +488,7 @@ class OpportunityPreference(models.Model):
         related_name="opportunity_preferences",
     )
     receive_listing_matches = models.BooleanField(default=False)
+    receive_offers = models.BooleanField(default=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):

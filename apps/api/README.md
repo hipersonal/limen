@@ -77,7 +77,10 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `GET /market/messages` and `POST /market/messages/{listing_id}` | The authenticated participant's inbox, up to 100 messages, and message or reply submission. |
 | `GET/POST /market/needs` and `POST /market/needs/{id}/close` | A member's private need requests, matching on creation, and owner-only closure. Needs expire after a member-selected 1–30 days; matching uses type, category, optional tags, city and approximate public-grid distance. |
 | `GET/POST /market/capacities` and `PATCH /market/capacities/{id}/active` | A member's private, explicit goods/service capacities and pause/reactivation controls. Active capacities receive compatible open needs. |
-| `GET /market/opportunities`, `PUT /market/opportunities/{id}/read` | A private, deduplicated in-app inbox. Delivery is capped per rolling 24 hours; additional notices stay queued. No external push channel is used. |
+| `GET/POST/DELETE /market/interests`, `PATCH /market/interests/{id}/active` | Private member subscriptions for future offers by type, category, optional tags, city and approximate-area radius. At most the configured number may be stored per member. |
+| `GET/PUT /market/opportunity-preferences` | Independent opt-ins for matching open needs to the member's existing listings and for receiving future offers matching saved interests. Both are off by default. |
+| `GET /market/opportunities`, `PUT /market/opportunities/{id}/read` | A private inbox endpoint for open need matches. Notices deduplicate per recipient/need; delivery is capped per rolling 24 hours. |
+| `GET /market/offers` | A private inbox endpoint for new offer notices, merged with needs by the web client. Notices deduplicate per recipient/listing and share the same rolling 24-hour cap. No external push channel is used. |
 | `GET/POST /market/needs/{id}/messages` | Private replies between a requester and a member matched to that need. Participants are checked on every read and write. |
 | `GET /market/barters`, `POST /market/barters/{listing_id}` | Private barter exchange inbox and creation of an offer using one of the member's published listings. |
 | `POST /market/barters/{id}/offers`, `/actions/{accept\|reject\|cancel\|confirm}`, `/messages` | Counteroffers, explicit state transitions, bilateral completion confirmation and participant-only negotiation messages. Every offer remains in exchange history. |
@@ -123,20 +126,26 @@ scan avoids transferring listing details but should be benchmarked as the
 catalogue grows.
 
 Opportunity matching is deterministic: type and category must match; when both
-sides supplied tags, at least one must overlap; city must match; and when the
-requester chose a point, the provider's public approximate grid point must be
-inside the request radius. A city-wide need can match a located listing, while
-a located need does not match a provider with no location. Exact listing and
-need points are never returned with opportunity notices. Publishing a need or
-an active capacity is the member's explicit interest signal. Existing listing
-owners receive matches only after enabling that preference in the member-facing
-Opportunities page; it is off by default. Matches are deduplicated per need/member,
-expire with the need, and are queued in the internal inbox. The configurable
+sides supplied tags, at least one must overlap; city must match unless an offer
+interest is configured for all cities; and when a member chose a point, the
+other side's public approximate grid point must be inside the configured
+radius. A city-wide need can match a located listing, while a located need does
+not match a provider with no location. Exact listing, need and interest points
+are never returned in notifications. Publishing a need or an active capacity
+is the member's explicit request/supply signal. Existing listing owners receive
+need matches only after enabling that preference. Separately, a member can save
+private interests and opt into notices for future offers; both preferences are
+off by default, and enabling them does not send historical matches. Notices are
+deduplicated per recipient/source and new-offer notices are withdrawn from the
+pending queue when the member opts out. Need notices expire with their request;
+offer notices disappear when the listing is unpublished or deleted. All notices
+are queued in the internal inbox. The configurable
 `LIMEN_OPPORTUNITY_DAILY_LIMIT` (default 10) controls how many are delivered to
 each member per rolling 24 hours; queued matches remain available. Need
 creation and opportunity messages are limited by
 `LIMEN_OPPORTUNITY_NEEDS_PER_DAY` (default 10) and
-`LIMEN_OPPORTUNITY_MESSAGES_PER_HOUR` (default 20). These settings are
+`LIMEN_OPPORTUNITY_MESSAGES_PER_HOUR` (default 20). Saved interest count is
+limited by `LIMEN_OPPORTUNITY_INTERESTS_PER_MEMBER` (default 20). These settings are
 deployment policy documented in `.env.example`; no external notification
 provider is called. Barter negotiation messages use the independent
 `LIMEN_BARTER_MESSAGES_PER_HOUR` limit (default 20); zero disables sending.

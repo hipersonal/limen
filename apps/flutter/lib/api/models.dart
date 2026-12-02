@@ -1284,20 +1284,139 @@ class MemberCapacityStatusIn {
       };
 }
 
+/// Generated from the `MarketInterestOut` OpenAPI schema.
+class MarketInterestOut {
+  const MarketInterestOut({
+    required this.id,
+    required this.kind,
+    required this.category,
+    required this.tags,
+    required this.city,
+    this.lng,
+    this.lat,
+    required this.radiusKm,
+    required this.isActive,
+    required this.createdAt,
+  });
+
+  final int id;
+  final String kind;
+  final String category;
+  final List<String> tags;
+  final String city;
+  final double? lng;
+  final double? lat;
+  final int radiusKm;
+  final bool isActive;
+  final DateTime createdAt;
+
+  factory MarketInterestOut.fromJson(Map<String, dynamic> json) => MarketInterestOut(
+        id: json['id'] as int,
+        kind: json['kind'] as String,
+        category: json['category'] as String,
+        tags: (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
+        city: json['city'] as String,
+        lng: json['lng'] == null ? null : json['lng'] as double,
+        lat: json['lat'] == null ? null : json['lat'] as double,
+        radiusKm: json['radius_km'] as int,
+        isActive: json['is_active'] as bool,
+        createdAt: DateTime.parse(json['created_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'kind': kind,
+        'category': category,
+        'tags': tags.map((e) => e).toList(),
+        'city': city,
+        if (lng != null) 'lng': lng,
+        if (lat != null) 'lat': lat,
+        'radius_km': radiusKm,
+        'is_active': isActive,
+        'created_at': createdAt.toIso8601String(),
+      };
+}
+
+/// Generated from the `MarketInterestIn` OpenAPI schema.
+class MarketInterestIn {
+  const MarketInterestIn({
+    this.kind,
+    required this.category,
+    this.tags,
+    this.city,
+    this.lng,
+    this.lat,
+    this.radiusKm,
+    this.isActive,
+  });
+
+  final String? kind;
+  final String category;
+  final List<String>? tags;
+  final String? city;
+  final double? lng;
+  final double? lat;
+  final int? radiusKm;
+  final bool? isActive;
+
+  factory MarketInterestIn.fromJson(Map<String, dynamic> json) => MarketInterestIn(
+        kind: json['kind'] == null ? null : json['kind'] as String,
+        category: json['category'] as String,
+        tags: json['tags'] == null ? null : (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
+        city: json['city'] == null ? null : json['city'] as String,
+        lng: json['lng'] == null ? null : json['lng'] as double,
+        lat: json['lat'] == null ? null : json['lat'] as double,
+        radiusKm: json['radius_km'] == null ? null : json['radius_km'] as int,
+        isActive: json['is_active'] == null ? null : json['is_active'] as bool,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        if (kind != null) 'kind': kind,
+        'category': category,
+        if (tags != null) 'tags': tags?.map((e) => e).toList(),
+        if (city != null) 'city': city,
+        if (lng != null) 'lng': lng,
+        if (lat != null) 'lat': lat,
+        if (radiusKm != null) 'radius_km': radiusKm,
+        if (isActive != null) 'is_active': isActive,
+      };
+}
+
+/// Generated from the `MarketInterestStatusIn` OpenAPI schema.
+class MarketInterestStatusIn {
+  const MarketInterestStatusIn({
+    required this.isActive,
+  });
+
+  final bool isActive;
+
+  factory MarketInterestStatusIn.fromJson(Map<String, dynamic> json) => MarketInterestStatusIn(
+        isActive: json['is_active'] as bool,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'is_active': isActive,
+      };
+}
+
 /// Generated from the `OpportunityPreferenceOut` OpenAPI schema.
 class OpportunityPreferenceOut {
   const OpportunityPreferenceOut({
     required this.receiveListingMatches,
+    required this.receiveOffers,
   });
 
   final bool receiveListingMatches;
+  final bool receiveOffers;
 
   factory OpportunityPreferenceOut.fromJson(Map<String, dynamic> json) => OpportunityPreferenceOut(
         receiveListingMatches: json['receive_listing_matches'] as bool,
+        receiveOffers: json['receive_offers'] as bool,
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'receive_listing_matches': receiveListingMatches,
+        'receive_offers': receiveOffers,
       };
 }
 
@@ -1305,16 +1424,20 @@ class OpportunityPreferenceOut {
 class OpportunityPreferenceIn {
   const OpportunityPreferenceIn({
     required this.receiveListingMatches,
+    this.receiveOffers,
   });
 
   final bool receiveListingMatches;
+  final bool? receiveOffers;
 
   factory OpportunityPreferenceIn.fromJson(Map<String, dynamic> json) => OpportunityPreferenceIn(
         receiveListingMatches: json['receive_listing_matches'] as bool,
+        receiveOffers: json['receive_offers'] == null ? null : json['receive_offers'] as bool,
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'receive_listing_matches': receiveListingMatches,
+        if (receiveOffers != null) 'receive_offers': receiveOffers,
       };
 }
 
@@ -1388,6 +1511,79 @@ class OpportunityNoticeOut {
         if (lat != null) 'lat': lat,
         if (locationRadiusM != null) 'location_radius_m': locationRadiusM,
         'radius_km': radiusKm,
+        'owner_id': ownerId,
+        'owner': owner,
+        'created_at': createdAt.toIso8601String(),
+        if (readAt != null) 'read_at': readAt?.toIso8601String(),
+      };
+}
+
+/// Generated from the `OfferNoticeOut` OpenAPI schema.
+class OfferNoticeOut {
+  const OfferNoticeOut({
+    required this.id,
+    required this.listingId,
+    required this.title,
+    required this.description,
+    required this.kind,
+    required this.category,
+    required this.tags,
+    required this.city,
+    this.lng,
+    this.lat,
+    this.locationRadiusM,
+    required this.ownerId,
+    required this.owner,
+    required this.createdAt,
+    this.readAt,
+  });
+
+  final int id;
+  final int listingId;
+  final String title;
+  final String description;
+  final String kind;
+  final String category;
+  final List<String> tags;
+  final String city;
+  final double? lng;
+  final double? lat;
+  final int? locationRadiusM;
+  final int ownerId;
+  final String owner;
+  final DateTime createdAt;
+  final DateTime? readAt;
+
+  factory OfferNoticeOut.fromJson(Map<String, dynamic> json) => OfferNoticeOut(
+        id: json['id'] as int,
+        listingId: json['listing_id'] as int,
+        title: json['title'] as String,
+        description: json['description'] as String,
+        kind: json['kind'] as String,
+        category: json['category'] as String,
+        tags: (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
+        city: json['city'] as String,
+        lng: json['lng'] == null ? null : json['lng'] as double,
+        lat: json['lat'] == null ? null : json['lat'] as double,
+        locationRadiusM: json['location_radius_m'] == null ? null : json['location_radius_m'] as int,
+        ownerId: json['owner_id'] as int,
+        owner: json['owner'] as String,
+        createdAt: DateTime.parse(json['created_at'] as String),
+        readAt: json['read_at'] == null ? null : DateTime.parse(json['read_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'listing_id': listingId,
+        'title': title,
+        'description': description,
+        'kind': kind,
+        'category': category,
+        'tags': tags.map((e) => e).toList(),
+        'city': city,
+        if (lng != null) 'lng': lng,
+        if (lat != null) 'lat': lat,
+        if (locationRadiusM != null) 'location_radius_m': locationRadiusM,
         'owner_id': ownerId,
         'owner': owner,
         'created_at': createdAt.toIso8601String(),

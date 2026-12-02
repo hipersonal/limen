@@ -1,11 +1,12 @@
 import * as React from "react"
-import { Link } from "react-router-dom"
+import { Link, useLocation } from "react-router-dom"
 
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Textarea } from "@workspace/ui/components/textarea"
 
 import { SiteFooter } from "@/components/site-footer"
+import { ListingDetailLink } from "@/components/listing-detail-link"
 import { SiteHeader } from "@/components/site-header"
 import { useCities } from "@/data/cities"
 import { useCategoryCatalog } from "@/data/use-category-catalog"
@@ -15,6 +16,9 @@ import {
   closeMarketNeed,
   createMarketNeed,
   createMemberCapacity,
+  createMarketInterest,
+  deleteMarketInterest,
+  getMyInterests,
   getMyCapacities,
   getMyNeeds,
   getOpportunities,
@@ -23,7 +27,9 @@ import {
   markOpportunityRead,
   sendOpportunityMessage,
   setOpportunityPreferences,
+  setMarketInterestActive,
   setMemberCapacityActive,
+  type MarketInterest,
   type MarketNeed,
   type MemberCapacity,
   type OpportunityMessage,
@@ -31,7 +37,7 @@ import {
 } from "@/lib/api"
 import { useMapSearchOrigin } from "@/lib/use-map-search-origin"
 
-type View = "inbox" | "needs" | "capacities"
+type View = "inbox" | "needs" | "capacities" | "interests"
 
 export function OpportunitiesPage() {
   const { t, locale } = useI18n()
@@ -42,8 +48,10 @@ export function OpportunitiesPage() {
   const [view, setView] = React.useState<View>("inbox")
   const [needs, setNeeds] = React.useState<MarketNeed[] | null>(null)
   const [capacities, setCapacities] = React.useState<MemberCapacity[] | null>(null)
+  const [interests, setInterests] = React.useState<MarketInterest[] | null>(null)
   const [opportunities, setOpportunities] = React.useState<OpportunityNotice[] | null>(null)
   const [receiveListingMatches, setReceiveListingMatches] = React.useState(false)
+  const [receiveOffers, setReceiveOffers] = React.useState(false)
   const [savingPreferences, setSavingPreferences] = React.useState(false)
   const [preferencesLoaded, setPreferencesLoaded] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
@@ -56,16 +64,19 @@ export function OpportunitiesPage() {
     setLoading(true)
     setFailed(false)
     try {
-      const [nextNeeds, nextCapacities, nextOpportunities, preferences] = await Promise.all([
+      const [nextNeeds, nextCapacities, nextOpportunities, preferences, nextInterests] = await Promise.all([
         getMyNeeds(),
         getMyCapacities(),
         getOpportunities(),
         getOpportunityPreferences(),
+        getMyInterests(),
       ])
       setNeeds(nextNeeds)
       setCapacities(nextCapacities)
       setOpportunities(nextOpportunities)
       setReceiveListingMatches(preferences.receive_listing_matches)
+      setReceiveOffers(preferences.receive_offers)
+      setInterests(nextInterests)
       setPreferencesLoaded(true)
     } catch {
       setFailed(true)
@@ -86,6 +97,7 @@ export function OpportunitiesPage() {
     { id: "inbox", label: t("opportunities.inbox") },
     { id: "needs", label: t("opportunities.needs") },
     { id: "capacities", label: t("opportunities.capacities") },
+    { id: "interests", label: t("opportunities.interests") },
   ]
 
   return (
@@ -135,7 +147,7 @@ export function OpportunitiesPage() {
                   const enabled = event.target.checked
                   setReceiveListingMatches(enabled)
                   setSavingPreferences(true)
-                  setOpportunityPreferences(enabled)
+                    setOpportunityPreferences(enabled, receiveOffers)
                     .catch(() => {
                       setReceiveListingMatches(!enabled)
                       setFailed(true)
@@ -144,6 +156,26 @@ export function OpportunitiesPage() {
                 }}
               />
               <span>{t("opportunities.listingMatchPreference")}</span>
+            </label>
+
+            <label className="flex items-start gap-2 rounded-md border bg-card p-3 text-sm">
+              <input
+                type="checkbox"
+                checked={receiveOffers}
+                disabled={!preferencesLoaded || savingPreferences}
+                onChange={(event) => {
+                  const enabled = event.target.checked
+                  setReceiveOffers(enabled)
+                  setSavingPreferences(true)
+                  setOpportunityPreferences(receiveListingMatches, enabled)
+                    .catch(() => {
+                      setReceiveOffers(!enabled)
+                      setFailed(true)
+                    })
+                    .finally(() => setSavingPreferences(false))
+                }}
+              />
+              <span>{t("opportunities.offerMatchPreference")}</span>
             </label>
 
             {view === "inbox" && (
@@ -219,6 +251,38 @@ export function OpportunitiesPage() {
                 />
               </section>
             )}
+
+            {view === "interests" && (
+              <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]" role="tabpanel" aria-labelledby="opportunities-tab-interests">
+                <div className="space-y-3">
+                  <h2 className="m-0 text-lg font-semibold">{t("opportunities.myInterests")}</h2>
+                  {!loading && interests?.length === 0 && <p>{t("opportunities.emptyInterests")}</p>}
+                  {interests?.map((interest) => (
+                    <article key={interest.id} className="flex items-start justify-between gap-3 rounded-md border bg-card p-4">
+                      <div>
+                        <h3 className="m-0 font-semibold">{(locale === "en" ? categories.find((item) => item.slug === interest.category)?.nameEn : categories.find((item) => item.slug === interest.category)?.nameEs) ?? interest.category} · {interest.kind === "goods" ? t("opportunities.goods") : t("opportunities.services")}</h3>
+                        <p className="m-0 text-sm text-muted-foreground">{interest.city || t("opportunities.anywhereInCity")} · {interest.radius_km} km{interest.tags.length ? ` · ${interest.tags.join(", ")}` : ""}</p>
+                      </div>
+                      <div className="flex shrink-0 gap-2">
+                        <Button size="sm" variant="outline" onClick={() => void setMarketInterestActive(interest.id, !interest.is_active).then(refresh).catch(() => setFailed(true))}>
+                          {t(interest.is_active ? "opportunities.pause" : "opportunities.activate")}
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => void deleteMarketInterest(interest.id).then(refresh).catch(() => setFailed(true))}>
+                          {t("opportunities.removeInterest")}
+                        </Button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                <InterestForm
+                  categories={categories}
+                  cities={cityOptions}
+                  defaultCity={defaultCity}
+                  origin={origin.origin}
+                  onCreated={refresh}
+                />
+              </section>
+            )}
           </>
         )}
       </main>
@@ -230,6 +294,104 @@ export function OpportunitiesPage() {
 type CategoryOption = { slug: string; nameEs?: string; nameEn?: string }
 type CityOption = { id: string; name: string }
 type Origin = [number, number] | undefined
+
+function InterestForm(props: {
+  categories: CategoryOption[]
+  cities: CityOption[]
+  defaultCity: string
+  origin: Origin
+  onCreated: () => Promise<void>
+}) {
+  const { t, locale } = useI18n()
+  const { categories, cities, defaultCity, origin, onCreated } = props
+  const [kind, setKind] = React.useState<"goods" | "services">("goods")
+  const [pickedCategory, setPickedCategory] = React.useState("")
+  const category = pickedCategory || categories[0]?.slug || ""
+  const [tags, setTags] = React.useState("")
+  const [city, setCity] = React.useState(defaultCity)
+  const [radius, setRadius] = React.useState(5)
+  const [useOrigin, setUseOrigin] = React.useState(true)
+  const [saving, setSaving] = React.useState(false)
+  const [error, setError] = React.useState(false)
+  const point = city === defaultCity && useOrigin ? origin : undefined
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!category || saving) return
+    setSaving(true)
+    setError(false)
+    try {
+      await createMarketInterest({
+        kind,
+        category,
+        tags: tags.split(",").map((tag) => tag.trim().toLowerCase().replaceAll(" ", "-")).filter(Boolean),
+        city,
+        lng: point?.[0] ?? null,
+        lat: point?.[1] ?? null,
+        radius_km: radius,
+        is_active: true,
+      })
+      setTags("")
+      await onCreated()
+    } catch {
+      setError(true)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const labelClass = "grid gap-1.5 text-sm font-medium"
+  const selectClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+
+  return (
+    <form onSubmit={(event) => void submit(event)} className="h-fit space-y-4 rounded-md border bg-card p-4">
+      <h2 className="m-0 text-lg font-semibold">{t("opportunities.addInterest")}</h2>
+      <p className="m-0 text-sm text-muted-foreground">{t("opportunities.interestPrivacy")}</p>
+      {error && <p className="m-0 text-sm text-destructive" role="alert">{t("market.error")}</p>}
+      <div className="grid grid-cols-2 gap-3">
+        <label className={labelClass}>
+          {t("opportunities.kind")}
+          <select className={selectClass} value={kind} onChange={(event) => setKind(event.target.value as "goods" | "services")}>
+            <option value="goods">{t("opportunities.goods")}</option>
+            <option value="services">{t("opportunities.services")}</option>
+          </select>
+        </label>
+        <label className={labelClass}>
+          {t("category.label")}
+          <select className={selectClass} value={category} onChange={(event) => setPickedCategory(event.target.value)} required>
+            {categories.map((item) => <option key={item.slug} value={item.slug}>{(locale === "en" ? item.nameEn : item.nameEs) ?? item.slug}</option>)}
+          </select>
+        </label>
+      </div>
+      <label className={labelClass}>
+        {t("opportunities.tags")}
+        <Input value={tags} onChange={(event) => setTags(event.target.value)} placeholder={t("opportunities.tagsHint")} />
+      </label>
+      <label className={labelClass}>
+        {t("city.label")}
+        <select className={selectClass} value={city} onChange={(event) => setCity(event.target.value)}>
+          <option value="">{t("opportunities.anywhereInCity")}</option>
+          {cities.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </label>
+      <label className={labelClass}>
+        {t("opportunities.radius")}
+        <select className={selectClass} value={radius} onChange={(event) => setRadius(Number(event.target.value))}>
+          {[1, 2, 5, 10, 20, 50].map((km) => <option key={km} value={km}>{km} km</option>)}
+        </select>
+      </label>
+      {point && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" checked={useOrigin} onChange={(event) => setUseOrigin(event.target.checked)} />
+          <span>{t("opportunities.useSavedSearchPoint")}</span>
+        </label>
+      )}
+      <Button type="submit" disabled={saving || !category}>
+        {saving ? t("market.loading") : t("opportunities.addInterest")}
+      </Button>
+    </form>
+  )
+}
 
 function OpportunityFields({
   categories,
@@ -412,6 +574,7 @@ function OpportunityCard({
   onRead: () => Promise<void>
 }) {
   const { t, locale } = useI18n()
+  const location = useLocation()
   const [open, setOpen] = React.useState(false)
   const [messages, setMessages] = React.useState<OpportunityMessage[] | null>(null)
   const [body, setBody] = React.useState("")
@@ -419,6 +582,7 @@ function OpportunityCard({
   const [failed, setFailed] = React.useState(false)
 
   async function showConversation() {
+    if (notice.source_type !== "need" || notice.need_id === null) return
     if (open) {
       setOpen(false)
       return
@@ -435,6 +599,7 @@ function OpportunityCard({
 
   async function send(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (notice.need_id === null) return
     setSending(true)
     setFailed(false)
     try {
@@ -454,15 +619,30 @@ function OpportunityCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="m-0 font-semibold">{notice.title}</h2>
-          <p className="m-0 text-sm text-muted-foreground">{notice.owner} · {notice.category} · {notice.city} · {notice.radius_km} km</p>
+          <p className="m-0 text-sm text-muted-foreground">
+            {notice.source_type === "listing" ? t("opportunities.offerFrom", { name: notice.owner }) : notice.owner}
+            {` · ${notice.category} · ${notice.city || t("opportunities.anywhereInCity")}`}
+            {notice.radius_km !== null && ` · ${notice.radius_km} km`}
+          </p>
         </div>
         {!notice.read_at && <span className="rounded-full bg-primary/10 px-2 py-1 text-xs text-primary">{t("opportunities.new")}</span>}
       </div>
       {notice.description && <p className="mb-0 text-sm">{notice.description}</p>}
-      <Button size="sm" variant="outline" onClick={() => void showConversation()}>
-        {t(open ? "opportunities.hideConversation" : "opportunities.openConversation")}
-      </Button>
-      {open && (
+      {notice.source_type === "listing" && notice.listing_id !== null ? (
+        <Button
+          size="sm"
+          variant="outline"
+          render={<ListingDetailLink to={`/listings/${notice.listing_id}`} state={{ listingOrigin: location }} onClick={() => { if (!notice.read_at) void onRead() }} />}
+          nativeButton={false}
+        >
+          {t("opportunities.viewOffer")}
+        </Button>
+      ) : (
+        <Button size="sm" variant="outline" onClick={() => void showConversation()}>
+          {t(open ? "opportunities.hideConversation" : "opportunities.openConversation")}
+        </Button>
+      )}
+      {open && notice.source_type === "need" && (
         <div className="space-y-3 border-t pt-3">
           {failed && <p role="alert" className="text-sm text-destructive">{t("market.error")}</p>}
           {!messages && <p role="status" className="text-sm">{t("market.loading")}</p>}

@@ -72,6 +72,10 @@ reads those before merging a release tag (see
 - Members can review the status and resolution date of their own listing
   reports from the account menu. The API scopes results to the session owner
   and returns no moderator identity or location data.
+- Members can save private interests and opt in to receive internal notices
+  when new matching listings are published. Matching uses type, category,
+  tags, city and approximate location. Notices share the daily delivery cap,
+  are deduplicated, and are queued in the existing opportunities inbox.
 
 ### Upgrade notes
 
@@ -80,7 +84,7 @@ reads those before merging a release tag (see
   category slugs already used by listings.
 - Apply `listings.0005_marketneed_membercapacity_opportunitynotice_and_more`
   through `listings.0009_opportunitypreference` before serving the opportunity
-  endpoints and updated clients. Add or retain the three `LIMEN_OPPORTUNITY_*`
+  endpoints and updated clients. Add or retain the `LIMEN_OPPORTUNITY_*`
   settings from `apps/api/.env.example`; their defaults are safe for a staging
   instance and can be changed per community.
 - Apply `listings.0010_bartertransaction_barteroffer_bartermessage_and_more`
@@ -94,6 +98,9 @@ reads those before merging a release tag (see
 - Apply `listings.0013_listing_kind` before serving the product/service
   publishing and Explorer filter changes. Existing listings are classified as
   goods by the migration default.
+- Apply `listings.0014_market_interests_and_offer_notices` before enabling offer
+  interests. Add `LIMEN_OPPORTUNITY_INTERESTS_PER_MEMBER` (default 20) from the
+  updated API environment example; member offer notifications remain opt-in.
 
 ### Changed
 

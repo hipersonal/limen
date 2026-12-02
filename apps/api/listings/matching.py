@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from .models import (
     Listing,
+    MarketInterest,
     MarketNeed,
     MemberCapacity,
     OpportunityNotice,
@@ -119,13 +120,13 @@ def notify_need(need: MarketNeed) -> int:
 
 
 def notify_listing(listing: Listing) -> int:
-    """Circulate a newly created/updated goods listing to matching open needs."""
+    """Circulate an offer to matching needs and opted-in member interests."""
     if not listing.is_published:
         return 0
     needs = MarketNeed.objects.filter(
         status=MarketNeed.Status.OPEN,
         expires_at__gt=timezone.now(),
-        kind=MarketNeed.Kind.GOODS,
+        kind=listing.kind,
         category=listing.category,
         city=listing.city,
     ).exclude(owner_id=listing.owner_id)
@@ -133,7 +134,7 @@ def notify_listing(listing: Listing) -> int:
     for need in needs.iterator(chunk_size=500):
         if _fits_need(
             need,
-            kind=MarketNeed.Kind.GOODS,
+            kind=listing.kind,
             category=listing.category,
             tags=listing.tags,
             city=listing.city,
@@ -141,7 +142,67 @@ def notify_listing(listing: Listing) -> int:
             lat=listing.lat,
         ):
             created += _notify(need, {need.owner_id})
+    created += notify_listing_interests(listing)
     return created
+
+
+def _fits_interest(interest: MarketInterest, listing: Listing) -> bool:
+    if (
+        interest.kind != listing.kind
+        or interest.category != listing.category
+        or (interest.city and interest.city != listing.city)
+    ):
+        return False
+    if (
+        interest.tags
+        and listing.tags
+        and not set(interest.tags).intersection(listing.tags)
+    ):
+        return False
+    interest_has_point = interest.lng is not None and interest.lat is not None
+    listing_has_point = listing.lng is not None and listing.lat is not None
+    if interest_has_point and not listing_has_point:
+        return False
+    if interest_has_point and listing_has_point:
+        interest_point = approximate_location(interest.lng, interest.lat)
+        listing_point = approximate_location(listing.lng, listing.lat)
+        if _distance_km(interest_point, listing_point) > interest.radius_km:
+            return False
+    return True
+
+
+def notify_listing_interests(listing: Listing) -> int:
+    """Create pending notices for members who opted into matching new offers."""
+    if not listing.is_published:
+        return 0
+    interests = MarketInterest.objects.filter(
+        owner__opportunity_preferences__receive_offers=True,
+        is_active=True,
+        kind=listing.kind,
+        category=listing.category,
+        city__in=["", listing.city],
+    ).exclude(owner_id=listing.owner_id)
+    recipient_ids = {
+        interest.owner_id
+        for interest in interests.iterator(chunk_size=500)
+        if _fits_interest(interest, listing)
+    }
+    if not recipient_ids:
+        return 0
+    before = OpportunityNotice.objects.filter(
+        listing=listing, recipient_id__in=recipient_ids
+    ).count()
+    OpportunityNotice.objects.bulk_create(
+        [
+            OpportunityNotice(listing=listing, recipient_id=user_id)
+            for user_id in recipient_ids
+        ],
+        ignore_conflicts=True,
+    )
+    after = OpportunityNotice.objects.filter(
+        listing=listing, recipient_id__in=recipient_ids
+    ).count()
+    return max(0, after - before)
 
 
 def notify_listing_supplier(listing: Listing) -> int:
@@ -151,7 +212,7 @@ def notify_listing_supplier(listing: Listing) -> int:
     needs = MarketNeed.objects.filter(
         status=MarketNeed.Status.OPEN,
         expires_at__gt=timezone.now(),
-        kind=MarketNeed.Kind.GOODS,
+        kind=listing.kind,
         category=listing.category,
         city=listing.city,
     ).exclude(owner_id=listing.owner_id)
@@ -159,7 +220,7 @@ def notify_listing_supplier(listing: Listing) -> int:
     for need in needs.iterator(chunk_size=500):
         if _fits_need(
             need,
-            kind=MarketNeed.Kind.GOODS,
+            kind=listing.kind,
             category=listing.category,
             tags=listing.tags,
             city=listing.city,

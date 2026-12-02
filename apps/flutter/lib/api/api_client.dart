@@ -432,6 +432,40 @@ class LimenApiClient {
     return MemberCapacityOut.fromJson(response.data!);
   }
 
+  /// My Interests
+  /// `GET /api/market/interests`
+  Future<List<MarketInterestOut>> myInterests() async {
+    final response = await _dio.get<List<dynamic>>('/api/market/interests');
+    return response.data!.map((e) => MarketInterestOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Create Interest
+  /// `POST /api/market/interests`
+  Future<MarketInterestOut> createInterest({
+    required MarketInterestIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/interests', data: body.toJson());
+    return MarketInterestOut.fromJson(response.data!);
+  }
+
+  /// Set Interest Active
+  /// `PATCH /api/market/interests/{interest_id}/active`
+  Future<MarketInterestOut> setInterestActive({
+    required int interestId,
+    required MarketInterestStatusIn body,
+  }) async {
+    final response = await _dio.patch<Map<String, dynamic>>('/api/market/interests/$interestId/active', data: body.toJson());
+    return MarketInterestOut.fromJson(response.data!);
+  }
+
+  /// Delete Interest
+  /// `DELETE /api/market/interests/{interest_id}`
+  Future<void> deleteInterest({
+    required int interestId,
+  }) async {
+    await _dio.delete<void>('/api/market/interests/$interestId');
+  }
+
   /// Get Opportunity Preferences
   /// `GET /api/market/opportunity-preferences`
   Future<OpportunityPreferenceOut> getOpportunityPreferences() async {
@@ -453,6 +487,13 @@ class LimenApiClient {
   Future<List<OpportunityNoticeOut>> myOpportunities() async {
     final response = await _dio.get<List<dynamic>>('/api/market/opportunities');
     return response.data!.map((e) => OpportunityNoticeOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// My Offer Notices
+  /// `GET /api/market/offers`
+  Future<List<OfferNoticeOut>> myOfferNotices() async {
+    final response = await _dio.get<List<dynamic>>('/api/market/offers');
+    return response.data!.map((e) => OfferNoticeOut.fromJson(e as Map<String, dynamic>)).toList();
   }
 
   /// Mark Opportunity Read

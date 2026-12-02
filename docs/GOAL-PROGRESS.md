@@ -40,7 +40,7 @@ production data was changed.
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | Performance at large catalogues is unmeasured. No PostGIS dependency is justified yet. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require an active configured slug. Existing category slugs are preserved by the migration. | The web now consumes the public category API. Tags remain up to eight slug strings in JSON; multi-category assignment and a normalized tag taxonomy are still absent. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
-| Direct/reverse push | Private goods/service needs and capacities, deterministic matching, opt-in listing matching, deduplicated internal notices and private replies are implemented. | Needs are not yet structured transactions; no broad offer broadcast, user-configurable matching categories beyond records, background channel delivery, moderation, or match-performance benchmark. Matching remains deterministic and database-local. |
+| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Future offer notices use the same capped in-app inbox. | No external/background channel, semantic matching or match-performance benchmark. Matching is synchronous and database-local. |
 | Community and trust | Operator-managed, single-use invitation tokens are hashed, expire and are revocable. Seller profiles, favorites, member listing reports and superuser hide/dismiss/restore moderation with audit history exist. | No member invitation relationships/quotas, appeals, message moderation, transaction reputation or trust levels. Login, registration and TOTP attempts have no shared rate limit; TOTP count is per pre-auth session. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching is substring search in the browser. | No multiple persisted categories, visible/shadow-tag model, semantic matching provider interface or local-model integration. Basic exchange must remain independent of AI. |
@@ -431,6 +431,39 @@ must include an end-to-end user flow before it is called complete.
   Flutter/Dart runtime verification remains unavailable. This is status
   visibility, not an appeal workflow; appeal policy remains undefined.
 
+### 11. Deliver new offers to members with saved interests
+
+- Added private `MarketInterest` records with listing type, category, tags,
+  optional city, optional saved search center and radius. Members can add,
+  pause/reactivate and remove them. The active-interest limit is configurable
+  as `LIMEN_OPPORTUNITY_INTERESTS_PER_MEMBER` (default 20).
+- Added the independent `receive_offers` opt-in. Both offer notices and
+  need-match notices remain disabled until explicitly enabled. Turning off
+  offer delivery discards still-pending offer notices. Enabling preferences or
+  creating an interest does not fan out historical listings; only future
+  publications generate offer notices.
+- Generalized deduplicated `OpportunityNotice` to reference exactly one need
+  or listing. Need notices still expire with the need; offer notices remain
+  available while the listing is published. Both share the existing rolling
+  daily delivery cap. New offer cards link to listing detail so members can
+  contact the publisher through the established flow. No external channel or
+  provider is used.
+- Matching is synchronous and deterministic on listing type, category, tag
+  overlap, city (blank means all cities) and approximate public-area radius.
+  Exact interest coordinates remain private and notifications expose the
+  listing's already-approximate point. Matching a listing now also respects
+  `Listing.kind` for open service needs.
+- Verification: all 80 API listing tests pass; Ruff, `makemigrations --check`,
+  and Django system checks pass. Web typecheck, lint and production build pass.
+  OpenAPI and the generated Dart client were refreshed (80 operations). The
+  build reports the existing large MapLibre chunk warning. Flutter/Dart and
+  PostgreSQL runtime environments are unavailable here. No real database has
+  been migrated.
+- Compatibility: `/market/opportunities` retains its need-only response
+  contract; `/market/offers` is additive and the web inbox combines both. Old
+  preference clients may omit `receive_offers`; omission preserves its stored
+  value.
+
 ## Current blockers
 
 No technical blocker prevents work. Product policy is still needed before
@@ -440,9 +473,7 @@ reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Next implement opt-in interest subscriptions for new-offer notifications.
-Current offer-to-need matching only reaches members who already have an open
-need; interest subscriptions can extend that reach without unsolicited default
-notifications. Then return to service-offer fulfillment fields. Native session
-design remains the dependency for mobile favorites, messaging, opportunities
-and barter.
+Verify and checkpoint the offer-interest flow. Then continue with
+configurable service-offer fulfillment details and reproducible matching
+performance fixtures. Native session design remains the dependency for mobile
+favorites, messaging, opportunities and barter.

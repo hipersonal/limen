@@ -38,6 +38,9 @@ before you start.
 - **Needs and capacities**: members can request goods/services, declare what
   they can provide, receive deterministic opt-in matches in a rate-limited
   internal inbox and reply privately. No external push channel is used.
+- **Offer circulation**: members can subscribe privately to future offers by
+  type, category, tags and city/radius. Notices are opt-in, deduplicated, and
+  share the internal inbox's daily cap.
 - **Web map and Explorer**: proximity and text filtering, saved search points,
   clustered counts, approximate public listing locations and an optional
   heatmap. The Explorer supports photos, list and card formats with sorting,
@@ -55,9 +58,10 @@ feed through the API, and composed layouts can use the map search endpoints.
 The Flutter app has a partial public browse path but does not have marketplace
 parity. The web/API now support
 private needs and capacities, deterministic matching, a rate-limited internal
-opportunities inbox and private replies. Members opt into matching existing
-listings; there is not yet an interest subscription for members who want new
-offers without opening a need. No external push channel is configured.
+opportunities inbox and private replies. Members can opt into matching needs
+against their existing listings or subscribe for future offers by explicit
+interest; both use the shared in-app inbox and delivery cap. No external push
+channel is configured.
 Structured barter proposals,
 counteroffers, private negotiation and bilateral completion confirmation are
 implemented on the web and API. Member listing reports and a superuser

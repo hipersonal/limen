@@ -35,6 +35,7 @@ from .models import (
     ListingMessage,
     ListingReport,
     ListingReportReview,
+    MarketInterest,
     MarketNeed,
     MemberCapacity,
     OpportunityMessage,
@@ -62,6 +63,9 @@ from .schemas import (
     ListingReportOut,
     ListingReportPageOut,
     ListingReportReviewIn,
+    MarketInterestIn,
+    MarketInterestOut,
+    MarketInterestStatusIn,
     MarketNeedIn,
     MarketNeedOut,
     MemberCapacityIn,
@@ -70,6 +74,7 @@ from .schemas import (
     MemberListingReportPageOut,
     MessageIn,
     MessageOut,
+    OfferNoticeOut,
     OpportunityMessageOut,
     OpportunityNoticeOut,
     OpportunityPreferenceIn,
@@ -709,6 +714,14 @@ def _clean_opportunity_fields(payload, *, kind_choices):
     description = payload.description.strip()
     if not title or len(title) > 80 or len(description) > 500:
         raise ValueError("invalid_title_or_description")
+    return {
+        "title": title,
+        "description": description,
+        **_clean_opportunity_matching_fields(payload, kind_choices=kind_choices),
+    }
+
+
+def _clean_opportunity_matching_fields(payload, *, kind_choices):
     if payload.kind not in kind_choices:
         raise ValueError("invalid_kind")
     if not ListingCategory.objects.filter(
@@ -728,8 +741,6 @@ def _clean_opportunity_fields(payload, *, kind_choices):
             tags.append(tag)
     city, lng, lat = rules.clean_location(payload.city, payload.lng, payload.lat)
     return {
-        "title": title,
-        "description": description,
         "kind": payload.kind,
         "category": payload.category,
         "tags": tags,
@@ -891,6 +902,102 @@ def set_capacity_active(request, capacity_id: int, payload: MemberCapacityStatus
     return 200, _capacity_payload(capacity)
 
 
+def _interest_payload(interest: MarketInterest) -> dict:
+    return {
+        "id": interest.pk,
+        "kind": interest.kind,
+        "category": interest.category,
+        "tags": interest.tags,
+        "city": interest.city,
+        "lng": interest.lng,
+        "lat": interest.lat,
+        "radius_km": interest.radius_km,
+        "is_active": interest.is_active,
+        "created_at": interest.created_at,
+    }
+
+
+@market_router.get("/interests", auth=session_auth, response=list[MarketInterestOut])
+def my_interests(request, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
+    return [
+        _interest_payload(interest)
+        for interest in MarketInterest.objects.filter(owner=request.auth)[:100]
+    ]
+
+
+@market_router.post(
+    "/interests",
+    auth=session_auth,
+    response={201: MarketInterestOut, 400: ErrorOut, 429: ErrorOut},
+)
+@transaction.atomic
+def create_interest(request, payload: MarketInterestIn, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
+    try:
+        fields = _clean_opportunity_matching_fields(
+            payload, kind_choices=MarketInterest.Kind.values
+        )
+    except (ValueError, rules.ListingError) as exc:
+        return 400, {"detail": str(exc)}
+    User.objects.select_for_update().get(pk=request.auth.pk)
+    if payload.is_active and (
+        MarketInterest.objects.filter(owner=request.auth, is_active=True).count()
+        >= settings.LIMEN_OPPORTUNITY_INTERESTS_PER_MEMBER
+    ):
+        return 429, {"detail": "opportunity_interest_limit_reached"}
+    interest = MarketInterest.objects.create(
+        owner=request.auth, is_active=payload.is_active, **fields
+    )
+    return 201, _interest_payload(interest)
+
+
+@market_router.patch(
+    "/interests/{interest_id}/active",
+    auth=session_auth,
+    response={200: MarketInterestOut, 404: ErrorOut, 429: ErrorOut},
+)
+@transaction.atomic
+def set_interest_active(
+    request,
+    interest_id: int,
+    payload: MarketInterestStatusIn,
+    response: HttpResponse,
+):
+    response["Cache-Control"] = "private, no-store"
+    User.objects.select_for_update().get(pk=request.auth.pk)
+    interest = MarketInterest.objects.filter(owner=request.auth, pk=interest_id).first()
+    if interest is None:
+        return 404, {"detail": "not_found"}
+    if (
+        payload.is_active
+        and not interest.is_active
+        and (
+            MarketInterest.objects.filter(owner=request.auth, is_active=True).count()
+            >= settings.LIMEN_OPPORTUNITY_INTERESTS_PER_MEMBER
+        )
+    ):
+        return 429, {"detail": "opportunity_interest_limit_reached"}
+    interest.is_active = payload.is_active
+    interest.save(update_fields=["is_active"])
+    return 200, _interest_payload(interest)
+
+
+@market_router.delete(
+    "/interests/{interest_id}",
+    auth=session_auth,
+    response={204: None, 404: ErrorOut},
+)
+def delete_interest(request, interest_id: int, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
+    deleted, _ = MarketInterest.objects.filter(
+        owner=request.auth, pk=interest_id
+    ).delete()
+    if not deleted:
+        return 404, {"detail": "not_found"}
+    return 204, None
+
+
 @market_router.get(
     "/opportunity-preferences",
     auth=session_auth,
@@ -902,7 +1009,8 @@ def get_opportunity_preferences(request, response: HttpResponse):
     return {
         "receive_listing_matches": bool(
             preference and preference.receive_listing_matches
-        )
+        ),
+        "receive_offers": bool(preference and preference.receive_offers),
     }
 
 
@@ -911,27 +1019,56 @@ def get_opportunity_preferences(request, response: HttpResponse):
     auth=session_auth,
     response=OpportunityPreferenceOut,
 )
+@transaction.atomic
 def set_opportunity_preferences(
     request, payload: OpportunityPreferenceIn, response: HttpResponse
 ):
     response["Cache-Control"] = "private, no-store"
+    User.objects.select_for_update().get(pk=request.auth.pk)
+    previous = OpportunityPreference.objects.filter(user=request.auth).first()
+    old_listing_matches = bool(previous and previous.receive_listing_matches)
+    old_offer_matches = bool(previous and previous.receive_offers)
+    requested_offer_matches = (
+        payload.receive_offers
+        if payload.receive_offers is not None
+        else old_offer_matches
+    )
     preference, created = OpportunityPreference.objects.get_or_create(
         user=request.auth,
-        defaults={"receive_listing_matches": payload.receive_listing_matches},
+        defaults={
+            "receive_listing_matches": payload.receive_listing_matches,
+            "receive_offers": requested_offer_matches,
+        },
     )
-    changed = (
-        created or preference.receive_listing_matches != payload.receive_listing_matches
-    )
-    if not created and changed:
+    if not created and (
+        preference.receive_listing_matches != payload.receive_listing_matches
+        or preference.receive_offers != requested_offer_matches
+    ):
         preference.receive_listing_matches = payload.receive_listing_matches
-        preference.save(update_fields=["receive_listing_matches", "updated_at"])
-    if preference.receive_listing_matches and changed:
+        preference.receive_offers = requested_offer_matches
+        preference.save(
+            update_fields=[
+                "receive_listing_matches",
+                "receive_offers",
+                "updated_at",
+            ]
+        )
+    if preference.receive_listing_matches and not old_listing_matches:
         listings = Listing.objects.filter(
             owner=request.auth, is_published=True
         ).order_by("pk")
         for listing in listings.iterator(chunk_size=500):
             matching.notify_listing_supplier(listing)
-    return {"receive_listing_matches": preference.receive_listing_matches}
+    if old_offer_matches and not preference.receive_offers:
+        OpportunityNotice.objects.filter(
+            recipient=request.auth,
+            listing__isnull=False,
+            delivered_at__isnull=True,
+        ).delete()
+    return {
+        "receive_listing_matches": preference.receive_listing_matches,
+        "receive_offers": preference.receive_offers,
+    }
 
 
 @market_router.get(
@@ -940,29 +1077,10 @@ def set_opportunity_preferences(
 def my_opportunities(request, response: HttpResponse):
     response["Cache-Control"] = "private, no-store"
     now = timezone.now()
-    with transaction.atomic():
-        User.objects.select_for_update().get(pk=request.auth.pk)
-        window_start = now - timedelta(days=1)
-        delivered_today = OpportunityNotice.objects.filter(
-            recipient=request.auth, delivered_at__gte=window_start
-        ).count()
-        remaining = max(0, settings.LIMEN_OPPORTUNITY_DAILY_LIMIT - delivered_today)
-        if remaining:
-            pending_ids = list(
-                OpportunityNotice.objects.filter(
-                    recipient=request.auth,
-                    delivered_at__isnull=True,
-                    need__status=MarketNeed.Status.OPEN,
-                    need__expires_at__gt=now,
-                )
-                .order_by("created_at", "pk")
-                .values_list("pk", flat=True)[:remaining]
-            )
-            OpportunityNotice.objects.filter(pk__in=pending_ids).update(
-                delivered_at=now
-            )
+    _deliver_pending_notices(request.auth, source="need", now=now)
     notices = OpportunityNotice.objects.filter(
         recipient=request.auth,
+        need__isnull=False,
         delivered_at__isnull=False,
         need__status=MarketNeed.Status.OPEN,
         need__expires_at__gt=now,
@@ -986,6 +1104,75 @@ def my_opportunities(request, response: HttpResponse):
                 "radius_km": need["radius_km"],
                 "owner_id": need["owner_id"],
                 "owner": need["owner"],
+                "created_at": notice.created_at,
+                "read_at": notice.read_at,
+            }
+        )
+    return output
+
+
+def _deliver_pending_notices(user, *, source: str, now):
+    with transaction.atomic():
+        User.objects.select_for_update().get(pk=user.pk)
+        window_start = now - timedelta(days=1)
+        delivered_today = OpportunityNotice.objects.filter(
+            recipient=user, delivered_at__gte=window_start
+        ).count()
+        remaining = max(0, settings.LIMEN_OPPORTUNITY_DAILY_LIMIT - delivered_today)
+        if remaining:
+            pending = OpportunityNotice.objects.filter(
+                recipient=user, delivered_at__isnull=True
+            )
+            if source == "need":
+                pending = pending.filter(
+                    need__status=MarketNeed.Status.OPEN,
+                    need__expires_at__gt=now,
+                )
+            else:
+                pending = pending.filter(
+                    listing__is_published=True,
+                    recipient__opportunity_preferences__receive_offers=True,
+                )
+            pending_ids = list(
+                pending.order_by("created_at", "pk").values_list("pk", flat=True)[
+                    :remaining
+                ]
+            )
+            OpportunityNotice.objects.filter(pk__in=pending_ids).update(
+                delivered_at=now
+            )
+
+
+@market_router.get("/offers", auth=session_auth, response=list[OfferNoticeOut])
+def my_offer_notices(request, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
+    now = timezone.now()
+    _deliver_pending_notices(request.auth, source="listing", now=now)
+    notices = OpportunityNotice.objects.filter(
+        recipient=request.auth,
+        listing__isnull=False,
+        delivered_at__isnull=False,
+        listing__is_published=True,
+    ).select_related("listing", "listing__owner")[:100]
+    output = []
+    for notice in notices:
+        listing = notice.listing
+        offer = _payload(listing)
+        output.append(
+            {
+                "id": notice.pk,
+                "listing_id": listing.pk,
+                "title": offer["title"],
+                "description": offer["description"],
+                "kind": offer["kind"],
+                "category": offer["category"],
+                "tags": offer["tags"],
+                "city": offer["city"],
+                "lng": offer["lng"],
+                "lat": offer["lat"],
+                "location_radius_m": offer["location_radius_m"],
+                "owner_id": offer["author_id"],
+                "owner": offer["author"],
                 "created_at": notice.created_at,
                 "read_at": notice.read_at,
             }

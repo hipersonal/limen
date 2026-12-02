@@ -335,10 +335,42 @@ class OpportunityMessageOut(Schema):
 
 class OpportunityPreferenceIn(Schema):
     receive_listing_matches: bool
+    # Older web/mobile clients send only the original preference. Omission
+    # preserves the stored value; new clients can explicitly enable/disable it.
+    receive_offers: bool | None = None
 
 
 class OpportunityPreferenceOut(Schema):
     receive_listing_matches: bool
+    receive_offers: bool
+
+
+class MarketInterestIn(Schema):
+    kind: str = "goods"
+    category: str
+    tags: list[str] = []
+    city: str = ""
+    lng: float | None = None
+    lat: float | None = None
+    radius_km: int = Field(5, ge=1, le=50)
+    is_active: bool = True
+
+
+class MarketInterestStatusIn(Schema):
+    is_active: bool
+
+
+class MarketInterestOut(Schema):
+    id: int
+    kind: str
+    category: str
+    tags: list[str]
+    city: str
+    lng: float | None
+    lat: float | None
+    radius_km: int
+    is_active: bool
+    created_at: datetime
 
 
 class OpportunityNoticeOut(Schema):
@@ -354,6 +386,24 @@ class OpportunityNoticeOut(Schema):
     lat: float | None
     location_radius_m: int | None = None
     radius_km: int
+    owner_id: int
+    owner: str
+    created_at: datetime
+    read_at: datetime | None
+
+
+class OfferNoticeOut(Schema):
+    id: int
+    listing_id: int
+    title: str
+    description: str
+    kind: str
+    category: str
+    tags: list[str]
+    city: str
+    lng: float | None
+    lat: float | None
+    location_radius_m: int | None = None
     owner_id: int
     owner: str
     created_at: datetime

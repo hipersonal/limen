@@ -742,11 +742,48 @@ export type MemberCapacityInput = Pick<
   "title" | "description" | "kind" | "category" | "tags" | "city" | "lng" | "lat" | "radius_km" | "is_active"
 >
 
-export interface OpportunityNotice extends Omit<MarketNeed, "id" | "status" | "expires_at"> {
+export interface OpportunityNotice {
   id: number
-  need_id: number
+  source_type: "need" | "listing"
+  need_id: number | null
+  listing_id: number | null
+  title: string
+  description: string
+  kind: "goods" | "services"
+  category: string
+  tags: string[]
+  city: string
+  lng: number | null
+  lat: number | null
+  location_radius_m: number | null
+  radius_km: number | null
+  owner_id: number
+  owner: string
+  created_at: string
   read_at: string | null
 }
+
+interface OfferNotice extends Omit<OpportunityNotice, "source_type" | "need_id" | "radius_km"> {
+  listing_id: number
+}
+
+export interface MarketInterest {
+  id: number
+  kind: "goods" | "services"
+  category: string
+  tags: string[]
+  city: string
+  lng: number | null
+  lat: number | null
+  radius_km: number
+  is_active: boolean
+  created_at: string
+}
+
+export type MarketInterestInput = Pick<
+  MarketInterest,
+  "kind" | "category" | "tags" | "city" | "lng" | "lat" | "radius_km" | "is_active"
+>
 
 export interface OpportunityMessage {
   id: number
@@ -760,6 +797,26 @@ export interface OpportunityMessage {
 
 export interface OpportunityPreference {
   receive_listing_matches: boolean
+  receive_offers: boolean
+}
+
+export function getMyInterests() {
+  return api<MarketInterest[]>("/market/interests")
+}
+
+export function createMarketInterest(body: MarketInterestInput) {
+  return api<MarketInterest>("/market/interests", { method: "POST", body })
+}
+
+export function setMarketInterestActive(id: number, isActive: boolean) {
+  return api<MarketInterest>(`/market/interests/${id}/active`, {
+    method: "PATCH",
+    body: { is_active: isActive },
+  })
+}
+
+export function deleteMarketInterest(id: number) {
+  return api<void>(`/market/interests/${id}`, { method: "DELETE" })
 }
 
 export function getMyNeeds() {
@@ -790,17 +847,38 @@ export function setMemberCapacityActive(id: number, isActive: boolean) {
 }
 
 export function getOpportunities() {
-  return api<OpportunityNotice[]>("/market/opportunities")
+  return Promise.all([
+    api<Array<Omit<OpportunityNotice, "source_type" | "listing_id"> & { need_id: number }>>("/market/opportunities"),
+    api<OfferNotice[]>("/market/offers"),
+  ]).then(([needs, offers]) => [
+    ...needs.map((notice): OpportunityNotice => ({
+      ...notice,
+      source_type: "need",
+      listing_id: null,
+    })),
+    ...offers.map((notice): OpportunityNotice => ({
+      ...notice,
+      source_type: "listing",
+      need_id: null,
+      radius_km: null,
+    })),
+  ].sort((a, b) => b.created_at.localeCompare(a.created_at)))
 }
 
 export function getOpportunityPreferences() {
   return api<OpportunityPreference>("/market/opportunity-preferences")
 }
 
-export function setOpportunityPreferences(receiveListingMatches: boolean) {
+export function setOpportunityPreferences(
+  receiveListingMatches: boolean,
+  receiveOffers: boolean,
+) {
   return api<OpportunityPreference>("/market/opportunity-preferences", {
     method: "PUT",
-    body: { receive_listing_matches: receiveListingMatches },
+    body: {
+      receive_listing_matches: receiveListingMatches,
+      receive_offers: receiveOffers,
+    },
   })
 }
 

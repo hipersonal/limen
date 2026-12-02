@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom"
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom"
 import { X } from "lucide-react"
 
 import { Badge } from "@workspace/ui/components/badge"
@@ -93,6 +93,11 @@ function ListingDetail({
   returnToCatalog: boolean
 }) {
   const navigate = useNavigate()
+  const location = useLocation()
+  const hasOrigin = Boolean(
+    (location.state as { listingOrigin?: unknown } | null)?.listingOrigin,
+  )
+  const canReturn = returnToCatalog || hasOrigin
   const { t, locale } = useI18n()
   const { title, author, body, price, meta } = listingText(listing, t, locale)
   const {
@@ -146,13 +151,13 @@ function ListingDetail({
                   variant="ghost"
                   size="icon-sm"
                   aria-label={t(
-                    returnToCatalog ? "webListing.closeDetail" : "listing.close"
+                    canReturn ? "webListing.closeDetail" : "listing.close"
                   )}
                   title={t(
-                    returnToCatalog ? "webListing.closeDetail" : "listing.close"
+                    canReturn ? "webListing.closeDetail" : "listing.close"
                   )}
                   onClick={() => {
-                    if (returnToCatalog) navigate(-1)
+                    if (canReturn) navigate(-1)
                     else navigate("/")
                   }}
                 >
