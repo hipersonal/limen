@@ -1834,7 +1834,9 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   compilation and `git diff --check` passed. After deployment, the tagged
   query plan used the interest-tag index without a temporary ordering or
   distinct B-tree. The sampled listing had zero matching interests, so live
-  recipient equivalence is covered by the isolated fixture.
+  recipient equivalence is covered by the isolated fixture. A subsequent full
+  API run passed all 363 tests with 10 skips; PostgreSQL-only row-lock tests
+  are among those skipped on SQLite.
 - No migration, dependency, UI or data change. Deployed only
   `listings/matching.py` after backing up `/srv/limen/app` at
   `/srv/limen/backups/20261202T203253Z-offer-interest-exists/`; restarted
