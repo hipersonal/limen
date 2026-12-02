@@ -464,6 +464,15 @@ must include an end-to-end user flow before it is called complete.
   preference clients may omit `receive_offers`; omission preserves its stored
   value.
 
+### 12. Reconcile the product vision with implemented flows
+
+- Updated `docs/PRODUCT-VISION.md` to distinguish target concepts from current
+  behavior: structured barter and need/capacity/interest matching now exist;
+  ratings, Karma, member-issued invitations, background delivery and external
+  channels remain gaps. It records that needs do not express exchange-mode
+  preference and that matching uses visible listing tags, not shadow tags.
+- Documentation-only update; no runtime behavior changed.
+
 ## Current blockers
 
 No technical blocker prevents work. Product policy is still needed before
@@ -473,7 +482,6 @@ reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Verify and checkpoint the offer-interest flow. Then continue with
-configurable service-offer fulfillment details and reproducible matching
-performance fixtures. Native session design remains the dependency for mobile
+Assess and implement configurable service-offer fulfillment details and
+reproducible matching performance fixtures. Native session design remains the dependency for mobile
 favorites, messaging, opportunities and barter.

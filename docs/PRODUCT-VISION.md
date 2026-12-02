@@ -34,9 +34,12 @@ few city blocks, without exposing a member's exact home address. Search should
 support categories, keywords, distance and exchange mode: money, barter or
 both.
 
-The current staging implementation supports published goods, prices and
-barter descriptions, map search and approximate public positions. A request
-board and structured exchange-mode matching are not implemented yet.
+The current implementation supports published goods and services, prices and
+barter descriptions, map search and approximate public positions. Members can
+also publish private goods/service needs, and matching can notify opted-in
+members with compatible published listings or declared capacities. Requests do
+not yet model money/barter preferences, and listing search can filter by
+exchange mode but need matching does not.
 
 ## 3. Native barter
 
@@ -49,9 +52,10 @@ listings as an offer. The resulting negotiation should bring together:
 - Accept, reject and counter-offer actions.
 - Confirmation of the exchange and a later rating.
 
-This flow would structure exchanges and create a transaction history. Today,
-members can describe barter on a listing and message one another, but the
-structured offer, transaction confirmation and rating flow remain future work.
+This flow structures offers, counteroffers, negotiation messages and bilateral
+completion confirmation, with an auditable transaction history. Members can
+choose one of their own published listings as the offer. Post-transaction
+ratings and reputation remain future work.
 
 ## 4. Direct and reverse push
 
@@ -73,8 +77,13 @@ The offer could reach community members who are not searching at that moment
 but may be interested or know someone who is.
 
 Both mechanisms should respect notification preferences, geographic reach and
-frequency limits to avoid overwhelming people. Neither push mechanism is
-implemented yet.
+frequency limits to avoid overwhelming people. The current in-app mechanism
+matches new needs to opted-in members' existing listings and capacities, and
+can deliver new published offers to members with private, explicit interests.
+Delivery is deterministic, deduplicated and capped per rolling day. Members
+control separate opt-ins. Notifications are synchronous and in-app; broad
+interest inference, background delivery, external channels and direct offer
+broadcasts beyond matching saved interests remain future work.
 
 ## 5. Identity, trust and community
 
@@ -90,10 +99,10 @@ invitations:
 - Reputation based on completed transactions.
 
 The aim is organic growth through recommendations and trusted relationships.
-The current project has operator-managed invitations, but not this complete
-membership, identity-verification or reputation system. Identity document
-handling would require a separate privacy, security and legal design before
-implementation.
+The current project has operator-managed single-use invitations, but not
+member-issued invitations, invitation relationships/quotas, identity
+verification or transaction reputation. Identity document handling would
+require a separate privacy, security and legal design before implementation.
 
 ## 6. Karma
 
@@ -105,7 +114,8 @@ In discussions during 2025, the original community-currency idea evolved
 toward benefits granted by the platform. Karma might unlock discounts,
 additional features or other ecosystem benefits without necessarily becoming
 a currency transferable between members. Issuance, spending, expiry and abuse
-prevention rules remain to be designed. Karma is not currently implemented.
+prevention rules remain to be designed. Karma is not currently implemented;
+completed exchanges are recorded but do not grant points or benefits.
 
 ## 7. Classification and semantic intelligence
 
@@ -115,8 +125,10 @@ and discovery without displaying every classification to members.
 
 Artificial intelligence could later interpret offers and requests semantically
 and improve matching without relying only on rigid categories. The web category
-catalogue is now stored per instance and text search runs in the API. Multiple
-category assignments, shadow tags and semantic matching are not implemented.
+catalogue is now stored per instance and text search runs in the API. Listings
+have one configured category and visible tags; those tags participate in
+deterministic need and interest matching. Multiple category assignments,
+private shadow tags and semantic matching are not implemented.
 
 ## 8. WhatsApp integration
 
