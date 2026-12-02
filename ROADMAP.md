@@ -138,6 +138,9 @@ Reverse-need matching also uses the tag index to narrow candidate listings
 before the existing approximate-distance checks; untagged offers remain
 eligible. A local synthetic 3,000-row fixture reduced tagged candidates to 150
 with six SQL queries. PostgreSQL CI still needs to confirm this query plan.
+Offer-to-need notification fan-out uses bounded batches and filters blocks in
+SQL: the local 3,000-need fixture created 3,000 notices in 41 statements,
+versus up to 12,000 statements in the former per-need path.
 Radius search narrows candidates with ordinary latitude/longitude columns,
 then computes distances against approximate public positions. Category
 configuration is stored in the instance database. The 3,000-row benchmark

@@ -846,11 +846,34 @@ reversible foundations continues meanwhile.
   join to the index. The isolated 3,000-row SQLite performance fixture passed;
   PostgreSQL query plans and real fan-out remain unverified.
 
+### 30. Batch offer notifications across open needs
+
+- New offers, newly opted-in listing suppliers and declared capacities now
+  collect compatible needs in bounded batches, filter member blocks with a
+  correlated database check, and bulk-create notices. Exact need/recipient
+  pairs remain idempotent under the existing unique constraint; repeated
+  publication produces no duplicate notice. Blocks work in both directions.
+- Added a 3,000-open-need performance fixture. A matching offer created all
+  3,000 notices in 41 SQL statements and 248.7 ms on local SQLite. The prior
+  per-need path issued four notice/block statements for each match (up to
+  12,000 for this fixture). This is synthetic local evidence, not PostgreSQL
+  or deployment latency. Notice rows are accumulated only 400 at a time, and
+  SQLite's bulk-insert parameter limit is handled by Django's batch sizing.
+- Added checks for multi-need idempotency and block suppression/restoration.
+  Existing approximate-radius checks remain in the candidate loop. No new
+  migration or external service is required.
+- Verification: all 324 API tests passed (320 run, 4 expected skips); Ruff,
+  formatting, migration consistency and Django checks passed. The dedicated
+  three SQLite performance fixtures passed: 3,000-row search (3 SQL queries,
+  18.9 ms), 3,000-listing need matching (150 tag candidates, 6 queries,
+  7.3 ms), and 3,000-need offer fan-out (41 queries, 248.7 ms). PostgreSQL
+  execution and deployment latency remain unverified.
+
 ## Next concrete objective
 
 Flutter and Dart are not installed in this working environment, so mobile
 credential integration cannot be safely resolved or built here. Continue with
-an independently verifiable gap in opportunity fan-out and PostgreSQL test
+an independently verifiable gap in matching fan-out and PostgreSQL test
 coverage, then resume Flutter authentication when its SDK is available. Do not
 claim mobile parity until native clients persist, send, revoke and clear
 credentials and their platform checks run. PostgreSQL deployment measurements

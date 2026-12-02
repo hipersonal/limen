@@ -20,6 +20,8 @@ reads those before merging a release tag (see
   it backfills existing listing tags.
 - Reverse matching of member needs now narrows tagged listing candidates in SQL
   through that index, while still considering untagged listings.
+- Offer, supplier-opt-in and capacity matching now create notices in bounded
+  batches with SQL-side block filtering and idempotent need-recipient pairs.
 - Added member reporting and audited, reversible moderation for private listing
   messages. Hiding a message removes it from participants' inboxes; the
   operator queue exposes only the reported message and minimal context. Apply

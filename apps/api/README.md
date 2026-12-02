@@ -30,7 +30,9 @@ The migration backfills existing listings and model saves/editor updates keep
 the projection synchronized. Apply pending migrations before serving code that
 queries this table. Reverse matching of member needs uses the same index to
 narrow tagged listing candidates before checking approximate distance; offers
-without tags remain eligible.
+without tags remain eligible. Offer, supplier-opt-in and capacity fan-out
+collect notices in batches and check member blocks in SQL, avoiding one set of
+database round trips per matched need.
 
 ## How a request is routed
 

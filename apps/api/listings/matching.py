@@ -15,6 +15,10 @@ from .models import (
 )
 from .privacy import approximate_location
 
+# Pair lookups use two bound parameters per row, staying below SQLite's
+# traditional 999-parameter ceiling while reducing round trips on fan-out.
+NOTICE_BATCH_SIZE = 400
+
 
 def _distance_km(first: tuple[float, float], second: tuple[float, float]) -> float:
     lng1, lat1 = first
@@ -137,21 +141,104 @@ def notify_listing(listing: Listing) -> int:
         kind=listing.kind,
         category=listing.category,
         city=listing.city,
-    ).exclude(owner_id=listing.owner_id)
-    created = 0
-    for need in needs.iterator(chunk_size=500):
-        if _fits_need(
-            need,
-            kind=listing.kind,
-            category=listing.category,
-            tags=listing.tags,
-            city=listing.city,
-            lng=listing.lng,
-            lat=listing.lat,
-        ):
-            created += _notify(need, {need.owner_id})
+    )
+    created = _notify_matching_needs(
+        needs,
+        member_id=listing.owner_id,
+        recipient_is_need_owner=True,
+        kind=listing.kind,
+        category=listing.category,
+        tags=listing.tags,
+        city=listing.city,
+        lng=listing.lng,
+        lat=listing.lat,
+    )
     created += notify_listing_interests(listing)
     return created
+
+
+def _unblocked_needs(needs, member_id: int):
+    blocks_between = MemberBlock.objects.filter(
+        Q(blocker_id=OuterRef("owner_id"), blocked_id=member_id)
+        | Q(blocked_id=OuterRef("owner_id"), blocker_id=member_id)
+    )
+    return needs.annotate(_blocked=Exists(blocks_between)).filter(_blocked=False)
+
+
+def _notify_matching_needs(
+    needs,
+    *,
+    member_id: int,
+    recipient_is_need_owner: bool,
+    kind: str,
+    category: str,
+    tags: list,
+    city: str,
+    lng: float | None,
+    lat: float | None,
+    reach_km: int | None = None,
+) -> int:
+    batch = []
+    created = 0
+    candidates = _unblocked_needs(needs.exclude(owner_id=member_id), member_id)
+    for need in candidates.iterator(chunk_size=500):
+        if not _fits_need(
+            need,
+            kind=kind,
+            category=category,
+            tags=tags,
+            city=city,
+            lng=lng,
+            lat=lat,
+            reach_km=reach_km,
+        ):
+            continue
+        batch.append(
+            OpportunityNotice(
+                need=need,
+                recipient_id=need.owner_id if recipient_is_need_owner else member_id,
+            )
+        )
+        if len(batch) >= NOTICE_BATCH_SIZE:
+            created += _create_notice_batch(batch)
+            batch = []
+    if batch:
+        created += _create_notice_batch(batch)
+    return created
+
+
+def _create_notice_batch(notices: list[OpportunityNotice]) -> int:
+    """Create distinct need-recipient pairs with bounded, race-safe queries."""
+    created = 0
+    for start in range(0, len(notices), NOTICE_BATCH_SIZE):
+        batch = notices[start : start + NOTICE_BATCH_SIZE]
+        pairs = {(notice.need_id, notice.recipient_id) for notice in batch}
+        need_ids = {need_id for need_id, _ in pairs}
+        recipient_ids = {recipient_id for _, recipient_id in pairs}
+        existing = _existing_notice_pairs(need_ids, recipient_ids) & pairs
+        new_notices = [
+            notice
+            for notice in batch
+            if (notice.need_id, notice.recipient_id) not in existing
+        ]
+        if not new_notices:
+            continue
+        OpportunityNotice.objects.bulk_create(
+            new_notices, batch_size=NOTICE_BATCH_SIZE, ignore_conflicts=True
+        )
+        after = _existing_notice_pairs(need_ids, recipient_ids) & pairs
+        created += len(after - existing)
+    return created
+
+
+def _existing_notice_pairs(need_ids: set[int], recipient_ids: set[int]):
+    return set(
+        OpportunityNotice.objects.filter(
+            need_id__in=need_ids, recipient_id__in=recipient_ids
+        )
+        .order_by()
+        .values_list("need_id", "recipient_id")
+    )
 
 
 def _fits_interest(interest: MarketInterest, listing: Listing) -> bool:
@@ -229,20 +316,18 @@ def notify_listing_supplier(listing: Listing) -> int:
         kind=listing.kind,
         category=listing.category,
         city=listing.city,
-    ).exclude(owner_id=listing.owner_id)
-    created = 0
-    for need in needs.iterator(chunk_size=500):
-        if _fits_need(
-            need,
-            kind=listing.kind,
-            category=listing.category,
-            tags=listing.tags,
-            city=listing.city,
-            lng=listing.lng,
-            lat=listing.lat,
-        ):
-            created += _notify(need, {listing.owner_id})
-    return created
+    )
+    return _notify_matching_needs(
+        needs,
+        member_id=listing.owner_id,
+        recipient_is_need_owner=False,
+        kind=listing.kind,
+        category=listing.category,
+        tags=listing.tags,
+        city=listing.city,
+        lng=listing.lng,
+        lat=listing.lat,
+    )
 
 
 def notify_capacity(capacity: MemberCapacity) -> int:
@@ -255,21 +340,19 @@ def notify_capacity(capacity: MemberCapacity) -> int:
         kind=capacity.kind,
         category=capacity.category,
         city=capacity.city,
-    ).exclude(owner_id=capacity.owner_id)
-    created = 0
-    for need in needs.iterator(chunk_size=500):
-        if _fits_need(
-            need,
-            kind=capacity.kind,
-            category=capacity.category,
-            tags=capacity.tags,
-            city=capacity.city,
-            lng=capacity.lng,
-            lat=capacity.lat,
-            reach_km=capacity.radius_km,
-        ):
-            created += _notify(need, {capacity.owner_id})
-    return created
+    )
+    return _notify_matching_needs(
+        needs,
+        member_id=capacity.owner_id,
+        recipient_is_need_owner=False,
+        kind=capacity.kind,
+        category=capacity.category,
+        tags=capacity.tags,
+        city=capacity.city,
+        lng=capacity.lng,
+        lat=capacity.lat,
+        reach_km=capacity.radius_km,
+    )
 
 
 def _notify(need: MarketNeed, recipients: set[int]) -> int:

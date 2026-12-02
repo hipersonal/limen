@@ -839,6 +839,56 @@ class OpportunityMatchingScaleTests(TestCase):
             f" sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
         )
 
+    def test_offer_fanout_over_three_thousand_needs_uses_bounded_batches(self):
+        requester = User.objects.create_user(
+            "offer-scale-requester", "offer-need@example.test"
+        )
+        supplier = User.objects.create_user(
+            "offer-scale-supplier", "offer-supplier@example.test"
+        )
+        listing = Listing.objects.create(
+            owner=supplier,
+            title="Flour offer",
+            category="food",
+            tags=["flour"],
+            mode=Listing.Mode.PESOS,
+            price="100",
+            availability=Listing.Availability.NOW,
+            city="example",
+        )
+        MarketNeed.objects.bulk_create(
+            [
+                MarketNeed(
+                    owner=requester,
+                    title=f"Flour need {index}",
+                    kind=MarketNeed.Kind.GOODS,
+                    category="food",
+                    tags=["flour"],
+                    city="example",
+                    expires_at=timezone.now() + timedelta(days=3),
+                )
+                for index in range(3000)
+            ],
+            batch_size=500,
+        )
+
+        started = perf_counter()
+        with CaptureQueriesContext(connection) as queries:
+            created = matching.notify_listing(listing)
+        elapsed_ms = (perf_counter() - started) * 1_000
+
+        self.assertEqual(created, 3000)
+        self.assertEqual(
+            OpportunityNotice.objects.filter(listing__isnull=True).count(), 3000
+        )
+        self.assertLessEqual(len(queries), 50, f"observed {len(queries)} queries")
+        self.assertEqual(matching.notify_listing(listing), 0)
+        print(
+            "PERF offer_to_needs"
+            f" backend={connection.vendor} needs=3000 notifications=3000"
+            f" sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
+        )
+
 
 class DeleteListingTests(TestCase):
     def setUp(self):
@@ -1486,6 +1536,27 @@ class OpportunityMatchingTests(TestCase):
             ).exists()
         )
 
+    def test_listing_fanout_is_idempotent_across_multiple_needs(self):
+        additional = MarketNeed.objects.create(
+            owner=self.requester,
+            title="Otra bolsa de harina",
+            kind=MarketNeed.Kind.GOODS,
+            category="food",
+            tags=["flour"],
+            city=self.need.city,
+            lng=self.need.lng,
+            lat=self.need.lat,
+            expires_at=timezone.now() + timedelta(days=3),
+        )
+        self.assertEqual(matching.notify_listing(self.listing), 2)
+        self.assertEqual(matching.notify_listing(self.listing), 0)
+        self.assertEqual(
+            OpportunityNotice.objects.filter(
+                recipient=self.requester, need__in=[self.need, additional]
+            ).count(),
+            2,
+        )
+
     def test_opportunity_payload_rounds_need_location_and_is_private(self):
         self.assertEqual(matching.notify_need(self.need), 1)
         client = Client()
@@ -2058,6 +2129,15 @@ class MemberBlockTests(TestCase):
                 need=self.need, recipient=self.member
             ).exists()
         )
+        offered_for_need = Listing.objects.create(
+            owner=self.member,
+            title="Food offer",
+            category="food",
+            mode=Listing.Mode.PESOS,
+            price="100",
+            availability=Listing.Availability.NOW,
+        )
+        self.assertEqual(matching.notify_listing(offered_for_need), 0)
         self.assertEqual(matching.notify_need(self.need), 0)
         self.assertEqual(
             self.member_client.post(
@@ -2078,6 +2158,7 @@ class MemberBlockTests(TestCase):
 
         self.owner_client.delete(f"/api/market/blocks/{self.member.pk}")
         self.assertEqual(matching.notify_need(self.need), 1)
+        self.assertEqual(matching.notify_listing(offered_for_need), 1)
         reply = self.member_client.post(
             f"/api/market/needs/{self.need.pk}/messages",
             data=json.dumps({"body": "I can help"}),
