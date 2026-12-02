@@ -2002,3 +2002,10 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   data, or backups were changed. The CT volume/filesystem expansion remains an
   operational task for the Proxmox host (or a writable CT administration
   session).
+
+### 84. Verify the current web client build
+
+- Web typecheck, ESLint and production build all pass from the current review
+  branch. Vite still reports the existing MapLibre chunk at about 1.12 MB
+  uncompressed (306.88 kB gzip); this is a bundle-size warning, not a failed
+  build. No frontend source or staging files changed during verification.
