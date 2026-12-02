@@ -23,8 +23,9 @@ reads those before merging a release tag (see
 - General message bubbles have no context heading. In the Messages composer,
   the context label and selector share one compact row (or collapse to a
   single context line when there is only one option); Enter submits and
-  Shift+Enter inserts a line break. Outgoing message bubbles use slightly less
-  horizontal padding.
+  Shift+Enter inserts a line break. Outgoing message bubbles use 6px left,
+  4px right and 4px vertical padding; incoming bubbles keep their prior
+  spacing.
 - Fixed the desktop categories panel starting 60px below the map when docked
   left without a city selector.
 - On desktop, the map category panel docks to either side, minimizes to a thin

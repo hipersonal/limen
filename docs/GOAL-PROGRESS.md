@@ -1433,9 +1433,11 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   retain their arrow, publication label and link. In the composer, the context
   label and selector share a row; if general conversation is the only choice,
   they collapse to a single compact context line. The composer uses less
-  padding. Outgoing text bubbles also have slightly less horizontal padding.
-  Enter submits the form; Shift+Enter adds a line break, while IME composition
-  remains safe.
+  padding. After review showed the previous reduction was too subtle, outgoing
+  text bubbles now use 6px left, 4px right and 4px vertical padding; incoming
+  bubbles and structured barter cards keep their existing spacing. Enter
+  submits the form; Shift+Enter adds a line break, while IME composition remains
+  safe.
 - Web typecheck, ESLint and root-hosted production build passed; the existing
   MapLibre chunk-size warning remains. Deployed web-only assets after backing
   up the webroot to
@@ -1445,5 +1447,7 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   composer clears afterward. The request was intercepted in the browser, so
   no test message was written to staging. The mobile composer fits at 390px
   with a 94px height. The final outgoing-bubble spacing update is backed up at
-  `/srv/limen/backups/20261202T173159Z-compact-outgoing-bubbles/`. No API or
-  database changes.
+  `/srv/limen/backups/20261202T174228Z-outgoing-padding-correction/` (old
+  `index.html` and asset manifest; hashed assets remain in place). Chromium
+  confirmed computed outgoing padding of 6px left, 4px right and 4px vertical.
+  No API or database changes.

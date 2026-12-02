@@ -943,7 +943,7 @@ function BarterMessageBubble({
       className={`flex ${mine ? "justify-end" : "justify-start"}`}
     >
       <article
-        className={`max-w-[88%] rounded-2xl shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm bg-primary px-2 py-1.5 text-primary-foreground" : "rounded-bl-sm border bg-background px-3 py-2"}`}
+        className={`max-w-[88%] rounded-2xl shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm bg-primary py-1 ps-1.5 pe-1 text-primary-foreground" : "rounded-bl-sm border bg-background px-3 py-2"}`}
       >
         <p
           className={`mb-1 flex flex-wrap items-center gap-1 text-[11px] font-medium ${mine ? "text-primary-foreground/80" : "text-primary"}`}
@@ -1288,7 +1288,7 @@ function ChatBubble({
       className={`flex ${mine ? "justify-end" : "justify-start"}`}
     >
       <article
-        className={`max-w-[88%] rounded-2xl shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm bg-primary px-2 py-1.5 text-primary-foreground" : "rounded-bl-sm border bg-background px-3 py-2"}`}
+        className={`max-w-[88%] rounded-2xl shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm bg-primary py-1 ps-1.5 pe-1 text-primary-foreground" : "rounded-bl-sm border bg-background px-3 py-2"}`}
       >
         {newListingContext &&
           (item.listing_id !== null || item.listing_title) && (
