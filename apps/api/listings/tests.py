@@ -2606,6 +2606,11 @@ class OpportunityMatchingTests(TestCase):
             ).status_code,
             404,
         )
+        self.assertEqual(
+            other.delete(f"/api/market/interests/{first.json()['id']}").status_code,
+            404,
+        )
+        self.assertTrue(MarketInterest.objects.filter(pk=first.json()["id"]).exists())
 
     def test_pausing_interest_prunes_only_undelivered_offer_notices(self):
         OpportunityPreference.objects.update_or_create(
