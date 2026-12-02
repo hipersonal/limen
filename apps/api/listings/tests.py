@@ -1,11 +1,14 @@
 import io
 import json
+import os
 from datetime import timedelta
+from time import perf_counter
+from unittest import skipUnless
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
-from django.test import Client, TestCase, override_settings
+from django.test import Client, TestCase, override_settings, tag
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from PIL import Image
@@ -683,6 +686,61 @@ class ReadListingTests(TestCase):
         )
         response = self.client.get(f"/api/listings/{other.pk}/images/{self.image.pk}")
         self.assertEqual(response.status_code, 404)
+
+
+@tag("performance")
+@skipUnless(
+    os.environ.get("LIMEN_RUN_PERFORMANCE_TESTS") == "1",
+    "Set LIMEN_RUN_PERFORMANCE_TESTS=1 to run the isolated search benchmark.",
+)
+class ListingSearchScaleTests(TestCase):
+    """Reproducible spatial-search load check on the configured test database.
+
+    TestCase rolls back all fixture writes, so running this test never changes
+    the development, staging or production database. Run with
+    `LIMEN_RUN_PERFORMANCE_TESTS=1 python manage.py test --tag=performance`.
+    """
+
+    def test_nearest_search_over_three_thousand_listings(self):
+        owner = User.objects.create_user("search-scale", "scale@example.test")
+        listings = [
+            Listing(
+                owner=owner,
+                title=f"Nearby listing {row * 60 + column}",
+                category="goods",
+                kind=Listing.Kind.GOODS,
+                mode=Listing.Mode.PESOS,
+                price="100",
+                availability=Listing.Availability.NOW,
+                city="example",
+                lng=-57.55 + column * 0.0004,
+                lat=-38 + row * 0.0004,
+            )
+            for row in range(50)
+            for column in range(60)
+        ]
+        Listing.objects.bulk_create(listings, batch_size=500)
+
+        url = (
+            "/api/market/listings?city=example&kind=goods&lat=-38&lng=-57.55"
+            "&radius_km=5&sort=nearest&limit=24"
+        )
+        started = perf_counter()
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get(url)
+        elapsed_ms = (perf_counter() - started) * 1_000
+
+        self.assertEqual(response.status_code, 200, response.content)
+        page = response.json()
+        self.assertEqual(page["total"], 3000)
+        self.assertEqual(len(page["items"]), 24)
+        self.assertEqual(page["next_offset"], 24)
+        self.assertLessEqual(len(queries), 4, [query["sql"] for query in queries])
+        print(
+            "PERF listing_nearest_search"
+            f" backend={connection.vendor} candidates=3000 page=24"
+            f" sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
+        )
 
 
 class DeleteListingTests(TestCase):

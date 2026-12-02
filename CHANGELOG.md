@@ -86,6 +86,8 @@ reads those before merging a release tag (see
   paginated server-side listing search.
 - A PostgreSQL 16 CI job applies migrations and runs the API suite, including
   a row-lock concurrency test that is skipped on SQLite.
+- PostgreSQL CI now measures a reproducible nearest-listing search over 3,000
+  spatial fixtures and reports elapsed time plus SQL query count.
 
 ### Upgrade notes
 

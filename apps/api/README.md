@@ -189,6 +189,8 @@ reports.
 uv run python manage.py test               # everything
 uv run python manage.py test server        # one app
 uv run ruff check . && uv run ruff format --check .   # lint and format, as CI runs them
+LIMEN_RUN_PERFORMANCE_TESTS=1 uv run python manage.py test \
+  listings.tests.ListingSearchScaleTests --keepdb --verbosity 2
 ```
 
 Tests live next to the code in `tests.py` or `tests_<topic>.py`, as Django
@@ -205,6 +207,11 @@ For an operator-only endpoint, test every door, not just the happy path:
 Sign a test client in with `accounts.testing.force_sign_in(client, user)`.
 `client.force_login` alone bypasses the API’s sign-in flow. The API refuses
 those sessions, so reserve it for tests of that refusal.
+
+The opt-in spatial-search benchmark creates 3,000 listings inside Django's
+rollback-only test database, records elapsed time and SQL query count, and
+checks the returned page. It never writes fixtures to the configured instance
+database. PostgreSQL CI runs it against its ephemeral service database.
 
 ## Migrations
 

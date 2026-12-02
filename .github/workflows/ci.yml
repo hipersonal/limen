@@ -119,6 +119,13 @@ jobs:
       - name: Tests
         run: uv run python manage.py test
 
+      - name: Spatial listing search benchmark (3,000 listings)
+        env:
+          LIMEN_RUN_PERFORMANCE_TESTS: "1"
+        run: >-
+          uv run python manage.py test listings.tests.ListingSearchScaleTests
+          --keepdb --verbosity 2
+
   web:
     name: Web and design system
     runs-on: ubuntu-latest

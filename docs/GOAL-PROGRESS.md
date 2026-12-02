@@ -557,6 +557,24 @@ must include an end-to-end user flow before it is called complete.
 - Added an API-client test for the request path and filter query parameter.
 - Flutter tests and analyzer could not run because Flutter/Dart are absent.
 
+### 18. Measure spatial search at 3,000 listings
+
+- Added an opt-in Django `TestCase` benchmark that builds 3,000 nearby rows in
+  its rollback-only test database, requests a 24-item nearest page, checks the
+  total and pagination metadata, enforces at most four SQL queries, and prints
+  elapsed time plus backend name. It cannot modify the configured instance DB.
+- Local in-memory SQLite result: 18.8 ms, three SQL queries, 3,000 matches and
+  24 returned rows. This is a reproducible local baseline, not a production
+  latency claim.
+- Added a dedicated PostgreSQL 16 CI step to run the same benchmark after the
+  API suite. It will provide the cross-backend measurement once that workflow
+  runs; it has not run from this local checkout.
+- Verification: local benchmark passed at 18.8 ms / 3 SQL queries; the full API
+  suite found 296 tests (294 executed, two expected skips). Ruff, formatter,
+  migration consistency, Django checks, workflow formatting and `git diff
+  --check` passed. The full API suite's standard run did not include the
+  opt-in benchmark; that was run separately as described above.
+
 ## Current blockers
 
 No technical blocker prevents work. Product policy is still needed before
@@ -567,7 +585,8 @@ reversible foundations continues meanwhile.
 ## Next concrete objective
 
 Run Flutter formatting/analyzer/tests for the publisher and feed filter when
-the SDK is available. PostgreSQL CI/concurrency and real trusted-proxy
-verification remain pending; no staging configuration may be guessed or
-changed. Native session design remains the dependency for mobile favorites,
-messaging, opportunities and barter.
+the SDK is available. Capture the PostgreSQL benchmark and concurrency results
+from CI; verify trusted-proxy attribution only with the actual configured
+staging proxy network, which must not be guessed. Native session design remains
+the dependency for mobile favorites, messaging, opportunities and barter; the
+client must use an OS-backed credential store rather than plain preferences.

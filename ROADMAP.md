@@ -107,14 +107,18 @@ Ranked by what each step unblocks.
    already have an operator queue and audited reversible actions.
 7. **Hardening.** Shared per-account/address auth throttles are implemented.
    Verify them with the PostgreSQL 16 CI job and staging proxy settings; then
-   extend PostgreSQL CI coverage to any remaining backend-specific paths.
+   extend PostgreSQL CI coverage to any remaining backend-specific paths. A
+  repeatable 3,000-listing spatial-search benchmark now runs in that job.
 
 All homepage layouts use paginated server-side search and taxonomy tag
 aggregates; layouts can combine the server-backed map with other blocks.
 Radius search narrows candidates with ordinary latitude/longitude columns,
 then computes distances against approximate public positions. Category
-configuration is stored in the instance database. Consider PostGIS only if
-measured needs require more geometry support.
+configuration is stored in the instance database. The 3,000-row benchmark
+measured 18.8 ms and three SQL queries on local in-memory SQLite; this is a
+baseline, not a production or PostgreSQL result. The PostgreSQL job reports its
+own measurement when CI runs. Consider PostGIS only if measured needs require
+more geometry support.
 
 ## Open questions
 
