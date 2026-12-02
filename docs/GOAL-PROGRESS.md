@@ -821,11 +821,37 @@ reversible foundations continues meanwhile.
   SQLite test database; PostgreSQL performance and staging migration remain
   unverified.
 
+### 29. Narrow reverse-push candidates by indexed tags
+
+- Need-to-supply matching now asks the database for published listings with a
+  matching indexed tag, while retaining untagged offers as eligible. The
+  existing Python checks still apply approximate distance and validate each
+  candidate before creating a notice. This keeps privacy filtering and notice
+  deduplication unchanged while avoiding iteration over unrelated tagged
+  listings in the same city/category.
+- Added coverage that inspects the candidate SQL join and checks both matching
+  and non-matching tags plus the untagged-offer rule. The 3,000-row performance
+  fixture has 150 matching tagged listings and 2,850 unrelated-tag listings;
+  the indexed candidate query returns exactly 150 and matching creates one
+  deduplicated notice in six SQL queries (7.9 ms in this local SQLite run).
+  The elapsed time is only a local synthetic measurement, not a production or
+  PostgreSQL result.
+- The performance fixture bulk-creates listings, so it explicitly populates
+  the derived tag index just as migration `0021` does for existing records.
+  Normal API writes synchronize it automatically. No external database was
+  touched.
+- Verification: all 322 API tests passed (319 run, 3 expected skips); Ruff,
+  formatting, migration consistency and Django checks passed. The focused
+  matching tests verify tag compatibility, the untagged-offer rule and an SQL
+  join to the index. The isolated 3,000-row SQLite performance fixture passed;
+  PostgreSQL query plans and real fan-out remain unverified.
+
 ## Next concrete objective
 
-Implement the mobile authentication client using OS-backed storage if Flutter
-is available; otherwise continue the next independently verifiable backend
-scalability gap. Do not claim mobile parity until the Flutter client persists,
-sends, revokes and clears member credentials and its native platform checks
-run. PostgreSQL CI and deployment measurements remain separate verification
-gaps.
+Flutter and Dart are not installed in this working environment, so mobile
+credential integration cannot be safely resolved or built here. Continue with
+an independently verifiable gap in opportunity fan-out and PostgreSQL test
+coverage, then resume Flutter authentication when its SDK is available. Do not
+claim mobile parity until native clients persist, send, revoke and clear
+credentials and their platform checks run. PostgreSQL deployment measurements
+and applying pending migrations remain unverified.

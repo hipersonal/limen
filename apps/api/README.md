@@ -28,7 +28,9 @@ distinct tags from published listings. Tag totals are grouped in SQL from the
 `ListingTag` projection; `Listing.tags` remains the compatible source field.
 The migration backfills existing listings and model saves/editor updates keep
 the projection synchronized. Apply pending migrations before serving code that
-queries this table.
+queries this table. Reverse matching of member needs uses the same index to
+narrow tagged listing candidates before checking approximate distance; offers
+without tags remain eligible.
 
 ## How a request is routed
 

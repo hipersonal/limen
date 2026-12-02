@@ -64,6 +64,20 @@ def _fits_need(
     return True
 
 
+def _listing_candidates_for_need(need: MarketNeed):
+    listings = Listing.objects.filter(
+        is_published=True,
+        city=need.city,
+        category=need.category,
+        owner__opportunity_preferences__receive_listing_matches=True,
+    ).exclude(owner_id=need.owner_id)
+    if need.tags:
+        # Untagged offers remain eligible, matching _fits_need's existing rule.
+        # Tagged offers are narrowed through the indexed relational projection.
+        listings = listings.filter(Q(tags=[]) | Q(tag_index__tag__in=need.tags))
+    return listings.distinct()
+
+
 def notify_need(need: MarketNeed) -> int:
     """Notify distinct suppliers when a member opens a need.
 
@@ -75,20 +89,12 @@ def notify_need(need: MarketNeed) -> int:
         return 0
 
     providers: set[int] = set()
-    listings = (
-        Listing.objects.filter(
-            is_published=True,
-            city=need.city,
-            category=need.category,
-            owner__opportunity_preferences__receive_listing_matches=True,
-        )
-        .exclude(owner_id=need.owner_id)
-        .distinct()
-    )
     if need.kind == MarketNeed.Kind.GOODS:
-        for owner_id, tags, lng, lat in listings.values_list(
-            "owner_id", "tags", "lng", "lat"
-        ).iterator(chunk_size=1000):
+        for owner_id, tags, lng, lat in (
+            _listing_candidates_for_need(need)
+            .values_list("owner_id", "tags", "lng", "lat")
+            .iterator(chunk_size=1000)
+        ):
             if _fits_need(
                 need,
                 kind=MarketNeed.Kind.GOODS,

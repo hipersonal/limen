@@ -134,6 +134,10 @@ All homepage layouts use paginated server-side search and database-aggregated
 category tags backed by a normalized projection; layouts can combine the
 server-backed map with other blocks. Migration `listings.0021_listingtag`
 backfills that projection and keeps it synchronized on listing edits.
+Reverse-need matching also uses the tag index to narrow candidate listings
+before the existing approximate-distance checks; untagged offers remain
+eligible. A local synthetic 3,000-row fixture reduced tagged candidates to 150
+with six SQL queries. PostgreSQL CI still needs to confirm this query plan.
 Radius search narrows candidates with ordinary latitude/longitude columns,
 then computes distances against approximate public positions. Category
 configuration is stored in the instance database. The 3,000-row benchmark

@@ -798,7 +798,7 @@ class OpportunityMatchingScaleTests(TestCase):
                     title=f"Flour offer {index}",
                     kind=Listing.Kind.GOODS,
                     category="food",
-                    tags=["flour"],
+                    tags=["flour"] if index % 20 == 0 else ["rice"],
                     mode=Listing.Mode.PESOS,
                     price="100",
                     availability=Listing.Availability.NOW,
@@ -810,7 +810,14 @@ class OpportunityMatchingScaleTests(TestCase):
             ],
             batch_size=500,
         )
+        ListingTag.objects.bulk_create(
+            ListingTag(listing_id=listing.pk, tag=tag)
+            for listing in Listing.objects.filter(owner=supplier).only("pk", "tags")
+            for tag in listing.tags
+        )
 
+        candidate_count = matching._listing_candidates_for_need(need).count()
+        self.assertEqual(candidate_count, 150)
         started = perf_counter()
         with CaptureQueriesContext(connection) as queries:
             notified = matching.notify_need(need)
@@ -821,9 +828,14 @@ class OpportunityMatchingScaleTests(TestCase):
             OpportunityNotice.objects.filter(need=need, recipient=supplier).count(), 1
         )
         self.assertLessEqual(len(queries), 6, [query["sql"] for query in queries])
+        self.assertTrue(
+            any("listings_listingtag" in query["sql"].lower() for query in queries),
+            [query["sql"] for query in queries],
+        )
         print(
             "PERF need_matching"
-            f" backend={connection.vendor} candidates=3000 recipients=1"
+            f" backend={connection.vendor} catalogue=3000 candidates={candidate_count}"
+            " recipients=1"
             f" sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
         )
 
@@ -1160,6 +1172,53 @@ class OpportunityMatchingTests(TestCase):
         self.listing.save(update_fields=["tags", "lng"])
         self.assertEqual(matching.notify_need(self.need), 0)
         self.assertFalse(OpportunityNotice.objects.exists())
+
+    def test_need_matching_narrows_tagged_listings_in_sql_and_keeps_untagged(self):
+        unrelated = User.objects.create_user("rice-supplier", "rice@example.test")
+        Listing.objects.create(
+            owner=unrelated,
+            title="Rice",
+            category="food",
+            tags=["rice"],
+            city=self.need.city,
+        )
+        OpportunityPreference.objects.create(
+            user=unrelated, receive_listing_matches=True
+        )
+        untagged = User.objects.create_user("untagged-supplier", "empty@example.test")
+        Listing.objects.create(
+            owner=untagged,
+            title="Unlabeled food",
+            category="food",
+            tags=[],
+            city=self.need.city,
+            lng=self.need.lng,
+            lat=self.need.lat,
+        )
+        OpportunityPreference.objects.create(
+            user=untagged, receive_listing_matches=True
+        )
+
+        with CaptureQueriesContext(connection) as queries:
+            notified = matching.notify_need(self.need)
+
+        self.assertEqual(notified, 2)
+        self.assertEqual(
+            set(
+                OpportunityNotice.objects.filter(need=self.need).values_list(
+                    "recipient_id", flat=True
+                )
+            ),
+            {self.supplier.pk, untagged.pk},
+        )
+        candidate_queries = [
+            query["sql"]
+            for query in queries
+            if 'FROM "listings_listing"' in query["sql"]
+            and "receive_listing_matches" in query["sql"]
+        ]
+        self.assertEqual(len(candidate_queries), 1)
+        self.assertIn("listings_listingtag", candidate_queries[0].lower())
 
     def test_citywide_need_can_match_a_located_listing(self):
         self.need.lng = None
