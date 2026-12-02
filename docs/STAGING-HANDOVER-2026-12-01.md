@@ -173,6 +173,11 @@ not used to serve the public instance.
 | Container timezone | `Etc/GMT+3`, UTC−3 |
 | Browser build | `VITE_BASE=/ npm run build --workspace web` |
 
+Staging update on 2026-12-02: migration
+`listings.0028_opportunity_exchange_modes` adds cash/barter/either mode to
+needs, capacities and saved offer interests. Existing records use `both`,
+preserving previous matching behavior. The web controls are on `/opportunities`.
+
 The HTTP vhost preserves the original Host and the edge must supply the correct
 `X-Forwarded-Proto` for Django's HTTPS and cookie handling. The app vhost uses
 `FallbackResource /index.html` for client routes, with fallback disabled for

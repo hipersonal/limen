@@ -21,6 +21,23 @@ from .privacy import approximate_location
 NOTICE_BATCH_SIZE = 400
 
 
+def _compatible_exchange_modes(mode: str) -> list[str]:
+    """Return modes that overlap; ``both`` is compatible with either mode."""
+    # Treat legacy blank listing modes as unspecified, preserving pre-mode
+    # matching behavior for rows created by older integrations.
+    if mode in ("", Listing.Mode.BOTH):
+        return [*Listing.Mode.values, ""]
+    return [mode, Listing.Mode.BOTH, ""]
+
+
+def _exchange_modes_overlap(first: str, second: str) -> bool:
+    return (
+        first in ("", Listing.Mode.BOTH)
+        or second in ("", Listing.Mode.BOTH)
+        or first == second
+    )
+
+
 def _distance_km(first: tuple[float, float], second: tuple[float, float]) -> float:
     lng1, lat1 = first
     lng2, lat2 = second
@@ -37,6 +54,7 @@ def _fits_need(
     need: MarketNeed,
     *,
     kind: str,
+    mode: str,
     category: str | set[str],
     tags: list,
     city: str,
@@ -45,7 +63,12 @@ def _fits_need(
     reach_km: int | None = None,
 ) -> bool:
     categories = {category} if isinstance(category, str) else category
-    if need.kind != kind or need.category not in categories or need.city != city:
+    if (
+        need.kind != kind
+        or not _exchange_modes_overlap(need.mode, mode)
+        or need.category not in categories
+        or need.city != city
+    ):
         return False
     if need.tags and tags and not set(need.tags).intersection(tags):
         return False
@@ -77,6 +100,7 @@ def _listing_candidates_for_need(need: MarketNeed):
             owner_paused=False,
             city=need.city,
             owner__opportunity_preferences__receive_listing_matches=True,
+            mode__in=_compatible_exchange_modes(need.mode),
         )
         .filter(Q(category=need.category) | Q(categories__slug=need.category))
         .exclude(owner_id=need.owner_id)
@@ -90,7 +114,11 @@ def _listing_candidates_for_need(need: MarketNeed):
 
 def _capacity_candidates_for_need(need: MarketNeed):
     capacities = MemberCapacity.objects.filter(
-        is_active=True, city=need.city, category=need.category, kind=need.kind
+        is_active=True,
+        city=need.city,
+        category=need.category,
+        kind=need.kind,
+        mode__in=_compatible_exchange_modes(need.mode),
     ).exclude(owner_id=need.owner_id)
     if need.tags:
         return capacities.filter(
@@ -117,14 +145,15 @@ def notify_need(need: MarketNeed) -> int:
 
     providers: set[int] = set()
     if need.kind == MarketNeed.Kind.GOODS:
-        for owner_id, tags, lng, lat in (
+        for owner_id, tags, lng, lat, mode in (
             _listing_candidates_for_need(need)
-            .values_list("owner_id", "tags", "lng", "lat")
+            .values_list("owner_id", "tags", "lng", "lat", "mode")
             .iterator(chunk_size=1000)
         ):
             if _fits_need(
                 need,
                 kind=MarketNeed.Kind.GOODS,
+                mode=mode,
                 category=need.category,
                 tags=tags,
                 city=need.city,
@@ -133,14 +162,15 @@ def notify_need(need: MarketNeed) -> int:
             ):
                 providers.add(owner_id)
 
-    for owner_id, tags, lng, lat, reach_km in (
+    for owner_id, tags, lng, lat, reach_km, mode in (
         _capacity_candidates_for_need(need)
-        .values_list("owner_id", "tags", "lng", "lat", "radius_km")
+        .values_list("owner_id", "tags", "lng", "lat", "radius_km", "mode")
         .iterator(chunk_size=1000)
     ):
         if _fits_need(
             need,
             kind=need.kind,
+            mode=mode,
             category=need.category,
             tags=tags,
             city=need.city,
@@ -162,6 +192,7 @@ def notify_listing(listing: Listing) -> int:
         status=MarketNeed.Status.OPEN,
         expires_at__gt=timezone.now(),
         kind=listing.kind,
+        mode__in=_compatible_exchange_modes(listing.mode),
         category__in=categories,
         city=listing.city,
     )
@@ -170,6 +201,7 @@ def notify_listing(listing: Listing) -> int:
         member_id=listing.owner_id,
         recipient_is_need_owner=True,
         kind=listing.kind,
+        mode=listing.mode,
         category=categories,
         tags=listing.tags,
         city=listing.city,
@@ -194,6 +226,7 @@ def _notify_matching_needs(
     member_id: int,
     recipient_is_need_owner: bool,
     kind: str,
+    mode: str,
     category: str,
     tags: list,
     city: str,
@@ -211,6 +244,7 @@ def _notify_matching_needs(
         if not _fits_need(
             need,
             kind=kind,
+            mode=mode,
             category=category,
             tags=tags,
             city=city,
@@ -270,6 +304,7 @@ def _existing_notice_pairs(need_ids: set[int], recipient_ids: set[int]):
 def _fits_interest(interest: MarketInterest, listing: Listing) -> bool:
     if (
         interest.kind != listing.kind
+        or not _exchange_modes_overlap(interest.mode, listing.mode)
         or interest.category not in _listing_categories(listing)
         or (interest.city and interest.city != listing.city)
     ):
@@ -329,6 +364,7 @@ def _interest_candidates(listing: Listing):
         owner__opportunity_preferences__receive_offers=True,
         is_active=True,
         kind=listing.kind,
+        mode__in=_compatible_exchange_modes(listing.mode),
         category__in=categories,
         city__in=["", listing.city],
     ).exclude(owner_id=listing.owner_id)
@@ -350,6 +386,7 @@ def notify_listing_supplier(listing: Listing) -> int:
         status=MarketNeed.Status.OPEN,
         expires_at__gt=timezone.now(),
         kind=listing.kind,
+        mode__in=_compatible_exchange_modes(listing.mode),
         category__in=categories,
         city=listing.city,
     )
@@ -358,6 +395,7 @@ def notify_listing_supplier(listing: Listing) -> int:
         member_id=listing.owner_id,
         recipient_is_need_owner=False,
         kind=listing.kind,
+        mode=listing.mode,
         category=categories,
         tags=listing.tags,
         city=listing.city,
@@ -395,6 +433,7 @@ def notify_capacity(capacity: MemberCapacity) -> int:
         status=MarketNeed.Status.OPEN,
         expires_at__gt=timezone.now(),
         kind=capacity.kind,
+        mode__in=_compatible_exchange_modes(capacity.mode),
         category=capacity.category,
         city=capacity.city,
     )
@@ -403,6 +442,7 @@ def notify_capacity(capacity: MemberCapacity) -> int:
         member_id=capacity.owner_id,
         recipient_is_need_owner=False,
         kind=capacity.kind,
+        mode=capacity.mode,
         category=capacity.category,
         tags=capacity.tags,
         city=capacity.city,

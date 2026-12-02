@@ -33,6 +33,7 @@ import {
   type MarketInterest,
   type MarketNeed,
   type MemberCapacity,
+  type ExchangeMode,
   type OpportunityMessage,
   type OpportunityNotice,
 } from "@/lib/api"
@@ -206,7 +207,7 @@ export function OpportunitiesPage() {
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <h3 className="m-0 font-semibold">{need.title}</h3>
-                          <p className="m-0 text-sm text-muted-foreground">{need.category} · {need.city || t("opportunities.anywhereInCity")} · {need.radius_km} km</p>
+                          <p className="m-0 text-sm text-muted-foreground">{need.category} · {t(`opportunities.mode${need.mode === "pesos" ? "Pesos" : need.mode === "trueque" ? "Trueque" : "Both"}`)} · {need.city || t("opportunities.anywhereInCity")} · {need.radius_km} km</p>
                         </div>
                         {need.status === "open" && <Button size="sm" variant="outline" onClick={() => void closeMarketNeed(need.id).then(refresh).catch(() => setFailed(true))}>{t("opportunities.closeNeed")}</Button>}
                       </div>
@@ -234,7 +235,7 @@ export function OpportunitiesPage() {
                     <article key={capacity.id} className="flex items-start justify-between gap-3 rounded-md border bg-card p-4">
                       <div>
                         <h3 className="m-0 font-semibold">{capacity.title}</h3>
-                        <p className="m-0 text-sm text-muted-foreground">{capacity.kind === "goods" ? t("opportunities.goods") : t("opportunities.services")} · {capacity.category} · {capacity.city || t("opportunities.anywhereInCity")}</p>
+                        <p className="m-0 text-sm text-muted-foreground">{capacity.kind === "goods" ? t("opportunities.goods") : t("opportunities.services")} · {capacity.category} · {t(`opportunities.mode${capacity.mode === "pesos" ? "Pesos" : capacity.mode === "trueque" ? "Trueque" : "Both"}`)} · {capacity.city || t("opportunities.anywhereInCity")}</p>
                         {capacity.description && <p className="mb-0 mt-2 text-sm">{capacity.description}</p>}
                       </div>
                       <Button size="sm" variant="outline" onClick={() => void setMemberCapacityActive(capacity.id, !capacity.is_active).then(refresh).catch(() => setFailed(true))}>
@@ -262,7 +263,7 @@ export function OpportunitiesPage() {
                     <article key={interest.id} className="flex items-start justify-between gap-3 rounded-md border bg-card p-4">
                       <div>
                         <h3 className="m-0 font-semibold">{(locale === "en" ? categories.find((item) => item.slug === interest.category)?.nameEn : categories.find((item) => item.slug === interest.category)?.nameEs) ?? interest.category} · {interest.kind === "goods" ? t("opportunities.goods") : t("opportunities.services")}</h3>
-                        <p className="m-0 text-sm text-muted-foreground">{interest.city || t("opportunities.anywhereInCity")} · {interest.radius_km} km{interest.tags.length ? ` · ${interest.tags.join(", ")}` : ""}</p>
+                        <p className="m-0 text-sm text-muted-foreground">{t(`opportunities.mode${interest.mode === "pesos" ? "Pesos" : interest.mode === "trueque" ? "Trueque" : "Both"}`)} · {interest.city || t("opportunities.anywhereInCity")} · {interest.radius_km} km{interest.tags.length ? ` · ${interest.tags.join(", ")}` : ""}</p>
                       </div>
                       <div className="flex shrink-0 gap-2">
                         <Button size="sm" variant="outline" onClick={() => void setMarketInterestActive(interest.id, !interest.is_active).then(refresh).catch(() => setFailed(true))}>
@@ -306,6 +307,7 @@ function InterestForm(props: {
   const { t, locale } = useI18n()
   const { categories, cities, defaultCity, origin, onCreated } = props
   const [kind, setKind] = React.useState<"goods" | "services">("goods")
+  const [mode, setMode] = React.useState<ExchangeMode>("both")
   const [pickedCategory, setPickedCategory] = React.useState("")
   const category = pickedCategory || categories[0]?.slug || ""
   const [tags, setTags] = React.useState("")
@@ -324,6 +326,7 @@ function InterestForm(props: {
     try {
       await createMarketInterest({
         kind,
+        mode,
         category,
         tags: tags.split(",").map((tag) => tag.trim().toLowerCase().replaceAll(" ", "-")).filter(Boolean),
         city,
@@ -364,6 +367,14 @@ function InterestForm(props: {
           </select>
         </label>
       </div>
+      <label className={labelClass}>
+        {t("opportunities.exchangeMode")}
+        <select className={selectClass} value={mode} onChange={(event) => setMode(event.target.value as ExchangeMode)}>
+          <option value="pesos">{t("opportunities.modePesos")}</option>
+          <option value="trueque">{t("opportunities.modeTrueque")}</option>
+          <option value="both">{t("opportunities.modeBoth")}</option>
+        </select>
+      </label>
       <label className={labelClass}>
         {t("opportunities.tags")}
         <Input value={tags} onChange={(event) => setTags(event.target.value)} placeholder={t("opportunities.tagsHint")} />
@@ -411,6 +422,7 @@ function OpportunityFields({
     title: string
     description: string
     kind: "goods" | "services"
+    mode: ExchangeMode
     category: string
     tags: string[]
     city: string
@@ -426,6 +438,7 @@ function OpportunityFields({
   const [title, setTitle] = React.useState("")
   const [description, setDescription] = React.useState("")
   const [kind, setKind] = React.useState<"goods" | "services">("goods")
+  const [mode, setMode] = React.useState<ExchangeMode>("both")
   const [pickedCategory, setPickedCategory] = React.useState("")
   const category = pickedCategory || categories[0]?.slug || ""
   const [tags, setTags] = React.useState("")
@@ -452,6 +465,7 @@ function OpportunityFields({
         title: title.trim(),
         description: description.trim(),
         kind,
+        mode,
         category,
         tags: tags.split(",").map((tag) => tag.trim().toLowerCase().replaceAll(" ", "-")).filter(Boolean),
         city,
@@ -497,6 +511,14 @@ function OpportunityFields({
           </select>
         </label>
       </div>
+      <label className={labelClass}>
+        {t("opportunities.exchangeMode")}
+        <select className={selectClass} value={mode} onChange={(event) => setMode(event.target.value as ExchangeMode)}>
+          <option value="pesos">{t("opportunities.modePesos")}</option>
+          <option value="trueque">{t("opportunities.modeTrueque")}</option>
+          <option value="both">{t("opportunities.modeBoth")}</option>
+        </select>
+      </label>
       <label className={labelClass}>
         {t("opportunities.tags")}
         <Input value={tags} onChange={(event) => setTags(event.target.value)} placeholder={t("opportunities.tagsHint")} />
@@ -622,7 +644,7 @@ function OpportunityCard({
           <h2 className="m-0 font-semibold">{notice.title}</h2>
           <p className="m-0 text-sm text-muted-foreground">
             {notice.source_type === "listing" ? t("opportunities.offerFrom", { name: notice.owner }) : notice.owner}
-            {` · ${notice.category} · ${notice.city || t("opportunities.anywhereInCity")}`}
+            {` · ${notice.category} · ${t(`opportunities.mode${notice.mode === "pesos" ? "Pesos" : notice.mode === "trueque" ? "Trueque" : "Both"}`)} · ${notice.city || t("opportunities.anywhereInCity")}`}
             {notice.radius_km !== null && ` · ${notice.radius_km} km`}
           </p>
         </div>

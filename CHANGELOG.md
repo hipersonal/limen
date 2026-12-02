@@ -10,10 +10,21 @@ schema, a design token a deployment overrides. A deployment that tracks Limen
 reads those before merging a release tag (see
 [docs/INSTANCES.md](docs/INSTANCES.md)).
 
+The upcoming database migration `listings.0028_opportunity_exchange_modes`
+adds exchange modes to needs, capacities and saved offer interests. Existing
+records and older clients default to `both`, preserving their previous broad
+matching behavior.
+
 ## [Unreleased]
 
 ### Added
 
+- Needs, member capacities and saved offer interests now declare whether they
+  accept or seek money, barter, or either. Deterministic direct and reverse
+  matching only connects overlapping modes; `both` overlaps with either.
+  Existing records and older clients default to `both`. Needs, capacities,
+  interests and opportunity notices display the selected mode in
+  **Oportunidades**. Apply `listings.0028_opportunity_exchange_modes`.
 - In an existing Messages thread, members can send a general message without
   linking it to a listing or barter. The composer labels the context selector
   and offers an explicit “General conversation (no listing or barter)” option.

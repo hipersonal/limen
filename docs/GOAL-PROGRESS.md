@@ -40,7 +40,7 @@ production data was changed.
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | The 3,000-row baseline is SQLite only. No PostGIS dependency is justified by current evidence. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require active configured slugs. Listings support up to ten category assignments while retaining the primary slug for old clients. The web consumes the catalog API and displays all assigned category labels across discovery surfaces. Tags remain up to eight slug strings in JSON, with a normalized relational projection used for aggregation and matching. | PostgreSQL plans for multi-category joins remain unverified. A first-class, operator-managed tag taxonomy is absent; tags are still free-form validated slugs. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
-| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Future offer notices use the same capped in-app inbox. A 250-interest fixture asserts bounded query count. | No external/background channel, semantic matching or wall-clock/PostgreSQL benchmark. Matching is synchronous and database-local. |
+| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Future offer notices use the same capped in-app inbox. A 250-interest fixture asserts bounded query count. | No external/background channel, semantic matching or wall-clock/PostgreSQL benchmark. Matching is synchronous and database-local. |
 | Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Members can silence/un-silence other members to stop direct contact and push notices. Listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. | Appeals, member/profile reporting, waitlist, transaction reputation and trust levels are absent. Staging currently leaves `LIMEN_TRUSTED_PROXY_CIDRS` empty, so address limits share the local Gunicorn peer; the exact two-hop client-address policy needs configuration. PostgreSQL concurrency is not yet verified. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
@@ -1619,6 +1619,36 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   It needs one migration, backward-compatible API defaults, three web form
   selectors, localized labels, deterministic matching tests, OpenAPI refresh,
   and a staging review. No new package or external service is needed.
-- This is a product-facing discovery change. Hold implementation until the
-  owner has reviewed the already-deployed Favorites increment, per the staging
-  feedback workflow; no application code or data changed during this audit.
+- The gap was implemented in section 66. This audit itself changed no app code
+  or staging data; section 66 records the resulting migration, matching
+  behavior, verification and staging review point.
+
+### 66. Match community opportunities by exchange mode
+
+- Added `mode` to private needs, declared capacities and saved offer interests.
+  Members can choose money, barter or either; opportunity cards show the saved
+  mode. Matching compares modes in both directions, with `both` overlapping
+  either individual mode. Old rows and older API clients default to `both`,
+  preserving the previous matching behavior. Invalid mode input is rejected.
+- Added migration `listings.0028_opportunity_exchange_modes`. No other schema,
+  dependency or data-policy change is required. Updated the API contract,
+  web types, generated OpenAPI and Dart client, product vision, roadmap, API
+  guide and changelog. No Flutter feature or screen changed.
+- Added regression coverage for cash/barter incompatibility, `both` overlap,
+  interest matching and invalid API input. Full Django suite passed locally:
+  354 tests, 6 skipped. `manage.py check`, migration consistency, web lint,
+  typecheck, production build and 24 UI design-system tests passed. The API
+  OpenAPI snapshot and generated Dart client were refreshed; Flutter analysis
+  remains paused and was not run. The production build reports the existing
+  large MapLibre chunk warning.
+- Backed up staging SQLite with SQLite's online backup API and verified
+  `integrity_check=ok`: `/srv/limen/backups/20261202T1920Z-opportunity-modes/`.
+  Deployed the API sources, migration and hashed web assets to CT 108, leaving
+  prior assets in place and preserving its custom favicon. Migration 0028
+  applied successfully; Gunicorn restarted and is active. Staging Django check
+  passed. Local Apache returned 200 for `/`, the new JS asset and `/api/openapi.json`;
+  the served schema reports `MarketNeedOut.mode` defaulting to `both` and
+  optional for older clients. No user-created records were changed. The owner
+  can review the three mode selectors and saved modes at
+  `https://merkado.datalab.ar/opportunities` before the next product-facing
+  increment.

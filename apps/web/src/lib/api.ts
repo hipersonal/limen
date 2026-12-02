@@ -305,7 +305,8 @@ export interface GeocodeResult {
 
 // ---- listings (contract: apps/api/listings/schemas.py) ---------------------
 
-export type ListingMode = "pesos" | "trueque" | "both"
+export type ExchangeMode = "pesos" | "trueque" | "both"
+export type ListingMode = ExchangeMode
 export type ListingAvailability = "now" | "today" | "week"
 export type ListingKind = "goods" | "services"
 
@@ -1001,6 +1002,7 @@ export interface MarketNeed {
   title: string
   description: string
   kind: "goods" | "services"
+  mode: ExchangeMode
   category: string
   tags: string[]
   city: string
@@ -1020,6 +1022,7 @@ export type MarketNeedInput = Pick<
   | "title"
   | "description"
   | "kind"
+  | "mode"
   | "category"
   | "tags"
   | "city"
@@ -1040,6 +1043,7 @@ export type MemberCapacityInput = Pick<
   | "title"
   | "description"
   | "kind"
+  | "mode"
   | "category"
   | "tags"
   | "city"
@@ -1057,6 +1061,7 @@ export interface OpportunityNotice {
   title: string
   description: string
   kind: "goods" | "services"
+  mode: ExchangeMode
   category: string
   tags: string[]
   city: string
@@ -1080,6 +1085,7 @@ interface OfferNotice extends Omit<
 export interface MarketInterest {
   id: number
   kind: "goods" | "services"
+  mode: ExchangeMode
   category: string
   tags: string[]
   city: string
@@ -1093,6 +1099,7 @@ export interface MarketInterest {
 export type MarketInterestInput = Pick<
   MarketInterest,
   | "kind"
+  | "mode"
   | "category"
   | "tags"
   | "city"

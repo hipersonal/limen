@@ -2283,6 +2283,91 @@
         ]
       }
     },
+    "/api/market/favorites/page": {
+      "get": {
+        "operationId": "listings_api_favorite_page",
+        "summary": "Favorite Page",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "default": "",
+              "title": "Query",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "default": "newest",
+              "title": "Sort",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 24,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingPageOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Search and paginate only this session user's visible favorites.",
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/market/favorites": {
       "get": {
         "operationId": "listings_api_favorites",
@@ -7134,6 +7219,11 @@
             "title": "Kind",
             "type": "string"
           },
+          "mode": {
+            "default": "both",
+            "title": "Mode",
+            "type": "string"
+          },
           "category": {
             "title": "Category",
             "type": "string"
@@ -7243,6 +7333,11 @@
           "kind": {
             "default": "goods",
             "title": "Kind",
+            "type": "string"
+          },
+          "mode": {
+            "default": "both",
+            "title": "Mode",
             "type": "string"
           },
           "category": {
@@ -7502,6 +7597,11 @@
             "title": "Kind",
             "type": "string"
           },
+          "mode": {
+            "default": "both",
+            "title": "Mode",
+            "type": "string"
+          },
           "category": {
             "title": "Category",
             "type": "string"
@@ -7586,6 +7686,11 @@
             "title": "Kind",
             "type": "string"
           },
+          "mode": {
+            "default": "both",
+            "title": "Mode",
+            "type": "string"
+          },
           "category": {
             "title": "Category",
             "type": "string"
@@ -7666,6 +7771,11 @@
             "title": "Kind",
             "type": "string"
           },
+          "mode": {
+            "default": "both",
+            "title": "Mode",
+            "type": "string"
+          },
           "category": {
             "title": "Category",
             "type": "string"
@@ -7737,6 +7847,11 @@
           "kind": {
             "default": "goods",
             "title": "Kind",
+            "type": "string"
+          },
+          "mode": {
+            "default": "both",
+            "title": "Mode",
             "type": "string"
           },
           "category": {
@@ -7874,6 +7989,11 @@
             "title": "Kind",
             "type": "string"
           },
+          "mode": {
+            "default": "both",
+            "title": "Mode",
+            "type": "string"
+          },
           "category": {
             "title": "Category",
             "type": "string"
@@ -7992,6 +8112,11 @@
           },
           "kind": {
             "title": "Kind",
+            "type": "string"
+          },
+          "mode": {
+            "default": "both",
+            "title": "Mode",
             "type": "string"
           },
           "category": {

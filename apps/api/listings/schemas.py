@@ -375,6 +375,7 @@ class MarketNeedIn(Schema):
     title: str
     description: str = ""
     kind: str = "goods"
+    mode: str = "both"
     category: str
     tags: list[str] = []
     city: str = ""
@@ -389,6 +390,7 @@ class MarketNeedOut(Schema):
     title: str
     description: str
     kind: str
+    mode: str = "both"
     category: str
     tags: list[str]
     city: str
@@ -411,6 +413,7 @@ class MemberCapacityIn(Schema):
     title: str
     description: str = ""
     kind: str = "goods"
+    mode: str = "both"
     category: str
     tags: list[str] = []
     city: str = ""
@@ -425,6 +428,7 @@ class MemberCapacityOut(Schema):
     title: str
     description: str
     kind: str
+    mode: str = "both"
     category: str
     tags: list[str]
     city: str
@@ -467,6 +471,7 @@ class OpportunityPreferenceOut(Schema):
 
 class MarketInterestIn(Schema):
     kind: str = "goods"
+    mode: str = "both"
     category: str
     tags: list[str] = []
     city: str = ""
@@ -483,6 +488,7 @@ class MarketInterestStatusIn(Schema):
 class MarketInterestOut(Schema):
     id: int
     kind: str
+    mode: str = "both"
     category: str
     tags: list[str]
     city: str
@@ -499,6 +505,7 @@ class OpportunityNoticeOut(Schema):
     title: str
     description: str
     kind: str
+    mode: str = "both"
     category: str
     tags: list[str]
     city: str
@@ -518,6 +525,7 @@ class OfferNoticeOut(Schema):
     title: str
     description: str
     kind: str
+    mode: str = "both"
     category: str
     tags: list[str]
     city: str

@@ -1012,6 +1012,8 @@ def _clean_opportunity_fields(payload, *, kind_choices):
 def _clean_opportunity_matching_fields(payload, *, kind_choices):
     if payload.kind not in kind_choices:
         raise ValueError("invalid_kind")
+    if payload.mode not in Listing.Mode.values:
+        raise ValueError("invalid_mode")
     if not ListingCategory.objects.filter(
         slug=payload.category, is_active=True
     ).exists():
@@ -1030,6 +1032,7 @@ def _clean_opportunity_matching_fields(payload, *, kind_choices):
     city, lng, lat = rules.clean_location(payload.city, payload.lng, payload.lat)
     return {
         "kind": payload.kind,
+        "mode": payload.mode,
         "category": payload.category,
         "tags": tags,
         "city": city,
@@ -1050,6 +1053,7 @@ def _need_payload(need: MarketNeed, *, owner_location: bool) -> dict:
         "title": need.title,
         "description": need.description,
         "kind": need.kind,
+        "mode": need.mode,
         "category": need.category,
         "tags": need.tags,
         "city": need.city,
@@ -1076,6 +1080,7 @@ def _capacity_payload(capacity: MemberCapacity) -> dict:
         "title": capacity.title,
         "description": capacity.description,
         "kind": capacity.kind,
+        "mode": capacity.mode,
         "category": capacity.category,
         "tags": capacity.tags,
         "city": capacity.city,
@@ -1355,6 +1360,7 @@ def _interest_payload(interest: MarketInterest) -> dict:
     return {
         "id": interest.pk,
         "kind": interest.kind,
+        "mode": interest.mode,
         "category": interest.category,
         "tags": interest.tags,
         "city": interest.city,
@@ -1557,6 +1563,7 @@ def my_opportunities(request, response: HttpResponse):
                 "title": need["title"],
                 "description": need["description"],
                 "kind": need["kind"],
+                "mode": need["mode"],
                 "category": need["category"],
                 "tags": need["tags"],
                 "city": need["city"],
@@ -1633,6 +1640,7 @@ def my_offer_notices(request, response: HttpResponse):
                 "title": offer["title"],
                 "description": offer["description"],
                 "kind": offer["kind"],
+                "mode": offer["mode"],
                 "category": offer["category"],
                 "tags": offer["tags"],
                 "city": offer["city"],

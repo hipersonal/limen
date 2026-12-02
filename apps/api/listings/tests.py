@@ -1940,6 +1940,56 @@ class OpportunityMatchingTests(TestCase):
             [self.supplier.pk],
         )
 
+    def test_need_exchange_mode_matches_only_compatible_suppliers(self):
+        self.need.mode = Listing.Mode.TRUEQUE
+        self.need.save(update_fields=["mode"])
+        self.assertEqual(matching.notify_need(self.need), 0)
+
+        capacity = MemberCapacity.objects.create(
+            owner=self.supplier,
+            title="Trueque de harina",
+            kind=MemberCapacity.Kind.GOODS,
+            mode=Listing.Mode.TRUEQUE,
+            category="food",
+            tags=["flour"],
+            city=self.need.city,
+            lng=self.need.lng,
+            lat=self.need.lat,
+        )
+        self.assertEqual(matching.notify_need(self.need), 1)
+        self.assertEqual(capacity.mode, self.need.mode)
+
+    def test_both_mode_overlaps_cash_and_barter_but_cash_does_not_match_barter(self):
+        self.need.mode = Listing.Mode.PESOS
+        self.need.save(update_fields=["mode"])
+        self.listing.mode = Listing.Mode.TRUEQUE
+        self.listing.price = None
+        self.listing.save(update_fields=["mode", "price"])
+        self.assertEqual(matching.notify_need(self.need), 0)
+
+        self.listing.mode = Listing.Mode.BOTH
+        self.listing.price = "1800"
+        self.listing.save(update_fields=["mode", "price"])
+        self.assertEqual(matching.notify_need(self.need), 1)
+
+    def test_new_listing_matches_interest_exchange_mode(self):
+        OpportunityPreference.objects.create(user=self.requester, receive_offers=True)
+        interest = MarketInterest.objects.create(
+            owner=self.requester,
+            kind=Listing.Kind.GOODS,
+            mode=Listing.Mode.TRUEQUE,
+            category="food",
+            tags=["flour"],
+            city=self.listing.city,
+            lng=self.need.lng,
+            lat=self.need.lat,
+        )
+        self.assertEqual(matching.notify_listing_interests(self.listing), 0)
+        self.listing.mode = Listing.Mode.BOTH
+        self.listing.save(update_fields=["mode"])
+        self.assertEqual(matching.notify_listing_interests(self.listing), 1)
+        self.assertEqual(interest.mode, Listing.Mode.TRUEQUE)
+
     def test_disabling_need_matches_discards_only_undelivered_notices(self):
         self.assertEqual(matching.notify_need(self.need), 1)
         delivered = OpportunityNotice.objects.get(need=self.need)
@@ -2248,6 +2298,7 @@ class OpportunityMatchingTests(TestCase):
             data=json.dumps(
                 {
                     "kind": "goods",
+                    "mode": "both",
                     "category": "food",
                     "tags": ["flour"],
                     "city": "",
@@ -2603,6 +2654,7 @@ class OpportunityMatchingTests(TestCase):
                 {
                     "title": "Busco harina",
                     "kind": "goods",
+                    "mode": "trueque",
                     "category": "food",
                     "tags": ["flour"],
                     "city": "",
@@ -2616,6 +2668,8 @@ class OpportunityMatchingTests(TestCase):
         )
         self.assertEqual(response.status_code, 201, response.content)
         need = MarketNeed.objects.get(pk=response.json()["id"])
+        self.assertEqual(need.mode, Listing.Mode.TRUEQUE)
+        self.assertEqual(response.json()["mode"], Listing.Mode.TRUEQUE)
         self.assertEqual(need.lng, -57.54891)
         self.assertTrue(
             OpportunityNotice.objects.filter(
@@ -2636,6 +2690,25 @@ class OpportunityMatchingTests(TestCase):
             client.post(f"/api/market/needs/{need.pk}/close").json()["status"],
             MarketNeed.Status.CLOSED,
         )
+
+    def test_need_api_rejects_unknown_exchange_mode(self):
+        client = Client()
+        force_sign_in(client, self.requester)
+        response = client.post(
+            "/api/market/needs",
+            data=json.dumps(
+                {
+                    "title": "Busco harina",
+                    "kind": "goods",
+                    "mode": "gift",
+                    "category": "food",
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), {"detail": "invalid_mode"})
+        self.assertEqual(MarketNeed.objects.filter(owner=self.requester).count(), 1)
 
     def test_capacity_api_notifies_provider_of_existing_service_need(self):
         need = MarketNeed.objects.create(

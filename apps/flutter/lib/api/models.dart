@@ -1254,6 +1254,7 @@ class MarketNeedOut {
     required this.title,
     required this.description,
     required this.kind,
+    this.mode,
     required this.category,
     required this.tags,
     required this.city,
@@ -1272,6 +1273,7 @@ class MarketNeedOut {
   final String title;
   final String description;
   final String kind;
+  final String? mode;
   final String category;
   final List<String> tags;
   final String city;
@@ -1290,6 +1292,7 @@ class MarketNeedOut {
         title: json['title'] as String,
         description: json['description'] as String,
         kind: json['kind'] as String,
+        mode: json['mode'] == null ? null : json['mode'] as String,
         category: json['category'] as String,
         tags: (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
         city: json['city'] as String,
@@ -1309,6 +1312,7 @@ class MarketNeedOut {
         'title': title,
         'description': description,
         'kind': kind,
+        if (mode != null) 'mode': mode,
         'category': category,
         'tags': tags.map((e) => e).toList(),
         'city': city,
@@ -1330,6 +1334,7 @@ class MarketNeedIn {
     required this.title,
     this.description,
     this.kind,
+    this.mode,
     required this.category,
     this.tags,
     this.city,
@@ -1342,6 +1347,7 @@ class MarketNeedIn {
   final String title;
   final String? description;
   final String? kind;
+  final String? mode;
   final String category;
   final List<String>? tags;
   final String? city;
@@ -1354,6 +1360,7 @@ class MarketNeedIn {
         title: json['title'] as String,
         description: json['description'] == null ? null : json['description'] as String,
         kind: json['kind'] == null ? null : json['kind'] as String,
+        mode: json['mode'] == null ? null : json['mode'] as String,
         category: json['category'] as String,
         tags: json['tags'] == null ? null : (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
         city: json['city'] == null ? null : json['city'] as String,
@@ -1367,6 +1374,7 @@ class MarketNeedIn {
         'title': title,
         if (description != null) 'description': description,
         if (kind != null) 'kind': kind,
+        if (mode != null) 'mode': mode,
         'category': category,
         if (tags != null) 'tags': tags?.map((e) => e).toList(),
         if (city != null) 'city': city,
@@ -1532,6 +1540,7 @@ class MemberCapacityOut {
     required this.title,
     required this.description,
     required this.kind,
+    this.mode,
     required this.category,
     required this.tags,
     required this.city,
@@ -1546,6 +1555,7 @@ class MemberCapacityOut {
   final String title;
   final String description;
   final String kind;
+  final String? mode;
   final String category;
   final List<String> tags;
   final String city;
@@ -1560,6 +1570,7 @@ class MemberCapacityOut {
         title: json['title'] as String,
         description: json['description'] as String,
         kind: json['kind'] as String,
+        mode: json['mode'] == null ? null : json['mode'] as String,
         category: json['category'] as String,
         tags: (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
         city: json['city'] as String,
@@ -1575,6 +1586,7 @@ class MemberCapacityOut {
         'title': title,
         'description': description,
         'kind': kind,
+        if (mode != null) 'mode': mode,
         'category': category,
         'tags': tags.map((e) => e).toList(),
         'city': city,
@@ -1592,6 +1604,7 @@ class MemberCapacityIn {
     required this.title,
     this.description,
     this.kind,
+    this.mode,
     required this.category,
     this.tags,
     this.city,
@@ -1604,6 +1617,7 @@ class MemberCapacityIn {
   final String title;
   final String? description;
   final String? kind;
+  final String? mode;
   final String category;
   final List<String>? tags;
   final String? city;
@@ -1616,6 +1630,7 @@ class MemberCapacityIn {
         title: json['title'] as String,
         description: json['description'] == null ? null : json['description'] as String,
         kind: json['kind'] == null ? null : json['kind'] as String,
+        mode: json['mode'] == null ? null : json['mode'] as String,
         category: json['category'] as String,
         tags: json['tags'] == null ? null : (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
         city: json['city'] == null ? null : json['city'] as String,
@@ -1629,6 +1644,7 @@ class MemberCapacityIn {
         'title': title,
         if (description != null) 'description': description,
         if (kind != null) 'kind': kind,
+        if (mode != null) 'mode': mode,
         'category': category,
         if (tags != null) 'tags': tags?.map((e) => e).toList(),
         if (city != null) 'city': city,
@@ -1661,6 +1677,7 @@ class MarketInterestOut {
   const MarketInterestOut({
     required this.id,
     required this.kind,
+    this.mode,
     required this.category,
     required this.tags,
     required this.city,
@@ -1673,6 +1690,7 @@ class MarketInterestOut {
 
   final int id;
   final String kind;
+  final String? mode;
   final String category;
   final List<String> tags;
   final String city;
@@ -1685,6 +1703,7 @@ class MarketInterestOut {
   factory MarketInterestOut.fromJson(Map<String, dynamic> json) => MarketInterestOut(
         id: json['id'] as int,
         kind: json['kind'] as String,
+        mode: json['mode'] == null ? null : json['mode'] as String,
         category: json['category'] as String,
         tags: (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
         city: json['city'] as String,
@@ -1698,6 +1717,7 @@ class MarketInterestOut {
   Map<String, dynamic> toJson() => <String, dynamic>{
         'id': id,
         'kind': kind,
+        if (mode != null) 'mode': mode,
         'category': category,
         'tags': tags.map((e) => e).toList(),
         'city': city,
@@ -1713,6 +1733,7 @@ class MarketInterestOut {
 class MarketInterestIn {
   const MarketInterestIn({
     this.kind,
+    this.mode,
     required this.category,
     this.tags,
     this.city,
@@ -1723,6 +1744,7 @@ class MarketInterestIn {
   });
 
   final String? kind;
+  final String? mode;
   final String category;
   final List<String>? tags;
   final String? city;
@@ -1733,6 +1755,7 @@ class MarketInterestIn {
 
   factory MarketInterestIn.fromJson(Map<String, dynamic> json) => MarketInterestIn(
         kind: json['kind'] == null ? null : json['kind'] as String,
+        mode: json['mode'] == null ? null : json['mode'] as String,
         category: json['category'] as String,
         tags: json['tags'] == null ? null : (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
         city: json['city'] == null ? null : json['city'] as String,
@@ -1744,6 +1767,7 @@ class MarketInterestIn {
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         if (kind != null) 'kind': kind,
+        if (mode != null) 'mode': mode,
         'category': category,
         if (tags != null) 'tags': tags?.map((e) => e).toList(),
         if (city != null) 'city': city,
@@ -1821,6 +1845,7 @@ class OpportunityNoticeOut {
     required this.title,
     required this.description,
     required this.kind,
+    this.mode,
     required this.category,
     required this.tags,
     required this.city,
@@ -1839,6 +1864,7 @@ class OpportunityNoticeOut {
   final String title;
   final String description;
   final String kind;
+  final String? mode;
   final String category;
   final List<String> tags;
   final String city;
@@ -1857,6 +1883,7 @@ class OpportunityNoticeOut {
         title: json['title'] as String,
         description: json['description'] as String,
         kind: json['kind'] as String,
+        mode: json['mode'] == null ? null : json['mode'] as String,
         category: json['category'] as String,
         tags: (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
         city: json['city'] as String,
@@ -1876,6 +1903,7 @@ class OpportunityNoticeOut {
         'title': title,
         'description': description,
         'kind': kind,
+        if (mode != null) 'mode': mode,
         'category': category,
         'tags': tags.map((e) => e).toList(),
         'city': city,
@@ -1898,6 +1926,7 @@ class OfferNoticeOut {
     required this.title,
     required this.description,
     required this.kind,
+    this.mode,
     required this.category,
     required this.tags,
     required this.city,
@@ -1915,6 +1944,7 @@ class OfferNoticeOut {
   final String title;
   final String description;
   final String kind;
+  final String? mode;
   final String category;
   final List<String> tags;
   final String city;
@@ -1932,6 +1962,7 @@ class OfferNoticeOut {
         title: json['title'] as String,
         description: json['description'] as String,
         kind: json['kind'] as String,
+        mode: json['mode'] == null ? null : json['mode'] as String,
         category: json['category'] as String,
         tags: (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
         city: json['city'] as String,
@@ -1950,6 +1981,7 @@ class OfferNoticeOut {
         'title': title,
         'description': description,
         'kind': kind,
+        if (mode != null) 'mode': mode,
         'category': category,
         'tags': tags.map((e) => e).toList(),
         'city': city,

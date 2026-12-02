@@ -141,9 +141,9 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `GET /market/unread-count`, `PUT /market/messages/{id}/read` | Private count of unread incoming listing messages and recipient-only read acknowledgement. The web inbox acknowledges an incoming message when its bubble becomes visible. |
 | `POST /market/messages/{id}/reports`, `/market/barters/messages/{id}/reports`, `/market/opportunity-messages/{id}/reports` | Participant-only report of a private message in the listing, barter or need conversation. The daily report quota is shared with listing reports. |
 | `GET /market/message-reports/admin`, `POST /market/message-reports/{id}/admin` | Superuser-only message moderation, showing only the reported message and minimal context. Hide/dismiss/restore actions are audited; restore reverses only this report's hide. |
-| `GET/POST /market/needs` and `POST /market/needs/{id}/close` | A member's private need requests, matching on creation, and owner-only closure. Needs expire after a member-selected 1–30 days; matching uses type, category, optional tags, city and approximate public-grid distance. |
-| `GET/POST /market/capacities` and `PATCH /market/capacities/{id}/active` | A member's private, explicit goods/service capacities and pause/reactivation controls. Active capacities receive compatible open needs. |
-| `GET/POST/DELETE /market/interests`, `PATCH /market/interests/{id}/active` | Private member subscriptions for future offers by type, category, optional tags, city and approximate-area radius. At most the configured number may be stored per member. |
+| `GET/POST /market/needs` and `POST /market/needs/{id}/close` | A member's private need requests, matching on creation, and owner-only closure. Needs expire after a member-selected 1–30 days; matching uses type, cash/barter mode, category, optional tags, city and approximate public-grid distance. |
+| `GET/POST /market/capacities` and `PATCH /market/capacities/{id}/active` | A member's private, explicit goods/service capacities, exchange mode and pause/reactivation controls. Active capacities receive compatible open needs. |
+| `GET/POST/DELETE /market/interests`, `PATCH /market/interests/{id}/active` | Private member subscriptions for future offers by type, exchange mode, category, optional tags, city and approximate-area radius. At most the configured number may be stored per member. |
 | `GET/PUT /market/opportunity-preferences` | Independent opt-ins for matching open needs to the member's existing listings and for receiving future offers matching saved interests. Both are off by default; switching either off deletes its undelivered notices while preserving delivered history. |
 | `GET /market/opportunities`, `PUT /market/opportunities/{id}/read` | A private inbox endpoint for open need matches. Notices deduplicate per recipient/need; delivery is capped per rolling 24 hours. |
 | `GET /market/offers` | A private inbox endpoint for new offer notices, merged with needs by the web client. Notices deduplicate per recipient/listing and share the same rolling 24-hour cap. No external push channel is used. |
@@ -155,6 +155,12 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `GET /market/reports/admin?status=...`, `POST /market/reports/{id}/admin` | Superuser-only moderation queue with audit history. Reviewers may dismiss, hide or restore listings; restore only reverses a hide performed by that report. |
 | `GET/PUT /auth/me/map-origin/{city}` | Read or save the signed-in user's search center for a configured city. Reads return `{"point": null}` if unset and use `Cache-Control: private, no-store`. The API resolves ownership from the session. |
 | `GET /dashboard` | Operator-only counts of users, published listings, published service offers (`kind=services`), active invitations, and recent published listings. |
+
+Needs, capacities and offer interests accept an optional `mode` (`pesos`,
+`trueque` or `both`). `both` matches either individual mode. Omitting the field
+defaults to `both` for older clients, and migration
+`listings.0028_opportunity_exchange_modes` backfills existing records with the
+same behavior.
 
 Public payloads with a location return the deterministic center of an
 approximately 300 m grid cell and `location_radius_m: 225`. See

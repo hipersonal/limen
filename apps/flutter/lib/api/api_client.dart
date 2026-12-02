@@ -411,6 +411,24 @@ class LimenApiClient {
     return response.data!.map((e) => ListingOut.fromJson(e as Map<String, dynamic>)).toList();
   }
 
+  /// Favorite Page
+  /// `GET /api/market/favorites/page`
+  Future<ListingPageOut> favoritePage({
+    String? query,
+    String? sort,
+    int? limit,
+    int? offset,
+  }) async {
+    final query = <String, dynamic>{
+      'query': ?query,
+      'sort': ?sort,
+      'limit': ?limit,
+      'offset': ?offset,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/favorites/page', queryParameters: query);
+    return ListingPageOut.fromJson(response.data!);
+  }
+
   /// Favorites
   /// `GET /api/market/favorites`
   Future<List<ListingOut>> favorites() async {

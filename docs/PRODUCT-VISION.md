@@ -36,12 +36,12 @@ both.
 
 The current implementation supports published goods and services, prices and
 barter descriptions, map search and approximate public positions. Members can
-also publish private goods/service needs, and matching can notify opted-in
-members with compatible published listings or declared capacities. Requests do
-not yet model money/barter preferences, and listing search can filter by
-exchange mode but need matching does not. Service publishers can add an
-optional free-form note about how or when the service is provided; structured
-service modes and schedules are still undefined.
+also publish private goods/service needs, declare capacities and save interests
+for new offers. These records specify cash, barter or either; deterministic
+matching only connects compatible modes. Older records default to either mode.
+Service publishers can add an optional free-form note about how or when the
+service is provided; structured service modes and schedules are still
+undefined.
 
 ## 3. Native barter
 

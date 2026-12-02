@@ -652,6 +652,10 @@ class MarketNeed(models.Model):
     title = models.CharField(max_length=80)
     description = models.CharField(max_length=500, blank=True)
     kind = models.CharField(max_length=8, choices=Kind.choices, default=Kind.GOODS)
+    # Accepted compensation mode. Historical needs default to either option.
+    mode = models.CharField(
+        max_length=8, choices=Listing.Mode.choices, default=Listing.Mode.BOTH
+    )
     category = models.SlugField(max_length=40)
     tags = models.JSONField(default=list, blank=True)
     city = models.CharField(max_length=40, blank=True)
@@ -726,6 +730,10 @@ class MemberCapacity(models.Model):
     title = models.CharField(max_length=80)
     description = models.CharField(max_length=500, blank=True)
     kind = models.CharField(max_length=8, choices=Kind.choices, default=Kind.GOODS)
+    # The provider can offer the capacity for cash, barter, or either.
+    mode = models.CharField(
+        max_length=8, choices=Listing.Mode.choices, default=Listing.Mode.BOTH
+    )
     category = models.SlugField(max_length=40)
     tags = models.JSONField(default=list, blank=True)
     city = models.CharField(max_length=40, blank=True)
@@ -799,6 +807,10 @@ class MarketInterest(models.Model):
         related_name="market_interests",
     )
     kind = models.CharField(max_length=8, choices=Kind.choices, default=Kind.GOODS)
+    # Offer modes the member wants to hear about; both accepts either.
+    mode = models.CharField(
+        max_length=8, choices=Listing.Mode.choices, default=Listing.Mode.BOTH
+    )
     category = models.SlugField(max_length=40)
     tags = models.JSONField(default=list, blank=True)
     city = models.CharField(max_length=40, blank=True)
