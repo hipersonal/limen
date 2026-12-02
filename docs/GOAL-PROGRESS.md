@@ -1451,3 +1451,20 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   `index.html` and asset manifest; hashed assets remain in place). Chromium
   confirmed computed outgoing padding of 6px left, 4px right and 4px vertical.
   No API or database changes.
+
+### 58. Keep linked context from widening chat bubbles
+
+- Measured the rendered inbox after the padding-only change. The right-side
+  whitespace came from the publication title inside each message bubble, which
+  set its minimum width. Listing and barter context links now render as a small
+  line above the bubble; the message body and timestamp determine bubble width.
+  Their arrows, context labels and links remain intact. General messages stay
+  untitled.
+- Web typecheck, ESLint and root-hosted production build passed; the known
+  MapLibre chunk-size warning remains. Deployed web-only assets with a full
+  webroot backup at
+  `/srv/limen/backups/20261202T175440Z-message-context-outside-bubble/`.
+  Chromium confirmed a short linked message now has a compact bubble while the
+  linked publication context remains in the thread. No API or database change.
+- The owner expanded the staging disk. The mounted ext4 filesystem now reports
+  11 GB total, 3 GB free (71% used), so no further resize was needed.

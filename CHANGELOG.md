@@ -26,6 +26,8 @@ reads those before merging a release tag (see
   Shift+Enter inserts a line break. Outgoing message bubbles use 6px left,
   4px right and 4px vertical padding; incoming bubbles keep their prior
   spacing.
+- Listing and barter references sit above their text bubbles rather than
+  inside them, so a long linked title no longer stretches a short message.
 - Fixed the desktop categories panel starting 60px below the map when docked
   left without a city selector.
 - On desktop, the map category panel docks to either side, minimizes to a thin
