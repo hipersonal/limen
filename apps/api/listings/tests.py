@@ -1,15 +1,25 @@
 import io
 import json
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
+from django.utils import timezone
 from PIL import Image
 
 from accounts.testing import force_sign_in
 
-from . import images
-from .models import Listing, ListingCategory, ListingImage
+from . import images, matching
+from .models import (
+    Listing,
+    ListingCategory,
+    ListingImage,
+    MarketNeed,
+    MemberCapacity,
+    OpportunityNotice,
+    OpportunityPreference,
+)
 from .privacy import ZONE_RADIUS_METERS, approximate_location
 
 User = get_user_model()
@@ -833,3 +843,357 @@ class ListingCategoryTests(TestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json(), {"detail": "active_category_required"})
+
+
+class OpportunityMatchingTests(TestCase):
+    def setUp(self):
+        self.requester = User.objects.create_user("requester", "r@example.test")
+        self.supplier = User.objects.create_user("supplier", "s@example.test")
+        self.unrelated = User.objects.create_user("unrelated", "u@example.test")
+        self.need = MarketNeed.objects.create(
+            owner=self.requester,
+            title="Harina para pan",
+            kind=MarketNeed.Kind.GOODS,
+            category="food",
+            tags=["flour"],
+            city="mar-del-plata",
+            lng=-57.54891,
+            lat=-38.00121,
+            radius_km=5,
+            expires_at=timezone.now() + timedelta(days=3),
+        )
+        self.listing = Listing.objects.create(
+            owner=self.supplier,
+            title="Harina integral",
+            category="food",
+            tags=["flour"],
+            mode=Listing.Mode.PESOS,
+            price="1800",
+            availability=Listing.Availability.NOW,
+            city="mar-del-plata",
+            lng=-57.54901,
+            lat=-38.00111,
+        )
+        OpportunityPreference.objects.create(
+            user=self.supplier, receive_listing_matches=True
+        )
+
+    def test_need_matching_is_deterministic_and_deduplicated(self):
+        self.assertEqual(matching.notify_need(self.need), 1)
+        self.assertEqual(matching.notify_need(self.need), 0)
+        self.assertEqual(
+            list(
+                OpportunityNotice.objects.filter(need=self.need).values_list(
+                    "recipient_id", flat=True
+                )
+            ),
+            [self.supplier.pk],
+        )
+
+    def test_tags_and_approximate_radius_prevent_false_matches(self):
+        self.listing.tags = ["rice"]
+        self.listing.save(update_fields=["tags"])
+        self.assertEqual(matching.notify_need(self.need), 0)
+        self.listing.tags = ["flour"]
+        self.listing.lng = -57.70
+        self.listing.save(update_fields=["tags", "lng"])
+        self.assertEqual(matching.notify_need(self.need), 0)
+        self.assertFalse(OpportunityNotice.objects.exists())
+
+    def test_citywide_need_can_match_a_located_listing(self):
+        self.need.lng = None
+        self.need.lat = None
+        self.need.save(update_fields=["lng", "lat"])
+        self.assertEqual(matching.notify_need(self.need), 1)
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                need=self.need, recipient=self.supplier
+            ).exists()
+        )
+
+    def test_expired_need_does_not_create_or_deliver_matches(self):
+        self.need.expires_at = timezone.now() - timedelta(seconds=1)
+        self.need.save(update_fields=["expires_at"])
+        self.assertEqual(matching.notify_need(self.need), 0)
+        self.assertEqual(matching.notify_listing(self.listing), 0)
+        self.assertFalse(OpportunityNotice.objects.exists())
+
+    def test_service_capacity_matches_open_need_and_skips_owner(self):
+        self.need.kind = MarketNeed.Kind.SERVICES
+        self.need.category = "services"
+        self.need.tags = ["carpentry"]
+        self.need.save(update_fields=["kind", "category", "tags"])
+        MemberCapacity.objects.create(
+            owner=self.supplier,
+            title="Carpintería",
+            kind=MemberCapacity.Kind.SERVICES,
+            category="services",
+            tags=["carpentry"],
+            city=self.need.city,
+            lng=self.need.lng,
+            lat=self.need.lat,
+        )
+        self.assertEqual(matching.notify_need(self.need), 1)
+        self.assertEqual(
+            OpportunityNotice.objects.get(need=self.need).recipient_id,
+            self.supplier.pk,
+        )
+
+    def test_matching_listing_circulates_need_to_requester(self):
+        self.assertEqual(matching.notify_listing(self.listing), 1)
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                need=self.need, recipient=self.requester
+            ).exists()
+        )
+
+    def test_opportunity_payload_rounds_need_location_and_is_private(self):
+        self.assertEqual(matching.notify_need(self.need), 1)
+        client = Client()
+        force_sign_in(client, self.supplier)
+        response = client.get("/api/market/opportunities")
+        self.assertEqual(response.status_code, 200)
+        body = response.json()[0]
+        self.assertEqual(body["need_id"], self.need.pk)
+        self.assertNotEqual(body["lng"], self.need.lng)
+        self.assertEqual(body["location_radius_m"], ZONE_RADIUS_METERS)
+        self.assertEqual(
+            client.put(f"/api/market/opportunities/{body['id']}/read").status_code,
+            200,
+        )
+        other = Client()
+        force_sign_in(other, self.unrelated)
+        self.assertEqual(
+            other.put(f"/api/market/opportunities/{body['id']}/read").status_code,
+            404,
+        )
+
+    def test_matched_supplier_can_contact_requester_and_reply_is_private(self):
+        matching.notify_need(self.need)
+        supplier_client = Client()
+        force_sign_in(supplier_client, self.supplier)
+        first = supplier_client.post(
+            f"/api/market/needs/{self.need.pk}/messages",
+            data=json.dumps({"body": "Tengo harina disponible."}),
+            content_type="application/json",
+        )
+        self.assertEqual(first.status_code, 201, first.content)
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                need=self.need, recipient=self.requester
+            ).exists()
+        )
+
+        requester_client = Client()
+        force_sign_in(requester_client, self.requester)
+        reply = requester_client.post(
+            f"/api/market/needs/{self.need.pk}/messages",
+            data=json.dumps(
+                {"body": "Gracias, coordinemos.", "reply_to": first.json()["id"]}
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(reply.status_code, 201, reply.content)
+        thread = supplier_client.get(
+            f"/api/market/needs/{self.need.pk}/messages"
+        )
+        self.assertEqual(thread.status_code, 200)
+        self.assertEqual(len(thread.json()), 2)
+
+        stranger_client = Client()
+        force_sign_in(stranger_client, self.unrelated)
+        self.assertEqual(
+            stranger_client.get(
+                f"/api/market/needs/{self.need.pk}/messages"
+            ).status_code,
+            404,
+        )
+
+    @override_settings(LIMEN_OPPORTUNITY_MESSAGES_PER_HOUR=1)
+    def test_opportunity_messages_have_a_configurable_hourly_limit(self):
+        matching.notify_need(self.need)
+        client = Client()
+        force_sign_in(client, self.supplier)
+        url = f"/api/market/needs/{self.need.pk}/messages"
+        first = client.post(
+            url,
+            data=json.dumps({"body": "Disponible."}),
+            content_type="application/json",
+        )
+        second = client.post(
+            url,
+            data=json.dumps({"body": "Sigo ofreciendo."}),
+            content_type="application/json",
+        )
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(second.status_code, 429)
+
+    def test_need_api_creates_matches_and_only_owner_can_close_it(self):
+        capacity = MemberCapacity.objects.create(
+            owner=self.supplier,
+            title="Harina disponible",
+            kind=MemberCapacity.Kind.GOODS,
+            category="food",
+            tags=["flour"],
+            city="",
+            lng=-57.54901,
+            lat=-38.00111,
+        )
+        client = Client()
+        force_sign_in(client, self.requester)
+        response = client.post(
+            "/api/market/needs",
+            data=json.dumps(
+                {
+                    "title": "Busco harina",
+                    "kind": "goods",
+                    "category": "food",
+                    "tags": ["flour"],
+                    "city": "",
+                    "lng": -57.54891,
+                    "lat": -38.00121,
+                    "radius_km": 5,
+                    "expires_in_days": 7,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        need = MarketNeed.objects.get(pk=response.json()["id"])
+        self.assertEqual(need.lng, -57.54891)
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                recipient=self.supplier, need=need
+            ).exists()
+        )
+        self.assertEqual(
+            Client().post(f"/api/market/needs/{need.pk}/close").status_code, 401
+        )
+        supplier_client = Client()
+        force_sign_in(supplier_client, self.supplier)
+        self.assertEqual(
+            supplier_client.post(f"/api/market/needs/{need.pk}/close").status_code,
+            404,
+        )
+        self.assertEqual(capacity.owner_id, self.supplier.pk)
+        self.assertEqual(
+            client.post(f"/api/market/needs/{need.pk}/close").json()["status"],
+            MarketNeed.Status.CLOSED,
+        )
+
+    def test_capacity_api_notifies_provider_of_existing_service_need(self):
+        need = MarketNeed.objects.create(
+            owner=self.requester,
+            title="Necesito carpintería",
+            kind=MarketNeed.Kind.SERVICES,
+            category="services",
+            tags=["carpentry"],
+            city="",
+            lng=-57.54891,
+            lat=-38.00121,
+            expires_at=timezone.now() + timedelta(days=3),
+        )
+        client = Client()
+        force_sign_in(client, self.supplier)
+        response = client.post(
+            "/api/market/capacities",
+            data=json.dumps(
+                {
+                    "title": "Trabajo de carpintería",
+                    "kind": "services",
+                    "category": "services",
+                    "tags": ["carpentry"],
+                    "city": "",
+                    "lng": -57.54901,
+                    "lat": -38.00111,
+                    "is_active": True,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                need=need, recipient=self.supplier
+            ).exists()
+        )
+
+    @override_settings(LIMEN_OPPORTUNITY_DAILY_LIMIT=1)
+    def test_inbox_delivery_respects_daily_limit_and_keeps_pending_matches(self):
+        matching.notify_need(self.need)
+        another = MarketNeed.objects.create(
+            owner=self.unrelated,
+            title="También necesito harina",
+            kind=MarketNeed.Kind.GOODS,
+            category="food",
+            tags=["flour"],
+            city=self.need.city,
+            lng=self.need.lng,
+            lat=self.need.lat,
+            expires_at=timezone.now() + timedelta(days=3),
+        )
+        matching.notify_need(another)
+        client = Client()
+        force_sign_in(client, self.supplier)
+        response = client.get("/api/market/opportunities")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()), 1)
+        self.assertEqual(
+            OpportunityNotice.objects.filter(
+                recipient=self.supplier, delivered_at__isnull=False
+            ).count(),
+            1,
+        )
+        self.assertEqual(
+            OpportunityNotice.objects.filter(
+                recipient=self.supplier, delivered_at__isnull=True
+            ).count(),
+            1,
+        )
+
+    @override_settings(LIMEN_OPPORTUNITY_NEEDS_PER_DAY=1)
+    def test_need_creation_is_rate_limited_by_instance_policy(self):
+        MarketNeed.objects.filter(pk=self.need.pk).update(
+            created_at=timezone.now() - timedelta(days=2)
+        )
+        client = Client()
+        force_sign_in(client, self.requester)
+        payload = {
+            "title": "Primera necesidad",
+            "category": "food",
+            "city": "",
+        }
+        first = client.post(
+            "/api/market/needs",
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+        second = client.post(
+            "/api/market/needs",
+            data=json.dumps({**payload, "title": "Segunda necesidad"}),
+            content_type="application/json",
+        )
+        self.assertEqual(first.status_code, 201, first.content)
+        self.assertEqual(second.status_code, 429)
+
+    def test_listing_matching_requires_member_opt_in_and_can_match_existing_needs(self):
+        preference = OpportunityPreference.objects.get(user=self.supplier)
+        preference.receive_listing_matches = False
+        preference.save(update_fields=["receive_listing_matches"])
+        self.assertEqual(matching.notify_need(self.need), 0)
+
+        client = Client()
+        force_sign_in(client, self.supplier)
+        response = client.get("/api/market/opportunity-preferences")
+        self.assertEqual(response.json(), {"receive_listing_matches": False})
+        response = client.put(
+            "/api/market/opportunity-preferences",
+            data=json.dumps({"receive_listing_matches": True}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                recipient=self.supplier, need=self.need
+            ).exists()
+        )

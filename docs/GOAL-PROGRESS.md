@@ -35,12 +35,12 @@ production data was changed.
 
 | Area | Verified state | Gap, dependency or risk |
 | --- | --- | --- |
-| Goods listings | Create, edit, publish/hide, photos, tags, city and approximate location work through the API and web. | Model is a single `Listing`; service/request/capability types are not represented. |
+| Goods listings | Create/edit, hide, photos, tags, city and approximate location work through the API and web; server-side search pages the public feed. | Offers remain the single `Listing` model; dedicated service offers are represented as private member capacities so far. |
 | Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. | Category tag aggregation scans published tag JSON; query-count and large-catalog performance are unmeasured. |
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | Performance at large catalogues is unmeasured. No PostGIS dependency is justified yet. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require an active configured slug. Existing category slugs are preserved by the migration. | The web now consumes the public category API. Tags remain up to eight slug strings in JSON; multi-category assignment and a normalized tag taxonomy are still absent. |
 | Money and barter | Listings allow cash, barter or both; price and descriptive barter text are stored. Private messages and replies work. | No offer/counter-offer state, offered listing, bilateral confirmation, transaction history or ratings. A message reply is not a durable conversation/transaction model. |
-| Direct/reverse push | No demand, capability, matching or notification model exists. | Depends on demand/capability records, configurable opt-in, deterministic matching, delivery history, deduplication and rate/frequency policies. No external push provider is needed for an initial in-app inbox. |
+| Direct/reverse push | Private goods/service needs and capacities, deterministic matching, opt-in listing matching, deduplicated internal notices and private replies are implemented. | Needs are not yet structured transactions; no broad offer broadcast, user-configurable matching categories beyond records, background channel delivery, moderation, or match-performance benchmark. Matching remains deterministic and database-local. |
 | Community and trust | Operator-managed, single-use invitation tokens are hashed, expire and are revocable. Seller profiles and private favorites exist. | No member invitation relationships/quotas, reports, moderation workflow, transaction reputation or trust levels. Login, registration and TOTP attempts have no shared rate limit; TOTP count is per pre-auth session. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching is substring search in the browser. | No multiple persisted categories, visible/shadow-tag model, semantic matching provider interface or local-model integration. Basic exchange must remain independent of AI. |
@@ -80,11 +80,12 @@ must include an end-to-end user flow before it is called complete.
    relationships remain future domain work; this increment deliberately keeps
    the existing single-slug contract. Full verification and checkpoint are
    pending.
-4. **Demand and capacity, then reverse/direct circulation.** Model goods and
-   service needs and declared capacities, add deterministic explainable
-   matching, and deliver an opt-in in-app opportunity inbox with expiry,
-   deduplication, frequency controls and audit history. Do not send external
-   notifications by default.
+4. **Demand and capacity, then reverse/direct circulation.** The first
+   end-to-end layer is implemented: needs/capacities, deterministic matching,
+   opt-in listing matches, queued in-app notices with expiry/deduplication and
+   private replies. Remaining: broader direct-offer audiences, configurable
+   category/territory preferences and measured large-catalog fan-out. External
+   notifications remain off.
 5. **Structured barter and transaction lifecycle.** Build explicit offers,
    counter-offers, valid state transitions, bilateral completion and private
    message context. Add transaction history and ratings only after both sides
@@ -244,15 +245,64 @@ must include an end-to-end user flow before it is called complete.
   warning remains. No migration was needed and no staging/production state
   was changed.
 
+### 5. Add needs, capacities and the internal opportunity loop
+
+- Added `MarketNeed`, `MemberCapacity`, `OpportunityNotice`,
+  `OpportunityMessage`, and `OpportunityPreference`, with migrations
+  `listings.0005` through `listings.0009`. Need requests support goods/services,
+  one configured category, optional tags and city, a private optional point,
+  a 1–50 km radius and member-selected expiry from 1 to 30 days. Members can
+  close needs and pause/reactivate capacities.
+- Matching is deterministic and provider-neutral. Type, category and city must
+  match; when both records have tags, at least one tag must overlap. A need
+  with a point matches providers with a point inside its radius, using rounded
+  public grid centers; exact points never leave owner-only endpoints. A
+  city-wide need can match a located listing. Services match declared
+  capacities; goods match capacities and, when a listing owner opted in,
+  published listings.
+- Publishing a need notifies matching active capacity owners and opted-in
+  listing owners. Creating/updating a listing sends an opportunity to owners
+  with a matching open need. Need publication itself is the requester's
+  explicit opt-in; capacities default active and can be paused; listing
+  matching defaults off and has a member control on `/opportunities`.
+- Added a private in-app opportunity inbox and reply threads. Only the request
+  owner and matched members can read/respond. A new reply reopens the
+  recipient's notice. Notices deduplicate per need/member and remain queued
+  until delivered. Closed/expired needs leave the inbox; needs expire after a
+  selected number of days.
+- Added per-instance settings: daily notice delivery defaults to 10 per rolling
+  24 hours, need creation to 10/day and opportunity replies to 20/hour. These
+  are environment-configurable and zero disables that action. No external
+  notification provider or AI service is used.
+- Added the `/opportunities` web page with needs, capacities, inbox,
+  conversations and listing opt-in, linked from the avatar menu and mobile
+  drawer. Added English and Spanish strings and generated Flutter API methods;
+  Flutter screens do not yet consume these endpoints.
+- Verification: all 267 API tests pass, including matching, deduplication,
+  geographic privacy, opt-in, private conversations, expiry/rate-limit
+  behavior. Ruff, Django checks and migration consistency pass. Web typecheck,
+  ESLint and production build pass; the UI design-system suite passes all 24
+  tests. OpenAPI and generated Dart now include 63 models and 65 operations.
+  Flutter/Dart analysis and PostgreSQL verification were unavailable. Build
+  retains the existing large MapLibre chunk warning. Migrations were applied
+  only to isolated test databases, never staging or production.
+- Known gaps: matching candidate scans and notice fan-out have not been
+  benchmarked at large scale; no background worker or external push exists;
+  notification settings are deployment environment values rather than
+  operator-editable rows; broad direct-offer campaigns and moderation are not
+  implemented. Turning listing opt-in off does not retract notices already
+  queued while it was on.
+
 ## Current blockers
 
 No technical blocker prevents work. Product policy is still needed before
-setting invitation quotas, identity verification, karma economics, notification
-reach defaults, transaction rating rules, paid features or external channel
-behavior. Work on independent, reversible foundations continues meanwhile.
+setting invitation quotas, identity verification, karma economics, transaction
+rating rules, paid features or external channel behavior. Work on independent,
+reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Checkpoint the verified homepage pagination and category-tag aggregate
-increment locally. Next, model demand/capability and deterministic opportunity
-matching without choosing external notification policy.
+Checkpoint the verified needs/capacities/opportunity loop locally. Next,
+implement a structured barter proposal lifecycle connected to the existing
+message and listing models, keeping each state transition auditable and
+bilaterally confirmed.

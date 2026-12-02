@@ -16,6 +16,7 @@ import { AdminRegisterPage } from "@/pages/admin/register"
 import { ListingDetailPage } from "@/pages/listing-detail"
 import { HomePage } from "@/pages/home"
 import { MarketInboxPage } from "@/pages/market-inbox"
+import { OpportunitiesPage } from "@/pages/opportunities"
 import { VendorProfilePage } from "@/pages/vendor-profile"
 
 const AdminAccountsPage = lazy(() =>
@@ -96,6 +97,7 @@ export function App() {
             path="/messages"
             element={<MarketInboxPage kind="messages" />}
           />
+          <Route path="/opportunities" element={<OpportunitiesPage />} />
           <Route path="/vendors/:slug" element={<VendorProfilePage />} />
           <Route path="/kitchen-sink" element={<KitchenSinkPage />} />
 

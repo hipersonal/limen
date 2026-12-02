@@ -1937,6 +1937,538 @@
         ]
       }
     },
+    "/api/market/needs": {
+      "get": {
+        "operationId": "listings_api_my_needs",
+        "summary": "My Needs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MarketNeedOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "listings_api_create_need",
+        "summary": "Create Need",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketNeedOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketNeedIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/needs/{need_id}/close": {
+      "post": {
+        "operationId": "listings_api_close_need",
+        "summary": "Close Need",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "need_id",
+            "schema": {
+              "title": "Need Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketNeedOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/capacities": {
+      "get": {
+        "operationId": "listings_api_my_capacities",
+        "summary": "My Capacities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MemberCapacityOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "listings_api_create_capacity",
+        "summary": "Create Capacity",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberCapacityOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberCapacityIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/capacities/{capacity_id}/active": {
+      "patch": {
+        "operationId": "listings_api_set_capacity_active",
+        "summary": "Set Capacity Active",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "capacity_id",
+            "schema": {
+              "title": "Capacity Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberCapacityOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberCapacityStatusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/opportunity-preferences": {
+      "get": {
+        "operationId": "listings_api_get_opportunity_preferences",
+        "summary": "Get Opportunity Preferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityPreferenceOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "listings_api_set_opportunity_preferences",
+        "summary": "Set Opportunity Preferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityPreferenceOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpportunityPreferenceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/opportunities": {
+      "get": {
+        "operationId": "listings_api_my_opportunities",
+        "summary": "My Opportunities",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OpportunityNoticeOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/opportunities/{notice_id}/read": {
+      "put": {
+        "operationId": "listings_api_mark_opportunity_read",
+        "summary": "Mark Opportunity Read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notice_id",
+            "schema": {
+              "title": "Notice Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityReadOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/needs/{need_id}/messages": {
+      "get": {
+        "operationId": "listings_api_opportunity_messages",
+        "summary": "Opportunity Messages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "need_id",
+            "schema": {
+              "title": "Need Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OpportunityMessageOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "listings_api_send_opportunity_message",
+        "summary": "Send Opportunity Message",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "need_id",
+            "schema": {
+              "title": "Need Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityMessageOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/market/messages": {
       "get": {
         "operationId": "listings_api_messages",
@@ -3834,6 +4366,591 @@
         "title": "FavoriteStateOut",
         "type": "object"
       },
+      "MarketNeedOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "location_radius_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Radius M"
+          },
+          "radius_km": {
+            "title": "Radius Km",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "owner_id": {
+            "title": "Owner Id",
+            "type": "integer"
+          },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "kind",
+          "category",
+          "tags",
+          "city",
+          "lng",
+          "lat",
+          "radius_km",
+          "status",
+          "expires_at",
+          "created_at",
+          "owner_id",
+          "owner"
+        ],
+        "title": "MarketNeedOut",
+        "type": "object"
+      },
+      "MarketNeedIn": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "kind": {
+            "default": "goods",
+            "title": "Kind",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "tags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "city": {
+            "default": "",
+            "title": "City",
+            "type": "string"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "radius_km": {
+            "default": 5,
+            "title": "Radius Km",
+            "type": "integer"
+          },
+          "expires_in_days": {
+            "default": 14,
+            "title": "Expires In Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title",
+          "category"
+        ],
+        "title": "MarketNeedIn",
+        "type": "object"
+      },
+      "MemberCapacityOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "radius_km": {
+            "title": "Radius Km",
+            "type": "integer"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "kind",
+          "category",
+          "tags",
+          "city",
+          "lng",
+          "lat",
+          "radius_km",
+          "is_active",
+          "created_at"
+        ],
+        "title": "MemberCapacityOut",
+        "type": "object"
+      },
+      "MemberCapacityIn": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "kind": {
+            "default": "goods",
+            "title": "Kind",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "tags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "city": {
+            "default": "",
+            "title": "City",
+            "type": "string"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "radius_km": {
+            "default": 5,
+            "title": "Radius Km",
+            "type": "integer"
+          },
+          "is_active": {
+            "default": true,
+            "title": "Is Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title",
+          "category"
+        ],
+        "title": "MemberCapacityIn",
+        "type": "object"
+      },
+      "MemberCapacityStatusIn": {
+        "properties": {
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_active"
+        ],
+        "title": "MemberCapacityStatusIn",
+        "type": "object"
+      },
+      "OpportunityPreferenceOut": {
+        "properties": {
+          "receive_listing_matches": {
+            "title": "Receive Listing Matches",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "receive_listing_matches"
+        ],
+        "title": "OpportunityPreferenceOut",
+        "type": "object"
+      },
+      "OpportunityPreferenceIn": {
+        "properties": {
+          "receive_listing_matches": {
+            "title": "Receive Listing Matches",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "receive_listing_matches"
+        ],
+        "title": "OpportunityPreferenceIn",
+        "type": "object"
+      },
+      "OpportunityNoticeOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "need_id": {
+            "title": "Need Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "location_radius_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Radius M"
+          },
+          "radius_km": {
+            "title": "Radius Km",
+            "type": "integer"
+          },
+          "owner_id": {
+            "title": "Owner Id",
+            "type": "integer"
+          },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          }
+        },
+        "required": [
+          "id",
+          "need_id",
+          "title",
+          "description",
+          "kind",
+          "category",
+          "tags",
+          "city",
+          "lng",
+          "lat",
+          "radius_km",
+          "owner_id",
+          "owner",
+          "created_at",
+          "read_at"
+        ],
+        "title": "OpportunityNoticeOut",
+        "type": "object"
+      },
+      "OpportunityReadOut": {
+        "properties": {
+          "read": {
+            "title": "Read",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "read"
+        ],
+        "title": "OpportunityReadOut",
+        "type": "object"
+      },
+      "OpportunityMessageOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "need_id": {
+            "title": "Need Id",
+            "type": "integer"
+          },
+          "sender_id": {
+            "title": "Sender Id",
+            "type": "integer"
+          },
+          "sender": {
+            "title": "Sender",
+            "type": "string"
+          },
+          "recipient": {
+            "title": "Recipient",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "need_id",
+          "sender_id",
+          "sender",
+          "recipient",
+          "body",
+          "created_at"
+        ],
+        "title": "OpportunityMessageOut",
+        "type": "object"
+      },
+      "MessageIn": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "reply_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply To"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "MessageIn",
+        "type": "object"
+      },
       "MessageOut": {
         "properties": {
           "id": {
@@ -3888,30 +5005,6 @@
           "created_at"
         ],
         "title": "MessageOut",
-        "type": "object"
-      },
-      "MessageIn": {
-        "properties": {
-          "body": {
-            "title": "Body",
-            "type": "string"
-          },
-          "reply_to": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reply To"
-          }
-        },
-        "required": [
-          "body"
-        ],
-        "title": "MessageIn",
         "type": "object"
       },
       "BrandColorsOut": {

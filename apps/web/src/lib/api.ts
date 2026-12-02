@@ -548,3 +548,119 @@ export function sendListingMessage(id: number, body: string, replyTo?: number) {
     body: { body, reply_to: replyTo },
   })
 }
+
+export interface MarketNeed {
+  id: number
+  title: string
+  description: string
+  kind: "goods" | "services"
+  category: string
+  tags: string[]
+  city: string
+  lng: number | null
+  lat: number | null
+  location_radius_m: number | null
+  radius_km: number
+  status: "open" | "closed" | "expired"
+  expires_at: string
+  created_at: string
+  owner_id: number
+  owner: string
+}
+
+export type MarketNeedInput = Pick<
+  MarketNeed,
+  "title" | "description" | "kind" | "category" | "tags" | "city" | "lng" | "lat" | "radius_km"
+> & { expires_in_days: number }
+
+export interface MemberCapacity extends Omit<MarketNeed, "status" | "expires_at" | "owner_id" | "owner" | "location_radius_m"> {
+  is_active: boolean
+}
+
+export type MemberCapacityInput = Pick<
+  MemberCapacity,
+  "title" | "description" | "kind" | "category" | "tags" | "city" | "lng" | "lat" | "radius_km" | "is_active"
+>
+
+export interface OpportunityNotice extends Omit<MarketNeed, "id" | "status" | "expires_at"> {
+  id: number
+  need_id: number
+  read_at: string | null
+}
+
+export interface OpportunityMessage {
+  id: number
+  need_id: number
+  sender_id: number
+  sender: string
+  recipient: string
+  body: string
+  created_at: string
+}
+
+export interface OpportunityPreference {
+  receive_listing_matches: boolean
+}
+
+export function getMyNeeds() {
+  return api<MarketNeed[]>("/market/needs")
+}
+
+export function createMarketNeed(body: MarketNeedInput) {
+  return api<MarketNeed>("/market/needs", { method: "POST", body })
+}
+
+export function closeMarketNeed(id: number) {
+  return api<MarketNeed>(`/market/needs/${id}/close`, { method: "POST" })
+}
+
+export function getMyCapacities() {
+  return api<MemberCapacity[]>("/market/capacities")
+}
+
+export function createMemberCapacity(body: MemberCapacityInput) {
+  return api<MemberCapacity>("/market/capacities", { method: "POST", body })
+}
+
+export function setMemberCapacityActive(id: number, isActive: boolean) {
+  return api<MemberCapacity>(`/market/capacities/${id}/active`, {
+    method: "PATCH",
+    body: { is_active: isActive },
+  })
+}
+
+export function getOpportunities() {
+  return api<OpportunityNotice[]>("/market/opportunities")
+}
+
+export function getOpportunityPreferences() {
+  return api<OpportunityPreference>("/market/opportunity-preferences")
+}
+
+export function setOpportunityPreferences(receiveListingMatches: boolean) {
+  return api<OpportunityPreference>("/market/opportunity-preferences", {
+    method: "PUT",
+    body: { receive_listing_matches: receiveListingMatches },
+  })
+}
+
+export function markOpportunityRead(id: number) {
+  return api<{ read: boolean }>(`/market/opportunities/${id}/read`, {
+    method: "PUT",
+  })
+}
+
+export function getOpportunityMessages(needId: number) {
+  return api<OpportunityMessage[]>(`/market/needs/${needId}/messages`)
+}
+
+export function sendOpportunityMessage(
+  needId: number,
+  body: string,
+  replyTo?: number
+) {
+  return api<OpportunityMessage>(`/market/needs/${needId}/messages`, {
+    method: "POST",
+    body: { body, reply_to: replyTo },
+  })
+}

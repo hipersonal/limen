@@ -146,3 +146,153 @@ class ListingMessage(models.Model):
 
     def __str__(self):
         return f"Message {self.pk}"
+
+
+class MarketNeed(models.Model):
+    """A time-bounded request for a good or service from the local network."""
+
+    class Kind(models.TextChoices):
+        GOODS = "goods", "Goods"
+        SERVICES = "services", "Services"
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        CLOSED = "closed", "Closed"
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="market_needs"
+    )
+    title = models.CharField(max_length=80)
+    description = models.CharField(max_length=500, blank=True)
+    kind = models.CharField(max_length=8, choices=Kind.choices, default=Kind.GOODS)
+    category = models.SlugField(max_length=40)
+    tags = models.JSONField(default=list, blank=True)
+    city = models.CharField(max_length=40, blank=True)
+    # Exact point is private to the owner and matching service.
+    lng = models.FloatField(null=True, blank=True)
+    lat = models.FloatField(null=True, blank=True)
+    radius_km = models.PositiveSmallIntegerField(default=5)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.OPEN)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        indexes = [
+            models.Index(fields=["status", "city", "category", "expires_at"]),
+            models.Index(fields=["owner", "created_at"]),
+        ]
+
+    def __str__(self):
+        return self.title
+
+
+class MemberCapacity(models.Model):
+    """A member's private, explicit declaration of goods or services offered."""
+
+    class Kind(models.TextChoices):
+        GOODS = "goods", "Goods"
+        SERVICES = "services", "Services"
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="market_capacities",
+    )
+    title = models.CharField(max_length=80)
+    description = models.CharField(max_length=500, blank=True)
+    kind = models.CharField(max_length=8, choices=Kind.choices, default=Kind.GOODS)
+    category = models.SlugField(max_length=40)
+    tags = models.JSONField(default=list, blank=True)
+    city = models.CharField(max_length=40, blank=True)
+    lng = models.FloatField(null=True, blank=True)
+    lat = models.FloatField(null=True, blank=True)
+    radius_km = models.PositiveSmallIntegerField(default=5)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        indexes = [
+            models.Index(fields=["is_active", "city", "category", "kind"]),
+        ]
+
+    def __str__(self):
+        return self.title
+
+
+class OpportunityNotice(models.Model):
+    """Private, deduplicated in-app notice that a local need may fit a member."""
+
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="opportunity_notices",
+    )
+    need = models.ForeignKey(MarketNeed, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["recipient", "need"], name="unique_need_notice_recipient"
+            )
+        ]
+        indexes = [
+            models.Index(fields=["recipient", "read_at", "-created_at"]),
+            models.Index(fields=["recipient", "delivered_at", "-created_at"]),
+        ]
+
+    def __str__(self):
+        return f"Opportunity notice {self.pk}"
+
+
+class OpportunityPreference(models.Model):
+    """Member opt-in for matching their existing published listings to needs."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="opportunity_preferences",
+    )
+    receive_listing_matches = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Opportunity preferences for user {self.user_id}"
+
+
+class OpportunityMessage(models.Model):
+    """Private member conversation attached to a matched market need."""
+
+    need = models.ForeignKey(
+        MarketNeed, on_delete=models.CASCADE, related_name="messages"
+    )
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="sent_opportunity_messages",
+    )
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="received_opportunity_messages",
+    )
+    reply_to = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, null=True, blank=True
+    )
+    body = models.CharField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        indexes = [
+            models.Index(fields=["need", "created_at"]),
+            models.Index(fields=["sender", "created_at"]),
+        ]
+
+    def __str__(self):
+        return f"Opportunity message {self.pk}"

@@ -134,6 +134,18 @@ LIMEN_GEOCODER_URL = os.environ.get(
 # "invite" is the only mode implemented.
 LIMEN_SIGNUP = os.environ.get("LIMEN_SIGNUP", "invite")
 
+# Internal opportunity delivery stays in-app. These limits are deployment
+# policy, so each independent community can adjust them without a code fork.
+LIMEN_OPPORTUNITY_DAILY_LIMIT = max(
+    0, int(os.environ.get("LIMEN_OPPORTUNITY_DAILY_LIMIT", "10"))
+)
+LIMEN_OPPORTUNITY_NEEDS_PER_DAY = max(
+    0, int(os.environ.get("LIMEN_OPPORTUNITY_NEEDS_PER_DAY", "10"))
+)
+LIMEN_OPPORTUNITY_MESSAGES_PER_HOUR = max(
+    0, int(os.environ.get("LIMEN_OPPORTUNITY_MESSAGES_PER_HOUR", "20"))
+)
+
 INSTALLED_APPS = [
     # django.contrib.admin with its site replaced: no password-only login, and
     # the second factor is required. See config/admin_site.py.

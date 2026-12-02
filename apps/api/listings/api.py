@@ -9,19 +9,33 @@ sends the CSRF token like any other cookie-authenticated write.
 import json
 import math
 from collections import Counter, defaultdict
+from datetime import timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, F, Prefetch, Q
 from django.http import HttpResponse
 from django.urls import reverse
+from django.utils import timezone
 from ninja import File, Form, Query, Router, UploadedFile
 
 from accounts.auth import session_auth, superuser_auth
 from accounts.models import User
 from accounts.schemas import ErrorOut
 
-from . import images, rules
-from .models import Favorite, Listing, ListingCategory, ListingImage, ListingMessage
+from . import images, matching, rules
+from .models import (
+    Favorite,
+    Listing,
+    ListingCategory,
+    ListingImage,
+    ListingMessage,
+    MarketNeed,
+    MemberCapacity,
+    OpportunityMessage,
+    OpportunityNotice,
+    OpportunityPreference,
+)
 from .privacy import ZONE_RADIUS_METERS, approximate_location
 from .schemas import (
     FavoriteStateOut,
@@ -33,8 +47,18 @@ from .schemas import (
     ListingLocationIn,
     ListingOut,
     ListingPageOut,
+    MarketNeedIn,
+    MarketNeedOut,
+    MemberCapacityIn,
+    MemberCapacityOut,
+    MemberCapacityStatusIn,
     MessageIn,
     MessageOut,
+    OpportunityMessageOut,
+    OpportunityNoticeOut,
+    OpportunityPreferenceIn,
+    OpportunityPreferenceOut,
+    OpportunityReadOut,
     SellerOut,
 )
 from .search import apply_text_filter, within_public_radius
@@ -394,6 +418,7 @@ def create_listing(
             )
             for position, item in enumerate(processed)
         )
+    matching.notify_listing(listing)
     return 201, _payload(_visible().get(pk=listing.pk), owner_location=True)
 
 
@@ -478,6 +503,7 @@ def edit_listing(
             updated = _listing_details(owned).get()
     except (rules.ListingError, images.ImageError) as exc:
         return 400, {"detail": str(exc)}
+    matching.notify_listing(updated)
     return 200, _payload(updated, owner_location=True)
 
 
@@ -652,6 +678,419 @@ def save_favorite(request, listing_id: int):
 def delete_favorite(request, listing_id: int):
     Favorite.objects.filter(user=request.auth, listing_id=listing_id).delete()
     return {"saved": False}
+
+
+def _clean_opportunity_fields(payload, *, kind_choices):
+    title = payload.title.strip()
+    description = payload.description.strip()
+    if not title or len(title) > 80 or len(description) > 500:
+        raise ValueError("invalid_title_or_description")
+    if payload.kind not in kind_choices:
+        raise ValueError("invalid_kind")
+    if not ListingCategory.objects.filter(
+        slug=payload.category, is_active=True
+    ).exists():
+        raise ValueError("invalid_category")
+    if not 1 <= payload.radius_km <= SEARCH_RADIUS_MAX_KM:
+        raise ValueError("invalid_radius")
+    if len(payload.tags) > 8:
+        raise ValueError("too_many_tags")
+    tags = []
+    for tag in payload.tags:
+        tag = tag.strip()
+        if not tag or len(tag) > 30 or not rules._SLUG.fullmatch(tag):
+            raise ValueError("invalid_tag")
+        if tag not in tags:
+            tags.append(tag)
+    city, lng, lat = rules.clean_location(payload.city, payload.lng, payload.lat)
+    return {
+        "title": title,
+        "description": description,
+        "kind": payload.kind,
+        "category": payload.category,
+        "tags": tags,
+        "city": city,
+        "lng": lng,
+        "lat": lat,
+        "radius_km": payload.radius_km,
+    }
+
+
+def _need_payload(need: MarketNeed, *, owner_location: bool) -> dict:
+    lng, lat = need.lng, need.lat
+    radius = None
+    if not owner_location and lng is not None and lat is not None:
+        lng, lat = approximate_location(lng, lat)
+        radius = ZONE_RADIUS_METERS
+    return {
+        "id": need.pk,
+        "title": need.title,
+        "description": need.description,
+        "kind": need.kind,
+        "category": need.category,
+        "tags": need.tags,
+        "city": need.city,
+        "lng": lng,
+        "lat": lat,
+        "location_radius_m": radius,
+        "radius_km": need.radius_km,
+        "status": (
+            "expired"
+            if need.status == MarketNeed.Status.OPEN
+            and need.expires_at <= timezone.now()
+            else need.status
+        ),
+        "expires_at": need.expires_at,
+        "created_at": need.created_at,
+        "owner_id": need.owner_id,
+        "owner": _public_name(need.owner),
+    }
+
+
+def _capacity_payload(capacity: MemberCapacity) -> dict:
+    return {
+        "id": capacity.pk,
+        "title": capacity.title,
+        "description": capacity.description,
+        "kind": capacity.kind,
+        "category": capacity.category,
+        "tags": capacity.tags,
+        "city": capacity.city,
+        "lng": capacity.lng,
+        "lat": capacity.lat,
+        "radius_km": capacity.radius_km,
+        "is_active": capacity.is_active,
+        "created_at": capacity.created_at,
+    }
+
+
+@market_router.get("/needs", auth=session_auth, response=list[MarketNeedOut])
+def my_needs(request, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
+    return [
+        _need_payload(need, owner_location=True)
+        for need in MarketNeed.objects.filter(owner=request.auth).select_related(
+            "owner"
+        )[:100]
+    ]
+
+
+@market_router.post(
+    "/needs",
+    auth=session_auth,
+    response={201: MarketNeedOut, 400: ErrorOut, 429: ErrorOut},
+)
+def create_need(request, payload: MarketNeedIn):
+    if not 1 <= payload.expires_in_days <= 30:
+        return 400, {"detail": "invalid_expiry"}
+    try:
+        fields = _clean_opportunity_fields(
+            payload, kind_choices=MarketNeed.Kind.values
+        )
+    except (ValueError, rules.ListingError) as exc:
+        return 400, {"detail": str(exc)}
+    with transaction.atomic():
+        User.objects.select_for_update().get(pk=request.auth.pk)
+        if MarketNeed.objects.filter(
+            owner=request.auth,
+            created_at__gte=timezone.now() - timedelta(days=1),
+        ).count() >= settings.LIMEN_OPPORTUNITY_NEEDS_PER_DAY:
+            return 429, {"detail": "opportunity_need_rate_limited"}
+        need = MarketNeed.objects.create(
+            owner=request.auth,
+            expires_at=timezone.now() + timedelta(days=payload.expires_in_days),
+            **fields,
+        )
+    matching.notify_need(need)
+    return 201, _need_payload(need, owner_location=True)
+
+
+@market_router.post(
+    "/needs/{need_id}/close",
+    auth=session_auth,
+    response={200: MarketNeedOut, 404: ErrorOut},
+)
+def close_need(request, need_id: int):
+    need = MarketNeed.objects.filter(owner=request.auth, pk=need_id).select_related(
+        "owner"
+    ).first()
+    if need is None:
+        return 404, {"detail": "not_found"}
+    need.status = MarketNeed.Status.CLOSED
+    need.save(update_fields=["status"])
+    return 200, _need_payload(need, owner_location=True)
+
+
+@market_router.get(
+    "/capacities", auth=session_auth, response=list[MemberCapacityOut]
+)
+def my_capacities(request, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
+    return [
+        _capacity_payload(capacity)
+        for capacity in MemberCapacity.objects.filter(owner=request.auth)[:100]
+    ]
+
+
+@market_router.post(
+    "/capacities",
+    auth=session_auth,
+    response={201: MemberCapacityOut, 400: ErrorOut},
+)
+def create_capacity(request, payload: MemberCapacityIn):
+    try:
+        fields = _clean_opportunity_fields(
+            payload, kind_choices=MemberCapacity.Kind.values
+        )
+    except (ValueError, rules.ListingError) as exc:
+        return 400, {"detail": str(exc)}
+    capacity = MemberCapacity.objects.create(owner=request.auth, **fields)
+    if payload.is_active:
+        matching.notify_capacity(capacity)
+    return 201, _capacity_payload(capacity)
+
+
+@market_router.patch(
+    "/capacities/{capacity_id}/active",
+    auth=session_auth,
+    response={200: MemberCapacityOut, 404: ErrorOut},
+)
+def set_capacity_active(
+    request, capacity_id: int, payload: MemberCapacityStatusIn
+):
+    capacity = MemberCapacity.objects.filter(
+        owner=request.auth, pk=capacity_id
+    ).first()
+    if capacity is None:
+        return 404, {"detail": "not_found"}
+    capacity.is_active = payload.is_active
+    capacity.save(update_fields=["is_active"])
+    if capacity.is_active:
+        matching.notify_capacity(capacity)
+    return 200, _capacity_payload(capacity)
+
+
+@market_router.get(
+    "/opportunity-preferences",
+    auth=session_auth,
+    response=OpportunityPreferenceOut,
+)
+def get_opportunity_preferences(request, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
+    preference = OpportunityPreference.objects.filter(user=request.auth).first()
+    return {
+        "receive_listing_matches": bool(
+            preference and preference.receive_listing_matches
+        )
+    }
+
+
+@market_router.put(
+    "/opportunity-preferences",
+    auth=session_auth,
+    response=OpportunityPreferenceOut,
+)
+def set_opportunity_preferences(
+    request, payload: OpportunityPreferenceIn, response: HttpResponse
+):
+    response["Cache-Control"] = "private, no-store"
+    preference, created = OpportunityPreference.objects.get_or_create(
+        user=request.auth,
+        defaults={"receive_listing_matches": payload.receive_listing_matches},
+    )
+    changed = created or preference.receive_listing_matches != payload.receive_listing_matches
+    if not created and changed:
+        preference.receive_listing_matches = payload.receive_listing_matches
+        preference.save(update_fields=["receive_listing_matches", "updated_at"])
+    if preference.receive_listing_matches and changed:
+        listings = Listing.objects.filter(
+            owner=request.auth, is_published=True
+        ).order_by("pk")
+        for listing in listings.iterator(chunk_size=500):
+            matching.notify_listing_supplier(listing)
+    return {"receive_listing_matches": preference.receive_listing_matches}
+
+
+@market_router.get(
+    "/opportunities", auth=session_auth, response=list[OpportunityNoticeOut]
+)
+def my_opportunities(request, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
+    now = timezone.now()
+    with transaction.atomic():
+        User.objects.select_for_update().get(pk=request.auth.pk)
+        window_start = now - timedelta(days=1)
+        delivered_today = OpportunityNotice.objects.filter(
+            recipient=request.auth, delivered_at__gte=window_start
+        ).count()
+        remaining = max(
+            0, settings.LIMEN_OPPORTUNITY_DAILY_LIMIT - delivered_today
+        )
+        if remaining:
+            pending_ids = list(
+                OpportunityNotice.objects.filter(
+                    recipient=request.auth,
+                    delivered_at__isnull=True,
+                    need__status=MarketNeed.Status.OPEN,
+                    need__expires_at__gt=now,
+                )
+                .order_by("created_at", "pk")
+                .values_list("pk", flat=True)[:remaining]
+            )
+            OpportunityNotice.objects.filter(pk__in=pending_ids).update(
+                delivered_at=now
+            )
+    notices = OpportunityNotice.objects.filter(
+        recipient=request.auth,
+        delivered_at__isnull=False,
+        need__status=MarketNeed.Status.OPEN,
+        need__expires_at__gt=now,
+    ).select_related("need", "need__owner")[:100]
+    output = []
+    for notice in notices:
+        need = _need_payload(notice.need, owner_location=False)
+        output.append(
+            {
+                "id": notice.pk,
+                "need_id": notice.need_id,
+                "title": need["title"],
+                "description": need["description"],
+                "kind": need["kind"],
+                "category": need["category"],
+                "tags": need["tags"],
+                "city": need["city"],
+                "lng": need["lng"],
+                "lat": need["lat"],
+                "location_radius_m": need["location_radius_m"],
+                "radius_km": need["radius_km"],
+                "owner_id": need["owner_id"],
+                "owner": need["owner"],
+                "created_at": notice.created_at,
+                "read_at": notice.read_at,
+            }
+        )
+    return output
+
+
+@market_router.put(
+    "/opportunities/{notice_id}/read",
+    auth=session_auth,
+    response={200: OpportunityReadOut, 404: ErrorOut},
+)
+def mark_opportunity_read(request, notice_id: int):
+    updated = OpportunityNotice.objects.filter(
+        recipient=request.auth, pk=notice_id, read_at__isnull=True
+    ).update(read_at=timezone.now())
+    exists = OpportunityNotice.objects.filter(
+        recipient=request.auth, pk=notice_id
+    ).exists()
+    if not exists:
+        return 404, {"detail": "not_found"}
+    return {"read": bool(updated) or exists}
+
+
+def _opportunity_messages_for(need: MarketNeed, user: User):
+    return OpportunityMessage.objects.filter(need=need).filter(
+        Q(sender=user) | Q(recipient=user)
+    ).select_related("sender", "recipient")
+
+
+def _opportunity_message_payload(message: OpportunityMessage) -> dict:
+    return {
+        "id": message.pk,
+        "need_id": message.need_id,
+        "sender_id": message.sender_id,
+        "sender": _public_name(message.sender),
+        "recipient": _public_name(message.recipient),
+        "body": message.body,
+        "created_at": message.created_at,
+    }
+
+
+def _can_view_need(need: MarketNeed, user: User) -> bool:
+    return need.owner_id == user.pk or OpportunityNotice.objects.filter(
+        need=need, recipient=user
+    ).exists()
+
+
+@market_router.get(
+    "/needs/{need_id}/messages",
+    auth=session_auth,
+    response={200: list[OpportunityMessageOut], 404: ErrorOut},
+)
+def opportunity_messages(request, response: HttpResponse, need_id: int):
+    response["Cache-Control"] = "private, no-store"
+    need = MarketNeed.objects.filter(pk=need_id).first()
+    if need is None or not _can_view_need(need, request.auth):
+        return 404, {"detail": "not_found"}
+    return [
+        _opportunity_message_payload(message)
+        for message in _opportunity_messages_for(need, request.auth)[:200]
+    ]
+
+
+@market_router.post(
+    "/needs/{need_id}/messages",
+    auth=session_auth,
+    response={201: OpportunityMessageOut, 400: ErrorOut, 404: ErrorOut, 429: ErrorOut},
+)
+def send_opportunity_message(request, need_id: int, payload: MessageIn):
+    body = payload.body.strip()
+    if not 1 <= len(body) <= 1000:
+        return 400, {"detail": "invalid_message"}
+    need = MarketNeed.objects.select_related("owner").filter(pk=need_id).first()
+    if need is None:
+        return 404, {"detail": "not_found"}
+
+    if payload.reply_to is not None:
+        previous = _opportunity_messages_for(need, request.auth).filter(
+            pk=payload.reply_to
+        ).first()
+        if previous is None:
+            return 404, {"detail": "not_found"}
+        recipient = (
+            previous.recipient
+            if previous.sender_id == request.auth.pk
+            else previous.sender
+        )
+    else:
+        if (
+            need.status != MarketNeed.Status.OPEN
+            or need.expires_at <= timezone.now()
+            or need.owner_id == request.auth.pk
+            or not OpportunityNotice.objects.filter(
+                need=need, recipient=request.auth
+            ).exists()
+        ):
+            return 404, {"detail": "not_found"}
+        recipient = need.owner
+
+    if recipient.pk == request.auth.pk or not recipient.is_active:
+        return 400, {"detail": "invalid_recipient"}
+    with transaction.atomic():
+        User.objects.select_for_update().get(pk=request.auth.pk)
+        if OpportunityMessage.objects.filter(
+            sender=request.auth,
+            created_at__gte=timezone.now() - timedelta(hours=1),
+        ).count() >= settings.LIMEN_OPPORTUNITY_MESSAGES_PER_HOUR:
+            return 429, {"detail": "opportunity_message_rate_limited"}
+        message = OpportunityMessage.objects.create(
+            need=need,
+            sender=request.auth,
+            recipient=recipient,
+            reply_to_id=payload.reply_to,
+            body=body,
+        )
+        OpportunityNotice.objects.update_or_create(
+            recipient=recipient,
+            need=need,
+            defaults={
+                "read_at": None,
+                "delivered_at": None,
+                "created_at": timezone.now(),
+            },
+        )
+    return 201, _opportunity_message_payload(message)
 
 
 def _messages_for(user):

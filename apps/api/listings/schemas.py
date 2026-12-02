@@ -134,3 +134,112 @@ class MessageOut(Schema):
     recipient: str
     body: str
     created_at: datetime
+
+
+class MarketNeedIn(Schema):
+    title: str
+    description: str = ""
+    kind: str = "goods"
+    category: str
+    tags: list[str] = []
+    city: str = ""
+    lng: float | None = None
+    lat: float | None = None
+    radius_km: int = 5
+    expires_in_days: int = 14
+
+
+class MarketNeedOut(Schema):
+    id: int
+    title: str
+    description: str
+    kind: str
+    category: str
+    tags: list[str]
+    city: str
+    lng: float | None
+    lat: float | None
+    location_radius_m: int | None = None
+    radius_km: int
+    status: str
+    expires_at: datetime
+    created_at: datetime
+    owner_id: int
+    owner: str
+
+
+class MarketNeedStatusIn(Schema):
+    status: str
+
+
+class MemberCapacityIn(Schema):
+    title: str
+    description: str = ""
+    kind: str = "goods"
+    category: str
+    tags: list[str] = []
+    city: str = ""
+    lng: float | None = None
+    lat: float | None = None
+    radius_km: int = 5
+    is_active: bool = True
+
+
+class MemberCapacityOut(Schema):
+    id: int
+    title: str
+    description: str
+    kind: str
+    category: str
+    tags: list[str]
+    city: str
+    lng: float | None
+    lat: float | None
+    radius_km: int
+    is_active: bool
+    created_at: datetime
+
+
+class MemberCapacityStatusIn(Schema):
+    is_active: bool
+
+
+class OpportunityReadOut(Schema):
+    read: bool
+
+
+class OpportunityMessageOut(Schema):
+    id: int
+    need_id: int
+    sender_id: int
+    sender: str
+    recipient: str
+    body: str
+    created_at: datetime
+
+
+class OpportunityPreferenceIn(Schema):
+    receive_listing_matches: bool
+
+
+class OpportunityPreferenceOut(Schema):
+    receive_listing_matches: bool
+
+
+class OpportunityNoticeOut(Schema):
+    id: int
+    need_id: int
+    title: str
+    description: str
+    kind: str
+    category: str
+    tags: list[str]
+    city: str
+    lng: float | None
+    lat: float | None
+    location_radius_m: int | None = None
+    radius_km: int
+    owner_id: int
+    owner: str
+    created_at: datetime
+    read_at: datetime | None

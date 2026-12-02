@@ -379,6 +379,108 @@ class LimenApiClient {
     return FavoriteStateOut.fromJson(response.data!);
   }
 
+  /// My Needs
+  /// `GET /api/market/needs`
+  Future<List<MarketNeedOut>> myNeeds() async {
+    final response = await _dio.get<List<dynamic>>('/api/market/needs');
+    return response.data!.map((e) => MarketNeedOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Create Need
+  /// `POST /api/market/needs`
+  Future<MarketNeedOut> createNeed({
+    required MarketNeedIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/needs', data: body.toJson());
+    return MarketNeedOut.fromJson(response.data!);
+  }
+
+  /// Close Need
+  /// `POST /api/market/needs/{need_id}/close`
+  Future<MarketNeedOut> closeNeed({
+    required int needId,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/needs/$needId/close');
+    return MarketNeedOut.fromJson(response.data!);
+  }
+
+  /// My Capacities
+  /// `GET /api/market/capacities`
+  Future<List<MemberCapacityOut>> myCapacities() async {
+    final response = await _dio.get<List<dynamic>>('/api/market/capacities');
+    return response.data!.map((e) => MemberCapacityOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Create Capacity
+  /// `POST /api/market/capacities`
+  Future<MemberCapacityOut> createCapacity({
+    required MemberCapacityIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/capacities', data: body.toJson());
+    return MemberCapacityOut.fromJson(response.data!);
+  }
+
+  /// Set Capacity Active
+  /// `PATCH /api/market/capacities/{capacity_id}/active`
+  Future<MemberCapacityOut> setCapacityActive({
+    required int capacityId,
+    required MemberCapacityStatusIn body,
+  }) async {
+    final response = await _dio.patch<Map<String, dynamic>>('/api/market/capacities/$capacityId/active', data: body.toJson());
+    return MemberCapacityOut.fromJson(response.data!);
+  }
+
+  /// Get Opportunity Preferences
+  /// `GET /api/market/opportunity-preferences`
+  Future<OpportunityPreferenceOut> getOpportunityPreferences() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/opportunity-preferences');
+    return OpportunityPreferenceOut.fromJson(response.data!);
+  }
+
+  /// Set Opportunity Preferences
+  /// `PUT /api/market/opportunity-preferences`
+  Future<OpportunityPreferenceOut> setOpportunityPreferences({
+    required OpportunityPreferenceIn body,
+  }) async {
+    final response = await _dio.put<Map<String, dynamic>>('/api/market/opportunity-preferences', data: body.toJson());
+    return OpportunityPreferenceOut.fromJson(response.data!);
+  }
+
+  /// My Opportunities
+  /// `GET /api/market/opportunities`
+  Future<List<OpportunityNoticeOut>> myOpportunities() async {
+    final response = await _dio.get<List<dynamic>>('/api/market/opportunities');
+    return response.data!.map((e) => OpportunityNoticeOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Mark Opportunity Read
+  /// `PUT /api/market/opportunities/{notice_id}/read`
+  Future<OpportunityReadOut> markOpportunityRead({
+    required int noticeId,
+  }) async {
+    final response = await _dio.put<Map<String, dynamic>>('/api/market/opportunities/$noticeId/read');
+    return OpportunityReadOut.fromJson(response.data!);
+  }
+
+  /// Opportunity Messages
+  /// `GET /api/market/needs/{need_id}/messages`
+  Future<List<OpportunityMessageOut>> opportunityMessages({
+    required int needId,
+  }) async {
+    final response = await _dio.get<List<dynamic>>('/api/market/needs/$needId/messages');
+    return response.data!.map((e) => OpportunityMessageOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Send Opportunity Message
+  /// `POST /api/market/needs/{need_id}/messages`
+  Future<OpportunityMessageOut> sendOpportunityMessage({
+    required int needId,
+    required MessageIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/needs/$needId/messages', data: body.toJson());
+    return OpportunityMessageOut.fromJson(response.data!);
+  }
+
   /// Messages
   /// `GET /api/market/messages`
   Future<List<MessageOut>> messages() async {

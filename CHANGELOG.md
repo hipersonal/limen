@@ -44,12 +44,23 @@ reads those before merging a release tag (see
   downloading the whole catalogue. The category directory uses published tag
   aggregates from the taxonomy API. Map search also works in layouts that
   combine the map with other blocks.
+- Added private member needs and capacities for goods and services, deterministic
+  city/category/tag/radius matching, expiring requests, and a deduplicated
+  in-app opportunity inbox. Members can respond in a private thread. Existing
+  listing owners must opt in before receiving matching needs; active capacities
+  and published needs are explicit interest signals. Delivery, need creation,
+  and opportunity messages have per-instance configurable limits.
 
 ### Upgrade notes
 
 - Apply the new `listings.0004_listingcategory` migration before serving the
   updated clients. It seeds the existing categories and preserves any other
   category slugs already used by listings.
+- Apply `listings.0005_marketneed_membercapacity_opportunitynotice_and_more`
+  through `listings.0009_opportunitypreference` before serving the opportunity
+  endpoints and updated clients. Add or retain the three `LIMEN_OPPORTUNITY_*`
+  settings from `apps/api/.env.example`; their defaults are safe for a staging
+  instance and can be changed per community.
 
 ### Changed
 

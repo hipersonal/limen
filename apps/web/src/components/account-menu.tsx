@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Bookmark, ClipboardList, LogIn, LogOut, Plus, User } from "lucide-react"
+import { BellRing, Bookmark, ClipboardList, LogIn, LogOut, Plus, User } from "lucide-react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 
 import { Button } from "@workspace/ui/components/button"
@@ -71,6 +71,10 @@ export function AccountMenu() {
               <DropdownMenuItem render={<Link to="/favorites" />}>
                 <Bookmark aria-hidden="true" />
                 {t("nav.favorites")}
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link to="/opportunities" />}>
+                <BellRing aria-hidden="true" />
+                {t("nav.opportunities")}
               </DropdownMenuItem>
             </>
           ) : (

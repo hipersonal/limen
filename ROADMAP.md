@@ -30,6 +30,9 @@ before you start.
   listings and seller profiles, edit their own listings, save favorites and
   send private messages. The operator dashboard reads database counts and
   recent listings.
+- **Needs and capacities**: members can request goods/services, declare what
+  they can provide, receive deterministic opt-in matches in a rate-limited
+  internal inbox and reply privately. No external push channel is used.
 - **Web map and Explorer**: proximity and text filtering, saved search points,
   clustered counts, approximate public listing locations and an optional
   heatmap. The Explorer supports photos, list and card formats with sorting,
@@ -44,12 +47,14 @@ instance and editable by an operator; the API reports real published counts.
 The API also offers paginated text, mode and radius search, aggregate heatmap
 points and published category-tag aggregates. All homepage layouts page their
 feed through the API, and composed layouts can use the map search endpoints.
-The Flutter app does not have marketplace parity.
-There is no structured barter proposal, public email sign-up, or operator
-moderation queue. The
+The Flutter app does not have marketplace parity. The web/API now support
+private needs and capacities, deterministic matching, a rate-limited internal
+opportunities inbox and private replies. Members opt into matching existing
+listings; no external push channel is configured. Structured barter, public
+email sign-up, and an operator moderation queue remain unimplemented. The
 [staging handover](docs/STAGING-HANDOVER-2026-12-01.md) records the current
 behavior and limits. The [product vision](docs/PRODUCT-VISION.md) records the
-longer-term concepts, including request broadcasts, community trust, karma,
+remaining concepts, including broader direct offers, community trust, karma,
 semantic matching and integrations. Those concepts are not all committed
 roadmap items and should not be read as implemented features.
 
@@ -61,11 +66,10 @@ Ranked by what each step unblocks.
    sessions for members and requires an authenticator-app code for operators.
    Decide how native sessions and invitation or email sign-up should work.
    *Blocks authenticated Flutter features.*
-2. **Finish the listings read side.** Remove full-feed downloads from the
-   remaining web layouts and bring Flutter feeds and detail screens in step
-   with the API.
-   Current radius search narrows candidates in SQL and calculates exact
-   public-grid distance in Python.
+2. **Finish the listings read side.** Homepage layouts use paginated server
+   search. Bring Flutter feeds and detail screens in step with the API.
+   Current radius search narrows candidates in SQL and calculates distance
+   against approximate public-grid positions in Python.
 3. **Token authentication and CORS.** Bearer tokens beside the operator sessions,
    and cross-origin headers for browsers. *Unblocks all three Flutter targets.*
 4. **Barter, withdrawal and media.** Let members offer one of their own

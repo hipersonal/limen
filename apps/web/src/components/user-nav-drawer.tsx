@@ -55,6 +55,11 @@ export function UserNavDrawer() {
           <Link to="/messages" onClick={() => setIsOpen(false)}>
             {t("nav.messages")}
           </Link>
+          {user && (
+            <Link to="/opportunities" onClick={() => setIsOpen(false)}>
+              {t("nav.opportunities")}
+            </Link>
+          )}
           {state.status === "anonymous" && (
             <Link
               to="/admin/login"

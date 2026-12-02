@@ -75,6 +75,10 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `GET /market/my-listings` | The session user's listings, including hidden records, with offset pagination. |
 | `GET /market/favorites` and `GET/PUT/DELETE /market/favorites/{id}` | Private favorites list, saved state, add and remove. The list returns up to 100 items. |
 | `GET /market/messages` and `POST /market/messages/{listing_id}` | The authenticated participant's inbox, up to 100 messages, and message or reply submission. |
+| `GET/POST /market/needs` and `POST /market/needs/{id}/close` | A member's private need requests, matching on creation, and owner-only closure. Needs expire after a member-selected 1–30 days; matching uses type, category, optional tags, city and approximate public-grid distance. |
+| `GET/POST /market/capacities` and `PATCH /market/capacities/{id}/active` | A member's private, explicit goods/service capacities and pause/reactivation controls. Active capacities receive compatible open needs. |
+| `GET /market/opportunities`, `PUT /market/opportunities/{id}/read` | A private, deduplicated in-app inbox. Delivery is capped per rolling 24 hours; additional notices stay queued. No external push channel is used. |
+| `GET/POST /market/needs/{id}/messages` | Private replies between a requester and a member matched to that need. Participants are checked on every read and write. |
 | `GET/PUT /auth/me/map-origin/{city}` | Read or save the signed-in user's search center for a configured city. Reads return `{"point": null}` if unset and use `Cache-Control: private, no-store`. The API resolves ownership from the session. |
 | `GET /dashboard` | Operator-only real counts and recent published listings. |
 
@@ -112,6 +116,24 @@ instance, and refuses to save a catalogue with no active categories. Category
 tag aggregates are read from published listings' JSON tag fields; this narrow
 scan avoids transferring listing details but should be benchmarked as the
 catalogue grows.
+
+Opportunity matching is deterministic: type and category must match; when both
+sides supplied tags, at least one must overlap; city must match; and when the
+requester chose a point, the provider's public approximate grid point must be
+inside the request radius. A city-wide need can match a located listing, while
+a located need does not match a provider with no location. Exact listing and
+need points are never returned with opportunity notices. Publishing a need or
+an active capacity is the member's explicit interest signal. Existing listing
+owners receive matches only after enabling that preference in the member-facing
+Opportunities page; it is off by default. Matches are deduplicated per need/member,
+expire with the need, and are queued in the internal inbox. The configurable
+`LIMEN_OPPORTUNITY_DAILY_LIMIT` (default 10) controls how many are delivered to
+each member per rolling 24 hours; queued matches remain available. Need
+creation and opportunity messages are limited by
+`LIMEN_OPPORTUNITY_NEEDS_PER_DAY` (default 10) and
+`LIMEN_OPPORTUNITY_MESSAGES_PER_HOUR` (default 20). These settings are
+deployment policy documented in `.env.example`; no external notification
+provider is called.
 
 ## Adding an endpoint
 

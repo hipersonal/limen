@@ -8,8 +8,10 @@ there is no central operator and nothing to ask permission from.
 
 > **Status: early prototype.** The web marketplace uses real listings and
 > supports search by proximity, publishing and editing, seller profiles,
-> favorites and private messages. The Flutter app connects to a server, with
-> mobile sign-in and marketplace parity still pending. Interfaces will change.
+> favorites and private messages. Members can also publish private needs,
+> declare capacities and get deterministic local matches in an internal inbox.
+> The Flutter app connects to a server, with member sign-in and marketplace
+> parity still pending. Interfaces will change.
 > See the [roadmap](ROADMAP.md) for what is next.
 
 ## What's in the repository

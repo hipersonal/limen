@@ -74,6 +74,7 @@ export function AdminCategoriesPage() {
         position: current?.length ?? 0,
         is_active: true,
         listing_count: 0,
+        tags: [],
         isNew: true,
       },
     ])
