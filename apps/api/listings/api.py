@@ -1325,7 +1325,7 @@ def my_capacities(request, response: HttpResponse):
 @market_router.post(
     "/capacities",
     auth=session_auth,
-    response={201: MemberCapacityOut, 400: ErrorOut},
+    response={201: MemberCapacityOut, 400: ErrorOut, 429: ErrorOut},
 )
 def create_capacity(request, payload: MemberCapacityIn):
     try:
@@ -1334,7 +1334,17 @@ def create_capacity(request, payload: MemberCapacityIn):
         )
     except (ValueError, rules.ListingError) as exc:
         return 400, {"detail": str(exc)}
-    capacity = MemberCapacity.objects.create(owner=request.auth, **fields)
+    with transaction.atomic():
+        User.objects.select_for_update().get(pk=request.auth.pk)
+        if (
+            MemberCapacity.objects.filter(
+                owner=request.auth,
+                created_at__gte=timezone.now() - timedelta(days=1),
+            ).count()
+            >= settings.LIMEN_OPPORTUNITY_CAPACITIES_PER_DAY
+        ):
+            return 429, {"detail": "opportunity_capacity_rate_limited"}
+        capacity = MemberCapacity.objects.create(owner=request.auth, **fields)
     if payload.is_active:
         matching.notify_capacity(capacity)
     return 201, _capacity_payload(capacity)

@@ -25,6 +25,10 @@ matching behavior.
   Existing records and older clients default to `both`. Needs, capacities,
   interests and opportunity notices display the selected mode in
   **Oportunidades**. Apply `listings.0028_opportunity_exchange_modes`.
+- Capacity creation now has its own configurable rolling-24-hour per-member
+  limit (`LIMEN_OPPORTUNITY_CAPACITIES_PER_DAY`, default 10), matching the
+  existing need-creation protection against unbounded matching fan-out. Set it
+  to 0 to disable capacity creation.
 - In an existing Messages thread, members can send a general message without
   linking it to a listing or barter. The composer labels the context selector
   and offers an explicit “General conversation (no listing or barter)” option.

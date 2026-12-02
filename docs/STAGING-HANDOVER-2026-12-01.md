@@ -177,6 +177,8 @@ Staging update on 2026-12-02: migration
 `listings.0028_opportunity_exchange_modes` adds cash/barter/either mode to
 needs, capacities and saved offer interests. Existing records use `both`,
 preserving previous matching behavior. The web controls are on `/opportunities`.
+Capacity creation is also limited to 10 per member per rolling 24 hours by
+default; each instance can configure `LIMEN_OPPORTUNITY_CAPACITIES_PER_DAY`.
 
 The HTTP vhost preserves the original Host and the edge must supply the correct
 `X-Forwarded-Proto` for Django's HTTPS and cookie handling. The app vhost uses

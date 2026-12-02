@@ -2747,6 +2747,58 @@ class OpportunityMatchingTests(TestCase):
             ).exists()
         )
 
+    @override_settings(LIMEN_OPPORTUNITY_CAPACITIES_PER_DAY=1)
+    def test_capacity_api_limits_creation_per_member_and_day(self):
+        client = Client()
+        force_sign_in(client, self.supplier)
+        payload = {
+            "title": "Carpintería disponible",
+            "kind": "services",
+            "category": "services",
+            "tags": ["carpentry"],
+            "city": "",
+            "is_active": True,
+        }
+        first = client.post(
+            "/api/market/capacities",
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+        second = client.post(
+            "/api/market/capacities",
+            data=json.dumps({**payload, "title": "Otra carpintería"}),
+            content_type="application/json",
+        )
+
+        self.assertEqual(first.status_code, 201, first.content)
+        self.assertEqual(second.status_code, 429, second.content)
+        self.assertEqual(
+            second.json(), {"detail": "opportunity_capacity_rate_limited"}
+        )
+        self.assertEqual(MemberCapacity.objects.filter(owner=self.supplier).count(), 1)
+
+    @override_settings(LIMEN_OPPORTUNITY_CAPACITIES_PER_DAY=0)
+    def test_zero_capacity_limit_disables_capacity_creation(self):
+        client = Client()
+        force_sign_in(client, self.supplier)
+        response = client.post(
+            "/api/market/capacities",
+            data=json.dumps(
+                {
+                    "title": "Carpintería disponible",
+                    "kind": "services",
+                    "category": "services",
+                    "is_active": False,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 429, response.content)
+        self.assertEqual(
+            response.json(), {"detail": "opportunity_capacity_rate_limited"}
+        )
+        self.assertFalse(MemberCapacity.objects.filter(owner=self.supplier).exists())
+
     @override_settings(LIMEN_OPPORTUNITY_DAILY_LIMIT=1)
     def test_inbox_delivery_respects_daily_limit_and_keeps_pending_matches(self):
         matching.notify_need(self.need)

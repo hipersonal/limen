@@ -142,7 +142,7 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `POST /market/messages/{id}/reports`, `/market/barters/messages/{id}/reports`, `/market/opportunity-messages/{id}/reports` | Participant-only report of a private message in the listing, barter or need conversation. The daily report quota is shared with listing reports. |
 | `GET /market/message-reports/admin`, `POST /market/message-reports/{id}/admin` | Superuser-only message moderation, showing only the reported message and minimal context. Hide/dismiss/restore actions are audited; restore reverses only this report's hide. |
 | `GET/POST /market/needs` and `POST /market/needs/{id}/close` | A member's private need requests, matching on creation, and owner-only closure. Needs expire after a member-selected 1–30 days; matching uses type, cash/barter mode, category, optional tags, city and approximate public-grid distance. |
-| `GET/POST /market/capacities` and `PATCH /market/capacities/{id}/active` | A member's private, explicit goods/service capacities, exchange mode and pause/reactivation controls. Active capacities receive compatible open needs. |
+| `GET/POST /market/capacities` and `PATCH /market/capacities/{id}/active` | A member's private, explicit goods/service capacities, exchange mode and pause/reactivation controls. Active capacities receive compatible open needs; creation is limited per member per rolling 24 hours (`429 opportunity_capacity_rate_limited` when exceeded). |
 | `GET/POST/DELETE /market/interests`, `PATCH /market/interests/{id}/active` | Private member subscriptions for future offers by type, exchange mode, category, optional tags, city and approximate-area radius. At most the configured number may be stored per member. |
 | `GET/PUT /market/opportunity-preferences` | Independent opt-ins for matching open needs to the member's existing listings and for receiving future offers matching saved interests. Both are off by default; switching either off deletes its undelivered notices while preserving delivered history. |
 | `GET /market/opportunities`, `PUT /market/opportunities/{id}/read` | A private inbox endpoint for open need matches. Notices deduplicate per recipient/need; delivery is capped per rolling 24 hours. |
@@ -218,12 +218,13 @@ pending queue when the member opts out. Need notices expire with their request;
 offer notices disappear when the listing is unpublished or deleted. All notices
 are queued in the internal inbox. The configurable
 `LIMEN_OPPORTUNITY_DAILY_LIMIT` (default 10) controls how many are delivered to
-each member per rolling 24 hours; queued matches remain available. Need
-creation and opportunity messages are limited by
-`LIMEN_OPPORTUNITY_NEEDS_PER_DAY` (default 10) and
-`LIMEN_OPPORTUNITY_MESSAGES_PER_HOUR` (default 20). Saved interest count is
-limited by `LIMEN_OPPORTUNITY_INTERESTS_PER_MEMBER` (default 20). These settings are
-deployment policy documented in `.env.example`; no external notification
+each member per rolling 24 hours; queued matches remain available. Need and
+capacity creation are limited per member per rolling 24 hours by
+`LIMEN_OPPORTUNITY_NEEDS_PER_DAY` and
+`LIMEN_OPPORTUNITY_CAPACITIES_PER_DAY` (default 10 each). Opportunity messages
+are limited by `LIMEN_OPPORTUNITY_MESSAGES_PER_HOUR` (default 20). Saved
+interest count is limited by `LIMEN_OPPORTUNITY_INTERESTS_PER_MEMBER` (default
+20). These settings are deployment policy documented in `.env.example`; no external notification
 provider is called. Barter negotiation messages use the independent
 `LIMEN_BARTER_MESSAGES_PER_HOUR` limit (default 20); zero disables sending.
 Listing reports are limited by `LIMEN_LISTING_REPORTS_PER_DAY` (default 5);

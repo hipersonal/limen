@@ -40,7 +40,7 @@ production data was changed.
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | The 3,000-row baseline is SQLite only. No PostGIS dependency is justified by current evidence. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require active configured slugs. Listings support up to ten category assignments while retaining the primary slug for old clients. The web consumes the catalog API and displays all assigned category labels across discovery surfaces. Tags remain up to eight slug strings in JSON, with a normalized relational projection used for aggregation and matching. | PostgreSQL plans for multi-category joins remain unverified. A first-class, operator-managed tag taxonomy is absent; tags are still free-form validated slugs. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
-| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Future offer notices use the same capped in-app inbox. A 250-interest fixture asserts bounded query count. | No external/background channel, semantic matching or wall-clock/PostgreSQL benchmark. Matching is synchronous and database-local. |
+| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Need and capacity creation have configurable daily member limits. Future offer notices use the same capped in-app inbox. A 250-interest fixture asserts bounded query count. | No external/background channel, semantic matching or wall-clock/PostgreSQL benchmark. Matching is synchronous and database-local. |
 | Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Members can silence/un-silence other members to stop direct contact and push notices. Listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. | Appeals, member/profile reporting, waitlist, transaction reputation and trust levels are absent. Staging currently leaves `LIMEN_TRUSTED_PROXY_CIDRS` empty, so address limits share the local Gunicorn peer; the exact two-hop client-address policy needs configuration. PostgreSQL concurrency is not yet verified. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
@@ -1652,3 +1652,23 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   can review the three mode selectors and saved modes at
   `https://merkado.datalab.ar/opportunities` before the next product-facing
   increment.
+
+### 67. Bound capacity-driven matching fan-out
+
+- Capacity creation now has a configurable per-member rolling-24-hour quota,
+  defaulting to 10 to match the existing need quota. The cap is checked inside
+  an atomic transaction, returns a typed 429 when exceeded, and setting
+  `LIMEN_OPPORTUNITY_CAPACITIES_PER_DAY=0` disables creation. Invalid requests
+  do not consume capacity quota. Existing staging members have at most one
+  capacity created in the last 24 hours.
+- Added API tests for the configured quota and the zero setting. Full suite and
+  migration consistency passed locally: 356 tests, 6 skipped. Django checks
+  passed. This increment changes no schema or dependencies.
+- Read-only staging aggregate found at most one capacity per member created in
+  the preceding 24 hours, so the default will not block an existing member.
+  Deployed only `settings.py` and `listings/api.py`; the effective staging
+  value is 10. Gunicorn is active, Django checks pass, and Apache's OpenAPI
+  response is 200 with the new capacity 429 response documented. No database
+  rows or environment configuration changed. The quota affects only future
+  capacity creation; there is no new screen. Ruff is unavailable in this
+  environment and was not run.
