@@ -230,29 +230,18 @@ function explorerListings(ctx: HomeBlockContext) {
   return areaKeys.flatMap((key) => areas.get(key)?.listings ?? [])
 }
 
-type MapCategoriesDockSide = "floating" | "left" | "right"
+type MapCategoriesDockSide = "left" | "right"
 
 const MAP_CATEGORIES_DOCK_KEY = "limen.map.categories.dockSide"
-const MAP_CATEGORIES_COLLAPSED_KEY = "limen.map.categories.desktopCollapsed"
-const COLLAPSED_DOCK_WIDTH = 48
 
 function readMapCategoriesDockSide(): MapCategoriesDockSide {
   try {
     const saved = localStorage.getItem(MAP_CATEGORIES_DOCK_KEY)
-    if (saved === "left" || saved === "right" || saved === "floating")
-      return saved
+    if (saved === "left" || saved === "right") return saved
   } catch {
     // Use the default placement if browser storage is disabled.
   }
   return "right"
-}
-
-function readMapCategoriesCollapsed() {
-  try {
-    return localStorage.getItem(MAP_CATEGORIES_COLLAPSED_KEY) === "true"
-  } catch {
-    return false
-  }
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -264,7 +253,6 @@ function MapBlockView({
   showCategories: boolean
 }) {
   const [dockSide, setDockSide] = React.useState(readMapCategoriesDockSide)
-  const [collapsed, setCollapsed] = React.useState(readMapCategoriesCollapsed)
   const [panelWidth, setPanelWidth] = React.useState(getSavedMapCategoriesWidth)
 
   const updateDockSide = (side: MapCategoriesDockSide) => {
@@ -276,24 +264,10 @@ function MapBlockView({
     }
   }
 
-  const updateCollapsed = (value: boolean) => {
-    setCollapsed(value)
-    try {
-      localStorage.setItem(MAP_CATEGORIES_COLLAPSED_KEY, String(value))
-    } catch {
-      // Keep the collapsed state in memory when browser storage is unavailable.
-    }
-  }
-
   if (!ctx.city || !ctx.searchOrigin) return null
 
-  const effectiveDock = showCategories ? dockSide : "floating"
-  const dockWidth =
-    showCategories && dockSide !== "floating"
-      ? collapsed
-        ? COLLAPSED_DOCK_WIDTH
-        : panelWidth
-      : 0
+  const effectiveDock = showCategories ? dockSide : "none"
+  const dockWidth = showCategories ? panelWidth : 0
 
   return (
     <section
@@ -343,8 +317,6 @@ function MapBlockView({
             categories={ctx.categories}
             dockSide={dockSide}
             onDockSideChange={updateDockSide}
-            desktopCollapsed={collapsed}
-            onDesktopCollapsedChange={updateCollapsed}
             onWidthChange={setPanelWidth}
           />
         )}

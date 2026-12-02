@@ -1313,3 +1313,19 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   geometry, collapse/expand, resizing, switching sides and absence of page
   errors. Web typecheck, ESLint, production build and `git diff --check` passed;
   the known large MapLibre chunk warning remains. No API or database changes.
+
+### 52. Simplify desktop category docking controls
+
+- Removed desktop collapse, floating-mode and horizontal-drag controls. The
+  category panel now stays docked and offers only left/right placement; its
+  width remains adjustable. Old browser preferences that said `floating` or
+  `collapsed` safely fall back to the expanded right dock. The mobile dock is
+  unchanged.
+- Web typecheck, ESLint, root-hosted production build and `git diff --check`
+  passed; the existing large MapLibre chunk warning remains. Backed up the
+  staging webroot to
+  `/srv/limen/backups/20261202T155913Z-desktop-category-dock-controls/` and
+  deployed frontend assets only. Chromium checks verified the two docking
+  controls, side switching and map/search alignment, the retained width
+  control, removal of drag/fold/float controls, stale preference fallback, and
+  the unchanged mobile dock. No API or database changes.
