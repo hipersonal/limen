@@ -1553,3 +1553,15 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - No records, files, dependencies, or service settings were changed. A media
   service is not justified by this measurement alone. Re-measure with a real
   catalog and backup timings before introducing another storage dependency.
+
+### 62. Give outgoing message bubbles room before the scrollbar
+
+- The bubble interior remains at its established `px-3 py-2` spacing. Changed
+  only the message list's right gutter from 8px to 16px on mobile and 24px on
+  desktop so outgoing bubbles do not sit against the scrollbar.
+- Verified staging in Chromium at 1365px and 390px: computed inline padding is
+  12px per side and block padding 8px; outgoing bubbles end 24px and 16px
+  before the scroll area's content edge respectively. The bundle is served by
+  local Apache with HTTP 200. Read-mark requests were intercepted during the
+  browser inspection, so no message read state changed.
+- Next: get the owner's visual review before another inbox presentation change.

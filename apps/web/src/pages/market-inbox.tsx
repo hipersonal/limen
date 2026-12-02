@@ -744,7 +744,7 @@ function Inbox({ userId }: { userId: number }) {
                 </p>
               </div>
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto bg-muted/20 py-4 ps-3 pe-2 sm:ps-5 sm:pe-2">
+            <div className="min-h-0 flex-1 overflow-y-auto bg-muted/20 py-4 ps-3 pe-4 sm:ps-5 sm:pe-6">
               {hasMore && items?.length ? (
                 <div className="mb-4 text-center">
                   <Button
