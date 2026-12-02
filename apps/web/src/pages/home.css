@@ -129,7 +129,7 @@
   }
 
   .limen-map-categories-rail {
-    inset: 0 0 auto;
+    inset: 0 0 6rem;
     z-index: 21;
   }
 

@@ -1270,3 +1270,17 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   JS/CSS bundles and `/api/server` returned HTTP 200; the served bundle has the
   mobile dock and selected-category label. No API or database changes were
   needed. Awaiting the owner's visual review on mobile.
+
+### 49. Restore visibility of the mobile category dock
+
+- The owner reported that the dock was invisible on mobile. The rail's mobile
+  inset used `bottom: auto`, leaving its height unconstrained; the child panel
+  caps its height at `100%`, which could collapse it to zero. Set the rail's
+  bottom inset to 6rem so the panel has a real containing height while leaving
+  the lower search area clear.
+- Web typecheck, ESLint and root-hosted production build passed; the existing
+  MapLibre bundle-size warning remains. Backed up the webroot to
+  `/srv/limen/backups/20261202-122837-mobile-category-dock-height-fix/` and
+  deployed the corrected assets. Public home, JS/CSS bundles and `/api/server`
+  returned HTTP 200; the served CSS contains the bounded rail inset. Awaiting
+  the owner's mobile re-check.

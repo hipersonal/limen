@@ -14,6 +14,9 @@ reads those before merging a release tag (see
 
 ### Added
 
+- Fixed the mobile category dock being hidden: its rail now has a bounded map
+  height, so the panel's `max-block-size` resolves and the collapsed trigger is
+  visible.
 - On mobile, map categories now dock directly under the header in a collapsible
   strip. The collapsed trigger keeps the selected category's icon and name
   visible; choosing a category closes the strip.
