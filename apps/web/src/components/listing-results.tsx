@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Grid2X2, Images, List, Map as MapIcon, Search } from "lucide-react"
 import { ListingDetailLink } from "@/components/listing-detail-link"
+import { ListingCategoryBadges } from "@/components/categories/listing-category-badges"
 
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
@@ -23,8 +24,17 @@ import {
   type ListingSearchSort,
 } from "@/lib/api"
 import { useI18n } from "@/i18n"
+import { useCategoryCatalog } from "@/data/use-category-catalog"
+import { categoryLabel } from "@/data/categories"
+import type { Category } from "@/data/categories"
 
-export function ListingResultRow({ listing }: { listing: ListingConfig }) {
+export function ListingResultRow({
+  listing,
+  categoryCatalog,
+}: {
+  listing: ListingConfig
+  categoryCatalog: Category[]
+}) {
   const { t, locale } = useI18n()
   const { title, price } = listingText(listing, t, locale)
 
@@ -54,12 +64,23 @@ export function ListingResultRow({ listing }: { listing: ListingConfig }) {
           {price}
           {listing.published?.mode === "both" && ` · ${t("exchange.trueque")}`}
         </span>
+        <ListingCategoryBadges
+          slugs={listing.published?.categories ?? [listing.category]}
+          catalog={categoryCatalog}
+          className="mt-1"
+        />
       </span>
     </ListingDetailLink>
   )
 }
 
-function FullListingResultRow({ listing }: { listing: ListingConfig }) {
+function FullListingResultRow({
+  listing,
+  categoryCatalog,
+}: {
+  listing: ListingConfig
+  categoryCatalog: Category[]
+}) {
   const { t, locale } = useI18n()
   const { title, body, price } = listingText(listing, t, locale)
 
@@ -89,6 +110,11 @@ function FullListingResultRow({ listing }: { listing: ListingConfig }) {
             </span>
           )}
         </span>
+        <ListingCategoryBadges
+          slugs={listing.published?.categories ?? [listing.category]}
+          catalog={categoryCatalog}
+          className="mt-1"
+        />
         {body && (
           <span className="mt-1 line-clamp-2 text-sm break-words text-muted-foreground">
             {body}
@@ -139,6 +165,7 @@ export function ListingResults({
   search?: ListingSearchParams
 }) {
   const { t, locale } = useI18n()
+  const categoryCatalog = useCategoryCatalog()
   const [format, setFormat] = useState<Format>("list")
   const [order, setOrder] = useState<Order>(
     distanceBySlug ? "nearest" : "newest"
@@ -187,13 +214,22 @@ export function ListingResults({
         [
           title,
           body,
-          t(`category.${listing.category}`),
+          ...(listing.published?.categories ?? [listing.category]).map(
+            (slug) => {
+              const category = categoryCatalog.categories.find(
+                (entry) => entry.slug === slug
+              )
+              return category
+                ? categoryLabel(category, locale, t)
+                : t(`category.${slug}`)
+            }
+          ),
           ...(listing.published?.tags ?? []),
         ].join(" ")
       )
       return terms.every((term) => fields.includes(term))
     })
-  }, [sorted, query, t, locale])
+  }, [sorted, query, t, locale, categoryCatalog.categories])
   const pagination = useListingPagination(results, 10)
   const scrollBody = useRef<HTMLDivElement>(null)
 
@@ -258,7 +294,9 @@ export function ListingResults({
     1,
     Math.ceil(visibleTotal / (search ? serverPageSize : pagination.pageSize))
   )
-  const visiblePage = search ? Math.min(serverPage, visiblePageCount) : pagination.page
+  const visiblePage = search
+    ? Math.min(serverPage, visiblePageCount)
+    : pagination.page
 
   function goToPage(page: number) {
     if (search) setServerPage(page)
@@ -336,7 +374,9 @@ export function ListingResults({
             >
               <option value="all">{t("listingResults.kindAll")}</option>
               <option value="goods">{t("listingResults.kindGoods")}</option>
-              <option value="services">{t("listingResults.kindServices")}</option>
+              <option value="services">
+                {t("listingResults.kindServices")}
+              </option>
             </select>
           )}
           <select
@@ -402,7 +442,10 @@ export function ListingResults({
           <ul className="w-full divide-y">
             {visibleResults.map((listing) => (
               <li key={listing.slug}>
-                <FullListingResultRow listing={listing} />
+                <FullListingResultRow
+                  listing={listing}
+                  categoryCatalog={categoryCatalog.categories}
+                />
               </li>
             ))}
           </ul>
@@ -418,7 +461,10 @@ export function ListingResults({
               if (format === "cards") {
                 return (
                   <li key={listing.slug}>
-                    <ListingCard listing={listing} />
+                    <ListingCard
+                      listing={listing}
+                      categoryCatalog={categoryCatalog.categories}
+                    />
                   </li>
                 )
               }

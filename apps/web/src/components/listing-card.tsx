@@ -1,4 +1,5 @@
 import { ListingDetailLink } from "@/components/listing-detail-link"
+import { ListingCategoryBadges } from "@/components/categories/listing-category-badges"
 import { Coins, MapPin, Repeat } from "lucide-react"
 import { cva, type VariantProps } from "class-variance-authority"
 
@@ -26,6 +27,7 @@ import {
   type ExchangeTone,
   type ListingConfig,
 } from "@/data/listings"
+import type { Category } from "@/data/categories"
 import { useI18n } from "@/i18n"
 import { LIMEN_CARD_SURFACE } from "@/lib/card-surface"
 
@@ -113,6 +115,7 @@ export function ListingCard({
   listing,
   size = "xl",
   showIdentity = true,
+  categoryCatalog = [],
   className,
 }: {
   listing: ListingConfig
@@ -121,6 +124,7 @@ export function ListingCard({
    *  say whose listings these are (the vendor profile), where repeating the
    *  byline on every card is noise. */
   showIdentity?: boolean
+  categoryCatalog?: Category[]
   className?: string
 }) {
   const { t, locale } = useI18n()
@@ -209,18 +213,26 @@ export function ListingCard({
         </CardAction>
       </CardHeader>
 
-      {cfg.showBody && (
+      {((listing.published?.categories?.length ?? 0) > 0 ||
+        listing.category) && (
         <CardContent>
-          <ListingDetailLink to={href} className="contents">
-            <p
-              className={cn(
-                "m-0 text-[length:var(--typography-body-medium-size)] leading-[var(--typography-body-medium-line-height)] text-muted-foreground",
-                size === "rg" && "line-clamp-2"
-              )}
-            >
-              {body}
-            </p>
-          </ListingDetailLink>
+          <ListingCategoryBadges
+            slugs={listing.published?.categories ?? [listing.category]}
+            catalog={categoryCatalog}
+            limit={3}
+          />
+          {cfg.showBody && (
+            <ListingDetailLink to={href} className="contents">
+              <p
+                className={cn(
+                  "m-0 text-[length:var(--typography-body-medium-size)] leading-[var(--typography-body-medium-line-height)] text-muted-foreground",
+                  size === "rg" && "line-clamp-2"
+                )}
+              >
+                {body}
+              </p>
+            </ListingDetailLink>
+          )}
         </CardContent>
       )}
 

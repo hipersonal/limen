@@ -18,6 +18,7 @@ import maplibregl from "@/lib/maplibre"
 import { ListingPagination } from "@/components/listing-pagination"
 import { useListingPagination } from "@/hooks/use-listing-pagination"
 import { ListingResultRow } from "@/components/listing-results"
+import { ListingCategoryBadges } from "@/components/categories/listing-category-badges"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Badge } from "@workspace/ui/components/badge"
@@ -31,6 +32,7 @@ import {
 } from "@/data/nearby-listings"
 import { listingText, type ListingConfig } from "@/data/listings"
 import { useI18n } from "@/i18n"
+import { useCategoryCatalog } from "@/data/use-category-catalog"
 
 import {
   listingAreaFeatures,
@@ -328,7 +330,10 @@ export function LimenMap({
     })
   }, [origin, radius, mapReady, heatmap])
 
-  React.useEffect(() => invalidateLocationRequests, [city.id, invalidateLocationRequests])
+  React.useEffect(
+    () => invalidateLocationRequests,
+    [city.id, invalidateLocationRequests]
+  )
 
   React.useEffect(() => {
     if (!navigator.geolocation) return
@@ -894,27 +899,25 @@ export function LimenMap({
             aria-live="polite"
             className="text-center text-xs text-muted-foreground"
           >
-            {nearbyLoading ? (
-              t("market.loading")
-            ) : nearbyFailed ? (
-              t("market.error")
-            ) : (
-              t(
-                picking
-                ? "webListing.pickOriginHint"
-                : locationError
-                  ? "webListing.locationUnavailable"
-                  : originSaveFailed
-                    ? "webListing.originSaveFailed"
-                    : nearbyTotal === 1
-                      ? "webListing.nearbySingle"
-                      : "webListing.nearbyCount",
-              {
-                count: nearbyTotal,
-                radius,
-              }
-              )
-            )}
+            {nearbyLoading
+              ? t("market.loading")
+              : nearbyFailed
+                ? t("market.error")
+                : t(
+                    picking
+                      ? "webListing.pickOriginHint"
+                      : locationError
+                        ? "webListing.locationUnavailable"
+                        : originSaveFailed
+                          ? "webListing.originSaveFailed"
+                          : nearbyTotal === 1
+                            ? "webListing.nearbySingle"
+                            : "webListing.nearbyCount",
+                    {
+                      count: nearbyTotal,
+                      radius,
+                    }
+                  )}
           </p>
         )}
       </div>
@@ -972,6 +975,7 @@ function MapAreaPopup({
   onClose: () => void
 }) {
   const { t } = useI18n()
+  const categoryCatalog = useCategoryCatalog()
   const pagination = useListingPagination(listings, 5)
   const scrollBody = React.useRef<HTMLDivElement>(null)
 
@@ -1038,7 +1042,10 @@ function MapAreaPopup({
           <ul className="m-0 list-none divide-y p-0">
             {pagination.items.map((listing) => (
               <li key={listing.slug}>
-                <ListingResultRow listing={listing} />
+                <ListingResultRow
+                  listing={listing}
+                  categoryCatalog={categoryCatalog.categories}
+                />
               </li>
             ))}
           </ul>
@@ -1065,6 +1072,7 @@ function MapAreaPopup({
 
 function MapPopupCard({ listing }: { listing: ListingConfig }) {
   const { t, locale } = useI18n()
+  const categoryCatalog = useCategoryCatalog()
   const { title, price, meta } = listingText(listing, t, locale)
   return (
     <div className="flex flex-col gap-1">
@@ -1087,6 +1095,11 @@ function MapPopupCard({ listing }: { listing: ListingConfig }) {
       <p className="m-0 text-[length:var(--typography-label-small-size)] leading-[var(--typography-label-small-line-height)] text-muted-foreground">
         {meta}
       </p>
+      <ListingCategoryBadges
+        slugs={listing.published?.categories ?? [listing.category]}
+        catalog={categoryCatalog.categories}
+        className="mt-1"
+      />
       <ListingDetailLink
         to={`/listings/${listing.slug}`}
         className="mt-1 text-[length:var(--typography-label-medium-size)] leading-[var(--typography-label-medium-line-height)] font-semibold text-primary no-underline hover:underline"

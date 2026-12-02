@@ -1,12 +1,39 @@
 import * as React from "react"
 
-import {
-  CATEGORIES,
-  type Category,
-} from "@/data/categories"
+import { CATEGORIES, type Category } from "@/data/categories"
 import { getListingCategories } from "@/lib/api"
 
-function asCategory(category: Awaited<ReturnType<typeof getListingCategories>>[number]): Category {
+const CATALOG_TTL_MS = 30_000
+let pendingCatalog: Promise<Category[]> | null = null
+let cachedCatalog: Category[] | null = null
+let cachedAt = 0
+
+function fetchCategoryCatalog() {
+  if (cachedCatalog && Date.now() - cachedAt < CATALOG_TTL_MS) {
+    return Promise.resolve(cachedCatalog)
+  }
+  if (!pendingCatalog) {
+    pendingCatalog = getListingCategories()
+      .then((items) => {
+        cachedCatalog = [CATEGORIES[0], ...items.map(asCategory)]
+        cachedAt = Date.now()
+        return cachedCatalog
+      })
+      .finally(() => {
+        pendingCatalog = null
+      })
+  }
+  return pendingCatalog
+}
+
+export function invalidateCategoryCatalog() {
+  cachedCatalog = null
+  cachedAt = 0
+}
+
+function asCategory(
+  category: Awaited<ReturnType<typeof getListingCategories>>[number]
+): Category {
   return {
     slug: category.slug,
     nameEs: category.name_es,
@@ -22,18 +49,18 @@ function asCategory(category: Awaited<ReturnType<typeof getListingCategories>>[n
 }
 
 export function useCategoryCatalog() {
-  const [categories, setCategories] = React.useState<Category[]>(() => [
-    CATEGORIES[0],
-  ])
-  const [loading, setLoading] = React.useState(true)
+  const [categories, setCategories] = React.useState<Category[]>(
+    () => cachedCatalog ?? [CATEGORIES[0]]
+  )
+  const [loading, setLoading] = React.useState(() => cachedCatalog === null)
   const [failed, setFailed] = React.useState(false)
 
   React.useEffect(() => {
     let current = true
-    getListingCategories().then(
+    fetchCategoryCatalog().then(
       (items) => {
         if (!current) return
-        setCategories([CATEGORIES[0], ...items.map(asCategory)])
+        setCategories(items)
         setFailed(false)
         setLoading(false)
       },

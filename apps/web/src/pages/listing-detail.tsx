@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react"
-import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom"
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router-dom"
 import { X } from "lucide-react"
 
 import { Badge } from "@workspace/ui/components/badge"
@@ -23,6 +29,8 @@ import {
 } from "@/data/listings"
 import { ApiError, getPublishedListing } from "@/lib/api"
 import { useI18n } from "@/i18n"
+import { useCategoryCatalog } from "@/data/use-category-catalog"
+import { ListingCategoryBadges } from "@/components/categories/listing-category-badges"
 
 export function ListingDetailPage({
   returnToCatalog = false,
@@ -95,10 +103,11 @@ function ListingDetail({
   const navigate = useNavigate()
   const location = useLocation()
   const hasOrigin = Boolean(
-    (location.state as { listingOrigin?: unknown } | null)?.listingOrigin,
+    (location.state as { listingOrigin?: unknown } | null)?.listingOrigin
   )
   const canReturn = returnToCatalog || hasOrigin
   const { t, locale } = useI18n()
+  const categoryCatalog = useCategoryCatalog()
   const { title, author, body, price, meta } = listingText(listing, t, locale)
   const {
     slug,
@@ -186,6 +195,11 @@ function ListingDetail({
                   t("listing.postedBy", { name: author })
                 )}
               </p>
+              <ListingCategoryBadges
+                slugs={listing.published?.categories ?? [listing.category]}
+                catalog={categoryCatalog.categories}
+                className="mt-2"
+              />
             </CardHeader>
 
             <Separator id="listing-detail-separator" />

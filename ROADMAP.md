@@ -36,7 +36,8 @@ before you start.
   server validates it, re-encodes the photos (dropping their GPS tags) and
   stores them. Listings can be classified in multiple configured categories;
   the primary `category` field remains for older clients. Category filtering
-  and deterministic opportunity matching include secondary assignments. The
+  and deterministic opportunity matching include secondary assignments, whose
+  configured labels appear in listing cards, details and map results. The
   Flutter wizard can publish goods or services with photos
   and optional arrangement details; member sign-in is still unavailable.
 - **Web marketplace**: regular members sign in with a password, browse real

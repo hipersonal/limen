@@ -46,7 +46,11 @@ import { listingAreas } from "@/components/limen-map/listing-areas"
 import { ListingCard, type ListingCardSize } from "@/components/listing-card"
 import { categoryLabel, type Category } from "@/data/categories"
 import type { CityConfig } from "@/data/cities"
-import { nearbyMapLimit, type MapPoint, type NearbyRadius } from "@/data/nearby-listings"
+import {
+  nearbyMapLimit,
+  type MapPoint,
+  type NearbyRadius,
+} from "@/data/nearby-listings"
 import type { ListingConfig } from "@/data/listings"
 import type { LayoutBlock, ListingSearchParams } from "@/lib/api"
 import { instanceBlocks } from "@/lib/instance"
@@ -262,7 +266,8 @@ export const HOME_BLOCKS: BlockDef[] = [
       },
     ],
     render: (ctx, options) =>
-      ctx.city && ctx.searchOrigin && (
+      ctx.city &&
+      ctx.searchOrigin && (
         // Figma "section-map": full-width rounded container with the floating
         // search + Explore bar pinned to its bottom edge.
         <section
@@ -306,13 +311,22 @@ export const HOME_BLOCKS: BlockDef[] = [
                 categories={ctx.categories}
               />
             )}
-
           </div>
           {ctx.mapResults && (
             <ListingResults
               listings={explorerListings(ctx)}
-              search={ctx.mapResults.areaKeys ? undefined : ctx.listingSearch ?? undefined}
-              distanceBySlug={ctx.heatmap ? undefined : new Map(ctx.nearby.map(({ listing, km }) => [listing.slug, km]))}
+              search={
+                ctx.mapResults.areaKeys
+                  ? undefined
+                  : (ctx.listingSearch ?? undefined)
+              }
+              distanceBySlug={
+                ctx.heatmap
+                  ? undefined
+                  : new Map(
+                      ctx.nearby.map(({ listing, km }) => [listing.slug, km])
+                    )
+              }
               onBack={() => ctx.setMapResults(null)}
               scopedToArea={ctx.mapResults.areaKeys?.length === 1}
             />
@@ -452,19 +466,28 @@ export const HOME_BLOCKS: BlockDef[] = [
             className={FEED_COLUMN_CLASSES[columns] ?? FEED_COLUMN_CLASSES[4]}
           >
             {ctx.feedFailed && (
-              <p role="alert" className="text-sm text-destructive">{ctx.t("market.error")}</p>
+              <p role="alert" className="text-sm text-destructive">
+                {ctx.t("market.error")}
+              </p>
             )}
             {ctx.feedLoading && ctx.visibleListings.length === 0 && (
-              <p role="status" className="text-sm text-muted-foreground">{ctx.t("market.loading")}</p>
+              <p role="status" className="text-sm text-muted-foreground">
+                {ctx.t("market.loading")}
+              </p>
             )}
-            {!ctx.feedLoading && !ctx.feedFailed && ctx.visibleListings.length === 0 && (
-              <p className="text-sm text-muted-foreground">{ctx.t("listingResults.empty")}</p>
-            )}
+            {!ctx.feedLoading &&
+              !ctx.feedFailed &&
+              ctx.visibleListings.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  {ctx.t("listingResults.empty")}
+                </p>
+              )}
             {ctx.visibleListings.map((listing) => (
               <ListingCard
                 key={listing.slug}
                 listing={listing}
                 size={cardSize}
+                categoryCatalog={ctx.categories}
               />
             ))}
           </div>
@@ -473,8 +496,14 @@ export const HOME_BLOCKS: BlockDef[] = [
               {ctx.t("listingResults.count", { count: ctx.feedTotal })}
             </span>
             {ctx.feedHasMore && (
-              <Button variant="outline" onClick={ctx.loadMoreFeed} disabled={ctx.feedLoadingMore}>
-                {ctx.t(ctx.feedLoadingMore ? "market.loading" : "home.loadMore")}
+              <Button
+                variant="outline"
+                onClick={ctx.loadMoreFeed}
+                disabled={ctx.feedLoadingMore}
+              >
+                {ctx.t(
+                  ctx.feedLoadingMore ? "market.loading" : "home.loadMore"
+                )}
               </Button>
             )}
           </div>

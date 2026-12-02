@@ -1002,6 +1002,26 @@ reversible foundations continues meanwhile.
   Django system checks. This touches neither the schema nor any external
   database.
 
+### 36. Show secondary categories across discovery surfaces
+
+- Added instance-configured category labels to listing cards, the Explorer's
+  list/cards, listing detail, and both single-item and paginated map popups.
+  Cards show up to three labels and a titled `+N` badge for the remainder.
+  Labels honor the current locale and fall back to a slug if a saved category
+  has since been removed from the active catalogue.
+- Explorer refinement now searches all assigned category slugs and localized
+  names in addition to listing text and tags. The API does the same in SQL for
+  paginated results, and retains `DISTINCT` to prevent category joins from
+  duplicating a listing. The taxonomy hook shares in-flight lookups, caches
+  for 30 seconds across cards/popups, and invalidates after an operator saves
+  category changes.
+- Verification: all 339 API tests passed (333 run, 6 expected skips), including
+  a regression test that finds a listing by the configured name of a secondary
+  category. Ruff, formatting, migration consistency and Django checks passed.
+  Web ESLint, TypeScript and Vite production build passed; the existing large
+  MapLibre bundle warning remains. No schema change or external DB write was
+  made.
+
 ## Next concrete objective
 
 Flutter and Dart are not installed in this working environment, so mobile

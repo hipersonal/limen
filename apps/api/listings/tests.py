@@ -505,6 +505,18 @@ class ReadListingTests(TestCase):
         self.assertEqual(modern.status_code, 200, modern.content)
         self.assertEqual(set(modern.json()["categories"]), {"food", "garden"})
 
+    def test_text_search_finds_a_secondary_category_by_its_configured_name(self):
+        ListingCategoryAssignment.objects.create(
+            listing=self.listing, category=ListingCategory.objects.get(slug="pets")
+        )
+
+        response = self.client.get("/api/market/listings?query=mascotas")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [item["id"] for item in response.json()["items"]], [self.listing.pk]
+        )
+
     def test_only_the_owner_can_set_or_remove_the_public_pin(self):
         url = f"/api/listings/{self.listing.pk}/location"
         point = {"city": "", "lng": -57.55, "lat": -38.0}
