@@ -1721,13 +1721,14 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   take the same row lock before saving and deleting pending notices. Members
   with an explicit matching capacity remain eligible through that separate
   declaration even if they disable listing-based matching.
-- Added a PostgreSQL-only concurrency test that pauses an opt-out transaction
-  after it disables offers, then starts an in-flight fan-out on another
-  connection. It verifies the fan-out waits for the preference lock and then
-  creates no notice. Existing tests continue to cover sequential opt-out,
+- Added PostgreSQL-only concurrency tests for both opt-outs: one pauses an
+  offer-preference transaction before an in-flight offer fan-out, and one
+  pauses a listing-match preference transaction before need fan-out. Each
+  verifies that notification waits for the row lock and creates no notice
+  after opt-out. Existing tests continue to cover sequential opt-out,
   delivered-history retention, deduplication and tag-index matching.
-- Full API suite passed locally on in-memory SQLite (359 tests, 9 skipped);
-  the opt-out race test is skipped there because SQLite has no row-lock
+- Full API suite passed locally on in-memory SQLite (360 tests, 10 skipped);
+  the two opt-out race tests are skipped there because SQLite has no row-lock
   semantics. All five scale fixtures passed again. Django checks, migration
   consistency, Python compilation and `git diff --check` passed. Ruff is
   unavailable. PostgreSQL CI has not run for this local commit.

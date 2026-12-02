@@ -3005,46 +3005,23 @@ class OpportunityCreationQuotaConcurrencyTests(TransactionTestCase):
         self.assertCountEqual(statuses, [201, 429])
         self.assertEqual(MarketNeed.objects.filter(owner=self.owner).count(), 1)
 
-    def test_offer_opt_out_serializes_with_in_flight_notice_fanout(self):
-        OpportunityPreference.objects.create(
-            user=self.owner,
-            receive_offers=True,
-        )
-        MarketInterest.objects.create(
-            owner=self.owner,
-            kind=Listing.Kind.GOODS,
-            category="food",
-            city="",
-        )
-        seller = User.objects.create_user("parallel-seller", "seller-parallel@example.test")
-        listing = Listing.objects.create(
-            owner=seller,
-            title="Oferta concurrente",
-            category="food",
-            mode=Listing.Mode.PESOS,
-            price="100",
-            availability=Listing.Availability.NOW,
-        )
+    def assert_opt_out_serializes_with_fan_out(
+        self, *, preference_field, pending_notice_filter, fan_out
+    ):
         entered_lock = Event()
         acquired_lock = Event()
         lock_recipients = matching._lock_preference_recipients
+        expected_preference_field = preference_field
 
         def observe_preference_lock(user_ids, *, preference_field):
-            if preference_field == "receive_offers":
+            if preference_field == expected_preference_field:
                 entered_lock.set()
             recipients = lock_recipients(
                 user_ids, preference_field=preference_field
             )
-            if preference_field == "receive_offers":
+            if preference_field == expected_preference_field:
                 acquired_lock.set()
             return recipients
-
-        def fan_out():
-            close_old_connections()
-            try:
-                return matching.notify_listing_interests(listing)
-            finally:
-                close_old_connections()
 
         with patch(
             "listings.matching._lock_preference_recipients",
@@ -3055,12 +3032,12 @@ class OpportunityCreationQuotaConcurrencyTests(TransactionTestCase):
                     preference = OpportunityPreference.objects.select_for_update().get(
                         user=self.owner
                     )
-                    preference.receive_offers = False
-                    preference.save(update_fields=["receive_offers", "updated_at"])
+                    setattr(preference, preference_field, False)
+                    preference.save(update_fields=[preference_field, "updated_at"])
                     OpportunityNotice.objects.filter(
                         recipient=self.owner,
-                        listing__isnull=False,
                         delivered_at__isnull=True,
+                        **pending_notice_filter,
                     ).delete()
                     fan_out_result = pool.submit(fan_out)
                     self.assertTrue(entered_lock.wait(timeout=5))
@@ -3068,10 +3045,89 @@ class OpportunityCreationQuotaConcurrencyTests(TransactionTestCase):
 
                 self.assertEqual(fan_out_result.result(timeout=5), 0)
 
+    def test_offer_opt_out_serializes_with_in_flight_notice_fanout(self):
+        OpportunityPreference.objects.create(user=self.owner, receive_offers=True)
+        MarketInterest.objects.create(
+            owner=self.owner,
+            kind=Listing.Kind.GOODS,
+            category="food",
+            city="",
+        )
+        seller = User.objects.create_user(
+            "parallel-seller", "seller-parallel@example.test"
+        )
+        listing = Listing.objects.create(
+            owner=seller,
+            title="Oferta concurrente",
+            category="food",
+            mode=Listing.Mode.PESOS,
+            price="100",
+            availability=Listing.Availability.NOW,
+        )
+
+        def fan_out():
+            close_old_connections()
+            try:
+                return matching.notify_listing_interests(listing)
+            finally:
+                close_old_connections()
+
+        self.assert_opt_out_serializes_with_fan_out(
+            preference_field="receive_offers",
+            pending_notice_filter={"listing__isnull": False},
+            fan_out=fan_out,
+        )
         self.assertFalse(
             OpportunityNotice.objects.filter(
                 recipient=self.owner,
                 listing=listing,
+                delivered_at__isnull=True,
+            ).exists()
+        )
+
+    def test_need_opt_out_serializes_with_in_flight_notice_fanout(self):
+        OpportunityPreference.objects.create(
+            user=self.owner,
+            receive_listing_matches=True,
+        )
+        listing = Listing.objects.create(
+            owner=self.owner,
+            title="Reparación de bicicletas",
+            kind=Listing.Kind.SERVICES,
+            category="services",
+            tags=["repair"],
+            mode=Listing.Mode.BOTH,
+            availability=Listing.Availability.NOW,
+        )
+        requester = User.objects.create_user(
+            "parallel-requester", "requester-parallel@example.test"
+        )
+        need = MarketNeed.objects.create(
+            owner=requester,
+            title="Necesito reparar una bicicleta",
+            kind=MarketNeed.Kind.SERVICES,
+            category="services",
+            tags=["repair"],
+            city="",
+            expires_at=timezone.now() + timedelta(days=3),
+        )
+
+        def fan_out():
+            close_old_connections()
+            try:
+                return matching.notify_need(need)
+            finally:
+                close_old_connections()
+
+        self.assert_opt_out_serializes_with_fan_out(
+            preference_field="receive_listing_matches",
+            pending_notice_filter={"need__isnull": False},
+            fan_out=fan_out,
+        )
+        self.assertFalse(
+            OpportunityNotice.objects.filter(
+                recipient=self.owner,
+                need=need,
                 delivered_at__isnull=True,
             ).exists()
         )
