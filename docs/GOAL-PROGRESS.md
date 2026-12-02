@@ -1908,3 +1908,23 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   returned 200 for `/` and `/api/openapi.json`, and the private interests route
   returned the expected 401 without a session. Deployed files match the clone;
   no staging rows or schema were changed.
+
+### 79. Keep UI-inventory sample data out of the member-facing app
+
+- Audited the sample `LISTINGS`, `VENDORS` and `CATEGORY_DIRECTORY` imports.
+  They render in the explicitly titled UI-inventory specimens; normal home,
+  listing-detail and seller-profile pages use published listings and seller
+  profile APIs. The inventory route was nevertheless public, so its example
+  ratings, contacts and listings could be mistaken for staging records.
+- Moved the inventory to `/admin/ui-inventory` behind the existing
+  superuser-auth guard. `/kitchen-sink` redirects to that protected route so
+  old links do not expose the examples. No listing data, API or database
+  schema changed.
+- Web typecheck, ESLint and production build passed. Browser automation is not
+  installed in this workspace; the built router contains the legacy redirect
+  and the existing `RequireAdminAuth` guard. Backed up the staging webroot at
+  `/srv/limen/backups/20261202T211950Z-admin-ui-inventory-route/www.tar` and
+  deployed the root-hosted bundle. HTTPS returned 200 for `/`, both inventory
+  paths and the new JS/CSS assets. No API restart or database change. The HTTP
+  smoke check confirms route serving; an interactive browser check of the
+  login/authorization redirect remains pending.

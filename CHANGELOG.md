@@ -19,6 +19,10 @@ matching behavior.
 
 ### Added
 
+- The sample-data UI inventory is now restricted to superusers at
+  `/admin/ui-inventory`; the old `/kitchen-sink` path redirects there.
+  Marketplace listing and seller routes continue to read database-backed API
+  data. No migration.
 - Pausing or deleting a saved offer interest now removes undelivered offer
   notices that no longer match any active interest. Delivered notices remain,
   and a pending notice is retained when another active interest still matches

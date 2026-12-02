@@ -114,7 +114,10 @@ export function App() {
           />
           <Route path="/opportunities" element={<OpportunitiesPage />} />
           <Route path="/vendors/:slug" element={<VendorProfilePage />} />
-          <Route path="/kitchen-sink" element={<KitchenSinkPage />} />
+          <Route
+            path="/kitchen-sink"
+            element={<Navigate to="/admin/ui-inventory" replace />}
+          />
 
           {/* Pages a deployment adds under src/instance/routes (docs/INSTANCES.md).
           Empty in Limen itself. */}
@@ -128,6 +131,14 @@ export function App() {
           <Route element={<AdminThemeRoot />}>
             <Route path="/admin/login" element={<AdminLoginPage />} />
             <Route path="/admin/register" element={<AdminRegisterPage />} />
+            <Route
+              path="/admin/ui-inventory"
+              element={
+                <RequireAdminAuth>
+                  <KitchenSinkPage />
+                </RequireAdminAuth>
+              }
+            />
             <Route
               path="/admin"
               element={
