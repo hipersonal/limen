@@ -1344,3 +1344,18 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   and deployed frontend assets only. Chromium verified header alignment, no
   desktop summary caret or resize handle, left/right docking, and the mobile
   category toggle. No API or database changes.
+
+### 54. Minimize the desktop category dock and use two columns
+
+- Restored a compact desktop minimize/expand affordance after review: the dock
+  narrows to 48px and shows the selected category icon; clicking it restores
+  the 256px panel. The minimized preference persists in local storage. The
+  expanded desktop category grid now has two columns, and left/right docking
+  controls share the title row. Mobile keeps its separate collapsible strip.
+- Web typecheck, ESLint, root-hosted production build and `git diff --check`
+  passed; the existing large MapLibre chunk warning remains. Backed up the
+  staging webroot to
+  `/srv/limen/backups/20261202T161214Z-desktop-category-minimize-two-columns/`
+  and deployed web assets only. Chromium verified expanded/minimized widths,
+  two-column grid, selected-category accessible name, preference persistence,
+  both dock sides and unchanged mobile behavior. No API or database changes.

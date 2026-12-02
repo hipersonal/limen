@@ -230,6 +230,7 @@ function explorerListings(ctx: HomeBlockContext) {
 type MapCategoriesDockSide = "left" | "right"
 
 const MAP_CATEGORIES_DOCK_KEY = "limen.map.categories.dockSide"
+const MAP_CATEGORIES_MINIMIZED_KEY = "limen.map.categories.minimized"
 
 function readMapCategoriesDockSide(): MapCategoriesDockSide {
   try {
@@ -241,6 +242,14 @@ function readMapCategoriesDockSide(): MapCategoriesDockSide {
   return "right"
 }
 
+function readMapCategoriesMinimized() {
+  try {
+    return localStorage.getItem(MAP_CATEGORIES_MINIMIZED_KEY) === "true"
+  } catch {
+    return false
+  }
+}
+
 // eslint-disable-next-line react-refresh/only-export-components
 function MapBlockView({
   ctx,
@@ -250,6 +259,9 @@ function MapBlockView({
   showCategories: boolean
 }) {
   const [dockSide, setDockSide] = React.useState(readMapCategoriesDockSide)
+  const [categoriesMinimized, setCategoriesMinimized] = React.useState(
+    readMapCategoriesMinimized
+  )
 
   const updateDockSide = (side: MapCategoriesDockSide) => {
     setDockSide(side)
@@ -260,10 +272,19 @@ function MapBlockView({
     }
   }
 
+  const updateCategoriesMinimized = (minimized: boolean) => {
+    setCategoriesMinimized(minimized)
+    try {
+      localStorage.setItem(MAP_CATEGORIES_MINIMIZED_KEY, String(minimized))
+    } catch {
+      // Keep the minimized state in memory when browser storage is unavailable.
+    }
+  }
+
   if (!ctx.city || !ctx.searchOrigin) return null
 
   const effectiveDock = showCategories ? dockSide : "none"
-  const dockWidth = showCategories ? 256 : 0
+  const dockWidth = showCategories ? (categoriesMinimized ? 48 : 256) : 0
 
   return (
     <section
@@ -313,6 +334,8 @@ function MapBlockView({
             categories={ctx.categories}
             dockSide={dockSide}
             onDockSideChange={updateDockSide}
+            minimized={categoriesMinimized}
+            onMinimizedChange={updateCategoriesMinimized}
           />
         )}
       </div>

@@ -155,6 +155,10 @@
     border-radius: 0;
   }
 
+  #home-map-section .limen-map-categories [role="group"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .limen-map-categories-dock-controls {
     display: flex;
     flex: 0 0 auto;
@@ -167,6 +171,24 @@
     justify-content: space-between;
     gap: var(--space-2);
     padding: var(--space-2) var(--space-2) var(--space-1) var(--space-3);
+  }
+
+  .limen-map-categories-minimized-trigger {
+    display: flex;
+    inline-size: 100%;
+    min-block-size: 5rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-radius: 0;
+    font-size: var(--type-size-lg);
+  }
+
+  .limen-map-categories-minimized-trigger svg {
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
   }
 }
 

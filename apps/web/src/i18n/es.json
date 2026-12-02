@@ -347,6 +347,8 @@
     "mapCategoryFilter": "Categoría",
     "mapDockCategoriesLeft": "Acoplar categorías a la izquierda",
     "mapDockCategoriesRight": "Acoplar categorías a la derecha",
+    "mapMinimizeCategories": "Minimizar panel de categorías",
+    "mapExpandCategories": "Expandir panel de categorías",
     "mapNoCity": "El mapa todavía no tiene una localidad configurada.",
     "mapUnavailable": "No se pudo cargar la configuración del mapa.",
     "loadErrorFeed": "No se pudieron cargar los anuncios.",

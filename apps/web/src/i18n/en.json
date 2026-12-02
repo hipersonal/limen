@@ -347,6 +347,8 @@
     "mapCategoryFilter": "Category",
     "mapDockCategoriesLeft": "Dock categories to the left",
     "mapDockCategoriesRight": "Dock categories to the right",
+    "mapMinimizeCategories": "Minimize categories panel",
+    "mapExpandCategories": "Expand categories panel",
     "mapNoCity": "No location has been configured for the map yet.",
     "mapUnavailable": "The map configuration could not be loaded.",
     "loadErrorFeed": "Listings could not be loaded.",

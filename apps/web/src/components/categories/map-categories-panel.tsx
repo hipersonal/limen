@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react"
-import { ChevronDown, PanelLeft, PanelRight } from "lucide-react"
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  PanelLeft,
+  PanelLeftClose,
+  PanelRight,
+  PanelRightClose,
+} from "lucide-react"
 
 import { Button } from "@workspace/ui/components/button"
 
@@ -15,12 +23,16 @@ export function MapCategoriesPanel({
   categories,
   dockSide,
   onDockSideChange,
+  minimized,
+  onMinimizedChange,
 }: {
   category: string
   setCategory: (category: string) => void
   categories: Category[]
   dockSide: "left" | "right"
   onDockSideChange: (side: "left" | "right") => void
+  minimized: boolean
+  onMinimizedChange: (minimized: boolean) => void
 }) {
   const { t, locale } = useI18n()
   const selectedCategory = categories.find(({ slug }) => slug === category)
@@ -52,7 +64,11 @@ export function MapCategoriesPanel({
   )
 
   return (
-    <div className="limen-map-categories-rail" data-dock-side={dockSide}>
+    <div
+      className="limen-map-categories-rail"
+      data-dock-side={dockSide}
+      data-dock-minimized={minimized || undefined}
+    >
       <div id="home-map-categories" className="limen-map-categories">
         {isMobile ? (
           <details
@@ -76,6 +92,22 @@ export function MapCategoriesPanel({
             </summary>
             {grid}
           </details>
+        ) : minimized ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="limen-map-categories-minimized-trigger"
+            aria-label={`${t("webListing.mapExpandCategories")}: ${selectedLabel}`}
+            title={`${t("home.categoriesHeading")} · ${selectedLabel}`}
+            onClick={() => onMinimizedChange(false)}
+          >
+            <span aria-hidden="true">{selected.emoji}</span>
+            {dockSide === "left" ? (
+              <ChevronRight aria-hidden="true" />
+            ) : (
+              <ChevronLeft aria-hidden="true" />
+            )}
+          </Button>
         ) : (
           <>
             <div className="limen-map-categories-desktop-header">
@@ -110,6 +142,20 @@ export function MapCategoriesPanel({
                   onClick={() => onDockSideChange("right")}
                 >
                   <PanelRight aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={t("webListing.mapMinimizeCategories")}
+                  title={t("webListing.mapMinimizeCategories")}
+                  onClick={() => onMinimizedChange(true)}
+                >
+                  {dockSide === "left" ? (
+                    <PanelLeftClose aria-hidden="true" />
+                  ) : (
+                    <PanelRightClose aria-hidden="true" />
+                  )}
                 </Button>
               </div>
             </div>
