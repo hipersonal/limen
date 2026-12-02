@@ -802,6 +802,55 @@ def my_listings(request, response: HttpResponse, offset: int = Query(0, ge=0)):
     ]
 
 
+@market_router.get(
+    "/favorites/page",
+    auth=session_auth,
+    response={200: ListingPageOut, 400: ErrorOut},
+)
+def favorite_page(
+    request,
+    response: HttpResponse,
+    query: str = Query(""),
+    sort: str = Query("newest"),
+    limit: int = Query(24, ge=1, le=SEARCH_PAGE_SIZE_MAX),
+    offset: int = Query(0, ge=0),
+):
+    """Search and paginate only this session user's visible favorites."""
+    query = query.strip()
+    if len(query) > SEARCH_TEXT_MAX:
+        return 400, {"detail": "search_text_too_long"}
+    if sort not in {"newest", "oldest", "price_asc", "price_desc"}:
+        return 400, {"detail": "invalid_sort"}
+
+    ordering = {
+        "newest": ("-created_at", "-pk"),
+        "oldest": ("created_at", "pk"),
+        "price_asc": (F("price").asc(nulls_last=True), "pk"),
+        "price_desc": (F("price").desc(nulls_last=True), "pk"),
+    }
+    queryset = apply_text_filter(
+        _visible().filter(favorite__user=request.auth), query
+    ).distinct()
+    total = queryset.count()
+    page_ids = list(
+        queryset.order_by(*ordering[sort]).values_list("pk", flat=True)[
+            offset : offset + limit
+        ]
+    )
+    page = queryset.filter(pk__in=page_ids)
+    by_id = {listing.pk: listing for listing in page}
+    items = [_payload(by_id[listing_id]) for listing_id in page_ids]
+    response["Cache-Control"] = "private, no-store"
+    next_offset = offset + limit if offset + limit < total else None
+    return {
+        "items": items,
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "next_offset": next_offset,
+    }
+
+
 @market_router.get("/favorites", auth=session_auth, response=list[ListingOut])
 def favorites(request):
     return [

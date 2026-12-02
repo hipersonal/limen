@@ -133,7 +133,8 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `DELETE /listings/{id}` | Delete a listing as its owner or a superuser. |
 | `GET /market/sellers/{seller}` | Public seller profile and up to 50 published listings. |
 | `GET /market/my-listings` | The session user's listings, including hidden and owner-paused records, with offset pagination. |
-| `GET /market/favorites` and `GET/PUT/DELETE /market/favorites/{id}` | Private favorites list, saved state, add and remove. The list returns up to 100 items. |
+| `GET /market/favorites/page` | Private, server-side search and pagination of the session user's published favorites (default 24 items, maximum 200; supports text refinement and newest/oldest/price ordering). |
+| `GET /market/favorites` and `GET/PUT/DELETE /market/favorites/{id}` | Backward-compatible favorites list (first 100 items), saved state, add and remove. The web app uses the paginated route. |
 | `GET /market/blocks`, `GET/PUT/DELETE /market/blocks/{member_id}` | Members can privately list, silence or un-silence another active member. A silence is mutual for direct messages, new barter requests and opportunity notices; existing listings and history remain. |
 | `GET /market/messages` and `POST /market/messages/{listing_id}` | Backward-compatible flat inbox (up to 100 messages) and message or reply submission. |
 | `GET /market/messages/conversations`, `GET /market/messages/conversation-list`, `GET /market/messages/conversations/{participant_id}` | Private inbox grouped by the other participant, with unread count and latest message per contact. The legacy summary route remains capped at 100; the web inbox uses `conversation-list` pages (default 50, maximum 100, with `offset`). Chronological thread pages use `before_id` and `limit` (default 50, maximum 100). Message snapshots retain the listing title even when the listing is later removed. |

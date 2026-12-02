@@ -367,6 +367,13 @@ export interface ListingSearchPage {
   next_offset: number | null
 }
 
+export interface FavoriteSearchParams {
+  query?: string
+  sort?: Exclude<ListingSearchSort, "nearest">
+  limit?: number
+  offset?: number
+}
+
 export interface ListingDensityPoint {
   lng: number
   lat: number
@@ -419,6 +426,15 @@ export async function searchPublishedListingPage(params: ListingSearchParams) {
   if (params.limit !== undefined) query.set("limit", String(params.limit))
   if (params.offset !== undefined) query.set("offset", String(params.offset))
   return api<ListingSearchPage>(`/market/listings?${query}`)
+}
+
+export async function searchFavoriteListingPage(params: FavoriteSearchParams) {
+  const query = new URLSearchParams()
+  if (params.query) query.set("query", params.query)
+  if (params.sort) query.set("sort", params.sort)
+  if (params.limit !== undefined) query.set("limit", String(params.limit))
+  if (params.offset !== undefined) query.set("offset", String(params.offset))
+  return api<ListingSearchPage>(`/market/favorites/page?${query}`)
 }
 
 export async function getListingDensity(

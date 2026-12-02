@@ -31,6 +31,10 @@ reads those before merging a release tag (see
   localized “Load more conversations” control. Older conversation summaries
   are no longer hidden by the legacy 100-contact response limit; that original
   API route remains available to existing clients.
+- Favorites now use a private server-side page endpoint, removing the web
+  interface's 100-item ceiling while keeping text refinement, four orderings,
+  page sizes, and all three display formats. The legacy list endpoint remains
+  available to older clients.
 - Fixed the desktop categories panel starting 60px below the map when docked
   left without a city selector.
 - On desktop, the map category panel docks to either side, minimizes to a thin

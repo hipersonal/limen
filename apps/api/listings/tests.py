@@ -20,6 +20,7 @@ from .models import (
     BarterEvent,
     BarterMessage,
     BarterTransaction,
+    Favorite,
     Listing,
     ListingCategory,
     ListingCategoryAssignment,
@@ -1374,6 +1375,86 @@ class MarketTests(TestCase):
         self.assertEqual(len(self.client.get("/api/market/favorites").json()), 1)
         self.assertEqual(self.client.delete(path).json(), {"saved": False})
         self.assertEqual(self.client.get("/api/market/favorites").json(), [])
+
+    def test_favorite_page_searches_sorts_and_paginates_without_the_legacy_cap(self):
+        listings = Listing.objects.bulk_create(
+            [
+                Listing(
+                    owner=self.seller,
+                    title=f"Favorite item {index:03}",
+                    category="goods",
+                    mode=Listing.Mode.PESOS,
+                    price=str(index + 1),
+                    availability=Listing.Availability.TODAY,
+                )
+                for index in range(105)
+            ]
+        )
+        Favorite.objects.bulk_create(
+            [Favorite(user=self.buyer, listing=listing) for listing in listings]
+        )
+        hidden = Listing.objects.create(
+            owner=self.seller,
+            title="Hidden favorite",
+            category="goods",
+            mode=Listing.Mode.PESOS,
+            price="1",
+            availability=Listing.Availability.TODAY,
+            is_published=False,
+        )
+        Favorite.objects.create(user=self.buyer, listing=hidden)
+        other_favorite = Listing.objects.create(
+            owner=self.seller,
+            title="Another member's favorite",
+            category="goods",
+            mode=Listing.Mode.PESOS,
+            price="1",
+            availability=Listing.Availability.TODAY,
+        )
+        Favorite.objects.create(user=self.other, listing=other_favorite)
+
+        self.assertEqual(
+            Client().get("/api/market/favorites/page").status_code, 401
+        )
+        force_sign_in(self.client, self.buyer)
+        first = self.client.get("/api/market/favorites/page?limit=100&sort=oldest")
+        self.assertEqual(first.status_code, 200, first.content)
+        self.assertEqual(first["Cache-Control"], "private, no-store")
+        self.assertEqual(first.json()["total"], 105)
+        self.assertEqual(len(first.json()["items"]), 100)
+        self.assertEqual(first.json()["next_offset"], 100)
+
+        second = self.client.get(
+            "/api/market/favorites/page?limit=100&offset=100&sort=oldest"
+        )
+        self.assertEqual(second.status_code, 200, second.content)
+        self.assertEqual(len(second.json()["items"]), 5)
+        self.assertIsNone(second.json()["next_offset"])
+        all_ids = [item["id"] for item in first.json()["items"] + second.json()["items"]]
+        self.assertEqual(len(set(all_ids)), 105)
+        self.assertNotIn(hidden.pk, all_ids)
+        self.assertNotIn(other_favorite.pk, all_ids)
+
+        searched = self.client.get(
+            "/api/market/favorites/page?query=item%20104&limit=10"
+        )
+        self.assertEqual(searched.status_code, 200, searched.content)
+        self.assertEqual(searched.json()["total"], 1)
+        self.assertEqual(
+            searched.json()["items"][0]["title"], "Favorite item 104"
+        )
+
+        expensive = self.client.get(
+            "/api/market/favorites/page?sort=price_desc&limit=2"
+        )
+        self.assertEqual(
+            [item["price"] for item in expensive.json()["items"]],
+            ["105.00", "104.00"],
+        )
+
+        legacy = self.client.get("/api/market/favorites")
+        self.assertEqual(legacy.status_code, 200, legacy.content)
+        self.assertEqual(len(legacy.json()), 100)
 
     def test_only_participants_can_read_and_reply_to_messages(self):
         buyer = Client()

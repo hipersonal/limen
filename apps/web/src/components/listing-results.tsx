@@ -18,7 +18,9 @@ import {
   type ListingConfig,
 } from "@/data/listings"
 import {
+  searchFavoriteListingPage,
   searchPublishedListingPage,
+  type FavoriteSearchParams,
   type ListingKind,
   type ListingSearchParams,
   type ListingSearchSort,
@@ -155,6 +157,7 @@ export function ListingResults({
   emptyMessage,
   distanceBySlug,
   search,
+  favoriteSearch = false,
 }: {
   listings: ListingConfig[]
   onBack?: () => void
@@ -163,6 +166,7 @@ export function ListingResults({
   emptyMessage?: string
   distanceBySlug?: ReadonlyMap<string, number>
   search?: ListingSearchParams
+  favoriteSearch?: boolean
 }) {
   const { t, locale } = useI18n()
   const categoryCatalog = useCategoryCatalog()
@@ -242,22 +246,50 @@ export function ListingResults({
           ? "price_desc"
           : order
   const serverParams = useMemo(() => {
-    if (!search) return null
-    return {
-      ...search,
-      ...(kindFilter === "all" ? {} : { kind: kindFilter }),
-      query: [search.query, query].filter(Boolean).join(" "),
-      sort: serverSort,
-      limit: serverPageSize,
-      offset: (serverPage - 1) * serverPageSize,
-    } satisfies ListingSearchParams
-  }, [search, query, kindFilter, serverSort, serverPage, serverPageSize])
+    if (search) {
+      return {
+        mode: "search" as const,
+        params: {
+          ...search,
+          ...(kindFilter === "all" ? {} : { kind: kindFilter }),
+          query: [search.query, query].filter(Boolean).join(" "),
+          sort: serverSort,
+          limit: serverPageSize,
+          offset: (serverPage - 1) * serverPageSize,
+        } satisfies ListingSearchParams,
+      }
+    }
+    if (favoriteSearch) {
+      return {
+        mode: "favorites" as const,
+        params: {
+          query,
+          sort: serverSort === "nearest" ? "newest" : serverSort,
+          limit: serverPageSize,
+          offset: (serverPage - 1) * serverPageSize,
+        } satisfies FavoriteSearchParams,
+      }
+    }
+    return null
+  }, [
+    search,
+    favoriteSearch,
+    query,
+    kindFilter,
+    serverSort,
+    serverPage,
+    serverPageSize,
+  ])
   const serverKey = serverParams ? JSON.stringify(serverParams) : ""
 
   useEffect(() => {
     if (!serverParams) return
     let current = true
-    searchPublishedListingPage(serverParams).then(
+    const request =
+      serverParams.mode === "search"
+        ? searchPublishedListingPage(serverParams.params)
+        : searchFavoriteListingPage(serverParams.params)
+    request.then(
       (page) => {
         if (current)
           setServerResult({
@@ -277,35 +309,40 @@ export function ListingResults({
     }
   }, [serverParams, serverKey])
 
-  const serverCurrent = search ? serverResult?.key === serverKey : false
-  const serverLoading = Boolean(search && !serverCurrent)
+  const isServerPaginated = Boolean(serverParams)
+  const serverCurrent = isServerPaginated
+    ? serverResult?.key === serverKey
+    : false
+  const serverLoading = Boolean(isServerPaginated && !serverCurrent)
   const serverFailed = Boolean(serverCurrent && serverResult?.failed)
-  const visibleResults = search
+  const visibleResults = isServerPaginated
     ? serverCurrent && serverResult && !serverResult.failed
       ? serverResult.items
       : []
     : pagination.items
-  const visibleTotal = search
+  const visibleTotal = isServerPaginated
     ? serverCurrent && serverResult && !serverResult.failed
       ? serverResult.total
       : 0
     : results.length
   const visiblePageCount = Math.max(
     1,
-    Math.ceil(visibleTotal / (search ? serverPageSize : pagination.pageSize))
+    Math.ceil(
+      visibleTotal / (isServerPaginated ? serverPageSize : pagination.pageSize)
+    )
   )
-  const visiblePage = search
+  const visiblePage = isServerPaginated
     ? Math.min(serverPage, visiblePageCount)
     : pagination.page
 
   function goToPage(page: number) {
-    if (search) setServerPage(page)
+    if (isServerPaginated) setServerPage(page)
     else pagination.setPage(page)
     if (scrollBody.current) scrollBody.current.scrollTop = 0
   }
 
   function changePageSize(size: number) {
-    if (search) {
+    if (isServerPaginated) {
       setServerPageSize(size)
       setServerPage(1)
     } else {
@@ -338,7 +375,7 @@ export function ListingResults({
             {t(
               scopedToArea ? "webListing.areaListings" : "listingResults.count",
               {
-                count: search ? visibleTotal : results.length,
+                count: isServerPaginated ? visibleTotal : results.length,
               }
             )}
           </span>
@@ -356,7 +393,7 @@ export function ListingResults({
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
-              if (search) setServerPage(1)
+              if (isServerPaginated) setServerPage(1)
               else goToPage(1)
             }}
           />
@@ -385,7 +422,7 @@ export function ListingResults({
             value={order}
             onChange={(event) => {
               setOrder(event.target.value as Order)
-              if (search) setServerPage(1)
+              if (isServerPaginated) setServerPage(1)
               else goToPage(1)
             }}
           >
@@ -502,7 +539,7 @@ export function ListingResults({
           <ListingPagination
             page={visiblePage}
             pageCount={visiblePageCount}
-            pageSize={search ? serverPageSize : pagination.pageSize}
+            pageSize={isServerPaginated ? serverPageSize : pagination.pageSize}
             sizes={[10, 25, 50, 100, 200]}
             onPageChange={goToPage}
             onSizeChange={changePageSize}

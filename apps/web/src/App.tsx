@@ -106,12 +106,7 @@ export function App() {
           <Route path="/listings/:slug/edit" element={<PublishPage />} />
           <Route
             path="/favorites"
-            element={
-              <MarketInboxPage
-                kind="favorites"
-                covered={showListingOverCatalog}
-              />
-            }
+            element={<MarketInboxPage kind="favorites" />}
           />
           <Route
             path="/messages"

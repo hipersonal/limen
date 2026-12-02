@@ -16,13 +16,11 @@ import { Button } from "@workspace/ui/components/button"
 import { Textarea } from "@workspace/ui/components/textarea"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
-import { fromPublishedListing } from "@/data/listings"
 import { useI18n } from "@/i18n"
 import { useAdminAuth } from "@/lib/admin-auth"
 import {
   actOnBarter,
   counterBarter,
-  getFavorites,
   getBarterListingOptions,
   getBarterTransactions,
   getMessageConversationListPage,
@@ -41,16 +39,9 @@ import {
   type BarterTransaction,
   type MessageConversation,
   type ListingMessage,
-  type PublishedListing,
 } from "@/lib/api"
 
-export function MarketInboxPage({
-  kind,
-  covered = false,
-}: {
-  kind: "favorites" | "messages"
-  covered?: boolean
-}) {
+export function MarketInboxPage({ kind }: { kind: "favorites" | "messages" }) {
   const { t } = useI18n()
   const { state } = useAdminAuth()
   const location = useLocation()
@@ -99,7 +90,7 @@ export function MarketInboxPage({
         )}
         {state.status === "authenticated" &&
           (isFavorites ? (
-            <Favorites key={state.user.id} covered={covered} />
+            <Favorites key={state.user.id} />
           ) : (
             <Inbox key={state.user.id} userId={state.user.id} />
           ))}
@@ -109,47 +100,17 @@ export function MarketInboxPage({
   )
 }
 
-function Favorites({ covered }: { covered: boolean }) {
+function Favorites() {
   const { t } = useI18n()
   const navigate = useNavigate()
-  const [items, setItems] = useState<PublishedListing[] | null>(null)
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    if (covered) return
-    let current = true
-    getFavorites().then(
-      (data) => {
-        if (current) setItems(data)
-      },
-      () => {
-        if (current) setFailed(true)
-      }
-    )
-    return () => {
-      current = false
-    }
-  }, [covered])
-
-  if (failed)
-    return (
-      <p className="px-3" role="alert">
-        {t("market.error")}
-      </p>
-    )
-  if (!items)
-    return (
-      <p className="px-3" role="status">
-        {t("market.loading")}
-      </p>
-    )
 
   return (
     <div className="relative min-h-0 flex-1">
       <ListingResults
-        listings={items.map(fromPublishedListing)}
+        listings={[]}
         title={t("nav.favorites")}
         emptyMessage={t("market.empty.favorites")}
+        favoriteSearch
         onBack={() => navigate("/")}
       />
     </div>

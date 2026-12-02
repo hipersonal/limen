@@ -1564,4 +1564,26 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   before the scroll area's content edge respectively. The bundle is served by
   local Apache with HTTP 200. Read-mark requests were intercepted during the
   browser inspection, so no message read state changed.
-- Next: get the owner's visual review before another inbox presentation change.
+- Awaiting the owner's visual review before another inbox presentation change.
+
+### 63. Remove the web favorites ceiling with server-side pages
+
+- Added a session-protected endpoint returning a bounded page and exact count
+  of the current user's visible favorites. It supports text refinement and
+  newest, oldest and price ordering, and returns `private, no-store`. The
+  legacy list route remains for existing clients.
+- Reused the complete-body results component for favorites; its three display
+  formats, search, sorting and 10/25/50/100/200 page sizes now work over
+  server-side pages. API tests cover 105 records, pagination continuity,
+  search, price ordering, visibility, user isolation and unauthenticated access.
+- The full API suite passed: 349 tests, 6 skipped. Web lint, typecheck and
+  production build passed. Chromium tested the live authenticated endpoint
+  (200, `private, no-store`, María's real one-favorite response) and a separate
+  browser-intercepted 205-item fixture: 10/200/5 rows across pages, live text
+  refinement and all three formats. The fixture never touched the database.
+- Deployed API and web assets to CT 108; no migrations, dependency changes or
+  database writes. Anonymous access to the new route returns 401. Apache serves
+  the root page and new bundle with 200. Deployment backup:
+  `/srv/limen/backups/20261202T185406Z-favorites-pagination/`.
+- Next: owner can inspect `/favorites` in staging; keep this goal active and
+  wait for product feedback before changing another discovery surface.
