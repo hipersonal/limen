@@ -1557,13 +1557,17 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 ### 62. Give outgoing message bubbles room before the scrollbar
 
 - The bubble interior remains at its established `px-3 py-2` spacing. Changed
-  only the message list's right gutter from 8px to 16px on mobile and 24px on
-  desktop so outgoing bubbles do not sit against the scrollbar.
-- Verified staging in Chromium at 1365px and 390px: computed inline padding is
-  12px per side and block padding 8px; outgoing bubbles end 24px and 16px
-  before the scroll area's content edge respectively. The bundle is served by
-  local Apache with HTTP 200. Read-mark requests were intercepted during the
-  browser inspection, so no message read state changed.
+  only the message list's right gutter. After owner review found the 16px
+  mobile / 24px desktop gap too wide, reduced the gutter to 4px at all
+  breakpoints. This keeps normal interior bubble padding while bringing
+  outgoing bubbles closer to the scrollbar.
+- Web typecheck, ESLint and production build passed. Deployed the static bundle
+  to CT 108 after backing up the webroot at
+  `/srv/limen/backups/20261202T201604Z-message-scroll-gutter/`. HTTPS returned
+  200 for `/messages` and the new JS/CSS bundles; the served CSS contains the
+  4px `pe-1` utility. No API or database changes. This environment has no
+  browser automation, so the final visual check is still pending with the
+  owner.
 - Awaiting the owner's visual review before another inbox presentation change.
 
 ### 63. Remove the web favorites ceiling with server-side pages

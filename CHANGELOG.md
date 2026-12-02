@@ -39,9 +39,9 @@ matching behavior.
   enforces member blocks; no migration is required.
 - General message bubbles have no context heading. Listing and barter context
   references remain inside their bubbles, with the normal internal padding.
-  The chat activity list uses the available width with a 16px mobile and 24px
-  desktop right gutter between outgoing bubbles and the scrollbar. In the
-  Messages composer, the context label and selector share one compact row (or
+  The chat activity list uses the available width and a 4px right gutter
+  between outgoing bubbles and the scrollbar. In the Messages composer, the
+  context label and selector share one compact row (or
   collapse to a single context line when there is only one option); Enter
   submits and Shift+Enter inserts a line break.
 - The Messages contact list now loads in server-side pages of 50, with a
