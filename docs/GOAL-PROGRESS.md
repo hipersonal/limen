@@ -36,23 +36,25 @@ production data was changed.
 | Area | Verified state | Gap, dependency or risk |
 | --- | --- | --- |
 | Goods and service listings | Create/edit, hide, photos, tags, city and approximate location work through the API and web; server-side search pages the public feed. Listing kind (`goods`/`services`) is explicit and searchable. Service offers also carry an optional free-form arrangement/schedule note. | Structured service mode, duration, qualifications and coverage are not modeled. Flutter cannot publish service-kind listings yet. |
-| Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. A 3,000-listing SQLite benchmark returned a page in 3 SQL queries (18.8 ms in this local run). | Category tag aggregation still scans published tag JSON. PostgreSQL benchmark results and real deployment latency are unknown. |
+| Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. A 3,000-listing SQLite benchmark returned a page in 3 SQL queries (18.8 ms in this local run). Category tag aggregation uses a normalized relational projection rather than scanning listing JSON. | PostgreSQL benchmark results and real deployment latency are unknown. |
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | The 3,000-row baseline is SQLite only. No PostGIS dependency is justified by current evidence. |
-| Categories and tags | Categories are stored per instance, operator-editable, and listing writes require an active configured slug. Existing category slugs are preserved by the migration. | The web now consumes the public category API. Tags remain up to eight slug strings in JSON; multi-category assignment and a normalized tag taxonomy are still absent. |
+| Categories and tags | Categories are stored per instance, operator-editable, and listing writes require active configured slugs. Listings support up to ten category assignments while retaining the primary slug for old clients. The web consumes the catalog API and displays all assigned category labels across discovery surfaces. Tags remain up to eight slug strings in JSON, with a normalized relational projection used for aggregation and matching. | PostgreSQL plans for multi-category joins remain unverified. A first-class, operator-managed tag taxonomy is absent; tags are still free-form validated slugs. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
 | Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Future offer notices use the same capped in-app inbox. A 250-interest fixture asserts bounded query count. | No external/background channel, semantic matching or wall-clock/PostgreSQL benchmark. Matching is synchronous and database-local. |
 | Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Members can silence/un-silence other members to stop direct contact and push notices. Listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. | Appeals, member/profile reporting, waitlist, transaction reputation and trust levels are absent. Proxy address attribution depends on `LIMEN_TRUSTED_PROXY_CIDRS`; PostgreSQL concurrency is not yet verified. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
-| Semantic discovery | Text matching and refinement run in the API; visible tags support deterministic matching. | No multiple persisted categories, private shadow-tag model, semantic matching provider interface or local-model integration. Basic exchange must remain independent of AI. |
+| Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map and a publishing wizard. OpenAPI now exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
 | Operations and quality | Django and UI tests run in CI; migrations are checked. Matching query-count fixtures cover 250 interests. Auth throttles and token cleanup use the application database. A PostgreSQL 16 CI job runs the API suite, spatial benchmark and 3,000-listing opportunity fan-out benchmark. | The PostgreSQL job has not been verified from this checkout. Local performance evidence is SQLite only, with no real deployment latency or runtime metrics. Media bytes in the DB increase backup and database costs. |
 
 ### Baseline note
 
-The matrix above records the initial audit and should be read together with the
-incremental sections below. Its Flutter row is historical: section 8 replaces
-the browse gap with a public feed/detail implementation, but Flutter runtime
-verification is still pending because the SDK is absent here.
+The checks below are the initial baseline. The matrix above is maintained as a
+current-state summary and the incremental sections retain historical
+checkpoints. Flutter's original browsing gap was partly closed by section 8:
+it now has public feed/detail browsing, but Flutter runtime verification is
+pending because the SDK is absent here. Member authentication and private
+marketplace parity remain incomplete in Flutter.
 
 ### Baseline checks
 
@@ -1034,3 +1036,24 @@ from the workflow definition. Do not claim mobile parity until native clients
 persist, send, revoke and clear credentials and their platform checks run.
 PostgreSQL deployment measurements and applying pending migrations remain
 unverified.
+
+### 37. Reconcile documentation and rerun locally available checks
+
+- Updated the current-state matrix above to reflect the relational listing-tag
+  projection and persisted multi-category assignments already implemented in
+  sections 29–36. The earlier matrix text contradicted those later verified
+  increments.
+- Re-ran the web production build successfully; the existing large MapLibre
+  chunk warning remains. Web ESLint passed. The repository-wide lint command
+  stops at the Flutter workspace because `flutter` is not installed here.
+- `npm run test:scripts` ran one passing script suite, but the neutral-language
+  checker requires a project denylist configuration and exited before checks;
+  this is an environment/configuration prerequisite, not a content finding.
+- The API suite could not start because Django is not installed in the
+  environment (`python3 manage.py test ...` reports `ModuleNotFoundError`). No
+  dependency installation, external network access, database write, push or
+  deployment was attempted. The working tree remains local to this clone.
+- Next: resume the catalog query-plan and mobile session work when PostgreSQL
+  CI and the Flutter SDK are available. Meanwhile, continue with independent
+  web/API increments whose requirements and verification can be completed in
+  this environment; do not treat the missing tools as evidence of a pass.
