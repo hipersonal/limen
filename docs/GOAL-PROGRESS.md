@@ -2397,3 +2397,27 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - No index migration was justified, and neither the staging database nor code
   changed during this measurement. PostgreSQL plans remain an open operational
   check; no local PostgreSQL or Docker is installed.
+
+### 106. Bound listing photo reads before decoding
+
+- Listing creation and editing previously called `read()` with no byte limit,
+  then checked the resulting allocation against the 10 MB image limit. Added a
+  shared upload helper that rejects known oversized files using Django's
+  parsed size and reads at most 10 MB + 1 byte when the size is absent or
+  inaccurate. Both endpoints preserve the existing `image_too_large` error.
+- Added regression coverage proving known oversized files are rejected before
+  reading and unknown/inaccurate sizes cannot cause an unbounded read. Django
+  checks and migration consistency passed; all 382 API tests passed with 13
+  skips. No schema migration is needed. Ruff remains unavailable here.
+- Backed up the prior API files to
+  `/srv/limen/backups/20261202T234500Z-listing-photo-read-bound/`, deployed
+  `api.py`, `images.py` and `tests.py`, and restarted `limen-api.service`
+  (active). Public `/api/server` and `/api/listings` returned 200; the private
+  `/api/market/my-listings` route returned 401 without a session. All retained
+  HSTS. No migration or database change was made. This bounds application
+  memory per photo; upstream request-body limits remain operator/web-server
+  policy.
+- Staging inspection: try adding or editing a listing with a photo over 10 MB;
+  it should return the existing “image too large” validation without reading
+  the entire file into application memory. Normal image uploads retain the
+  same flow.

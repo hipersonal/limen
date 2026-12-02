@@ -507,7 +507,7 @@ def create_listing(
         return 400, {"detail": "too_many_images"}
     try:
         fields = rules.clean(payload)
-        processed = [images.process(file.read()) for file in files]
+        processed = [images.process_upload(file) for file in files]
     except (rules.ListingError, images.ImageError) as exc:
         return 400, {"detail": str(exc)}
 
@@ -600,7 +600,7 @@ def edit_listing(
             allow_inactive_category=payload.category == current_category,
             allowed_inactive_categories=current_categories,
         )
-        processed = [images.process(file.read()) for file in files]
+        processed = [images.process_upload(file) for file in files]
         with transaction.atomic():
             categories = fields.pop("categories")
             # Update first to hold the write lock through the photo changes.

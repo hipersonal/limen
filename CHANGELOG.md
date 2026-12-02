@@ -27,6 +27,9 @@ matching behavior.
   served by the staging Apache origin now receive the same HSTS policy.
 
 ### Fixed
+- Listing photo uploads now reject known files over 10 MB before reading them
+  into application memory and bound the read when reported size is missing or
+  inaccurate. The error remains `image_too_large`.
 - Opportunity matches now authorize a first private message only after their
   notice has been delivered. Existing conversations remain readable after a
   need closes.

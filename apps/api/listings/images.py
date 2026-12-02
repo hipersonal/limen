@@ -81,3 +81,17 @@ def process(raw: bytes) -> ProcessedImage:
         height=image.height,
         sha256=hashlib.sha256(data).hexdigest(),
     )
+
+
+def process_upload(uploaded) -> ProcessedImage:
+    """Read an upload with a hard byte bound before decoding it.
+
+    Django's ``UploadedFile.size`` is computed while parsing the request, so
+    reject known oversized files without copying them into application memory.
+    Keep the bounded read as a second guard for file-like callers whose size is
+    missing or inaccurate.
+    """
+    size = getattr(uploaded, "size", None)
+    if isinstance(size, int) and size > MAX_UPLOAD_BYTES:
+        raise ImageError("image_too_large")
+    return process(uploaded.read(MAX_UPLOAD_BYTES + 1))

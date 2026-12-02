@@ -263,6 +263,34 @@ class ImageProcessingTests(TestCase):
             images.process(b"\x00" * (images.MAX_UPLOAD_BYTES + 1))
         self.assertEqual(str(ctx.exception), "image_too_large")
 
+    def test_oversized_upload_is_rejected_before_reading_it(self):
+        class OversizedUpload:
+            size = images.MAX_UPLOAD_BYTES + 1
+
+            def read(self, *_args):
+                raise AssertionError("oversized upload should not be read")
+
+        with self.assertRaises(images.ImageError) as ctx:
+            images.process_upload(OversizedUpload())
+        self.assertEqual(str(ctx.exception), "image_too_large")
+
+    def test_upload_read_is_bounded_even_if_reported_size_is_small(self):
+        class MisreportedUpload:
+            size = 1
+
+            def __init__(self):
+                self.requested_bytes = None
+
+            def read(self, size):
+                self.requested_bytes = size
+                return b"x" * size
+
+        upload = MisreportedUpload()
+        with self.assertRaises(images.ImageError) as ctx:
+            images.process_upload(upload)
+        self.assertEqual(upload.requested_bytes, images.MAX_UPLOAD_BYTES + 1)
+        self.assertEqual(str(ctx.exception), "image_too_large")
+
     def test_refuses_absurd_dimensions_before_decoding(self):
         buffer = io.BytesIO()
         Image.new("1", (9_000, 7_000)).save(buffer, format="PNG")
