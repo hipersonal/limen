@@ -25,9 +25,9 @@ before you start.
 - **Clients**: a web app, and a Flutter app that connects to any server its user
   names.
 - **Flutter public browsing**: its home feed now uses the instance's paginated
-  listing search, category and submitted text filters, photos and public
-  listing detail. It has no member session yet, so map result markers and
-  private/member actions remain unavailable.
+  listing search, category, listing-type and submitted text filters, photos
+  and public listing detail. It has no member session yet, so map result
+  markers and private/member actions remain unavailable.
 - **Publishing a listing**: a signed-in user posts a listing with up to six
   photos from `/publish` on the web, classifies it as a good or service, and
   can add free-form arrangement/schedule details to service offers, and uses a

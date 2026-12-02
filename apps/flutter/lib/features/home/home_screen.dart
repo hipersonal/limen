@@ -147,6 +147,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
   String _selectedCategory = 'all';
+  String _selectedKind = 'all';
 
   /// How far the sheet may rise, recomputed each build from the screen and
   /// the header. Held as a field because the scroll callbacks need it and
@@ -212,6 +213,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (_sheet.isAttached) _settle(_sheetMax);
   }
 
+  void _selectKind(String kind) {
+    setState(() => _selectedKind = kind);
+    if (_sheet.isAttached) _settle(_sheetMax);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
@@ -246,6 +252,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ref.read(selectedCityProvider.notifier).select(next),
       selectedCategory: _selectedCategory,
       onCategoryChanged: _selectCategory,
+      selectedKind: _selectedKind,
+      onKindChanged: _selectKind,
       query: _searchQuery,
     );
 

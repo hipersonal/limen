@@ -73,6 +73,8 @@ class MobileBlockContext {
     required this.onCityChanged,
     required this.selectedCategory,
     required this.onCategoryChanged,
+    required this.selectedKind,
+    required this.onKindChanged,
     required this.query,
   });
 
@@ -87,6 +89,8 @@ class MobileBlockContext {
   final ValueChanged<String> onCityChanged;
   final String selectedCategory;
   final ValueChanged<String> onCategoryChanged;
+  final String selectedKind;
+  final ValueChanged<String> onKindChanged;
   final String query;
 }
 
@@ -160,6 +164,8 @@ final kMobileHomeBlocks = <BlockDef>[
       cardSize: blockOption(options, 'cardSize', 'rg'),
       city: ctx.cityId,
       category: ctx.selectedCategory,
+      kind: ctx.selectedKind,
+      onKindChanged: ctx.onKindChanged,
       query: ctx.query,
     ),
   ),
@@ -332,12 +338,16 @@ class _FeedBlock extends ConsumerStatefulWidget {
     required this.cardSize,
     required this.city,
     required this.category,
+    required this.kind,
+    required this.onKindChanged,
     required this.query,
   });
 
   final String cardSize;
   final String city;
   final String category;
+  final String kind;
+  final ValueChanged<String> onKindChanged;
   final String query;
 
   @override
@@ -365,6 +375,7 @@ class _FeedBlockState extends ConsumerState<_FeedBlock> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.city != widget.city ||
         oldWidget.category != widget.category ||
+        oldWidget.kind != widget.kind ||
         oldWidget.query != widget.query) {
       _requestVersion++;
       _items = const [];
@@ -389,6 +400,7 @@ class _FeedBlockState extends ConsumerState<_FeedBlock> {
       final page = await ref.read(apiClientProvider).searchListings(
             city: widget.city,
             category: widget.category == 'all' ? null : widget.category,
+            kind: widget.kind == 'all' ? null : widget.kind,
             query: widget.query.trim().isEmpty ? null : widget.query.trim(),
             limit: _pageSize,
             offset: more ? (_nextOffset ?? 0) : 0,
@@ -428,6 +440,18 @@ class _FeedBlockState extends ConsumerState<_FeedBlock> {
           trailing: _total > 0
               ? Text(_total == 1 ? l.vendorProductsCountOne : l.vendorProductsCount('$_total'))
               : null,
+        ),
+        LimenSegmented<String>(
+          value: widget.kind,
+          onChanged: widget.onKindChanged,
+          options: [
+            LimenSegmentedOption(value: 'all', label: l.categoryAll),
+            LimenSegmentedOption(value: 'goods', label: l.publishWhatGoods),
+            LimenSegmentedOption(
+              value: 'services',
+              label: l.publishWhatServices,
+            ),
+          ],
         ),
         if (_loading && _items.isEmpty)
           const Center(child: Padding(

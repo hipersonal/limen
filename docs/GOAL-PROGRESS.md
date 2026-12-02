@@ -548,6 +548,15 @@ must include an end-to-end user flow before it is called complete.
   not run. API compatibility follows existing optional form fields; no
   backend migration is needed.
 
+### 17. Filter the Flutter feed by listing type
+
+- Added an all/products/services selector to the feed. It passes `kind` to
+  `GET /api/market/listings`, which filters before pagination on the server.
+  Changing kind clears old rows and restarts at offset zero, alongside the
+  existing city, category and text filters.
+- Added an API-client test for the request path and filter query parameter.
+- Flutter tests and analyzer could not run because Flutter/Dart are absent.
+
 ## Current blockers
 
 No technical blocker prevents work. Product policy is still needed before
@@ -557,9 +566,8 @@ reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Run Flutter formatting/analyzer/tests for the publisher when the SDK is
-available, then add a server-backed goods/services filter to the Flutter feed.
-PostgreSQL CI/concurrency and real trusted-proxy verification remain pending;
-no staging configuration may be guessed or changed. Native session design
-remains the dependency for mobile favorites, messaging, opportunities and
-barter.
+Run Flutter formatting/analyzer/tests for the publisher and feed filter when
+the SDK is available. PostgreSQL CI/concurrency and real trusted-proxy
+verification remain pending; no staging configuration may be guessed or
+changed. Native session design remains the dependency for mobile favorites,
+messaging, opportunities and barter.

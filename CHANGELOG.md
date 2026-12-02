@@ -82,6 +82,8 @@ reads those before merging a release tag (see
   now use configurable, database-backed per-account/address rate limits.
 - The Flutter publisher now lets members choose products or services and add
   service arrangement details, using the existing listing API fields.
+- The Flutter public feed can filter products and services using the existing
+  paginated server-side listing search.
 - A PostgreSQL 16 CI job applies migrations and runs the API suite, including
   a row-lock concurrency test that is skipped on SQLite.
 
