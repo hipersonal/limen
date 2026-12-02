@@ -110,7 +110,8 @@ Ranked by what each step unblocks.
    defining abuse controls and criteria; complete the owner withdrawal flow;
    and consider a pluggable storage backend for photos (currently stored in
    the database). The web/API already support proposal, counteroffer, private
-   conversation, explicit states and bilateral completion confirmation.
+   conversation, explicit states, bilateral completion confirmation and an
+   actor-attributed lifecycle event history.
 5. **Consumer sign-up with an emailed one-time code.** Needs an email backend
    setting.
 6. **Moderation follow-through.** Extend review coverage to messages and member

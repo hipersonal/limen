@@ -656,6 +656,31 @@ reversible foundations continues meanwhile.
   migration consistency, Django checks and `git diff --check` passed. Prettier
   validated the edited CI workflow; PostgreSQL CI has not yet run.
 
+### 22. Audit barter lifecycle transitions
+
+- Added `BarterEvent` records for the initial offer, counteroffers, acceptance,
+  rejection, cancellation and each member's completion confirmation. Events
+  retain the actor name snapshot, actor reference, associated offer when
+  relevant, status before/after and timestamp. They are created in the same
+  transaction as each exchange mutation.
+- Participant-only barter responses include the event history; the exchange
+  page now shows attributed status changes and localized timestamps alongside
+  the existing offer list and private conversation. Repeating a completion
+  confirmation is now rejected instead of creating an ambiguous duplicate.
+- Migration `listings.0016_barterevent` adds the history table. Existing rows
+  are not backfilled because prior cancellation/rejection actor attribution
+  cannot be reconstructed reliably; their current status, offers and messages
+  remain available, and new actions are fully attributed.
+- No rating values, public reputation or economic rewards were introduced.
+  These remain subject to community policy and abuse controls.
+- Verification: barter lifecycle tests passed (6 tests); full API suite passed
+  (309 discovered, 306 run, 3 expected skips). Ruff, formatting, migration
+  consistency and Django checks passed. Web lint and production build passed;
+  Vite retains the known large MapLibre bundle warning. OpenAPI and the
+  generated Dart client were refreshed. The migration ran only in the isolated
+  test database; it was not applied to an instance. Flutter analysis and
+  PostgreSQL CI remain unverified here.
+
 ## Next concrete objective
 
 Integrate the new bearer API into Flutter using OS-backed credential storage,

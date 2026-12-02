@@ -25,6 +25,7 @@ from accounts.schemas import ErrorOut
 
 from . import images, matching, rules
 from .models import (
+    BarterEvent,
     BarterMessage,
     BarterOffer,
     BarterTransaction,
@@ -1381,7 +1382,22 @@ def send_message(request, listing_id: int, payload: MessageIn):
     return 201, _message_payload(message)
 
 
+def _record_barter_event(exchange, actor, action, from_status, *, offer=None):
+    return BarterEvent.objects.create(
+        transaction=exchange,
+        actor=actor,
+        actor_name=_public_name(actor),
+        action=action,
+        from_status=from_status,
+        to_status=exchange.status,
+        offer=offer,
+    )
+
+
 def _barter_payload(exchange):
+    events = exchange.events.all()
+    if "events" not in getattr(exchange, "_prefetched_objects_cache", {}):
+        events = events.select_related("actor")
     return {
         "id": exchange.pk,
         "target_listing_id": exchange.target_listing_id,
@@ -1404,6 +1420,19 @@ def _barter_payload(exchange):
                 "created_at": offer.created_at,
             }
             for offer in exchange.offers.select_related("proposed_by").all()
+        ],
+        "events": [
+            {
+                "id": event.pk,
+                "actor_id": event.actor_id,
+                "actor": event.actor_name,
+                "action": event.action,
+                "from_status": event.from_status,
+                "to_status": event.to_status,
+                "offer_id": event.offer_id,
+                "created_at": event.created_at,
+            }
+            for event in events
         ],
         "messages": [
             {
@@ -1438,7 +1467,9 @@ def barters(request):
             Q(requester=request.auth) | Q(listing_owner=request.auth)
         )
         .select_related("requester", "listing_owner", "target_listing")
-        .prefetch_related("offers__proposed_by", "messages__sender")[:100]
+        .prefetch_related("offers__proposed_by", "events__actor", "messages__sender")[
+            :100
+        ]
     )
     return [_barter_payload(exchange) for exchange in exchanges]
 
@@ -1479,11 +1510,18 @@ def create_barter(request, target_listing_id: int, payload: BarterProposalIn):
         requester=request.auth,
         listing_owner=target.owner,
     )
-    BarterOffer.objects.create(
+    offer_record = BarterOffer.objects.create(
         transaction=exchange,
         proposed_by=request.auth,
         offered_listing=offered,
         offered_title=offered.title,
+    )
+    _record_barter_event(
+        exchange,
+        request.auth,
+        BarterEvent.Action.OFFER_CREATED,
+        "",
+        offer=offer_record,
     )
     return 201, _barter_payload(exchange)
 
@@ -1513,11 +1551,18 @@ def barter_offer_action(request, exchange_id: int, payload: BarterActionIn):
         return 400, {"detail": "invalid_listing"}
     current.status = BarterOffer.Status.SUPERSEDED
     current.save(update_fields=["status"])
-    BarterOffer.objects.create(
+    offer_record = BarterOffer.objects.create(
         transaction=exchange,
         proposed_by=request.auth,
         offered_listing=offered,
         offered_title=offered.title,
+    )
+    _record_barter_event(
+        exchange,
+        request.auth,
+        BarterEvent.Action.COUNTEROFFER,
+        exchange.status,
+        offer=offer_record,
     )
     exchange.updated_at = timezone.now()
     exchange.save(update_fields=["updated_at"])
@@ -1534,6 +1579,7 @@ def barter_action(request, exchange_id: int, action: str):
     exchange = _barter_for_user(exchange_id, request.auth, lock=True)
     if exchange is None:
         return 404, {"detail": "not_found"}
+    from_status = exchange.status
     current = exchange.offers.filter(status=BarterOffer.Status.PENDING).last()
     if action in {"accept", "reject"}:
         if (
@@ -1568,13 +1614,21 @@ def barter_action(request, exchange_id: int, action: str):
             if exchange.requester_id == request.auth.pk
             else "owner_confirmed_at"
         )
-        if getattr(exchange, field) is None:
-            setattr(exchange, field, timezone.now())
+        if getattr(exchange, field) is not None:
+            return 400, {"detail": "invalid_barter_state"}
+        setattr(exchange, field, timezone.now())
         if exchange.requester_confirmed_at and exchange.owner_confirmed_at:
             exchange.status = BarterTransaction.Status.COMPLETED
     else:
         return 400, {"detail": "invalid_action"}
     exchange.save()
+    event_action = {
+        "accept": BarterEvent.Action.ACCEPTED,
+        "reject": BarterEvent.Action.REJECTED,
+        "cancel": BarterEvent.Action.CANCELLED,
+        "confirm": BarterEvent.Action.COMPLETION_CONFIRMED,
+    }[action]
+    _record_barter_event(exchange, request.auth, event_action, from_status)
     return _barter_payload(_barter_for_user(exchange_id, request.auth))
 
 

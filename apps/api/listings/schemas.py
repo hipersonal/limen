@@ -238,6 +238,17 @@ class BarterOfferOut(Schema):
     created_at: datetime
 
 
+class BarterEventOut(Schema):
+    id: int
+    actor_id: int | None
+    actor: str
+    action: str
+    from_status: str
+    to_status: str
+    offer_id: int | None
+    created_at: datetime
+
+
 class BarterTransactionOut(Schema):
     id: int
     target_listing_id: int | None
@@ -250,6 +261,7 @@ class BarterTransactionOut(Schema):
     requester_confirmed: bool
     owner_confirmed: bool
     offers: list[BarterOfferOut]
+    events: list[BarterEventOut]
     messages: list[BarterMessageOut]
     created_at: datetime
     updated_at: datetime

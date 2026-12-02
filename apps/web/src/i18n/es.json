@@ -227,6 +227,13 @@
     "bothConfirmed": "Ambas partes confirmaron el intercambio.",
     "confirmationProgress": "Confirmaciones — vos: {requester} · otra parte: {owner}",
     "barterConversation": "Conversación privada",
+    "barterHistory": "Historial del intercambio",
+    "barterEvent": {
+      "accepted": "aceptó una propuesta",
+      "rejected": "rechazó la propuesta",
+      "cancelled": "canceló el intercambio",
+      "completion_confirmed": "confirmó haber realizado el intercambio"
+    },
     "barterMessagePlaceholder": "Escribí un mensaje…",
     "cancelExchange": "Cancelar intercambio",
     "openTargetListing": "Ver publicación original",

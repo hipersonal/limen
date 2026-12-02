@@ -6665,6 +6665,69 @@
         "title": "MessageOut",
         "type": "object"
       },
+      "BarterEventOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "actor_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "from_status": {
+            "title": "From Status",
+            "type": "string"
+          },
+          "to_status": {
+            "title": "To Status",
+            "type": "string"
+          },
+          "offer_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "actor_id",
+          "actor",
+          "action",
+          "from_status",
+          "to_status",
+          "offer_id",
+          "created_at"
+        ],
+        "title": "BarterEventOut",
+        "type": "object"
+      },
       "BarterMessageOut": {
         "properties": {
           "id": {
@@ -6806,6 +6869,13 @@
             "title": "Offers",
             "type": "array"
           },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/BarterEventOut"
+            },
+            "title": "Events",
+            "type": "array"
+          },
           "messages": {
             "items": {
               "$ref": "#/components/schemas/BarterMessageOut"
@@ -6836,6 +6906,7 @@
           "requester_confirmed",
           "owner_confirmed",
           "offers",
+          "events",
           "messages",
           "created_at",
           "updated_at"

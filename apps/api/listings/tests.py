@@ -17,6 +17,7 @@ from accounts.testing import force_sign_in
 
 from . import images, matching
 from .models import (
+    BarterEvent,
     BarterTransaction,
     Listing,
     ListingCategory,
@@ -1694,6 +1695,10 @@ class BarterTransactionTests(TestCase):
         )
         self.assertEqual(response.status_code, 201, response.content)
         exchange_id = response.json()["id"]
+        self.assertEqual(
+            [event["action"] for event in response.json()["events"]],
+            ["offer_created"],
+        )
         response = self.post(
             self.owner,
             f"/api/market/barters/{exchange_id}/offers",
@@ -1704,19 +1709,40 @@ class BarterTransactionTests(TestCase):
         self.assertEqual(
             [offer["status"] for offer in offers], ["superseded", "pending"]
         )
+        self.assertEqual(
+            [event["action"] for event in response.json()["events"]],
+            ["offer_created", "counteroffer"],
+        )
         response = self.post(
             self.requester, f"/api/market/barters/{exchange_id}/actions/accept"
         )
         self.assertEqual(response.json()["status"], "accepted")
+        self.assertEqual(response.json()["events"][-1]["action"], "accepted")
         response = self.post(
             self.requester, f"/api/market/barters/{exchange_id}/actions/confirm"
         )
         self.assertEqual(response.json()["status"], "accepted")
         self.assertTrue(response.json()["requester_confirmed"])
+        self.assertEqual(
+            response.json()["events"][-1]["action"], "completion_confirmed"
+        )
+        self.assertEqual(
+            self.post(
+                self.requester,
+                f"/api/market/barters/{exchange_id}/actions/confirm",
+            ).status_code,
+            400,
+        )
         response = self.post(
             self.owner, f"/api/market/barters/{exchange_id}/actions/confirm"
         )
         self.assertEqual(response.json()["status"], "completed")
+        events = response.json()["events"]
+        self.assertEqual(events[-1]["to_status"], "completed")
+        self.assertEqual(events[-1]["actor_id"], self.owner.pk)
+        self.assertEqual(
+            BarterEvent.objects.filter(transaction_id=exchange_id).count(), 5
+        )
         self.assertEqual(
             BarterTransaction.objects.get(pk=exchange_id).offers.count(), 2
         )
@@ -1745,6 +1771,30 @@ class BarterTransactionTests(TestCase):
             self.other, f"/api/market/barters/{exchange_id}/messages", {"body": "hello"}
         )
         self.assertEqual(response.status_code, 404)
+        cancelled = self.post(
+            self.owner, f"/api/market/barters/{exchange_id}/actions/cancel"
+        )
+        self.assertEqual(cancelled.status_code, 200)
+        self.assertEqual(cancelled.json()["events"][-1]["action"], "cancelled")
+        self.assertEqual(cancelled.json()["events"][-1]["actor_id"], self.owner.pk)
+
+    def test_rejection_is_attributed_and_records_the_status_transition(self):
+        created = self.post(
+            self.requester,
+            f"/api/market/barters/{self.target.pk}",
+            {"offered_listing_id": self.offer.pk},
+        )
+        exchange_id = created.json()["id"]
+        rejected = self.post(
+            self.owner, f"/api/market/barters/{exchange_id}/actions/reject"
+        )
+        self.assertEqual(rejected.status_code, 200)
+        self.assertEqual(rejected.json()["status"], "rejected")
+        event = rejected.json()["events"][-1]
+        self.assertEqual(event["action"], "rejected")
+        self.assertEqual(event["from_status"], "pending")
+        self.assertEqual(event["to_status"], "rejected")
+        self.assertEqual(event["actor_id"], self.owner.pk)
 
     def test_cash_only_target_and_own_listing_are_refused(self):
         cash = Listing.objects.create(

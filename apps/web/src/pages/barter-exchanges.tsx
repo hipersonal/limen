@@ -96,7 +96,7 @@ function ExchangeCard({
   listings: BarterListingOption[]
   reload: () => Promise<void>
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const { state } = useAdminAuth()
   const [selected, setSelected] = useState("")
   const [message, setMessage] = useState("")
@@ -156,6 +156,25 @@ function ExchangeCard({
           </li>
         ))}
       </ol>
+
+      {exchange.events.some((event) => event.action !== "offer_created" && event.action !== "counteroffer") && (
+        <section aria-label={t("market.barterHistory")} className="space-y-2 border-t pt-3">
+          <h3 className="m-0 text-sm font-semibold">{t("market.barterHistory")}</h3>
+          <ol className="space-y-2 ps-5 text-sm">
+            {exchange.events
+              .filter((event) => event.action !== "offer_created" && event.action !== "counteroffer")
+              .map((event) => (
+                <li key={event.id}>
+                  <span className="font-medium">{event.actor}</span>{" "}
+                  {t(`market.barterEvent.${event.action}`)}
+                  <time className="ms-2 text-xs text-muted-foreground" dateTime={event.created_at}>
+                    {new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.created_at))}
+                  </time>
+                </li>
+              ))}
+          </ol>
+        </section>
+      )}
 
       {canRespond && (
         <div className="flex flex-wrap items-center gap-2">

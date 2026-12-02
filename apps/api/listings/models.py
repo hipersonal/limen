@@ -325,6 +325,44 @@ class BarterMessage(models.Model):
         return f"Barter message {self.pk}"
 
 
+class BarterEvent(models.Model):
+    """Append-only record of a barter offer or lifecycle transition."""
+
+    class Action(models.TextChoices):
+        OFFER_CREATED = "offer_created", "Offer created"
+        COUNTEROFFER = "counteroffer", "Counteroffer"
+        ACCEPTED = "accepted", "Accepted"
+        REJECTED = "rejected", "Rejected"
+        CANCELLED = "cancelled", "Cancelled"
+        COMPLETION_CONFIRMED = "completion_confirmed", "Completion confirmed"
+
+    transaction = models.ForeignKey(
+        BarterTransaction, on_delete=models.CASCADE, related_name="events"
+    )
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="barter_events",
+    )
+    actor_name = models.CharField(max_length=150)
+    action = models.CharField(max_length=24, choices=Action.choices)
+    from_status = models.CharField(max_length=12, blank=True, default="")
+    to_status = models.CharField(max_length=12)
+    offer = models.ForeignKey(
+        BarterOffer, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        indexes = [models.Index(fields=["transaction", "created_at"])]
+
+    def __str__(self):
+        return f"Barter event {self.pk}: {self.action}"
+
+
 class MarketNeed(models.Model):
     """A time-bounded request for a good or service from the local network."""
 

@@ -227,6 +227,13 @@
     "bothConfirmed": "Both members confirmed the exchange.",
     "confirmationProgress": "Confirmations — you: {requester} · other member: {owner}",
     "barterConversation": "Private conversation",
+    "barterHistory": "Exchange history",
+    "barterEvent": {
+      "accepted": "accepted an offer",
+      "rejected": "rejected the offer",
+      "cancelled": "cancelled the exchange",
+      "completion_confirmed": "confirmed completing the exchange"
+    },
     "barterMessagePlaceholder": "Write a message…",
     "cancelExchange": "Cancel exchange",
     "openTargetListing": "View original listing",

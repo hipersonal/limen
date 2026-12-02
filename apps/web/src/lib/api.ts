@@ -589,6 +589,17 @@ export interface BarterOffer {
   created_at: string
 }
 
+export interface BarterEvent {
+  id: number
+  actor_id: number | null
+  actor: string
+  action: "offer_created" | "counteroffer" | "accepted" | "rejected" | "cancelled" | "completion_confirmed"
+  from_status: string
+  to_status: string
+  offer_id: number | null
+  created_at: string
+}
+
 export interface BarterMessage {
   id: number
   sender_id: number
@@ -609,6 +620,7 @@ export interface BarterTransaction {
   requester_confirmed: boolean
   owner_confirmed: boolean
   offers: BarterOffer[]
+  events: BarterEvent[]
   messages: BarterMessage[]
   created_at: string
   updated_at: string

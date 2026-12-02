@@ -55,9 +55,11 @@ listings as an offer. The resulting negotiation should bring together:
 - Confirmation of the exchange and a later rating.
 
 This flow structures offers, counteroffers, negotiation messages and bilateral
-completion confirmation, with an auditable transaction history. Members can
-choose one of their own published listings as the offer. Post-transaction
-ratings and reputation remain future work.
+completion confirmation, with an auditable transaction history. Offer,
+acceptance, rejection, cancellation and each completion confirmation record the
+acting member and timestamp. Members can choose one of their own published
+listings as the offer. Post-transaction ratings and reputation remain future
+work.
 
 ## 4. Direct and reverse push
 

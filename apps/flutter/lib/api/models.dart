@@ -1781,6 +1781,51 @@ class MessageOut {
       };
 }
 
+/// Generated from the `BarterEventOut` OpenAPI schema.
+class BarterEventOut {
+  const BarterEventOut({
+    required this.id,
+    this.actorId,
+    required this.actor,
+    required this.action,
+    required this.fromStatus,
+    required this.toStatus,
+    this.offerId,
+    required this.createdAt,
+  });
+
+  final int id;
+  final int? actorId;
+  final String actor;
+  final String action;
+  final String fromStatus;
+  final String toStatus;
+  final int? offerId;
+  final DateTime createdAt;
+
+  factory BarterEventOut.fromJson(Map<String, dynamic> json) => BarterEventOut(
+        id: json['id'] as int,
+        actorId: json['actor_id'] == null ? null : json['actor_id'] as int,
+        actor: json['actor'] as String,
+        action: json['action'] as String,
+        fromStatus: json['from_status'] as String,
+        toStatus: json['to_status'] as String,
+        offerId: json['offer_id'] == null ? null : json['offer_id'] as int,
+        createdAt: DateTime.parse(json['created_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        if (actorId != null) 'actor_id': actorId,
+        'actor': actor,
+        'action': action,
+        'from_status': fromStatus,
+        'to_status': toStatus,
+        if (offerId != null) 'offer_id': offerId,
+        'created_at': createdAt.toIso8601String(),
+      };
+}
+
 /// Generated from the `BarterMessageOut` OpenAPI schema.
 class BarterMessageOut {
   const BarterMessageOut({
@@ -1869,6 +1914,7 @@ class BarterTransactionOut {
     required this.requesterConfirmed,
     required this.ownerConfirmed,
     required this.offers,
+    required this.events,
     required this.messages,
     required this.createdAt,
     required this.updatedAt,
@@ -1885,6 +1931,7 @@ class BarterTransactionOut {
   final bool requesterConfirmed;
   final bool ownerConfirmed;
   final List<BarterOfferOut> offers;
+  final List<BarterEventOut> events;
   final List<BarterMessageOut> messages;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -1901,6 +1948,7 @@ class BarterTransactionOut {
         requesterConfirmed: json['requester_confirmed'] as bool,
         ownerConfirmed: json['owner_confirmed'] as bool,
         offers: (json['offers'] as List<dynamic>).map((e) => BarterOfferOut.fromJson(e as Map<String, dynamic>)).toList(),
+        events: (json['events'] as List<dynamic>).map((e) => BarterEventOut.fromJson(e as Map<String, dynamic>)).toList(),
         messages: (json['messages'] as List<dynamic>).map((e) => BarterMessageOut.fromJson(e as Map<String, dynamic>)).toList(),
         createdAt: DateTime.parse(json['created_at'] as String),
         updatedAt: DateTime.parse(json['updated_at'] as String),
@@ -1918,6 +1966,7 @@ class BarterTransactionOut {
         'requester_confirmed': requesterConfirmed,
         'owner_confirmed': ownerConfirmed,
         'offers': offers.map((e) => e.toJson()).toList(),
+        'events': events.map((e) => e.toJson()).toList(),
         'messages': messages.map((e) => e.toJson()).toList(),
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),

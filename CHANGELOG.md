@@ -102,6 +102,10 @@ reads those before merging a release tag (see
 - Added an opt-in need-matching benchmark with 3,000 published listing fixtures,
   a query ceiling and deduplicated-recipient assertion. PostgreSQL CI now
   measures both spatial search and opportunity fan-out.
+- Barter exchanges now retain actor-attributed events for initial and counter
+  offers, acceptance, rejection, cancellation and each completion confirmation.
+  The participant UI displays state changes with timestamps; no rating or
+  reputation value is assigned.
 
 ### Upgrade notes
 
@@ -141,6 +145,9 @@ reads those before merging a release tag (see
 - Set `LIMEN_MEMBER_INVITES_PER_30_DAYS` to configure the member-issued invite
   quota (default 3, allowed range 0–50; zero disables member invitations). No
   migration or external mail provider is required.
+- Apply `listings.0016_barterevent` to store attributed exchange lifecycle
+  events. Existing offers, messages and current transaction states are not
+  rewritten; event attribution begins with actions performed after migration.
 
 ### Changed
 
