@@ -230,6 +230,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "listings.upload_limits.ListingUploadLimitMiddleware",
     # WhiteNoise serves Django's own admin static in-process, so nginx needs
     # no rule for /static — one less thing to keep in sync on deploy.
     "whitenoise.middleware.WhiteNoiseMiddleware",

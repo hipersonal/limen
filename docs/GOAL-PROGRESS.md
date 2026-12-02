@@ -2428,12 +2428,35 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   default upload handling can spill large multipart files to temporary disk;
   the per-image 10 MB check runs only after Django has parsed the request.
   Apache's `RequestReadTimeout body=10,minrate=500` limits slow clients but is
-  not a total byte cap. CT100's external proxy limit was not inspected.
-- The image change bounds application-memory reads in the view, but does not
-  bound total request bytes or temporary-disk consumption before the view
-  executes. A route-specific aggregate cap for listing create/edit needs to
-  preserve multipart overhead and six photos of up to 10 MB each (about 60 MB
-  of image data). No Apache/runtime configuration was changed because staging
-  configuration requires separate owner authorization.
-- Any config change must also be checked against CT100's own request limit and
+  not a total byte cap. CT100's external proxy limit was not inspected. The
+  application-level gap is addressed in section 108 without changing Apache.
+- CT100 may buffer a request before forwarding it, so its temporary-memory or
+  disk exposure remains unverified. Any config change there must also preserve
   the locality endpoint's distinct 512 MB upload allowance.
+
+### 108. Cap aggregate listing uploads before parsing and storage
+
+- Added middleware scoped to `POST /api/listings` and
+  `POST /api/listings/{id}/edit`. It rejects a declared body over 64 MiB before
+  parsing. When length is absent or inaccurate, a Django upload handler counts
+  file chunks and stops parsing after 60 MiB of image data; the middleware
+  converts Django's partial-parse response to HTTP 413, and both views check
+  the overflow marker before writing any listing data. The six-photo limit and
+  10 MiB per-photo validation remain in force; locality tile uploads are not
+  affected.
+- Added middleware tests for early rejection, unknown-length streaming, route
+  scoping, and end-to-end multipart create/edit requests proving no partial
+  listing or image is stored and no existing listing is changed. All 387 API
+  tests passed with 13 skips; Django checks and migration consistency passed.
+  No migration or external config change is required.
+- Backed up the prior API files to
+  `/srv/limen/backups/20261203T010000Z-listing-request-body-cap/`, deployed
+  the middleware, settings and tests to CT108, and restarted
+  `limen-api.service` (active). `/api/server`, `/api/listings` and
+  `/api/openapi.json` returned 200; `/api/market/my-listings` returned 401
+  without a session. All retained HSTS. OpenAPI advertises 413 for create and
+  edit. No migration or database change was made.
+- The real multipart overflow and no-partial-write cases were exercised in
+  Django's test client; staging health was smoke-checked but no large or
+  authenticated upload was sent to the live database. CT100 buffering remains
+  unverified.

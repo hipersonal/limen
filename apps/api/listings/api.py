@@ -492,7 +492,7 @@ def update_listing_categories(request, payload: ListingCategoryCatalogIn):
 @router.post(
     "",
     auth=session_auth,
-    response={201: ListingOut, 400: ErrorOut},
+    response={201: ListingOut, 400: ErrorOut, 413: ErrorOut},
 )
 def create_listing(
     request,
@@ -502,6 +502,8 @@ def create_listing(
     """Publish a listing with its photos, in one request so a failed upload
     never leaves a half-published listing behind. Photos arrive in display
     order; the first is the cover."""
+    if getattr(request, "_limen_listing_upload_too_large", False):
+        return 413, {"detail": "listing_upload_too_large"}
     files = photos or []
     if len(files) > images.MAX_IMAGES:
         return 400, {"detail": "too_many_images"}
@@ -555,7 +557,7 @@ def get_owned_listing(request, response: HttpResponse, listing_id: int):
 @router.post(
     "/{listing_id}/edit",
     auth=session_auth,
-    response={200: ListingOut, 400: ErrorOut, 404: ErrorOut},
+    response={200: ListingOut, 400: ErrorOut, 404: ErrorOut, 413: ErrorOut},
 )
 def edit_listing(
     request,
@@ -563,6 +565,8 @@ def edit_listing(
     payload: Form[ListingEditIn],
     photos: File[list[UploadedFile]] = None,
 ):
+    if getattr(request, "_limen_listing_upload_too_large", False):
+        return 413, {"detail": "listing_upload_too_large"}
     owned = Listing.objects.filter(pk=listing_id, owner=request.auth)
     current = owned.values("category", "service_details").first()
     if current is None:

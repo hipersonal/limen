@@ -352,6 +352,45 @@ class CreateListingTests(TestCase):
             list(listing.images.values_list("position", flat=True)), [0, 1]
         )
 
+    def test_total_file_limit_rejects_multipart_before_creating_a_listing(self):
+        with patch("listings.upload_limits.MAX_LISTING_FILE_BYTES", 8):
+            response = self.post(photos=[photo()])
+
+        self.assertEqual(response.status_code, 413, response.content)
+        self.assertEqual(
+            response.json(), {"detail": "listing_upload_too_large"}
+        )
+        self.assertEqual(Listing.objects.count(), 0)
+        self.assertEqual(ListingImage.objects.count(), 0)
+
+    def test_total_file_limit_does_not_partially_edit_a_listing(self):
+        listing = Listing.objects.create(
+            owner=self.user,
+            title="Original title",
+            category="food",
+            mode="pesos",
+            price="10",
+            availability="today",
+        )
+        body = form(title="Changed title")
+        body["photo_order"] = "[-1]"
+        body["photos"] = [photo()]
+
+        with patch("listings.upload_limits.MAX_LISTING_FILE_BYTES", 8):
+            response = self.client.post(
+                f"/api/listings/{listing.pk}/edit",
+                body,
+                HTTP_X_CSRFTOKEN=self.token,
+            )
+
+        self.assertEqual(response.status_code, 413, response.content)
+        self.assertEqual(
+            response.json(), {"detail": "listing_upload_too_large"}
+        )
+        listing.refresh_from_db()
+        self.assertEqual(listing.title, "Original title")
+        self.assertEqual(ListingImage.objects.filter(listing=listing).count(), 0)
+
     def test_publishes_and_filters_a_listing_in_multiple_categories(self):
         response = self.post(form(category="food", categories=["food", "pets"]))
         self.assertEqual(response.status_code, 201, response.content)

@@ -30,6 +30,10 @@ matching behavior.
 - Listing photo uploads now reject known files over 10 MB before reading them
   into application memory and bound the read when reported size is missing or
   inaccurate. The error remains `image_too_large`.
+- Listing create/edit requests now have a 64 MiB total request cap and a
+  streaming 60 MiB aggregate file-part cap. Oversized requests return HTTP 413
+  before a partial listing can be saved; the separate map-tile upload route is
+  unaffected.
 - Opportunity matches now authorize a first private message only after their
   notice has been delivered. Existing conversations remain readable after a
   need closes.
