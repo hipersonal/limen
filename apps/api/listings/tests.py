@@ -1931,6 +1931,11 @@ class OpportunityMatchingTests(TestCase):
             user=self.supplier, receive_listing_matches=True
         )
 
+    def test_need_listing_candidates_clear_unneeded_default_ordering(self):
+        candidates = matching._listing_candidates_for_need(self.need)
+
+        self.assertFalse(candidates.ordered)
+
     def test_need_matching_is_deterministic_and_deduplicated(self):
         self.assertEqual(matching.notify_need(self.need), 1)
         self.assertEqual(matching.notify_need(self.need), 0)

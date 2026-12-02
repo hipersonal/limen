@@ -1771,3 +1771,26 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   environment configuration changed, and no remote was pushed. Inspect this
   flow at `https://merkado.datalab.ar/opportunities` with a service need and an
   opted-in service listing.
+
+### 72. Remove an unused sort from need-to-listing matching
+
+- A read-only SQLite `EXPLAIN QUERY PLAN` against staging showed the candidate
+  lookup used `listing_kind_feed_idx` for city and kind, then an unnecessary
+  temporary B-tree for `Listing`'s default newest-first ordering. Matching
+  consumes these rows as a provider set, so `_listing_candidates_for_need`
+  now clears default ordering before `distinct()`. The new focused regression
+  test keeps that queryset unordered.
+- The same staging plan still uses the city/kind index and no longer reports a
+  temporary B-tree for ordering (the distinct step still uses its own temp
+  B-tree). Its sampled open need had zero candidate rows, so this is plan
+  evidence, not a staging-result equivalence claim. On an isolated in-memory
+  SQLite fixture with 3,000 listings, all 150 candidates remained intact;
+  34 matching tests passed, including the scale fixture (8.6 ms, 9 SQL
+  statements). Django checks, migration consistency, Python compilation and
+  `git diff --check` passed. PostgreSQL plans were not available locally.
+- No migration or dependency change. Deployed only `listings/matching.py`
+  after backing up `/srv/limen/app` at
+  `/srv/limen/backups/20261202T202152Z-matching-ordering/`; restarted
+  `limen-api.service` (active). The public API docs and listing search returned
+  HTTP 200, and the deployed source matches the worktree. No staging data or
+  environment settings changed; no remote was pushed.

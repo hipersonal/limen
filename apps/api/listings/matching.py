@@ -112,7 +112,10 @@ def _listing_candidates_for_need(need: MarketNeed):
         # Untagged offers remain eligible, matching _fits_need's existing rule.
         # Tagged offers are narrowed through the indexed relational projection.
         listings = listings.filter(Q(tags=[]) | Q(tag_index__tag__in=need.tags))
-    return listings.distinct()
+    # Matching consumes this queryset as a set of providers. Clearing the
+    # Listing model's default newest-first ordering avoids a needless sort
+    # (and temporary B-tree on SQLite) before Python deduplicates owner IDs.
+    return listings.order_by().distinct()
 
 
 def _capacity_candidates_for_need(need: MarketNeed):
