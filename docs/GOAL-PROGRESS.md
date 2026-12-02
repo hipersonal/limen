@@ -1529,8 +1529,10 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   chain and the failure mode when loopback is omitted.
 - The `cleanup_auth_throttles` command exists, but no matching cron entry or
   systemd timer is installed on staging; old hashed buckets therefore remain
-  until the command is run manually. No environment, Apache, systemd, or
-  database settings were changed during this audit.
+  until the command is run manually. A query-only aggregate of the staging DB
+  found zero throttle buckets today, so there is no current cleanup backlog.
+  No environment, Apache, systemd, or database settings were changed during
+  this audit.
 - Updated deployment docs to describe local reverse-proxy hops accurately.
   Focused auth tests and `check --deploy` were run. The latter emits only the
   HSTS and application-level HTTPS redirect warnings; CT 100's observed HTTP
