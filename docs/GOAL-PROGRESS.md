@@ -869,12 +869,31 @@ reversible foundations continues meanwhile.
   7.3 ms), and 3,000-need offer fan-out (41 queries, 248.7 ms). PostgreSQL
   execution and deployment latency remain unverified.
 
+### 31. Confirm PostgreSQL CI coverage for the matching changes
+
+- Inspected `.github/workflows/ci.yml`: its PostgreSQL 16 job applies the
+  migrations to an ephemeral service database, runs the full API suite, then
+  runs `ListingSearchScaleTests` and `OpportunityMatchingScaleTests` with
+  `LIMEN_RUN_PERFORMANCE_TESTS=1`. The latter class includes both the 3,000
+  listing-to-need and 3,000 need-to-listing matching fixtures. The test job
+  therefore covers the new relational tag migration and both matching paths.
+- Corrected `apps/api/README.md`, which incorrectly said PostgreSQL CI coverage
+  was pending. Coverage is configured, but a passing run for the current local
+  commits is not available: `main` is 34 commits ahead of `origin/main`, and
+  these commits have not been pushed. No external service or database was
+  changed.
+- Local verification remains the 324-test SQLite suite and all three opt-in
+  SQLite performance fixtures recorded above. PostgreSQL execution is still
+  unverified until CI runs against these commits.
+
 ## Next concrete objective
 
 Flutter and Dart are not installed in this working environment, so mobile
 credential integration cannot be safely resolved or built here. Continue with
-an independently verifiable gap in matching fan-out and PostgreSQL test
-coverage, then resume Flutter authentication when its SDK is available. Do not
-claim mobile parity until native clients persist, send, revoke and clear
-credentials and their platform checks run. PostgreSQL deployment measurements
-and applying pending migrations remain unverified.
+the bounded offer-interest matching path and its existing recipient cap, then
+resume Flutter authentication when its SDK is available. For PostgreSQL, use
+the existing CI job to verify local checkpoints once they are present on a
+pushed ref; do not infer a pass from the workflow definition. Do not claim
+mobile parity until native clients persist, send, revoke and clear credentials
+and their platform checks run. PostgreSQL deployment measurements and applying
+pending migrations remain unverified.

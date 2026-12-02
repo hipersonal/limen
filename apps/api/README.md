@@ -235,6 +235,8 @@ uv run python manage.py test server        # one app
 uv run ruff check . && uv run ruff format --check .   # lint and format, as CI runs them
 LIMEN_RUN_PERFORMANCE_TESTS=1 uv run python manage.py test \
   listings.tests.ListingSearchScaleTests --keepdb --verbosity 2
+LIMEN_RUN_PERFORMANCE_TESTS=1 uv run python manage.py test \
+  listings.tests.OpportunityMatchingScaleTests --keepdb --verbosity 2
 ```
 
 Tests live next to the code in `tests.py` or `tests_<topic>.py`, as Django
@@ -255,11 +257,12 @@ those sessions, so reserve it for tests of that refusal.
 The opt-in spatial-search benchmark creates 3,000 listings inside Django's
 rollback-only test database, records elapsed time and SQL query count, and
 checks the returned page. It never writes fixtures to the configured instance
-database. PostgreSQL CI runs it against its ephemeral service database.
-`listings.tests.OpportunityMatchingScaleTests` similarly measures a need
-matching fan-out over 3,000 listings and verifies notices deduplicate per
-member. Both performance checks are opt-in locally with
-`LIMEN_RUN_PERFORMANCE_TESTS=1` and run in the PostgreSQL CI job.
+database. `listings.tests.OpportunityMatchingScaleTests` checks both matching
+directions: needs against 3,000 listings, and one offer against 3,000 open
+needs. All three fixtures are opt-in locally with
+`LIMEN_RUN_PERFORMANCE_TESTS=1` and run in the PostgreSQL 16 CI job, whose
+workflow also applies migrations to an ephemeral database. The workflow is
+configured coverage; its result for unpushed local commits remains unverified.
 
 ## Migrations
 
@@ -278,7 +281,9 @@ a pull request whose models changed without a migration. Beyond that:
   migration keeps working after the code it was written against has changed.
 - **Work on both SQLite and PostgreSQL.** Development and tests default to
   SQLite; Psycopg is available for deployments that choose PostgreSQL
-  (`DATABASE_URL`). PostgreSQL CI coverage is still pending.
+  (`DATABASE_URL`). The PostgreSQL 16 CI job runs the API suite and the three
+  3,000-row search/matching benchmarks. Check its result for each pushed change;
+  local SQLite success alone does not prove PostgreSQL compatibility.
 
 ## Configuration
 
