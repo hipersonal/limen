@@ -97,13 +97,21 @@ roadmap items and should not be read as implemented features.
 
 Ranked by what each step unblocks.
 
+**Current working agreement:** keep increments visible in the owner's staging
+app at `https://merkado.datalab.ar` before starting another product increment.
+Flutter feature work is paused by the owner; do not continue mobile parity until
+they explicitly resume it. Staging runs on CT `merkado` (`192.168.0.108`), with
+the working clone at `/root/merkado/limen`, API source at `/srv/limen/app` and
+Apache's web root at `/srv/limen/www`. Never push to `origin` or deploy
+production.
+
 The category taxonomy is now multi-assignment for listings, with existing
 records backfilled and the web publisher, read filters and matching updated.
 The next catalog increment should review server-side text/category query plans
 under PostgreSQL, then resume Flutter session integration when its SDK is
 available.
 
-1. **Finish native authentication.** The API now issues revocable, expiring
+1. **Paused by owner — finish native authentication.** The API now issues revocable, expiring
    bearer tokens to regular members and accepts them on member endpoints;
    privileged accounts remain behind web TOTP. Integrate login/logout and an
    OS-backed credential store in Flutter. Members can now list/revoke lost

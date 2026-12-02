@@ -1026,16 +1026,11 @@ reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Flutter and Dart are not installed in this working environment, so mobile
-credential integration cannot be safely resolved or built here. Resume Flutter
-authentication and member functionality when its SDK is available. In the
-catalog path, evaluate PostgreSQL plans and scale for multi-category joins and
-the existing search fixtures. For PostgreSQL, use the existing CI job to verify
-local checkpoints once they are present on a pushed ref; do not infer a pass
-from the workflow definition. Do not claim mobile parity until native clients
-persist, send, revoke and clear credentials and their platform checks run.
-PostgreSQL deployment measurements and applying pending migrations remain
-unverified.
+Ask the owner to inspect the live staging checkpoint at
+`https://merkado.datalab.ar` and collect feedback before beginning another
+product increment. Keep every next increment visible there. Flutter work is
+paused by the owner until an explicit resume instruction. PostgreSQL query
+plans and deployment measurements remain unverified; staging uses SQLite.
 
 ### 37. Reconcile documentation and rerun locally available checks
 
@@ -1079,3 +1074,37 @@ unverified.
   behavior and category-aware search semantics.
 - `git diff --check` passed. The API tests could not run in this environment
   because Django is not installed; no schema or data changed.
+
+### 40. Deploy the reviewed clone checkpoint to supervised staging
+
+- Recorded the owner's workflow axioms in root `AGENTS.md`: each product
+  increment must be visible in staging before moving to another, Flutter is
+  paused, this environment is CT `merkado` (`192.168.0.108`), the clone/API/web
+  paths are identified, `origin` is never a push target, and production is
+  never deployed. Updated the roadmap to put Flutter work on hold.
+- Corrected the environment model: the agent workspace runs on the staging CT.
+  SSH to `192.168.0.108` would connect back to itself and is unnecessary. The
+  separate deployed source and document root are `/srv/limen/app` and
+  `/srv/limen/www`.
+- Backed up the running API source, web root and SQLite database to the CT's
+  private backup directory before deployment. The database backup passed
+  `PRAGMA quick_check`; its baseline had 3,000 listings and 6 users.
+- Synced the branch API source to `/srv/limen/app`, preserving the runtime env
+  and database. Rehearsed all pending migrations on a copy of that exact
+  database first. All migrations through `accounts.0004` and
+  `listings.0024_listing_categories` passed, Django checks were clean, and the
+  rehearsal retained all listings/users while creating 3,000 category
+  assignments and 5,908 normalized listing-tag rows.
+- Applied the same migrations to staging, restarted `limen-api`, and ran
+  `check`, `makemigrations --check --dry-run` and `collectstatic`. All passed;
+  127 static files were unchanged. The API test suite ran against a temporary
+  database before deployment: 339 passed, with 6 expected skips.
+- Built the web app with `VITE_BASE=/`, copied new hashed assets to Apache's
+  root and switched `index.html` last. Apache smoke checks returned `200` for
+  `/`, `/listings/8`, and both new bundles. Public-domain smoke checks returned
+  `200` from `/api/server`, paginated search (3,000 results total), and the
+  category catalog (9 active categories whose counts sum to 3,000).
+- The public URL now serves this checkpoint. Visual review in the owner's
+  browser remains pending; stop here for product feedback before changing
+  behavior again. Flutter/Dart work remains paused. No production deploy or
+  push to `origin` occurred.
