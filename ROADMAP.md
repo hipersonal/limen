@@ -63,7 +63,10 @@ before you start.
   `offset`/`limit` pages of up to 100 while preserving the existing list
   response by default. The web client still loads only its first 100 entries,
   so older notices remain inaccessible in the UI until it consumes further
-  pages. No external push channel is used.
+  pages. Need conversations are currently shown only on incoming-notice cards;
+  the requester cannot open replies from the list of their own needs. These
+  messages also lack read state and are absent from the global unread count.
+  No external push channel is used.
 - **Community invitations**: members can issue a configured number of
   single-use invitation links per rolling 30-day window. The system records
   inviter and redeemer, lets inviters revoke pending links and keeps member
