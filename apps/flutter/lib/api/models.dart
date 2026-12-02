@@ -678,6 +678,7 @@ class ListingOut {
     required this.title,
     required this.kind,
     required this.category,
+    this.categories,
     required this.tags,
     required this.mode,
     this.price,
@@ -700,6 +701,7 @@ class ListingOut {
   final String title;
   final String kind;
   final String category;
+  final List<String>? categories;
   final List<String> tags;
   final String mode;
   final String? price;
@@ -722,6 +724,7 @@ class ListingOut {
         title: json['title'] as String,
         kind: json['kind'] as String,
         category: json['category'] as String,
+        categories: json['categories'] == null ? null : (json['categories'] as List<dynamic>).map((e) => e as String).toList(),
         tags: (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
         mode: json['mode'] as String,
         price: json['price'] == null ? null : json['price'] as String,
@@ -745,6 +748,7 @@ class ListingOut {
         'title': title,
         'kind': kind,
         'category': category,
+        if (categories != null) 'categories': categories?.map((e) => e).toList(),
         'tags': tags.map((e) => e).toList(),
         'mode': mode,
         if (price != null) 'price': price,
@@ -770,6 +774,7 @@ class ListingIn {
     required this.title,
     this.kind,
     required this.category,
+    this.categories,
     this.tags,
     required this.mode,
     this.price,
@@ -785,6 +790,7 @@ class ListingIn {
   final String title;
   final String? kind;
   final String category;
+  final List<String>? categories;
   final List<String>? tags;
   final String mode;
   final String? price;
@@ -800,6 +806,7 @@ class ListingIn {
         title: json['title'] as String,
         kind: json['kind'] == null ? null : json['kind'] as String,
         category: json['category'] as String,
+        categories: json['categories'] == null ? null : (json['categories'] as List<dynamic>).map((e) => e as String).toList(),
         tags: json['tags'] == null ? null : (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
         mode: json['mode'] as String,
         price: json['price'] == null ? null : json['price'] as String,
@@ -816,6 +823,7 @@ class ListingIn {
         'title': title,
         if (kind != null) 'kind': kind,
         'category': category,
+        if (categories != null) 'categories': categories?.map((e) => e).toList(),
         if (tags != null) 'tags': tags?.map((e) => e).toList(),
         'mode': mode,
         if (price != null) 'price': price,
@@ -835,6 +843,7 @@ class ListingEditIn {
     required this.title,
     this.kind,
     required this.category,
+    this.categories,
     this.tags,
     required this.mode,
     this.price,
@@ -851,6 +860,7 @@ class ListingEditIn {
   final String title;
   final String? kind;
   final String category;
+  final List<String>? categories;
   final List<String>? tags;
   final String mode;
   final String? price;
@@ -867,6 +877,7 @@ class ListingEditIn {
         title: json['title'] as String,
         kind: json['kind'] == null ? null : json['kind'] as String,
         category: json['category'] as String,
+        categories: json['categories'] == null ? null : (json['categories'] as List<dynamic>).map((e) => e as String).toList(),
         tags: json['tags'] == null ? null : (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
         mode: json['mode'] as String,
         price: json['price'] == null ? null : json['price'] as String,
@@ -884,6 +895,7 @@ class ListingEditIn {
         'title': title,
         if (kind != null) 'kind': kind,
         'category': category,
+        if (categories != null) 'categories': categories?.map((e) => e).toList(),
         if (tags != null) 'tags': tags?.map((e) => e).toList(),
         'mode': mode,
         if (price != null) 'price': price,

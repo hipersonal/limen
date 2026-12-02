@@ -13,7 +13,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Count, F, Prefetch, Q
+from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q
 from django.http import HttpResponse
 from django.urls import reverse
 from django.utils import timezone
@@ -32,6 +32,7 @@ from .models import (
     Favorite,
     Listing,
     ListingCategory,
+    ListingCategoryAssignment,
     ListingImage,
     ListingMessage,
     ListingReport,
@@ -132,6 +133,11 @@ def _payload(listing: Listing, *, owner_location: bool = False) -> dict:
         "title": listing.title,
         "kind": listing.kind,
         "category": listing.category,
+        "categories": list(
+            dict.fromkeys(
+                [listing.category, *(item.slug for item in listing.categories.all())]
+            )
+        ),
         "tags": listing.tags,
         "mode": listing.mode,
         "price": None if listing.price is None else str(listing.price),
@@ -161,7 +167,8 @@ def _payload(listing: Listing, *, owner_location: bool = False) -> dict:
 
 def _listing_details(queryset):
     return queryset.select_related("owner").prefetch_related(
-        Prefetch("images", queryset=ListingImage.objects.defer("data"))
+        Prefetch("images", queryset=ListingImage.objects.defer("data")),
+        "categories",
     )
 
 
@@ -183,7 +190,9 @@ def list_listings(
     if city:
         queryset = queryset.filter(city=city)
     if category:
-        queryset = queryset.filter(category=category)
+        queryset = queryset.filter(
+            Q(category=category) | Q(categories__slug=category)
+        ).distinct()
     return [_payload(listing) for listing in queryset[offset : offset + limit]]
 
 
@@ -246,7 +255,9 @@ def search_listings(
     if city:
         queryset = queryset.filter(city=city)
     if category:
-        queryset = queryset.filter(category=category)
+        queryset = queryset.filter(
+            Q(category=category) | Q(categories__slug=category)
+        ).distinct()
     if kind:
         queryset = queryset.filter(kind=kind)
     queryset = apply_text_filter(queryset, query)
@@ -316,7 +327,9 @@ def listing_density(
     if city:
         queryset = queryset.filter(city=city)
     if category:
-        queryset = queryset.filter(category=category)
+        queryset = queryset.filter(
+            Q(category=category) | Q(categories__slug=category)
+        ).distinct()
     queryset = (
         apply_text_filter(queryset, query)
         .exclude(lng__isnull=True)
@@ -336,8 +349,22 @@ def listing_density(
 
 
 def _category_payloads(*, include_inactive: bool) -> list[dict]:
-    counts = dict(
+    assignment_counts = dict(
+        ListingCategoryAssignment.objects.filter(listing__is_published=True)
+        .values("category__slug")
+        .annotate(total=Count("listing_id", distinct=True))
+        .values_list("category__slug", "total")
+    )
+    unassigned_primary_counts = dict(
         Listing.objects.filter(is_published=True)
+        .annotate(
+            has_primary=Exists(
+                ListingCategoryAssignment.objects.filter(
+                    listing_id=OuterRef("pk"), category__slug=OuterRef("category")
+                )
+            )
+        )
+        .filter(has_primary=False)
         .values("category")
         .annotate(total=Count("pk"))
         .values_list("category", "total")
@@ -348,6 +375,14 @@ def _category_payloads(*, include_inactive: bool) -> list[dict]:
         .values("listing__category", "tag")
         .annotate(total=Count("listing_id"))
         .values_list("listing__category", "tag", "total")
+    ):
+        tag_counts[category_slug].append((tag, total))
+    for category_slug, tag, total in (
+        ListingTag.objects.filter(listing__is_published=True)
+        .exclude(listing__category_assignments__category__slug=F("listing__category"))
+        .values("listing__category_assignments__category__slug", "tag")
+        .annotate(total=Count("listing_id"))
+        .values_list("listing__category_assignments__category__slug", "tag", "total")
     ):
         tag_counts[category_slug].append((tag, total))
     categories = ListingCategory.objects.all()
@@ -361,7 +396,8 @@ def _category_payloads(*, include_inactive: bool) -> list[dict]:
             "icon": category.icon,
             "position": category.position,
             "is_active": category.is_active,
-            "listing_count": counts.get(category.slug, 0),
+            "listing_count": assignment_counts.get(category.slug, 0)
+            + unassigned_primary_counts.get(category.slug, 0),
             "tags": [
                 tag
                 for tag, _ in sorted(
@@ -447,7 +483,13 @@ def create_listing(
         return 400, {"detail": str(exc)}
 
     with transaction.atomic():
+        categories = fields.pop("categories")
         listing = Listing.objects.create(owner=request.auth, **fields)
+        ListingCategoryAssignment.objects.bulk_create(
+            ListingCategoryAssignment(listing=listing, category=category)
+            for category in ListingCategory.objects.filter(slug__in=categories)
+        )
+        listing._category_slug_cache = set(categories)
         ListingImage.objects.bulk_create(
             ListingImage(
                 listing=listing,
@@ -497,6 +539,11 @@ def edit_listing(
     if current is None:
         return 404, {"detail": "not_found"}
     current_category = current["category"]
+    current_categories = set(
+        ListingCategoryAssignment.objects.filter(listing_id=listing_id).values_list(
+            "category__slug", flat=True
+        )
+    )
     files = photos or []
     try:
         order = json.loads(payload.photo_order)
@@ -520,13 +567,34 @@ def edit_listing(
                 update={"service_details": current["service_details"]}
             )
         fields = rules.clean(
-            payload, allow_inactive_category=payload.category == current_category
+            payload,
+            allow_inactive_category=payload.category == current_category,
+            allowed_inactive_categories=current_categories,
         )
         processed = [images.process(file.read()) for file in files]
         with transaction.atomic():
+            categories = fields.pop("categories")
             # Update first to hold the write lock through the photo changes.
             if not owned.update(**fields):
                 return 404, {"detail": "not_found"}
+            category_ids = ListingCategory.objects.filter(
+                slug__in=categories
+            ).values_list("id", flat=True)
+            ListingCategoryAssignment.objects.filter(listing_id=listing_id).exclude(
+                category_id__in=category_ids
+            ).delete()
+            existing_ids = set(
+                ListingCategoryAssignment.objects.filter(
+                    listing_id=listing_id
+                ).values_list("category_id", flat=True)
+            )
+            ListingCategoryAssignment.objects.bulk_create(
+                ListingCategoryAssignment(
+                    listing_id=listing_id, category_id=category_id
+                )
+                for category_id in category_ids
+                if category_id not in existing_ids
+            )
             update_listing_tag_index(listing_id, fields["tags"])
             original = ListingImage.objects.filter(listing_id=listing_id)
             retained = {value for value in order if value > 0}
@@ -1330,9 +1398,11 @@ def set_opportunity_preferences(
             ]
         )
     if preference.receive_listing_matches and not old_listing_matches:
-        listings = Listing.objects.filter(
-            owner=request.auth, is_published=True
-        ).order_by("pk")
+        listings = (
+            Listing.objects.filter(owner=request.auth, is_published=True)
+            .prefetch_related("categories")
+            .order_by("pk")
+        )
         for listing in listings.iterator(chunk_size=500):
             matching.notify_listing_supplier(listing)
     if old_offer_matches and not preference.receive_offers:

@@ -55,6 +55,9 @@ class Listing(models.Model):
     # A slug from ListingCategory. Kept as a string so deactivating a category
     # never destroys or invalidates existing listing history.
     category = models.SlugField(max_length=40)
+    categories = models.ManyToManyField(
+        ListingCategory, through="ListingCategoryAssignment", related_name="listings"
+    )
     tags = models.JSONField(default=list, blank=True)
     mode = models.CharField(max_length=8, choices=Mode.choices)
     # Null when the listing is barter only.
@@ -88,6 +91,31 @@ class Listing(models.Model):
 
     def __str__(self) -> str:
         return self.title
+
+
+class ListingCategoryAssignment(models.Model):
+    """Categories attached to a listing; ``Listing.category`` stays primary."""
+
+    listing = models.ForeignKey(
+        Listing, on_delete=models.CASCADE, related_name="category_assignments"
+    )
+    category = models.ForeignKey(
+        ListingCategory, on_delete=models.PROTECT, related_name="assignments"
+    )
+
+    class Meta:
+        ordering = ["category__position", "category_id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["listing", "category"], name="unique_listing_category"
+            )
+        ]
+        indexes = [
+            models.Index(fields=["category", "listing"], name="listingcat_lookup_idx")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.category_id} on listing {self.listing_id}"
 
 
 class ListingTag(models.Model):

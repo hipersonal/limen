@@ -1211,6 +1211,20 @@
                     "title": "Category",
                     "type": "string"
                   },
+                  "categories": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Categories"
+                  },
                   "tags": {
                     "default": [],
                     "items": {
@@ -1421,6 +1435,20 @@
                   "category": {
                     "title": "Category",
                     "type": "string"
+                  },
+                  "categories": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Categories"
                   },
                   "tags": {
                     "default": [],
@@ -5883,6 +5911,14 @@
             "title": "Category",
             "type": "string"
           },
+          "categories": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
           "tags": {
             "items": {
               "type": "string"
@@ -6023,6 +6059,20 @@
             "title": "Category",
             "type": "string"
           },
+          "categories": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categories"
+          },
           "tags": {
             "default": [],
             "items": {
@@ -6110,6 +6160,20 @@
           "category": {
             "title": "Category",
             "type": "string"
+          },
+          "categories": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categories"
           },
           "tags": {
             "default": [],

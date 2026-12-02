@@ -14,6 +14,13 @@ reads those before merging a release tag (see
 
 ### Added
 
+- Listings can belong to multiple configured categories. The original
+  `category` remains the primary slug for older clients; `categories` is now
+  returned by listing APIs and accepted as repeated multipart fields when
+  publishing or editing. Filters, category counts, tag totals and deterministic
+  opportunity matching include secondary categories. Apply migration
+  `listings.0024_listing_categories` to backfill existing primary categories.
+
 - Category tag totals now use a normalized relational index and database
   aggregation instead of scanning published listing JSON. The JSON field and
   API response stay compatible. Apply migration `listings.0021_listingtag`;

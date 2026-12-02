@@ -34,7 +34,10 @@ before you start.
   can add free-form arrangement/schedule details to service offers, and uses a
   crop step and live preview. The
   server validates it, re-encodes the photos (dropping their GPS tags) and
-  stores them. The Flutter wizard can publish goods or services with photos
+  stores them. Listings can be classified in multiple configured categories;
+  the primary `category` field remains for older clients. Category filtering
+  and deterministic opportunity matching include secondary assignments. The
+  Flutter wizard can publish goods or services with photos
   and optional arrangement details; member sign-in is still unavailable.
 - **Web marketplace**: regular members sign in with a password, browse real
   listings and seller profiles, edit their own listings, save favorites and
@@ -90,6 +93,12 @@ roadmap items and should not be read as implemented features.
 ## The plan, in order
 
 Ranked by what each step unblocks.
+
+The category taxonomy is now multi-assignment for listings, with existing
+records backfilled and the web publisher, read filters and matching updated.
+The next catalog increment should review server-side text/category query plans
+under PostgreSQL, then resume Flutter session integration when its SDK is
+available.
 
 1. **Finish native authentication.** The API now issues revocable, expiring
    bearer tokens to regular members and accepts them on member endpoints;

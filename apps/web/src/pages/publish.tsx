@@ -33,6 +33,7 @@ import { ListingLocationField } from "@/components/listing-location-field"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { useCities } from "@/data/cities"
+import type { Category } from "@/data/categories"
 import { useCategoryCatalog } from "@/data/use-category-catalog"
 import { useI18n } from "@/i18n"
 import {
@@ -51,6 +52,7 @@ import { useSession } from "@/lib/use-session"
 const TITLE_MAX = 60
 const DESCRIPTION_MAX = 400
 const TAGS_MAX = 8
+const CATEGORIES_MAX = 10
 const STEP_COUNT = 3
 
 const MODES: {
@@ -89,6 +91,7 @@ const EMPTY: ListingInput = {
   title: "",
   kind: "goods",
   category: "",
+  categories: [],
   tags: [],
   mode: "pesos",
   price: "",
@@ -204,6 +207,9 @@ function PublishForm({
           title: existing.title,
           kind: existing.kind,
           category: existing.category,
+          categories: existing.categories?.length
+            ? existing.categories
+            : [existing.category],
           tags: existing.tags,
           mode: existing.mode,
           price: existing.price ?? "",
@@ -243,26 +249,26 @@ function PublishForm({
       ? draft.city || defaultCity
       : defaultCity
   const point = draft.city && draft.city !== city ? null : (draft.point ?? null)
-  const formCategories = React.useMemo(() => {
-    if (
-      !existing ||
-      categoryCatalog.postable.some(({ slug }) => slug === existing.category)
+  const formCategories = React.useMemo<Category[]>(() => {
+    if (!existing) return categoryCatalog.postable
+    const savedSlugs = existing.categories?.length
+      ? existing.categories
+      : [existing.category]
+    const unavailable = savedSlugs.filter(
+      (slug) => !categoryCatalog.postable.some((entry) => entry.slug === slug)
     )
-      return categoryCatalog.postable
     return [
       ...categoryCatalog.postable,
-      {
-        slug: existing.category,
-        nameEs: existing.category,
-        nameEn: existing.category,
+      ...unavailable.map((slug) => ({
+        slug,
+        nameEs: slug,
+        nameEn: slug,
         emoji: "📦",
-        href: `/c/${existing.category}`,
-      },
+        href: `/c/${slug}`,
+      })),
     ]
   }, [existing, categoryCatalog.postable])
-  const category = formCategories.find(
-    (entry) => entry.slug === draft.category
-  )
+  const category = formCategories.find((entry) => entry.slug === draft.category)
 
   // A new step starts at the top, not wherever the last one was scrolled to.
   React.useEffect(() => {
@@ -439,7 +445,9 @@ function PublishForm({
           {step === 0 && (
             <FieldGroup>
               <FieldSet>
-                <FieldLegend variant="label">{t("publish.what.kind")}</FieldLegend>
+                <FieldLegend variant="label">
+                  {t("publish.what.kind")}
+                </FieldLegend>
                 <ToggleGroup
                   id="publish-kind"
                   variant="outline"
@@ -506,6 +514,9 @@ function PublishForm({
                     setDraft((current) => ({
                       ...current,
                       category: next[0] ?? "",
+                      categories: [
+                        ...new Set([next[0] ?? "", ...current.categories]),
+                      ].filter(Boolean),
                       tags: [],
                     }))
                   }}
@@ -519,9 +530,61 @@ function PublishForm({
                       <span aria-hidden="true">{entry.emoji}</span>
                       {locale.toLowerCase().startsWith("es")
                         ? (entry.nameEs ?? entry.labelKey ?? entry.slug)
-                        : (entry.nameEn ?? entry.nameEs ?? entry.labelKey ?? entry.slug)}
+                        : (entry.nameEn ??
+                          entry.nameEs ??
+                          entry.labelKey ??
+                          entry.slug)}
                     </ToggleGroupItem>
                   ))}
+                </ToggleGroup>
+              </FieldSet>
+
+              <FieldSet>
+                <FieldLegend variant="label">
+                  {t("publish.what.alsoCategories")}
+                </FieldLegend>
+                <FieldDescription>
+                  {t("publish.what.alsoCategoriesHint", {
+                    max: CATEGORIES_MAX,
+                  })}
+                </FieldDescription>
+                <ToggleGroup
+                  id="publish-also-categories"
+                  multiple
+                  variant="outline"
+                  className="flex-wrap"
+                  value={draft.categories.filter(
+                    (slug) => slug !== draft.category
+                  )}
+                  onValueChange={(next) =>
+                    set(
+                      "categories",
+                      [
+                        ...new Set([
+                          draft.category,
+                          ...next.slice(0, CATEGORIES_MAX - 1),
+                        ]),
+                      ].filter(Boolean)
+                    )
+                  }
+                >
+                  {formCategories
+                    .filter((entry) => entry.slug !== draft.category)
+                    .map((entry) => (
+                      <ToggleGroupItem
+                        key={entry.slug}
+                        value={entry.slug}
+                        className={CHOICE_PRESSED}
+                      >
+                        <span aria-hidden="true">{entry.emoji}</span>
+                        {locale.toLowerCase().startsWith("es")
+                          ? (entry.nameEs ?? entry.labelKey ?? entry.slug)
+                          : (entry.nameEn ??
+                            entry.nameEs ??
+                            entry.labelKey ??
+                            entry.slug)}
+                      </ToggleGroupItem>
+                    ))}
                 </ToggleGroup>
               </FieldSet>
 
@@ -717,7 +780,7 @@ function PublishForm({
                   {t(
                     draft.kind === "services"
                       ? "publish.where.serviceDetails"
-                      : "publish.where.pickup",
+                      : "publish.where.pickup"
                   )}
                 </FieldLabel>
                 <Input
@@ -735,13 +798,13 @@ function PublishForm({
                   placeholder={t(
                     draft.kind === "services"
                       ? "publish.where.serviceDetailsHint"
-                      : "publish.where.pickupHint",
+                      : "publish.where.pickupHint"
                   )}
                   autoComplete="off"
                   onChange={(event) =>
                     set(
                       draft.kind === "services" ? "service_details" : "pickup",
-                      event.target.value,
+                      event.target.value
                     )
                   }
                 />
@@ -749,7 +812,7 @@ function PublishForm({
                   {t(
                     draft.kind === "services"
                       ? "publish.where.servicePrivacy"
-                      : "publish.where.privacy",
+                      : "publish.where.privacy"
                   )}
                 </FieldDescription>
               </Field>

@@ -22,6 +22,7 @@ from .models import (
     BarterTransaction,
     Listing,
     ListingCategory,
+    ListingCategoryAssignment,
     ListingImage,
     ListingMessage,
     ListingReport,
@@ -161,6 +162,48 @@ class NeedAndCapacityTagMigrationTests(TransactionTestCase):
             MigrationExecutor(connection).migrate([migrate_to])
 
 
+class ListingCategoriesMigrationTests(TransactionTestCase):
+    def test_migration_backfills_each_primary_listing_category(self):
+        from django.db.migrations.executor import MigrationExecutor
+
+        migrate_from = ("listings", "0023_marketneedtag_membercapacitytag")
+        migrate_to = ("listings", "0024_listing_categories")
+        MigrationExecutor(connection).migrate([migrate_from])
+        try:
+            old_apps = (
+                MigrationExecutor(connection).loader.project_state([migrate_from]).apps
+            )
+            old_listing = old_apps.get_model("listings", "Listing")
+            old_category = old_apps.get_model("listings", "ListingCategory")
+            owner = User.objects.create_user(
+                "category-migration", "category-migration@example.test"
+            )
+            category_id = old_category.objects.get(slug="food").pk
+            listing = old_listing.objects.create(
+                owner_id=owner.pk,
+                title="Migration listing",
+                category="food",
+                mode="pesos",
+                price="10",
+                availability="now",
+            )
+            MigrationExecutor(connection).migrate([migrate_to])
+            new_apps = (
+                MigrationExecutor(connection).loader.project_state([migrate_to]).apps
+            )
+            assignment = new_apps.get_model("listings", "ListingCategoryAssignment")
+            self.assertEqual(
+                list(
+                    assignment.objects.filter(listing_id=listing.pk).values_list(
+                        "category_id", flat=True
+                    )
+                ),
+                [category_id],
+            )
+        finally:
+            MigrationExecutor(connection).migrate([migrate_to])
+
+
 class ImageProcessingTests(TestCase):
     def test_reencodes_to_a_bounded_jpeg(self):
         out = images.process(photo(size=(3200, 2400), fmt="PNG").read())
@@ -272,6 +315,21 @@ class CreateListingTests(TestCase):
         self.assertEqual(listing.owner, self.user)
         self.assertEqual(
             list(listing.images.values_list("position", flat=True)), [0, 1]
+        )
+
+    def test_publishes_and_filters_a_listing_in_multiple_categories(self):
+        response = self.post(form(category="food", categories=["food", "pets"]))
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(set(response.json()["categories"]), {"food", "pets"})
+        result = self.client.get("/api/listings?category=pets").json()
+        self.assertEqual([item["id"] for item in result], [response.json()["id"]])
+        self.assertEqual(
+            set(
+                ListingCategoryAssignment.objects.filter(
+                    listing_id=response.json()["id"]
+                ).values_list("category__slug", flat=True)
+            ),
+            {"food", "pets"},
         )
 
     def test_publishes_a_service_and_preserves_the_legacy_goods_default(self):
@@ -391,6 +449,32 @@ class ReadListingTests(TestCase):
             sha256=processed.sha256,
         )
         self.client = Client()
+
+    def test_old_editor_preserves_saved_categories_and_new_editor_can_replace_them(
+        self,
+    ):
+        ListingCategoryAssignment.objects.create(
+            listing=self.listing, category=ListingCategory.objects.get(slug="pets")
+        )
+        force_sign_in(self.client, self.ana)
+
+        legacy = self.client.post(
+            f"/api/listings/{self.listing.pk}/edit",
+            form(title="Kept categories", photo_order="[]"),
+        )
+        self.assertEqual(legacy.status_code, 200, legacy.content)
+        self.assertEqual(set(legacy.json()["categories"]), {"food", "pets"})
+
+        modern = self.client.post(
+            f"/api/listings/{self.listing.pk}/edit",
+            form(
+                title="Changed categories",
+                categories=["food", "garden"],
+                photo_order="[]",
+            ),
+        )
+        self.assertEqual(modern.status_code, 200, modern.content)
+        self.assertEqual(set(modern.json()["categories"]), {"food", "garden"})
 
     def test_only_the_owner_can_set_or_remove_the_public_pin(self):
         url = f"/api/listings/{self.listing.pk}/location"
@@ -771,7 +855,7 @@ class ReadListingTests(TestCase):
         )
 
     def test_the_feed_does_not_load_photo_bytes(self):
-        with self.assertNumQueries(2):
+        with self.assertNumQueries(3):
             self.client.get("/api/listings")
 
     def test_unpublished_listings_are_hidden(self):
@@ -843,9 +927,16 @@ class ListingSearchScaleTests(TestCase):
             for column in range(60)
         ]
         Listing.objects.bulk_create(listings, batch_size=500)
+        category_id = ListingCategory.objects.get(slug="pets").pk
+        ListingCategoryAssignment.objects.bulk_create(
+            ListingCategoryAssignment(listing_id=listing_id, category_id=category_id)
+            for listing_id in Listing.objects.filter(owner=owner).values_list(
+                "pk", flat=True
+            )
+        )
 
         url = (
-            "/api/market/listings?city=example&kind=goods&lat=-38&lng=-57.55"
+            "/api/market/listings?city=example&category=pets&kind=goods&lat=-38&lng=-57.55"
             "&radius_km=5&sort=nearest&limit=24"
         )
         started = perf_counter()
@@ -858,7 +949,7 @@ class ListingSearchScaleTests(TestCase):
         self.assertEqual(page["total"], 3000)
         self.assertEqual(len(page["items"]), 24)
         self.assertEqual(page["next_offset"], 24)
-        self.assertLessEqual(len(queries), 4, [query["sql"] for query in queries])
+        self.assertLessEqual(len(queries), 5, [query["sql"] for query in queries])
         print(
             "PERF listing_nearest_search"
             f" backend={connection.vendor} candidates=3000 page=24"
@@ -1248,6 +1339,23 @@ class MarketTests(TestCase):
 
 
 class ListingCategoryTests(TestCase):
+    def test_secondary_category_counts_and_tag_totals_include_the_listing(self):
+        owner = User.objects.create_user("category-tags", "category-tags@example.test")
+        listing = Listing.objects.create(
+            owner=owner, title="Pet food", category="food", tags=["dogs"]
+        )
+        ListingCategoryAssignment.objects.create(
+            listing=listing, category=ListingCategory.objects.get(slug="pets")
+        )
+
+        categories = {
+            item["slug"]: item
+            for item in self.client.get("/api/market/categories").json()
+        }
+
+        self.assertEqual(categories["pets"]["listing_count"], 1)
+        self.assertEqual(categories["pets"]["tags"], ["dogs"])
+
     def test_public_taxonomy_has_real_published_counts(self):
         owner = User.objects.create_user("seller", "seller@example.test")
         Listing.objects.create(
@@ -1302,9 +1410,9 @@ class ListingCategoryTests(TestCase):
             for query in queries
             if "listings_listingtag" in query["sql"].lower()
         ]
-        self.assertEqual(len(tag_queries), 1)
+        self.assertEqual(len(tag_queries), 2)
         self.assertIn("GROUP BY", tag_queries[0].upper())
-        self.assertLessEqual(len(queries), 4)
+        self.assertLessEqual(len(queries), 5)
 
     def test_tag_index_tracks_model_saves_and_ignores_duplicate_values(self):
         owner = User.objects.create_user("seller", "seller@example.test")
@@ -1490,6 +1598,29 @@ class OpportunityMatchingTests(TestCase):
                 )
             ),
             [self.supplier.pk],
+        )
+
+    def test_secondary_listing_categories_match_existing_needs(self):
+        ListingCategoryAssignment.objects.create(
+            listing=self.listing,
+            category=ListingCategory.objects.get(slug="pets"),
+        )
+        need = MarketNeed.objects.create(
+            owner=self.requester,
+            title="Alimento para perros",
+            category="pets",
+            tags=["flour"],
+            city=self.listing.city,
+            lng=self.listing.lng,
+            lat=self.listing.lat,
+            expires_at=timezone.now() + timedelta(days=1),
+        )
+
+        self.assertEqual(matching.notify_listing(self.listing), 2)
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                need=need, recipient=self.requester
+            ).exists()
         )
 
     def test_tags_and_approximate_radius_prevent_false_matches(self):
@@ -1926,7 +2057,7 @@ class OpportunityMatchingTests(TestCase):
         self.assertEqual(created, 1)  # many interests still deduplicate per member
         # Candidate loading, prior-count, insert and final-count are bounded SQL
         # operations. Increasing the fixture must not add per-interest queries.
-        self.assertLessEqual(len(queries), 4, [q["sql"] for q in queries])
+        self.assertLessEqual(len(queries), 5, [q["sql"] for q in queries])
 
     @override_settings(LIMEN_OPPORTUNITY_INTERESTS_PER_MEMBER=1)
     def test_interest_count_is_configurable_and_only_owner_can_manage_it(self):

@@ -27,7 +27,12 @@ class ListingError(ValueError):
     """Carries the API's error code (``detail``) as its message."""
 
 
-def clean(payload: ListingIn, *, allow_inactive_category: bool = False) -> dict:
+def clean(
+    payload: ListingIn,
+    *,
+    allow_inactive_category: bool = False,
+    allowed_inactive_categories: set[str] | None = None,
+) -> dict:
     """The model fields for a valid listing, or ListingError with the reason."""
     title = payload.title.strip()
     if not title:
@@ -49,6 +54,26 @@ def clean(payload: ListingIn, *, allow_inactive_category: bool = False) -> dict:
         or (not category_exists and not allow_inactive_category)
     ):
         raise ListingError("invalid_category")
+
+    submitted_categories = payload.categories
+    if submitted_categories is None:
+        submitted_categories = sorted(allowed_inactive_categories or {category})
+    categories = list(
+        dict.fromkeys([category, *(value.strip() for value in submitted_categories)])
+    )
+    if len(categories) > 10:
+        raise ListingError("too_many_categories")
+    allowed_inactive_categories = allowed_inactive_categories or set()
+    for slug in categories:
+        if not slug or len(slug) > 40 or not _SLUG.match(slug):
+            raise ListingError("invalid_category")
+        if not ListingCategory.objects.filter(
+            slug=slug, is_active=True
+        ).exists() and not (
+            (allow_inactive_category and slug == category)
+            or slug in allowed_inactive_categories
+        ):
+            raise ListingError("invalid_category")
 
     tags: list[str] = []
     for tag in payload.tags:
@@ -87,6 +112,7 @@ def clean(payload: ListingIn, *, allow_inactive_category: bool = False) -> dict:
         "title": title,
         "kind": payload.kind,
         "category": category,
+        "categories": categories,
         "tags": tags,
         "mode": payload.mode,
         "price": price,

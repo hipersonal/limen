@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from .models import (
     Listing,
+    ListingCategoryAssignment,
     MarketInterest,
     MarketNeed,
     MemberBlock,
@@ -36,14 +37,15 @@ def _fits_need(
     need: MarketNeed,
     *,
     kind: str,
-    category: str,
+    category: str | set[str],
     tags: list,
     city: str,
     lng: float | None,
     lat: float | None,
     reach_km: int | None = None,
 ) -> bool:
-    if need.kind != kind or need.category != category or need.city != city:
+    categories = {category} if isinstance(category, str) else category
+    if need.kind != kind or need.category not in categories or need.city != city:
         return False
     if need.tags and tags and not set(need.tags).intersection(tags):
         return False
@@ -69,12 +71,15 @@ def _fits_need(
 
 
 def _listing_candidates_for_need(need: MarketNeed):
-    listings = Listing.objects.filter(
-        is_published=True,
-        city=need.city,
-        category=need.category,
-        owner__opportunity_preferences__receive_listing_matches=True,
-    ).exclude(owner_id=need.owner_id)
+    listings = (
+        Listing.objects.filter(
+            is_published=True,
+            city=need.city,
+            owner__opportunity_preferences__receive_listing_matches=True,
+        )
+        .filter(Q(category=need.category) | Q(categories__slug=need.category))
+        .exclude(owner_id=need.owner_id)
+    )
     if need.tags:
         # Untagged offers remain eligible, matching _fits_need's existing rule.
         # Tagged offers are narrowed through the indexed relational projection.
@@ -151,11 +156,12 @@ def notify_listing(listing: Listing) -> int:
     """Circulate an offer to matching needs and opted-in member interests."""
     if not listing.is_published:
         return 0
+    categories = _listing_categories(listing)
     needs = MarketNeed.objects.filter(
         status=MarketNeed.Status.OPEN,
         expires_at__gt=timezone.now(),
         kind=listing.kind,
-        category=listing.category,
+        category__in=categories,
         city=listing.city,
     )
     created = _notify_matching_needs(
@@ -163,7 +169,7 @@ def notify_listing(listing: Listing) -> int:
         member_id=listing.owner_id,
         recipient_is_need_owner=True,
         kind=listing.kind,
-        category=listing.category,
+        category=categories,
         tags=listing.tags,
         city=listing.city,
         lng=listing.lng,
@@ -263,7 +269,7 @@ def _existing_notice_pairs(need_ids: set[int], recipient_ids: set[int]):
 def _fits_interest(interest: MarketInterest, listing: Listing) -> bool:
     if (
         interest.kind != listing.kind
-        or interest.category != listing.category
+        or interest.category not in _listing_categories(listing)
         or (interest.city and interest.city != listing.city)
     ):
         return False
@@ -313,6 +319,7 @@ def notify_listing_interests(listing: Listing) -> int:
 
 
 def _interest_candidates(listing: Listing):
+    categories = _listing_categories(listing)
     blocks_between = MemberBlock.objects.filter(
         Q(blocker_id=listing.owner_id, blocked_id=OuterRef("owner_id"))
         | Q(blocked_id=listing.owner_id, blocker_id=OuterRef("owner_id"))
@@ -321,7 +328,7 @@ def _interest_candidates(listing: Listing):
         owner__opportunity_preferences__receive_offers=True,
         is_active=True,
         kind=listing.kind,
-        category=listing.category,
+        category__in=categories,
         city__in=["", listing.city],
     ).exclude(owner_id=listing.owner_id)
     if listing.tags:
@@ -337,11 +344,12 @@ def notify_listing_supplier(listing: Listing) -> int:
     """Notify an opted-in listing owner about already-open matching needs."""
     if not listing.is_published:
         return 0
+    categories = _listing_categories(listing)
     needs = MarketNeed.objects.filter(
         status=MarketNeed.Status.OPEN,
         expires_at__gt=timezone.now(),
         kind=listing.kind,
-        category=listing.category,
+        category__in=categories,
         city=listing.city,
     )
     return _notify_matching_needs(
@@ -349,12 +357,33 @@ def notify_listing_supplier(listing: Listing) -> int:
         member_id=listing.owner_id,
         recipient_is_need_owner=False,
         kind=listing.kind,
-        category=listing.category,
+        category=categories,
         tags=listing.tags,
         city=listing.city,
         lng=listing.lng,
         lat=listing.lat,
     )
+
+
+def _listing_categories(listing: Listing) -> set[str]:
+    """Return explicit categories plus the legacy primary slug as a fallback."""
+    cached = getattr(listing, "_category_slug_cache", None)
+    if cached is not None:
+        return cached
+    if "categories" in getattr(listing, "_prefetched_objects_cache", {}):
+        assigned = {category.slug for category in listing.categories.all()}
+    else:
+        assigned = set(
+            ListingCategoryAssignment.objects.filter(listing_id=listing.pk).values_list(
+                "category__slug", flat=True
+            )
+        )
+    categories = {
+        listing.category,
+        *assigned,
+    }
+    listing._category_slug_cache = categories
+    return categories
 
 
 def notify_capacity(capacity: MemberCapacity) -> int:

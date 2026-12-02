@@ -189,7 +189,11 @@
       "reviewed": "revisado el {date}",
       "pagination": "Páginas de reportes",
       "message": "Mensaje #{id} · {type}",
-      "messageTypes": { "listing": "consulta de publicación", "barter": "trueque", "opportunity": "oportunidad" }
+      "messageTypes": {
+        "listing": "consulta de publicación",
+        "barter": "trueque",
+        "opportunity": "oportunidad"
+      }
     },
     "myInvites": {
       "title": "Mis invitaciones",
@@ -236,7 +240,13 @@
     "reportReason": "¿Qué querés reportar?",
     "reportDetails": "Contanos brevemente qué pasó (opcional)",
     "sendReport": "Enviar reporte",
-    "reportReasons": { "spam": "Spam o estafa", "misleading": "Información engañosa", "prohibited": "Contenido no permitido", "privacy": "Problema de privacidad", "other": "Otro motivo" },
+    "reportReasons": {
+      "spam": "Spam o estafa",
+      "misleading": "Información engañosa",
+      "prohibited": "Contenido no permitido",
+      "privacy": "Problema de privacidad",
+      "other": "Otro motivo"
+    },
     "noBarterExchanges": "Todavía no tenés propuestas de trueque.",
     "exchangeFor": "Intercambio por {title}",
     "barterParticipants": "Propuesta de {requester} para {owner}",
@@ -258,8 +268,19 @@
     "barterMessagePlaceholder": "Escribí un mensaje…",
     "cancelExchange": "Cancelar intercambio",
     "openTargetListing": "Ver publicación original",
-    "barterStatus": { "pending": "En negociación", "accepted": "Aceptado", "rejected": "Rechazado", "cancelled": "Cancelado", "completed": "Completado" },
-    "offerStatus": { "pending": "vigente", "accepted": "aceptada", "rejected": "rechazada", "superseded": "reemplazada" },
+    "barterStatus": {
+      "pending": "En negociación",
+      "accepted": "Aceptado",
+      "rejected": "Rechazado",
+      "cancelled": "Cancelado",
+      "completed": "Completado"
+    },
+    "offerStatus": {
+      "pending": "vigente",
+      "accepted": "aceptada",
+      "rejected": "rechazada",
+      "superseded": "reemplazada"
+    },
     "send": "Enviar",
     "sent": "Mensaje enviado.",
     "saveFavorite": "Guardar en favoritos",
@@ -423,7 +444,17 @@
     "empty": "Todavía no hay nada por acá"
   },
   "admin": {
-    "messageReports": { "title": "Reportes de mensajes", "description": "Revisá únicamente los mensajes privados reportados y aplicá acciones reversibles.", "message": "Mensaje #{id}", "byline": "Reportado por {reporter} · entre {sender} y {recipient} · {date}", "types": { "listing": "Consulta de publicación", "barter": "Conversación de trueque", "opportunity": "Oportunidad" } },
+    "messageReports": {
+      "title": "Reportes de mensajes",
+      "description": "Revisá únicamente los mensajes privados reportados y aplicá acciones reversibles.",
+      "message": "Mensaje #{id}",
+      "byline": "Reportado por {reporter} · entre {sender} y {recipient} · {date}",
+      "types": {
+        "listing": "Consulta de publicación",
+        "barter": "Conversación de trueque",
+        "opportunity": "Oportunidad"
+      }
+    },
     "login": {
       "title": "Panel de administración",
       "subtitle": "Ingresá a la consola de gestión",
@@ -504,8 +535,18 @@
       "dismiss": "Descartar reporte",
       "reviewedBy": "{status} por {reviewer}",
       "restore": "Restaurar publicación",
-      "status": { "open": "Pendiente", "dismissed": "Descartado", "actioned": "Publicación oculta", "restored": "Publicación restaurada", "all": "Todos" },
-      "action": { "hide": "Ocultó {reviewer} · {date}", "dismiss": "Descartó {reviewer} · {date}", "restore": "Restauró {reviewer} · {date}" }
+      "status": {
+        "open": "Pendiente",
+        "dismissed": "Descartado",
+        "actioned": "Publicación oculta",
+        "restored": "Publicación restaurada",
+        "all": "Todos"
+      },
+      "action": {
+        "hide": "Ocultó {reviewer} · {date}",
+        "dismiss": "Descartó {reviewer} · {date}",
+        "restore": "Restauró {reviewer} · {date}"
+      }
     },
     "accounts": {
       "title": "Cuentas",
@@ -894,6 +935,8 @@
       "titleCount": "{count} / {max}",
       "tagsHint": "Elegí hasta {max}.",
       "categoryHint": "Elegí la que más se acerque.",
+      "alsoCategories": "También aplica a",
+      "alsoCategoriesHint": "Elegí hasta {max} para que más personas encuentren la publicación.",
       "takePhoto": "Sacar una foto",
       "chooseFromLibrary": "Elegir de tu galería",
       "kind": "¿Qué ofrecés?",
@@ -974,6 +1017,7 @@
       "invalid_listing_kind": "Elegí productos o servicios.",
       "invalid_tag": "Una de las etiquetas no es válida.",
       "too_many_tags": "Demasiadas etiquetas.",
+      "too_many_categories": "Elegí hasta 10 categorías.",
       "invalid_mode": "Elegí cómo lo intercambiás.",
       "price_required": "Poné un precio, o elegí solo trueque.",
       "invalid_price": "Ese precio no es válido.",

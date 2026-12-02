@@ -321,6 +321,7 @@ export interface PublishedListing {
   title: string
   kind: ListingKind
   category: string
+  categories: string[]
   tags: string[]
   mode: ListingMode
   /** A decimal string such as "1800.00"; null for barter only. */
@@ -477,6 +478,7 @@ export interface ListingInput {
   title: string
   kind: ListingKind
   category: string
+  categories: string[]
   tags: string[]
   mode: ListingMode
   price: string
@@ -493,6 +495,7 @@ function listingForm(input: ListingInput, photos: Blob[]) {
   body.set("title", input.title)
   body.set("kind", input.kind)
   body.set("category", input.category)
+  for (const category of input.categories) body.append("categories", category)
   for (const tag of input.tags) body.append("tags", tag)
   body.set("mode", input.mode)
   body.set("price", input.price)

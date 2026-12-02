@@ -189,7 +189,11 @@
       "reviewed": "reviewed {date}",
       "pagination": "Report pages",
       "message": "Message #{id} · {type}",
-      "messageTypes": { "listing": "listing inquiry", "barter": "barter", "opportunity": "opportunity" }
+      "messageTypes": {
+        "listing": "listing inquiry",
+        "barter": "barter",
+        "opportunity": "opportunity"
+      }
     },
     "myInvites": {
       "title": "My invitations",
@@ -236,7 +240,13 @@
     "reportReason": "What is the issue?",
     "reportDetails": "Briefly tell us what happened (optional)",
     "sendReport": "Submit report",
-    "reportReasons": { "spam": "Spam or scam", "misleading": "Misleading information", "prohibited": "Prohibited content", "privacy": "Privacy concern", "other": "Other" },
+    "reportReasons": {
+      "spam": "Spam or scam",
+      "misleading": "Misleading information",
+      "prohibited": "Prohibited content",
+      "privacy": "Privacy concern",
+      "other": "Other"
+    },
     "noBarterExchanges": "You don't have any barter proposals yet.",
     "exchangeFor": "Exchange for {title}",
     "barterParticipants": "Offer from {requester} to {owner}",
@@ -258,8 +268,19 @@
     "barterMessagePlaceholder": "Write a message…",
     "cancelExchange": "Cancel exchange",
     "openTargetListing": "View original listing",
-    "barterStatus": { "pending": "Negotiating", "accepted": "Accepted", "rejected": "Rejected", "cancelled": "Cancelled", "completed": "Completed" },
-    "offerStatus": { "pending": "current", "accepted": "accepted", "rejected": "rejected", "superseded": "replaced" },
+    "barterStatus": {
+      "pending": "Negotiating",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled",
+      "completed": "Completed"
+    },
+    "offerStatus": {
+      "pending": "current",
+      "accepted": "accepted",
+      "rejected": "rejected",
+      "superseded": "replaced"
+    },
     "send": "Send",
     "sent": "Message sent.",
     "saveFavorite": "Save to favorites",
@@ -423,7 +444,17 @@
     "empty": "Nothing here just yet"
   },
   "admin": {
-    "messageReports": { "title": "Message reports", "description": "Review only reported private messages and apply reversible actions.", "message": "Message #{id}", "byline": "Reported by {reporter} · between {sender} and {recipient} · {date}", "types": { "listing": "Listing inquiry", "barter": "Barter conversation", "opportunity": "Opportunity" } },
+    "messageReports": {
+      "title": "Message reports",
+      "description": "Review only reported private messages and apply reversible actions.",
+      "message": "Message #{id}",
+      "byline": "Reported by {reporter} · between {sender} and {recipient} · {date}",
+      "types": {
+        "listing": "Listing inquiry",
+        "barter": "Barter conversation",
+        "opportunity": "Opportunity"
+      }
+    },
     "login": {
       "title": "Admin Panel",
       "subtitle": "Sign in to the management console",
@@ -504,8 +535,18 @@
       "dismiss": "Dismiss report",
       "reviewedBy": "{status} by {reviewer}",
       "restore": "Restore listing",
-      "status": { "open": "Pending", "dismissed": "Dismissed", "actioned": "Listing hidden", "restored": "Listing restored", "all": "All" },
-      "action": { "hide": "Hidden by {reviewer} · {date}", "dismiss": "Dismissed by {reviewer} · {date}", "restore": "Restored by {reviewer} · {date}" }
+      "status": {
+        "open": "Pending",
+        "dismissed": "Dismissed",
+        "actioned": "Listing hidden",
+        "restored": "Listing restored",
+        "all": "All"
+      },
+      "action": {
+        "hide": "Hidden by {reviewer} · {date}",
+        "dismiss": "Dismissed by {reviewer} · {date}",
+        "restore": "Restored by {reviewer} · {date}"
+      }
     },
     "accounts": {
       "title": "Accounts",
@@ -894,6 +935,8 @@
       "titleCount": "{count} / {max}",
       "tagsHint": "Pick up to {max}.",
       "categoryHint": "Choose the closest fit.",
+      "alsoCategories": "Also applies to",
+      "alsoCategoriesHint": "Choose up to {max} so more people can find this listing.",
       "takePhoto": "Take a photo",
       "chooseFromLibrary": "Choose from your library",
       "kind": "What are you offering?",
@@ -974,6 +1017,7 @@
       "invalid_listing_kind": "Choose goods or services.",
       "invalid_tag": "One of the tags isn't valid.",
       "too_many_tags": "Too many tags.",
+      "too_many_categories": "Choose up to 10 categories.",
       "invalid_mode": "Choose how you're trading it.",
       "price_required": "Set a price, or choose barter only.",
       "invalid_price": "That price isn't valid.",

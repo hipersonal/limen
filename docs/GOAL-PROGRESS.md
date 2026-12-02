@@ -945,14 +945,55 @@ reversible foundations continues meanwhile.
   These are local SQLite synthetic results; PostgreSQL CI has not run against
   these unpushed commits. Migration `0023` ran only in isolated test databases.
 
+### 34. Persist multiple categories per listing end to end
+
+- Added `ListingCategoryAssignment` as a normalized many-to-many relation while
+  retaining `Listing.category` as the primary string for old clients. Migration
+  `listings.0024_listing_categories` backfills the primary slug in batches and
+  leaves any unresolvable legacy slug available through the original field.
+- The create/edit API accepts optional repeated `categories` multipart fields,
+  validates active additions, retains saved assignments when an older editor
+  omits them, and returns the full slug list. Public feed, search and heatmap
+  category filters match primary or secondary assignments. Category counts and
+  tag totals now include secondary assignments.
+- The web publisher/edit form can assign more than one active category. The
+  generated OpenAPI snapshot and Dart response/request models were regenerated;
+  Flutter still has no signed-in member publishing path, so the UI there is not
+  claimed complete.
+- Direct and reverse deterministic opportunity matching now includes
+  secondary listing categories. Existing tag, city, proximity, consent,
+  deduplication and block checks remain applied.
+- Added tests for multipart create/filter, legacy edit preservation, category
+  replacement, real category/tag aggregates, matching through a secondary
+  category and migration backfill. Verification: all 337 API tests passed (336
+  run, 1 expected skip with performance mode enabled); Ruff, formatting,
+  migration consistency, Django checks, web ESLint, TypeScript and Vite
+  production build passed. Vite reports the existing large MapLibre bundle
+  warning. These tests used local SQLite; PostgreSQL remains unverified and no
+  migration was applied to a real/staging database.
+- Opt-in SQLite performance run: 3,000 listings filtered through a secondary
+  category returned 24 of 3,000 in 4 SQL queries (25.8 ms); listing-to-need
+  matching narrowed 3,000 listings to 150 candidates in 6 queries (8.4 ms);
+  capacity matching narrowed 3,000 capacities to 150 in 6 queries (16.0 ms);
+  offer fan-out created 3,000 notices for 3,000 needs in 42 queries (225.0
+  ms); direct-offer matching narrowed 3,000 interests to 150 candidates in 4
+  queries (15.1 ms). These are synthetic local SQLite timings, not PostgreSQL
+  or deployment measurements.
+- The generated client script refreshed `apps/flutter/openapi.json` directly
+  from Django's schema. Its `--refresh` HTTP mode was blocked by the sandbox's
+  localhost network permission, so the supported local schema export and normal
+  generator mode were used instead. Flutter/Dart SDK is unavailable, so no
+  Dart analyzer run is claimed.
+
 ## Next concrete objective
 
 Flutter and Dart are not installed in this working environment, so mobile
-credential integration cannot be safely resolved or built here. Continue with
-multiple persisted categories per listing with a backward-compatible API and
-web publishing/filter flow, then resume Flutter authentication when its SDK is
-available. For PostgreSQL, use the existing CI job to verify local checkpoints
-once they are present on a pushed ref; do not infer a pass from the workflow
-definition. Do not claim mobile parity until native clients persist, send,
-revoke and clear credentials and their platform checks run. PostgreSQL
-deployment measurements and applying pending migrations remain unverified.
+credential integration cannot be safely resolved or built here. Resume Flutter
+authentication and member functionality when its SDK is available. In the
+catalog path, evaluate PostgreSQL plans and scale for multi-category joins and
+the existing search fixtures. For PostgreSQL, use the existing CI job to verify
+local checkpoints once they are present on a pushed ref; do not infer a pass
+from the workflow definition. Do not claim mobile parity until native clients
+persist, send, revoke and clear credentials and their platform checks run.
+PostgreSQL deployment measurements and applying pending migrations remain
+unverified.

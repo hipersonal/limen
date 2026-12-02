@@ -20,6 +20,8 @@ class ListingIn(Schema):
     title: str
     kind: str = "goods"  # "goods" | "services"
     category: str
+    # Optional for older clients; the primary ``category`` remains required.
+    categories: list[str] | None = None
     tags: list[str] = []
     mode: str  # "pesos" | "trueque" | "both"
     price: str = ""  # a decimal such as "1800" or "1800.50"; blank for barter only
@@ -56,6 +58,7 @@ class ListingOut(Schema):
     title: str
     kind: str
     category: str
+    categories: list[str] = []
     tags: list[str]
     mode: str
     price: str | None
