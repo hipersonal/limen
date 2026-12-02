@@ -663,6 +663,24 @@ export interface ListingReportPage {
   next_offset: number | null
 }
 
+export interface MemberListingReport {
+  id: number
+  listing_id: number
+  listing_title: string
+  reason: ListingReport["reason"]
+  details: string
+  status: ListingReport["status"]
+  created_at: string
+  reviewed_at: string | null
+}
+
+export interface MemberListingReportPage {
+  items: MemberListingReport[]
+  offset: number
+  limit: number
+  next_offset: number | null
+}
+
 export function reportListing(
   id: number,
   reason: ListingReport["reason"],
@@ -672,6 +690,12 @@ export function reportListing(
     method: "POST",
     body: { reason, details },
   })
+}
+
+export function getMyListingReports(offset = 0, limit = 25) {
+  return api<MemberListingReportPage>(
+    `/market/my-reports?offset=${offset}&limit=${limit}`,
+  )
 }
 
 export function getAdminListingReports(status = "open", offset = 0, limit = 50) {

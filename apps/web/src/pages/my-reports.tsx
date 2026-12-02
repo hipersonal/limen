@@ -1,0 +1,147 @@
+import { useEffect, useState } from "react"
+import { Navigate, useLocation } from "react-router-dom"
+
+import { Button } from "@workspace/ui/components/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@workspace/ui/components/card"
+
+import { SiteFooter } from "@/components/site-footer"
+import { SiteHeader } from "@/components/site-header"
+import { useI18n } from "@/i18n"
+import { useAdminAuth } from "@/lib/admin-auth"
+import { getMyListingReports, type MemberListingReportPage } from "@/lib/api"
+
+const PAGE_SIZE = 25
+
+export default function MyReportsPage() {
+  const { t } = useI18n()
+  const { state } = useAdminAuth()
+  const location = useLocation()
+
+  if (state.status === "anonymous") {
+    return <Navigate to="/admin/login" replace state={{ from: location }} />
+  }
+
+  return (
+    <div className="flex min-h-svh flex-col">
+      <SiteHeader pageOwnsHeading />
+      <main className="mx-auto w-full max-w-4xl flex-1 space-y-5 p-6">
+        <h1 className="font-heading text-3xl font-bold">
+          {t("market.myReports.title")}
+        </h1>
+        {state.status === "authenticated" ? (
+          <ReportPages key={state.user.id} />
+        ) : (
+          <p role="status">{t("market.loading")}</p>
+        )}
+      </main>
+      <SiteFooter />
+    </div>
+  )
+}
+
+function ReportPages() {
+  const { t, locale } = useI18n()
+  const [offset, setOffset] = useState(0)
+  const [page, setPage] = useState<MemberListingReportPage | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let current = true
+    getMyListingReports(offset, PAGE_SIZE).then(
+      (result) => {
+        if (!current) return
+        setPage(result)
+        setFailed(false)
+      },
+      () => {
+        if (!current) return
+        setPage(null)
+        setFailed(true)
+      },
+    )
+    return () => {
+      current = false
+    }
+  }, [offset])
+
+  if (failed)
+    return <p role="alert">{t("market.myReports.error")}</p>
+  if (!page || page.offset !== offset)
+    return <p role="status">{t("market.loading")}</p>
+
+  return (
+    <>
+      {page.items.length === 0 ? (
+        <p role="status">{t("market.myReports.empty")}</p>
+      ) : (
+        <ul className="space-y-3">
+          {page.items.map((report) => (
+            <li key={report.id}>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">
+                    {report.listing_title}
+                  </CardTitle>
+                  <CardDescription>
+                    {t("market.myReports.submitted", {
+                      date: new Date(report.created_at).toLocaleString(locale),
+                    })}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2 text-sm">
+                  <p className="m-0">
+                    <strong>{t(`market.reportReasons.${report.reason}`)}</strong>
+                  </p>
+                  {report.details && (
+                    <p className="m-0 whitespace-pre-wrap text-muted-foreground">
+                      {report.details}
+                    </p>
+                  )}
+                  <p className="m-0">
+                    {t("market.myReports.status", {
+                      status: t(`admin.reports.status.${report.status}`),
+                    })}
+                    {report.reviewed_at && (
+                      <span className="text-muted-foreground">
+                        {` · ${t("market.myReports.reviewed", {
+                          date: new Date(report.reviewed_at).toLocaleString(locale),
+                        })}`}
+                      </span>
+                    )}
+                  </p>
+                </CardContent>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+      <nav
+        aria-label={t("market.myReports.pagination")}
+        className="flex items-center justify-between gap-3"
+      >
+        <Button
+          variant="outline"
+          disabled={offset === 0}
+          onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+        >
+          {t("listingResults.previous")}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={page.next_offset === null}
+          onClick={() => {
+            if (page.next_offset !== null) setOffset(page.next_offset)
+          }}
+        >
+          {t("listingResults.next")}
+        </Button>
+      </nav>
+    </>
+  )
+}

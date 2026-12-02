@@ -69,6 +69,9 @@ reads those before merging a release tag (see
   form collects the type, and the server-side Explorer can filter by it.
   Existing rows and older clients default to goods. The dashboard's service
   KPI now counts this explicit type rather than assuming it from a category.
+- Members can review the status and resolution date of their own listing
+  reports from the account menu. The API scopes results to the session owner
+  and returns no moderator identity or location data.
 
 ### Upgrade notes
 

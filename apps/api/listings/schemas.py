@@ -179,6 +179,26 @@ class ListingReportPageOut(Schema):
     next_offset: int | None
 
 
+class MemberListingReportOut(Schema):
+    """A submitter's own status without moderator or reporter metadata."""
+
+    id: int
+    listing_id: int
+    listing_title: str
+    reason: str
+    details: str
+    status: str
+    created_at: datetime
+    reviewed_at: datetime | None
+
+
+class MemberListingReportPageOut(Schema):
+    items: list[MemberListingReportOut]
+    offset: int
+    limit: int
+    next_offset: int | None
+
+
 class BarterProposalIn(Schema):
     offered_listing_id: int
 

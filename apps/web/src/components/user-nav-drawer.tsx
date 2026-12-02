@@ -52,6 +52,11 @@ export function UserNavDrawer() {
           <Link to="/favorites" onClick={() => setIsOpen(false)}>
             {t("nav.favorites")}
           </Link>
+          {user && (
+            <Link to="/my-reports" onClick={() => setIsOpen(false)}>
+              {t("market.myReports.title")}
+            </Link>
+          )}
           <Link to="/messages" onClick={() => setIsOpen(false)}>
             {t("nav.messages")}
           </Link>

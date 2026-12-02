@@ -165,6 +165,15 @@
     "sendBarterOffer": "Enviar propuesta",
     "barterExchanges": "Trueques",
     "reportListing": "Reportar publicación",
+    "myReports": {
+      "title": "Mis reportes",
+      "empty": "Todavía no enviaste reportes.",
+      "error": "No se pudieron cargar tus reportes.",
+      "submitted": "Enviado el {date}",
+      "status": "Estado: {status}",
+      "reviewed": "revisado el {date}",
+      "pagination": "Páginas de reportes"
+    },
     "reportSent": "Reporte enviado para revisión.",
     "reportReason": "¿Qué querés reportar?",
     "reportDetails": "Contanos brevemente qué pasó (opcional)",

@@ -67,6 +67,7 @@ from .schemas import (
     MemberCapacityIn,
     MemberCapacityOut,
     MemberCapacityStatusIn,
+    MemberListingReportPageOut,
     MessageIn,
     MessageOut,
     OpportunityMessageOut,
@@ -1508,6 +1509,44 @@ def create_listing_report(request, listing_id: int, payload: ListingReportIn):
         details=details,
     )
     return 201, _report_payload(report)
+
+
+@market_router.get(
+    "/my-reports",
+    auth=session_auth,
+    response=MemberListingReportPageOut,
+)
+def member_listing_reports(
+    request,
+    response: HttpResponse,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(25, ge=1, le=100),
+):
+    """Return only the signed-in member's own reports and moderation status."""
+    response["Cache-Control"] = "private, no-store"
+    reports = ListingReport.objects.filter(reporter=request.auth).order_by(
+        "-created_at", "-pk"
+    )
+    page = list(reports[offset : offset + limit + 1])
+    items = page[:limit]
+    return {
+        "items": [
+            {
+                "id": report.pk,
+                "listing_id": report.listing_id_snapshot,
+                "listing_title": report.listing_title,
+                "reason": report.reason,
+                "details": report.details,
+                "status": report.status,
+                "created_at": report.created_at,
+                "reviewed_at": report.reviewed_at,
+            }
+            for report in items
+        ],
+        "offset": offset,
+        "limit": limit,
+        "next_offset": offset + limit if len(page) > limit else None,
+    }
 
 
 @market_router.get(

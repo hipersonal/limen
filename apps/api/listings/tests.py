@@ -1446,6 +1446,64 @@ class ListingReportTests(TestCase):
         Listing.objects.filter(pk=self.listing.pk).update(is_published=False)
         self.assertEqual(self.post(self.reporter, url, payload).status_code, 404)
 
+    def test_members_can_only_read_their_own_paginated_report_status(self):
+        second = Listing.objects.create(
+            owner=self.owner,
+            title="Another listing",
+            category="home",
+            mode="trueque",
+            availability="now",
+        )
+        third = Listing.objects.create(
+            owner=self.admin,
+            title="Admin listing",
+            category="home",
+            mode="trueque",
+            availability="now",
+        )
+        first_report = self.post(
+            self.reporter,
+            f"/api/market/listings/{self.listing.pk}/reports",
+            {"reason": "privacy", "details": "My own details."},
+        ).json()
+        second_report = self.post(
+            self.reporter,
+            f"/api/market/listings/{second.pk}/reports",
+            {"reason": "spam"},
+        ).json()
+        self.post(
+            self.owner,
+            f"/api/market/listings/{third.pk}/reports",
+            {"reason": "other"},
+        )
+
+        own = self.clients[self.reporter.pk][0]
+        anonymous = Client()
+        self.assertEqual(anonymous.get("/api/market/my-reports").status_code, 401)
+        page_response = own.get("/api/market/my-reports?limit=1")
+        self.assertEqual(page_response.headers["Cache-Control"], "private, no-store")
+        page = page_response.json()
+        self.assertEqual(page["next_offset"], 1)
+        self.assertEqual(len(page["items"]), 1)
+        self.assertEqual(page["items"][0]["id"], second_report["id"])
+        self.assertNotIn("reporter_id", page["items"][0])
+        self.assertNotIn("listing_owner_name", page["items"][0])
+        self.assertNotIn("reviews", page["items"][0])
+        self.assertNotIn("lng", page["items"][0])
+
+        second_page = own.get("/api/market/my-reports?limit=1&offset=1").json()
+        self.assertIsNone(second_page["next_offset"])
+        self.assertEqual(second_page["items"][0]["id"], first_report["id"])
+
+        self.post(
+            self.admin,
+            f"/api/market/reports/{first_report['id']}/admin",
+            {"action": "dismiss"},
+        )
+        updated = own.get("/api/market/my-reports?limit=1&offset=1").json()
+        self.assertEqual(updated["items"][0]["status"], "dismissed")
+        self.assertIsNotNone(updated["items"][0]["reviewed_at"])
+
     @override_settings(LIMEN_LISTING_REPORTS_PER_DAY=1)
     def test_report_submissions_are_rate_limited_per_member(self):
         other = Listing.objects.create(

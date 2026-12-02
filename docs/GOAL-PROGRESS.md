@@ -414,6 +414,23 @@ must include an end-to-end user flow before it is called complete.
   qualifications) or an actionable availability schedule; those need domain
   design and remain follow-up work.
 
+### 10. Let members track their listing reports
+
+- Added authenticated, paginated `GET /api/market/my-reports`, scoped to the
+  current reporter. Its response includes only the report's listing snapshot,
+  reason/details, status, submission time and resolution time; it omits
+  reporter/reviewer identities, review history and coordinates.
+- Added a responsive web page reachable from the account dropdown and mobile
+  navigation. It shows submitted reports, current state, and the date an
+  operator resolved them. Existing reports remain private to their submitter.
+- Verification: all 282 API tests pass, including anonymous rejection,
+  reporter isolation, response-field minimization, no-store, pagination and
+  status changes after moderator action. Ruff lint/format, Django checks and
+  migration consistency pass. Web typecheck, lint, production build and UI
+  tests (24) pass. OpenAPI/Dart regenerated (77 models, 75 operations).
+  Flutter/Dart runtime verification remains unavailable. This is status
+  visibility, not an appeal workflow; appeal policy remains undefined.
+
 ## Current blockers
 
 No technical blocker prevents work. Product policy is still needed before
@@ -423,8 +440,7 @@ reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Checkpoint the verified listing-kind increment. Next inspect service-offer
-needs for a minimal configurable representation and add an instance-configured
-service detail only if it fits existing publication flows. Native session
+Verify and checkpoint report-status visibility. Then continue by inspecting
+service-offer needs for a minimal configurable representation. Native session
 design remains the dependency for mobile favorites, messaging, opportunities
 and barter.

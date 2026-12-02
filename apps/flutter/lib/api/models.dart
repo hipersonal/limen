@@ -1857,6 +1857,80 @@ class ListingReportIn {
       };
 }
 
+/// Generated from the `MemberListingReportOut` OpenAPI schema.
+class MemberListingReportOut {
+  const MemberListingReportOut({
+    required this.id,
+    required this.listingId,
+    required this.listingTitle,
+    required this.reason,
+    required this.details,
+    required this.status,
+    required this.createdAt,
+    this.reviewedAt,
+  });
+
+  final int id;
+  final int listingId;
+  final String listingTitle;
+  final String reason;
+  final String details;
+  final String status;
+  final DateTime createdAt;
+  final DateTime? reviewedAt;
+
+  factory MemberListingReportOut.fromJson(Map<String, dynamic> json) => MemberListingReportOut(
+        id: json['id'] as int,
+        listingId: json['listing_id'] as int,
+        listingTitle: json['listing_title'] as String,
+        reason: json['reason'] as String,
+        details: json['details'] as String,
+        status: json['status'] as String,
+        createdAt: DateTime.parse(json['created_at'] as String),
+        reviewedAt: json['reviewed_at'] == null ? null : DateTime.parse(json['reviewed_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'listing_id': listingId,
+        'listing_title': listingTitle,
+        'reason': reason,
+        'details': details,
+        'status': status,
+        'created_at': createdAt.toIso8601String(),
+        if (reviewedAt != null) 'reviewed_at': reviewedAt?.toIso8601String(),
+      };
+}
+
+/// Generated from the `MemberListingReportPageOut` OpenAPI schema.
+class MemberListingReportPageOut {
+  const MemberListingReportPageOut({
+    required this.items,
+    required this.offset,
+    required this.limit,
+    this.nextOffset,
+  });
+
+  final List<MemberListingReportOut> items;
+  final int offset;
+  final int limit;
+  final int? nextOffset;
+
+  factory MemberListingReportPageOut.fromJson(Map<String, dynamic> json) => MemberListingReportPageOut(
+        items: (json['items'] as List<dynamic>).map((e) => MemberListingReportOut.fromJson(e as Map<String, dynamic>)).toList(),
+        offset: json['offset'] as int,
+        limit: json['limit'] as int,
+        nextOffset: json['next_offset'] == null ? null : json['next_offset'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+        'offset': offset,
+        'limit': limit,
+        if (nextOffset != null) 'next_offset': nextOffset,
+      };
+}
+
 /// Generated from the `ListingReportPageOut` OpenAPI schema.
 class ListingReportPageOut {
   const ListingReportPageOut({

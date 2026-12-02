@@ -569,6 +569,20 @@ class LimenApiClient {
     return ListingReportOut.fromJson(response.data!);
   }
 
+  /// Member Listing Reports
+  /// `GET /api/market/my-reports`
+  Future<MemberListingReportPageOut> memberListingReports({
+    int? offset,
+    int? limit,
+  }) async {
+    final query = <String, dynamic>{
+      'offset': ?offset,
+      'limit': ?limit,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/my-reports', queryParameters: query);
+    return MemberListingReportPageOut.fromJson(response.data!);
+  }
+
   /// Admin Listing Reports
   /// `GET /api/market/reports/admin`
   Future<ListingReportPageOut> adminListingReports({

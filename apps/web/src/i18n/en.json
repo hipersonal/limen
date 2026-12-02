@@ -165,6 +165,15 @@
     "sendBarterOffer": "Send offer",
     "barterExchanges": "Barter exchanges",
     "reportListing": "Report listing",
+    "myReports": {
+      "title": "My reports",
+      "empty": "You have not submitted any reports yet.",
+      "error": "We could not load your reports.",
+      "submitted": "Submitted {date}",
+      "status": "Status: {status}",
+      "reviewed": "reviewed {date}",
+      "pagination": "Report pages"
+    },
     "reportSent": "Report submitted for review.",
     "reportReason": "What is the issue?",
     "reportDetails": "Briefly tell us what happened (optional)",

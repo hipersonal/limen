@@ -3025,6 +3025,58 @@
         ]
       }
     },
+    "/api/market/my-reports": {
+      "get": {
+        "operationId": "listings_api_member_listing_reports",
+        "summary": "Member Listing Reports",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberListingReportPageOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Return only the signed-in member's own reports and moderation status.",
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/market/reports/admin": {
       "get": {
         "operationId": "listings_api_admin_listing_reports",
@@ -6011,6 +6063,102 @@
           "reason"
         ],
         "title": "ListingReportIn",
+        "type": "object"
+      },
+      "MemberListingReportOut": {
+        "description": "A submitter's own status without moderator or reporter metadata.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "listing_id": {
+            "title": "Listing Id",
+            "type": "integer"
+          },
+          "listing_title": {
+            "title": "Listing Title",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "details": {
+            "title": "Details",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          }
+        },
+        "required": [
+          "id",
+          "listing_id",
+          "listing_title",
+          "reason",
+          "details",
+          "status",
+          "created_at",
+          "reviewed_at"
+        ],
+        "title": "MemberListingReportOut",
+        "type": "object"
+      },
+      "MemberListingReportPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemberListingReportOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "next_offset"
+        ],
+        "title": "MemberListingReportPageOut",
         "type": "object"
       },
       "ListingReportPageOut": {
