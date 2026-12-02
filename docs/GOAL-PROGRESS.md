@@ -2076,3 +2076,15 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   GitHub Actions run was triggered, so this config change does not claim a
   PostgreSQL result. The 3,000-transaction fixture has passed only on local
   SQLite so far. No database, staging or production configuration changed.
+
+### 88. Cover the authentication-throttle cleanup command
+
+- Added an API regression that runs `cleanup_auth_throttles` itself and checks
+  that a bucket idle for 31 days is removed, a 29-day bucket is retained, and
+  the command reports its deletion count. The full accounts suite passed 104
+  discovered tests: 103 passed and the PostgreSQL-only row-lock test was
+  skipped on SQLite.
+- This verifies the maintenance command, not its scheduling. Staging still has
+  no daily timer; installing one would change CT infrastructure and remains
+  subject to the operator's authorization. No staging database or settings
+  were changed.

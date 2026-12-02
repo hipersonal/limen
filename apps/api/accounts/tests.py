@@ -397,6 +397,32 @@ class AuthRateLimitTests(AccountsTestCase):
         self.assertIsNone(throttling.retry_after("login_account", "user:123", now=now))
         self.assertEqual(throttling.clean_expired(before=now + timedelta(days=31)), 1)
 
+    def test_cleanup_command_keeps_recent_buckets_and_reports_deletions(self):
+        now = timezone.now()
+        old_bucket = AuthThrottleBucket.objects.create(
+            scope="login_account",
+            key_hash="a" * 64,
+            window_started_at=now - timedelta(days=31),
+        )
+        recent_bucket = AuthThrottleBucket.objects.create(
+            scope="login_address",
+            key_hash="b" * 64,
+            window_started_at=now - timedelta(days=29),
+        )
+        AuthThrottleBucket.objects.filter(pk=old_bucket.pk).update(
+            updated_at=now - timedelta(days=31)
+        )
+        AuthThrottleBucket.objects.filter(pk=recent_bucket.pk).update(
+            updated_at=now - timedelta(days=29)
+        )
+
+        output = StringIO()
+        call_command("cleanup_auth_throttles", stdout=output)
+
+        self.assertFalse(AuthThrottleBucket.objects.filter(pk=old_bucket.pk).exists())
+        self.assertTrue(AuthThrottleBucket.objects.filter(pk=recent_bucket.pk).exists())
+        self.assertIn("Deleted 1 old throttle buckets.", output.getvalue())
+
 
 @override_settings(
     LIMEN_LOGIN_FAILURES_PER_ACCOUNT=2,
