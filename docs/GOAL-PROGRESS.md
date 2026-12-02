@@ -79,20 +79,21 @@ must include an end-to-end user flow before it is called complete.
    index and aggregate-density APIs power map search and Explorer. Homepage
    feeds now page on the server across layouts; category tag directories use
    real API aggregates. Keep the legacy list API for older clients. Remaining
-   work: query-count and reproducible scale checks before claiming catalogue
-   scalability.
+   work: inspect PostgreSQL plans and deployment timings. Local SQLite search
+   and multi-category fixtures are recorded in sections 29 and 34; they do not
+   establish production scale.
 3. **Persistent category taxonomy.** Implemented and checkpointed as a
    per-instance catalogue with operator controls, safe inactive state for
-   existing listing slugs and web category filters. Multi-category listing
-   relationships remain future domain work; this increment deliberately keeps
-   the existing single-slug contract. Full verification and checkpoint are
-   pending.
+   existing listing slugs and web category filters. Section 34 adds persisted
+   multi-category listings while retaining the old primary-slug contract;
+   PostgreSQL query plans and mobile authoring remain to verify.
 4. **Demand and capacity, then reverse/direct circulation.** The first
    end-to-end layer is implemented: needs/capacities, deterministic matching,
    opt-in listing matches, queued in-app notices with expiry/deduplication and
-   private replies. Remaining: broader direct-offer audiences, configurable
-   category/territory preferences and measured large-catalog fan-out. External
-   notifications remain off.
+   private replies. Three-thousand-row SQLite fan-out fixtures now cover the
+   main matching directions. Remaining: broader direct-offer audiences and
+   configurable category/territory preferences. External notifications remain
+   off.
 5. **Structured barter and transaction lifecycle.** Build explicit offers,
    counter-offers, valid state transitions, bilateral completion and private
    message context. Add transaction history and ratings only after both sides
@@ -104,15 +105,18 @@ must include an end-to-end user flow before it is called complete.
 7. **Mobile parity.** Add member authentication and then implement browse,
    search, publishing, messages, opportunity inbox and transactions against the
    same instance-neutral APIs. Generate and commit API clients from OpenAPI.
-8. **Optional semantic matching and sustainability hooks.** Add multi-label
-   and shadow-tag foundations and a provider-neutral optional semantic
-   interface. Keep local/deterministic operation complete. Defer karma value,
-   payments, logistics, guarantees and external channels until policies are
-   defined; add reversible interfaces only where they reduce later work.
-9. **Operational confidence.** Add a PostgreSQL CI matrix, load fixtures and
-   reproducible search/matching benchmarks; instrument privacy-safe aggregate
-   performance and notification delivery. Add optional infrastructure only
-   when measurements establish a need.
+8. **Optional semantic matching and sustainability hooks.** Listing
+   multi-category assignment is implemented; add shadow-tag foundations and a
+   provider-neutral optional semantic interface. Keep local/deterministic
+   operation complete. Defer karma value, payments, logistics, guarantees and
+   external channels until policies are defined; add reversible interfaces
+   only where they reduce later work.
+9. **Operational confidence.** The PostgreSQL 16 CI job already runs
+   migrations, the API suite and load fixtures. Obtain a passing run for the
+   current checkpoint and inspect query plans; extend privacy-safe aggregate
+   performance or delivery metrics only where they answer an operational
+   question. Add optional infrastructure only when measurements establish a
+   need.
 
 ## Decisions and hypotheses
 
