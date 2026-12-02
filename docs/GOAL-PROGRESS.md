@@ -2063,3 +2063,16 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   staging has too little barter history to establish latency, and PostgreSQL
   execution remains unverified. No schema, staging record or runtime code
   changed in this measurement increment.
+
+### 87. Include the message inbox scale fixture in PostgreSQL CI
+
+- The existing PostgreSQL 16 job ran the common API tests, spatial search
+  benchmark and opportunity-matching benchmarks, but did not execute the new
+  `MessageInboxScaleTests` class. Added a dedicated step with
+  `LIMEN_RUN_PERFORMANCE_TESTS=1` so the same 3,000-transaction inbox fixture
+  runs against PostgreSQL in future CI executions.
+- Parsed `.github/workflows/ci.yml` with the installed Node YAML parser and
+  asserted the PostgreSQL job contains the opted-in step and test class. No
+  GitHub Actions run was triggered, so this config change does not claim a
+  PostgreSQL result. The 3,000-transaction fixture has passed only on local
+  SQLite so far. No database, staging or production configuration changed.

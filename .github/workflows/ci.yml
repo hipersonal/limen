@@ -134,6 +134,13 @@ jobs:
           listings.tests.OpportunityMatchingScaleTests
           --keepdb --verbosity 2
 
+      - name: Message inbox benchmark (3,000 barter transactions)
+        env:
+          LIMEN_RUN_PERFORMANCE_TESTS: "1"
+        run: >-
+          uv run python manage.py test listings.tests.MessageInboxScaleTests
+          --keepdb --verbosity 2
+
   web:
     name: Web and design system
     runs-on: ubuntu-latest
