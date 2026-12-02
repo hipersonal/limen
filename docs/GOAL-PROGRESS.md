@@ -1843,3 +1843,15 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   `limen-api.service` (active). API docs returned HTTP 200 and the private
   offers endpoint returned the expected HTTP 401 when smoke-checked without a
   session. The deployed source matches the worktree; no remote was pushed.
+
+### 75. Synchronize the fork review branch
+
+- Fast-forwarded `merkado/codex/merkado-product-evolution` from `af2a638` to
+  `a4fc524` so the fork contains the current staging-reviewed checkpoints.
+  GitHub's branch API confirmed the resulting SHA. Nothing was pushed to
+  `origin`; no PR was opened or merged, and production was not deployed.
+- The CI workflow runs on pull requests or pushes to `main`, so this feature
+  branch push did not run CI. This environment has no PostgreSQL server/client
+  or container runtime; PostgreSQL-only concurrency tests remain unverified
+  and were skipped in the 363-test SQLite run. No external CI minutes were
+  triggered.
