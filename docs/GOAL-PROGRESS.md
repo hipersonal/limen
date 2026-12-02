@@ -1426,3 +1426,24 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   placeholder-only web update is backed up at
   `/srv/limen/backups/20261202T171345Z-general-message-placeholder/`. No DB
   migration or production change was needed.
+
+### 57. Compact the message composer and streamline general bubbles
+
+- General messages now render without a context heading. Listing-linked bubbles
+  retain their arrow, publication label and link. In the composer, the context
+  label and selector share a row; if general conversation is the only choice,
+  they collapse to a single compact context line. The composer uses less
+  padding. Outgoing text bubbles also have slightly less horizontal padding.
+  Enter submits the form; Shift+Enter adds a line break, while IME composition
+  remains safe.
+- Web typecheck, ESLint and root-hosted production build passed; the existing
+  MapLibre chunk-size warning remains. Deployed web-only assets after backing
+  up the webroot to
+  `/srv/limen/backups/20261202T172746Z-compact-message-composer/`. Chromium
+  verified Shift+Enter inserts a newline without submitting, Enter submits
+  once with the newline intact, the general bubble has no heading, and the
+  composer clears afterward. The request was intercepted in the browser, so
+  no test message was written to staging. The mobile composer fits at 390px
+  with a 94px height. The final outgoing-bubble spacing update is backed up at
+  `/srv/limen/backups/20261202T173159Z-compact-outgoing-bubbles/`. No API or
+  database changes.
