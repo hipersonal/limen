@@ -170,11 +170,6 @@
     justify-content: flex-start;
   }
 
-  #home-map-section[data-categories-dock="left"]
-    .limen-map-categories-rail[data-dock-side="left"] {
-    inset-block-start: 3.75rem;
-  }
-
   .limen-map-categories-dock-controls {
     display: flex;
     justify-content: flex-end;

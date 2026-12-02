@@ -1301,3 +1301,15 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   This shell could not resolve `merkado.datalab.ar`, so public HTTP smoke
   checks were unavailable here; the owner can verify the desktop behavior at
   `https://merkado.datalab.ar/`.
+
+### 51. Align the desktop left dock with the map
+
+- Chromium review showed the left dock had an unconditional 3.75rem top inset,
+  leaving a gap even when the page had no city selector. Removed that inset;
+  the panel now begins level with the map in the current staging layout.
+- Rebuilt and deployed web-only assets after backing up the webroot to
+  `/srv/limen/backups/20261202T155318Z-desktop-category-dock-left-alignment/`.
+  Chromium E2E checks on staging passed for right and left docking, map/search
+  geometry, collapse/expand, resizing, switching sides and absence of page
+  errors. Web typecheck, ESLint, production build and `git diff --check` passed;
+  the known large MapLibre chunk warning remains. No API or database changes.
