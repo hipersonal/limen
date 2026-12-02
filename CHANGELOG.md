@@ -301,8 +301,9 @@ matching behavior.
 - Listing groups on the map now show their privacy area as a soft radial fade,
   without an outline. Numeric result markers remain the separate interaction
   for opening the listings in that area.
-- Need-to-listing matching clears the listings' unused default ordering before
-  deduplication, avoiding an unnecessary database sort.
+- Need-to-listing matching uses correlated existence checks for categories and
+  tags, so multiple matches do not duplicate listings or require a DISTINCT
+  sort. The query also clears an unused default ordering.
 
 ### Fixed
 

@@ -1794,3 +1794,28 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   `limen-api.service` (active). The public API docs and listing search returned
   HTTP 200, and the deployed source matches the worktree. No staging data or
   environment settings changed; no remote was pushed.
+
+### 73. Avoid duplicate rows in need-to-listing candidate queries
+
+- The staging query plan still showed a temporary B-tree for `DISTINCT`,
+  caused by joining a listing to multiple category assignments or matching
+  tags. Replaced those joins with correlated `EXISTS` checks using the
+  existing `ListingCategoryAssignment` and `ListingTag` projections. Candidate
+  rows now stay unique by construction; the query still clears model default
+  ordering.
+- Added coverage for one listing matching through a secondary category and
+  multiple requested tags: it appears once and creates one notice. The 35
+  matching tests passed, including the 3,000-listing/150-candidate fixture
+  (9 SQL statements, 8.6 ms). Django checks, migration consistency, Python
+  compilation and whitespace checks passed. On staging's real SQLite schema,
+  both an existing open-need query and the tag-enabled query shape use the
+  existing listing/category/tag indexes, with no temporary sort or distinct
+  B-tree. There are no open tagged needs in staging, so live tagged-result
+  equivalence is covered by the isolated test fixture. PostgreSQL remains
+  unverified.
+- No migration, dependency, UI or data change. Deployed only
+  `listings/matching.py` after backing up `/srv/limen/app` at
+  `/srv/limen/backups/20261202T202642Z-matching-exists/`; restarted
+  `limen-api.service` (active). Public API docs and listing search both
+  returned HTTP 200, and the deployed source matches the worktree. No remote
+  was pushed.

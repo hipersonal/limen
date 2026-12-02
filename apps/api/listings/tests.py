@@ -2070,6 +2070,26 @@ class OpportunityMatchingTests(TestCase):
             ).exists()
         )
 
+    def test_need_candidates_deduplicate_multiple_category_and_tag_matches(self):
+        self.listing.tags = ["flour", "whole-grain"]
+        self.listing.save(update_fields=["tags"])
+        ListingCategoryAssignment.objects.create(
+            listing=self.listing,
+            category=ListingCategory.objects.get(slug="pets"),
+        )
+        self.need.category = "pets"
+        self.need.tags = ["flour", "whole-grain"]
+        self.need.save(update_fields=["category", "tags"])
+
+        candidates = list(
+            matching._listing_candidates_for_need(self.need).values_list(
+                "pk", flat=True
+            )
+        )
+
+        self.assertEqual(candidates, [self.listing.pk])
+        self.assertEqual(matching.notify_need(self.need), 1)
+
     def test_tags_and_approximate_radius_prevent_false_matches(self):
         self.listing.tags = ["rice"]
         self.listing.save(update_fields=["tags"])

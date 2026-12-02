@@ -9,6 +9,7 @@ from django.utils import timezone
 from .models import (
     Listing,
     ListingCategoryAssignment,
+    ListingTag,
     MarketInterest,
     MarketNeed,
     MemberBlock,
@@ -96,6 +97,9 @@ def _fits_need(
 
 
 def _listing_candidates_for_need(need: MarketNeed):
+    category_assignments = ListingCategoryAssignment.objects.filter(
+        listing_id=OuterRef("pk"), category__slug=need.category
+    )
     listings = (
         Listing.objects.filter(
             is_published=True,
@@ -105,17 +109,21 @@ def _listing_candidates_for_need(need: MarketNeed):
             owner__opportunity_preferences__receive_listing_matches=True,
             mode__in=_compatible_exchange_modes(need.mode),
         )
-        .filter(Q(category=need.category) | Q(categories__slug=need.category))
+        .filter(Q(category=need.category) | Exists(category_assignments))
         .exclude(owner_id=need.owner_id)
     )
     if need.tags:
         # Untagged offers remain eligible, matching _fits_need's existing rule.
-        # Tagged offers are narrowed through the indexed relational projection.
-        listings = listings.filter(Q(tags=[]) | Q(tag_index__tag__in=need.tags))
+        # EXISTS avoids multiplying a listing that matches several need tags.
+        matching_tags = ListingTag.objects.filter(
+            listing_id=OuterRef("pk"), tag__in=need.tags
+        )
+        listings = listings.filter(Q(tags=[]) | Exists(matching_tags))
     # Matching consumes this queryset as a set of providers. Clearing the
-    # Listing model's default newest-first ordering avoids a needless sort
-    # (and temporary B-tree on SQLite) before Python deduplicates owner IDs.
-    return listings.order_by().distinct()
+    # Listing model's default newest-first ordering avoids a needless sort.
+    # Correlated EXISTS filters keep category and tag matches unique without
+    # DISTINCT or a temporary B-tree on SQLite.
+    return listings.order_by()
 
 
 def _capacity_candidates_for_need(need: MarketNeed):
