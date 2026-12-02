@@ -18,10 +18,11 @@ The [Apache variant](#apache-with-an-edge-proxy) covers the two-container
 topology used in staging. See the [staging handover](STAGING-HANDOVER-2026-12-01.md)
 for the instance setup and deployment changes recorded on December 1.
 
-The Django commands in this guide (migrate, `collectstatic`, `seed_demo`,
-gunicorn on a Unix socket, host checking, static files) have been run against a
-fresh database. The nginx and systemd snippets and the update procedure in
-section 9 are templates: read them before pasting.
+The core Django commands in this guide (migrate, `collectstatic`, `seed_demo`,
+gunicorn on a Unix socket, host checking, static files) have been run against
+a fresh database. `cleanup_auth_throttles` is a periodic maintenance command.
+The nginx and systemd snippets and the update procedure in section 9 are
+templates: read them before pasting.
 
 ## 1. Prerequisites
 
@@ -300,6 +301,7 @@ admin password or re-publish the default layouts.
 | Bare `400`, no detail | `DJANGO_ALLOWED_HOSTS` doesn't include the domain |
 | API won't start: "must be set" | `DJANGO_SECRET_KEY` missing with `DJANGO_DEBUG=0` |
 | `502` from nginx | gunicorn isn't running, or nginx can't read the socket |
+| Repeated failed auth requests return `429` | Expected throttle; wait for `Retry-After`. Review the configured per-account/address limits before raising them. |
 | Login loops, or "CSRF failed" | `X-Forwarded-Proto` isn't reaching Django, or `DJANGO_CSRF_TRUSTED_ORIGINS` is wrong |
 | Redirect loop | origin redirects to HTTPS behind a CDN that already terminates it |
 | Blank page, assets 404 | wrong `VITE_BASE` for where you serve it, or the `^~` missing on a sub-path |
@@ -335,6 +337,16 @@ Host-preserving proxy settings and sets `X-Forwarded-Proto` to `https`.
 Keep the app container's HTTP listener on the private network. Enable the
 Apache modules used by the vhosts, including `proxy`, `proxy_http` and
 `headers`, and check the config before reloading.
+
+The app sees the edge proxy as `REMOTE_ADDR`. To rate-limit by visitor address,
+set `LIMEN_TRUSTED_PROXY_CIDRS` in the app container to the exact private
+address/CIDR of ct100 (for example `192.168.0.100/32`). The rate limiter then
+uses the rightmost untrusted hop in `X-Forwarded-For`; it ignores that header
+when the immediate peer is outside the configured networks. Do not add broad
+LAN ranges unless every host in them is a trusted proxy. If this setting is
+left blank, login remains limited per account and the shared proxy address.
+Schedule `uv run python manage.py cleanup_auth_throttles` once a day to remove
+old hashed keys; the command never touches users or sessions.
 
 On the app container, bind the systemd Gunicorn service to `127.0.0.1:8000`
 in place of the Unix socket in [section 6](#6-run-it). The app vhost is:

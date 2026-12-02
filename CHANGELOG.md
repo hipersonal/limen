@@ -78,6 +78,10 @@ reads those before merging a release tag (see
   are deduplicated, and are queued in the existing opportunities inbox.
 - Service listings can include an optional arrangement and availability note;
   goods continue to use the existing pickup note.
+- Failed sign-in, registration/invite-validation and operator TOTP attempts
+  now use configurable, database-backed per-account/address rate limits.
+- A PostgreSQL 16 CI job applies migrations and runs the API suite, including
+  a row-lock concurrency test that is skipped on SQLite.
 
 ### Upgrade notes
 
@@ -106,6 +110,10 @@ reads those before merging a release tag (see
 - Apply `listings.0015_listing_service_details` before serving the service
   arrangement field. Existing listings receive an empty value; older clients
   can continue to create listings and edits that omit this optional field.
+- Apply `accounts.0003_auththrottlebucket` before serving the shared auth
+  throttles. Set `LIMEN_TRUSTED_PROXY_CIDRS` only to the app-facing trusted
+  proxy networks; without it, forwarded address headers are ignored. Schedule
+  `cleanup_auth_throttles` daily to prune keys idle for 30 days.
 
 ### Changed
 

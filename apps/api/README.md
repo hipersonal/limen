@@ -13,7 +13,7 @@ people changing it.
 
 | Package | What it owns |
 | --- | --- |
-| `accounts/` | Users, invites, password sign-in for members, TOTP for operators, registration. `auth.py` holds the auth classes every endpoint uses; `security.py` the session mechanics. |
+| `accounts/` | Users, invites, password sign-in for members, TOTP for operators, registration and shared rate limits. `auth.py` holds the auth classes every endpoint uses; `security.py` the session mechanics; `throttling.py` the database-backed limits. |
 | `layouts/` | Operator-composed page layouts: draft and published block lists. `blocks.py` is the authoritative block catalog. |
 | `listings/` | What people post: a listing and its photos (`images.py` validates and re-encodes every upload; `rules.py` validates the fields). Photos are stored in the database. |
 | `server/` | The deployment's identity: name, branding, cities, locality, map tiles. Served to clients by `GET /api/server`. |
@@ -52,6 +52,16 @@ quiet.
 **Never use ninja's `django_auth`.** It accepts any authenticated Django
 session. The classes in `accounts/auth.py` require a verified password session
 for members and a completed TOTP step for privileged accounts.
+
+Failed password, registration and TOTP attempts use database-backed windows
+shared across sessions and workers. Account identifiers and network addresses
+are HMACed before storage. Configure the `LIMEN_*_FAILURES_*` and
+`LIMEN_*_RATE_WINDOW_SECONDS` settings in `.env.example` per community. By
+default the limiter uses Django's direct `REMOTE_ADDR` and ignores forwarded
+headers. Set `LIMEN_TRUSTED_PROXY_CIDRS` to the exact app-facing proxy network
+only when that proxy overwrites/appends `X-Forwarded-For` correctly. Run
+`uv run python manage.py cleanup_auth_throttles` daily to prune keys idle for
+30 days.
 
 Errors are `{"detail": "<machine_readable_code>"}` (`accounts.schemas.ErrorOut`).
 Return a short snake_case code a client can switch on, not a sentence.

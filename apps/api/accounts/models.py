@@ -35,6 +35,28 @@ class MapSearchOrigin(models.Model):
         return f"Search center for user {self.user_id} in {self.city}"
 
 
+class AuthThrottleBucket(models.Model):
+    """Persistent failure window shared across sessions and API workers."""
+
+    scope = models.CharField(max_length=32)
+    key_hash = models.CharField(max_length=64)
+    failures = models.PositiveIntegerField(default=0)
+    window_started_at = models.DateTimeField()
+    blocked_until = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["scope", "key_hash"], name="unique_auth_throttle_bucket"
+            ),
+        ]
+        indexes = [models.Index(fields=["updated_at"])]
+
+    def __str__(self):
+        return f"Auth throttle bucket ({self.scope})"
+
+
 class Invite(models.Model):
     """Single-use, expiring registration invite.
 

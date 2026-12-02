@@ -70,6 +70,55 @@ jobs:
       - name: Tests
         run: uv run python manage.py test
 
+  api-postgresql:
+    name: API · PostgreSQL 16
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: limen
+          POSTGRES_USER: limen
+          POSTGRES_PASSWORD: limen
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U limen -d limen"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      DATABASE_URL: postgresql://limen:limen@127.0.0.1:5432/limen
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Django system check
+        run: uv run python manage.py check
+
+      - name: Apply migrations to the ephemeral CI database
+        run: uv run python manage.py migrate --noinput
+
+      - name: Verify migrations are committed
+        run: uv run python manage.py makemigrations --check --dry-run
+
+      - name: Tests
+        run: uv run python manage.py test
+
   web:
     name: Web and design system
     runs-on: ubuntu-latest

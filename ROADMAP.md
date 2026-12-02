@@ -13,7 +13,9 @@ before you start.
 ## What works today
 
 - **Operator console** (`/admin`): sign-in with a mandatory second factor,
-  invite-only registration, user and invite management.
+  invite-only registration, user and invite management. Failed password,
+  invite-validation, registration and TOTP attempts are rate-limited through
+  shared database state; client-address proxy trust is explicitly configured.
 - **Page layouts**: operators compose the homepage from blocks, draft and
   publish it, and the web and mobile clients render the published layout.
 - **A deployment's identity**: name, description, logo, favicon and brand
@@ -103,8 +105,9 @@ Ranked by what each step unblocks.
 6. **Moderation follow-through.** Extend review coverage to messages and member
    reports, with appeals and appropriate retention rules. Listing reports
    already have an operator queue and audited reversible actions.
-7. **Hardening.** Rate limiting on sign-in and registration, per account as well
-   as per address, and tests against PostgreSQL.
+7. **Hardening.** Shared per-account/address auth throttles are implemented.
+   Verify them with the PostgreSQL 16 CI job and staging proxy settings; then
+   extend PostgreSQL CI coverage to any remaining backend-specific paths.
 
 All homepage layouts use paginated server-side search and taxonomy tag
 aggregates; layouts can combine the server-backed map with other blocks.

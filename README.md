@@ -80,9 +80,11 @@ they need the Flutter SDK.) `uv run ruff format .` fixes the formatting; Ruff's
 rules are in `apps/api/pyproject.toml`.
 
 [CI](.github/workflows/ci.yml) runs these on every pull request, the API suite
-on Python 3.12 and 3.14. It adds two checks that catch drift: `manage.py
+on Python 3.12 and 3.14, and a separate PostgreSQL 16 migration/test job. It
+adds checks that catch drift: `manage.py
 makemigrations --check` (a model change must ship its migration) and a rebuild
-of the design tokens (generated files must match their source).
+of the design tokens (generated files must match their source). The PostgreSQL
+job also runs a row-lock concurrency test that is skipped on SQLite.
 
 ## Deploying your own
 

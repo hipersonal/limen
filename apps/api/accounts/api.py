@@ -17,7 +17,7 @@ from ninja.security import APIKeyCookie
 from listings.models import Listing
 from server.cities import catalog
 
-from . import security
+from . import security, throttling
 from .auth import session_auth, superuser_auth
 from .models import Invite, MapSearchOrigin, User
 from .schemas import (
@@ -61,6 +61,33 @@ class CsrfCookieAuth(APIKeyCookie):
 csrf_cookie_auth = CsrfCookieAuth()
 
 
+def _active_throttle(scopes, response):
+    seconds = [
+        value
+        for scope, key in scopes
+        if (value := throttling.retry_after(scope, key)) is not None
+    ]
+    if not seconds:
+        return None
+    response["Retry-After"] = str(max(seconds))
+    return 429, {"detail": "rate_limited"}
+
+
+def _record_auth_failure(scopes, response):
+    seconds = throttling.record_failure_for_all(scopes)
+    if seconds is None:
+        return None
+    response["Retry-After"] = str(seconds)
+    return 429, {"detail": "rate_limited"}
+
+
+def _registration_error(request, response, detail):
+    limited = _record_auth_failure(
+        [("registration_address", throttling.client_address(request))], response
+    )
+    return limited or (400, {"detail": detail})
+
+
 # ---- auth ------------------------------------------------------------------
 
 
@@ -73,20 +100,52 @@ def get_csrf(request):
 @api.post(
     "/auth/login",
     auth=csrf_cookie_auth,
-    response={200: LoginOut, 401: ErrorOut},
+    response={200: LoginOut, 401: ErrorOut, 429: ErrorOut},
     exclude_none=True,
 )
-def auth_login(request, payload: LoginIn):
+def auth_login(request, payload: LoginIn, response: HttpResponse):
     identifier = payload.identifier.strip()
+    address = throttling.client_address(request)
+    address_scope = [("login_address", address)]
+    if limited := _active_throttle(address_scope, response):
+        return limited
+
     # Accept email or username; email is unique so at most one match.
     username = identifier
+    candidate = None
     if "@" in identifier:
-        match = User.objects.filter(email__iexact=identifier).first()
-        username = match.username if match else identifier
+        candidate = User.objects.filter(email__iexact=identifier).first()
+        username = candidate.username if candidate else identifier
+
+    if candidate is None:
+        candidate = User.objects.filter(username__iexact=username).first()
+    if candidate is None:
+        account_keys = [f"identifier:{identifier.casefold()}"]
+    else:
+        # Lock both accepted identifiers plus the stable account ID, so a
+        # caller cannot switch email/username to evade a per-account window.
+        account_keys = sorted(
+            {
+                f"user:{candidate.pk}",
+                f"email:{candidate.email.casefold()}",
+                f"username:{candidate.username.casefold()}",
+            }
+        )
+    scopes = [
+        *(("login_account", key) for key in account_keys),
+        ("login_address", address),
+    ]
+    if limited := _active_throttle(scopes, response):
+        return limited
 
     user = authenticate(request, username=username, password=payload.password)
     if user is None or not user.is_active:
+        if limited := _record_auth_failure(scopes, response):
+            return limited
         return 401, {"detail": "invalid_credentials"}
+
+    for key in account_keys:
+        throttling.clear("login_account", key)
 
     if not security.requires_mfa(user):
         security.complete_password_login(request, user)
@@ -101,18 +160,30 @@ def auth_login(request, payload: LoginIn):
 @api.post(
     "/auth/totp/verify",
     auth=csrf_cookie_auth,
-    response={200: SessionOut, 401: ErrorOut},
+    response={200: SessionOut, 401: ErrorOut, 429: ErrorOut},
 )
-def totp_verify(request, payload: TotpVerifyIn):
+def totp_verify(request, payload: TotpVerifyIn, response: HttpResponse):
     user = security.get_pre_auth_user(request)
     if user is None:
         return 401, {"detail": "pre_auth_expired"}
+    scopes = [
+        ("totp_account", f"user:{user.pk}"),
+        ("totp_address", throttling.client_address(request)),
+    ]
+    if limited := _active_throttle(scopes, response):
+        return limited
     if not user.totp_confirmed or not security.verify_totp(
         user.totp_secret, payload.code
     ):
+        limited = _record_auth_failure(scopes, response)
         if security.register_failed_attempt(request):
+            if limited:
+                return limited
             return 401, {"detail": "pre_auth_expired"}
+        if limited:
+            return limited
         return 401, {"detail": "invalid_code"}
+    throttling.clear("totp_account", f"user:{user.pk}")
     security.complete_login(request, user)
     return 200, {"user": user}
 
@@ -147,19 +218,31 @@ def totp_setup_begin(request):
 @api.post(
     "/auth/totp/setup/confirm",
     auth=csrf_cookie_auth,
-    response={200: SessionOut, 400: ErrorOut, 401: ErrorOut},
+    response={200: SessionOut, 400: ErrorOut, 401: ErrorOut, 429: ErrorOut},
 )
-def totp_setup_confirm(request, payload: TotpVerifyIn):
+def totp_setup_confirm(request, payload: TotpVerifyIn, response: HttpResponse):
     user = security.get_pre_auth_user(request)
     if user is None:
         return 401, {"detail": "pre_auth_expired"}
     if user.totp_confirmed:
         return 401, {"detail": "already_enrolled"}
+    scopes = [
+        ("totp_account", f"user:{user.pk}"),
+        ("totp_address", throttling.client_address(request)),
+    ]
+    if limited := _active_throttle(scopes, response):
+        return limited
     secret = request.session.get(security.PENDING_TOTP_KEY, "")
     if not security.verify_totp(secret, payload.code):
+        limited = _record_auth_failure(scopes, response)
         if security.register_failed_attempt(request):
+            if limited:
+                return limited
             return 401, {"detail": "pre_auth_expired"}
+        if limited:
+            return limited
         return 400, {"detail": "invalid_code"}
+    throttling.clear("totp_account", f"user:{user.pk}")
     user.totp_secret = secret
     user.totp_confirmed = True
     user.save(update_fields=["totp_secret", "totp_confirmed"])
@@ -261,32 +344,44 @@ def _find_valid_invite(token: str) -> tuple[Invite | None, str | None]:
     return invite, None
 
 
-@api.get("/register/validate", response={200: RegisterValidateOut})
-def register_validate(request, token: str = ""):
+@api.get("/register/validate", response={200: RegisterValidateOut, 429: ErrorOut})
+def register_validate(request, response: HttpResponse, token: str = ""):
+    scopes = [("registration_address", throttling.client_address(request))]
+    if limited := _active_throttle(scopes, response):
+        return limited
     invite, reason = _find_valid_invite(token)
     if invite is None:
+        if limited := _record_auth_failure(scopes, response):
+            return limited
         return 200, {"valid": False, "reason": reason}
     return 200, {"valid": True, "email": invite.email or None}
 
 
-@api.post("/register", auth=csrf_cookie_auth, response={200: LoginOut, 400: ErrorOut})
-def register(request, payload: RegisterIn):
+@api.post(
+    "/register",
+    auth=csrf_cookie_auth,
+    response={200: LoginOut, 400: ErrorOut, 429: ErrorOut},
+)
+def register(request, payload: RegisterIn, response: HttpResponse):
+    scopes = [("registration_address", throttling.client_address(request))]
+    if limited := _active_throttle(scopes, response):
+        return limited
     invite, reason = _find_valid_invite(payload.token)
     if invite is None:
-        return 400, {"detail": reason or "invalid_token"}
+        return _registration_error(request, response, reason or "invalid_token")
 
     email = payload.email.strip().lower()
     if invite.email and invite.email.lower() != email:
-        return 400, {"detail": "email_mismatch"}
+        return _registration_error(request, response, "email_mismatch")
     if not email:
-        return 400, {"detail": "email_required"}
+        return _registration_error(request, response, "email_required")
     if User.objects.filter(email__iexact=email).exists():
-        return 400, {"detail": "email_taken"}
+        return _registration_error(request, response, "email_taken")
 
     try:
         validate_password(payload.password)
     except ValidationError as exc:
-        return 400, {"detail": "; ".join(exc.messages)}
+        return _registration_error(request, response, "; ".join(exc.messages))
 
     with transaction.atomic():
         user = User.objects.create_user(

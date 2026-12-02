@@ -8,19 +8,30 @@ and a half-finished login must never read as a signed-in session.
 
 import json
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from io import StringIO
+from threading import Barrier
+from unittest import skipUnless
 
 import pyotp
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import Client, SimpleTestCase, TestCase, override_settings
+from django.db import close_old_connections, connection
+from django.test import (
+    Client,
+    RequestFactory,
+    SimpleTestCase,
+    TestCase,
+    TransactionTestCase,
+    override_settings,
+)
 from django.utils import timezone
 
 from listings.models import Listing
 
-from . import security
-from .models import Invite, MapSearchOrigin, User
+from . import security, throttling
+from .models import AuthThrottleBucket, Invite, MapSearchOrigin, User
 from .testing import force_sign_in
 
 PASSWORD = "correct horse battery staple"
@@ -246,6 +257,164 @@ class LoginTests(AccountsTestCase):
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.json(), {"detail": "pre_auth_expired"})
         self.assertSignedOut()
+
+
+@override_settings(
+    LIMEN_LOGIN_FAILURES_PER_ACCOUNT=2,
+    LIMEN_LOGIN_FAILURES_PER_ADDRESS=20,
+    LIMEN_LOGIN_RATE_WINDOW_SECONDS=900,
+    LIMEN_REGISTRATION_FAILURES_PER_ADDRESS=2,
+    LIMEN_REGISTRATION_RATE_WINDOW_SECONDS=900,
+    LIMEN_TOTP_FAILURES_PER_ACCOUNT=2,
+    LIMEN_TOTP_FAILURES_PER_ADDRESS=20,
+    LIMEN_TOTP_RATE_WINDOW_SECONDS=900,
+    LIMEN_AUTH_BLOCK_SECONDS=120,
+)
+class AuthRateLimitTests(AccountsTestCase):
+    def test_password_failures_are_shared_across_browser_sessions(self):
+        user = make_user(is_staff=True)
+        first = self.password_step(user, password="wrong")
+        self.assertEqual(first.status_code, 401)
+
+        other_session = Client()
+        blocked = other_session.post(
+            "/api/auth/login",
+            {"identifier": user.email, "password": "wrong"},
+            content_type="application/json",
+        )
+        self.assertEqual(blocked.status_code, 429, blocked.content)
+        self.assertEqual(blocked.json(), {"detail": "rate_limited"})
+        self.assertEqual(blocked["Retry-After"], "120")
+
+        valid_password_is_blocked_too = other_session.post(
+            "/api/auth/login",
+            {"identifier": user.username, "password": PASSWORD},
+            content_type="application/json",
+        )
+        self.assertEqual(valid_password_is_blocked_too.status_code, 429)
+
+    @override_settings(LIMEN_LOGIN_FAILURES_PER_ADDRESS=1)
+    def test_address_limit_covers_different_account_identifiers(self):
+        first = make_user("first@example.test")
+        other = make_user("other@example.test")
+        blocked = self.password_step(first, password="wrong")
+        self.assertEqual(blocked.status_code, 429)
+        next_account = self.post(
+            "/api/auth/login",
+            {"identifier": other.email, "password": "wrong"},
+        )
+        self.assertEqual(next_account.status_code, 429)
+
+    @override_settings(LIMEN_LOGIN_FAILURES_PER_ACCOUNT=1)
+    def test_account_limit_covers_both_identifiers_and_unknown_names(self):
+        user = make_user("alias@example.test", username="alias-user")
+        by_email = self.post(
+            "/api/auth/login",
+            {"identifier": user.email, "password": "wrong"},
+        )
+        by_username = self.post(
+            "/api/auth/login",
+            {"identifier": user.username, "password": "wrong"},
+        )
+        unknown = self.post(
+            "/api/auth/login",
+            {"identifier": "unknown-user", "password": "wrong"},
+        )
+        self.assertEqual(
+            [by_email.status_code, by_username.status_code, unknown.status_code],
+            [429, 429, 429],
+        )
+        self.assertEqual(by_email.json(), by_username.json())
+        self.assertEqual(by_email.json(), unknown.json())
+
+    def test_totp_failures_are_shared_across_pre_auth_sessions(self):
+        user = make_user(is_staff=True)
+        self.assertEqual(self.password_step(user).json(), {"status": "mfa_required"})
+        invalid = wrong_code(user.totp_secret)
+        first = self.post("/api/auth/totp/verify", {"code": invalid})
+        self.assertEqual(first.status_code, 401)
+
+        other_session = Client()
+        password = other_session.post(
+            "/api/auth/login",
+            {"identifier": user.email, "password": PASSWORD},
+            content_type="application/json",
+        )
+        self.assertEqual(password.json(), {"status": "mfa_required"})
+        blocked = other_session.post(
+            "/api/auth/totp/verify",
+            {"code": invalid},
+            content_type="application/json",
+        )
+        self.assertEqual(blocked.status_code, 429, blocked.content)
+
+    def test_registration_failures_are_limited_by_address(self):
+        body = {
+            "token": "invalid",
+            "name": "New Member",
+            "email": "new@example.test",
+            "password": "x",
+        }
+        first = self.post("/api/register", body)
+        self.assertEqual(first.status_code, 400)
+        second = self.post("/api/register", body)
+        self.assertEqual(second.status_code, 429)
+        self.assertEqual(second["Retry-After"], "120")
+
+    def test_forwarded_addresses_are_used_only_from_trusted_proxy_networks(self):
+        request = RequestFactory().get(
+            "/",
+            HTTP_X_FORWARDED_FOR="198.51.100.8, 192.0.2.10",
+        )
+        request.META["REMOTE_ADDR"] = "203.0.113.4"
+        with override_settings(
+            LIMEN_TRUSTED_PROXY_CIDRS=["203.0.113.0/24", "192.0.2.0/24"]
+        ):
+            self.assertEqual(throttling.client_address(request), "198.51.100.8")
+            request.META["HTTP_X_FORWARDED_FOR"] = "198.51.100.8, invalid"
+            self.assertEqual(throttling.client_address(request), "203.0.113.4")
+        with override_settings(LIMEN_TRUSTED_PROXY_CIDRS=[]):
+            self.assertEqual(throttling.client_address(request), "203.0.113.4")
+
+    def test_throttle_keys_are_hashed_and_prunable(self):
+        now = timezone.now()
+        throttling.record_failure("login_account", "user:123", now=now)
+        bucket = AuthThrottleBucket.objects.get(scope="login_account")
+        self.assertNotIn("user:123", bucket.key_hash)
+        self.assertIsNone(throttling.retry_after("login_account", "user:123", now=now))
+        self.assertEqual(throttling.clean_expired(before=now + timedelta(days=31)), 1)
+
+
+@override_settings(
+    LIMEN_LOGIN_FAILURES_PER_ACCOUNT=2,
+    LIMEN_LOGIN_RATE_WINDOW_SECONDS=900,
+    LIMEN_AUTH_BLOCK_SECONDS=120,
+)
+@skipUnless(
+    connection.vendor == "postgresql", "row-lock concurrency is PostgreSQL-specific"
+)
+class AuthThrottleConcurrencyTests(TransactionTestCase):
+    def test_parallel_failures_serialize_on_the_shared_bucket(self):
+        now = timezone.now()
+        throttling.record_failure("login_account", "parallel-user", now=now)
+        barrier = Barrier(4)
+
+        def fail_once():
+            close_old_connections()
+            try:
+                barrier.wait(timeout=5)
+                return throttling.record_failure(
+                    "login_account", "parallel-user", now=now
+                )
+            finally:
+                close_old_connections()
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(lambda _: fail_once(), range(4)))
+
+        bucket = AuthThrottleBucket.objects.get(scope="login_account")
+        self.assertEqual(bucket.failures, 5)
+        self.assertIsNotNone(bucket.blocked_until)
 
 
 # ---- second factor -----------------------------------------------------------

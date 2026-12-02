@@ -105,6 +105,44 @@ LIMEN_CITIES_FILE = os.environ.get(
 # A slug from that file. Empty means the first city listed.
 LIMEN_DEFAULT_CITY = os.environ.get("LIMEN_DEFAULT_CITY", "")
 LIMEN_DEFAULT_LOCALE = os.environ.get("LIMEN_DEFAULT_LOCALE", "es")
+# Authentication limits use the application database so they are shared by
+# workers and browser sessions without requiring Redis. Configure only actual
+# reverse-proxy networks here; untrusted X-Forwarded-For values are ignored.
+LIMEN_TRUSTED_PROXY_CIDRS = _env_list("LIMEN_TRUSTED_PROXY_CIDRS", "")
+try:
+    for trusted_proxy_cidr in LIMEN_TRUSTED_PROXY_CIDRS:
+        ipaddress.ip_network(trusted_proxy_cidr, strict=False)
+except ValueError as exc:
+    raise ImproperlyConfigured(
+        "LIMEN_TRUSTED_PROXY_CIDRS must contain valid IP networks."
+    ) from exc
+LIMEN_LOGIN_FAILURES_PER_ACCOUNT = max(
+    1, int(os.environ.get("LIMEN_LOGIN_FAILURES_PER_ACCOUNT", "10"))
+)
+LIMEN_LOGIN_FAILURES_PER_ADDRESS = max(
+    1, int(os.environ.get("LIMEN_LOGIN_FAILURES_PER_ADDRESS", "30"))
+)
+LIMEN_LOGIN_RATE_WINDOW_SECONDS = max(
+    1, int(os.environ.get("LIMEN_LOGIN_RATE_WINDOW_SECONDS", "900"))
+)
+LIMEN_REGISTRATION_FAILURES_PER_ADDRESS = max(
+    1, int(os.environ.get("LIMEN_REGISTRATION_FAILURES_PER_ADDRESS", "20"))
+)
+LIMEN_REGISTRATION_RATE_WINDOW_SECONDS = max(
+    1, int(os.environ.get("LIMEN_REGISTRATION_RATE_WINDOW_SECONDS", "3600"))
+)
+LIMEN_TOTP_FAILURES_PER_ACCOUNT = max(
+    1, int(os.environ.get("LIMEN_TOTP_FAILURES_PER_ACCOUNT", "10"))
+)
+LIMEN_TOTP_FAILURES_PER_ADDRESS = max(
+    1, int(os.environ.get("LIMEN_TOTP_FAILURES_PER_ADDRESS", "30"))
+)
+LIMEN_TOTP_RATE_WINDOW_SECONDS = max(
+    1, int(os.environ.get("LIMEN_TOTP_RATE_WINDOW_SECONDS", "900"))
+)
+LIMEN_AUTH_BLOCK_SECONDS = max(
+    1, int(os.environ.get("LIMEN_AUTH_BLOCK_SECONDS", "900"))
+)
 # Mirrors the dictionaries in apps/web/src/i18n/.
 LIMEN_LOCALES = os.environ.get("LIMEN_LOCALES", "es,en").split(",")
 # OpenFreeMap serves OSM data with no API key and can be self-hosted, which is

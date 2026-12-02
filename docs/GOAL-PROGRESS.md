@@ -41,11 +41,11 @@ production data was changed.
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require an active configured slug. Existing category slugs are preserved by the migration. | The web now consumes the public category API. Tags remain up to eight slug strings in JSON; multi-category assignment and a normalized tag taxonomy are still absent. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
 | Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Future offer notices use the same capped in-app inbox. A 250-interest fixture asserts bounded query count. | No external/background channel, semantic matching or wall-clock/PostgreSQL benchmark. Matching is synchronous and database-local. |
-| Community and trust | Operator-managed, single-use invitation tokens are hashed, expire and are revocable. Seller profiles, favorites, member listing reports and superuser hide/dismiss/restore moderation with audit history exist. | No member invitation relationships/quotas, appeals, message moderation, transaction reputation or trust levels. Login, registration and TOTP attempts have no shared rate limit; TOTP count is per pre-auth session. |
+| Community and trust | Operator-managed, single-use invitation tokens are hashed, expire and are revocable. Seller profiles, favorites, member listing reports and superuser hide/dismiss/restore moderation with audit history exist. Password, registration, invite validation and TOTP failures use shared DB-backed limits. | No member invitation relationships/quotas, appeals, message moderation, transaction reputation or trust levels. Proxy address attribution depends on `LIMEN_TRUSTED_PROXY_CIDRS`; PostgreSQL concurrency is not yet verified. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags support deterministic matching. | No multiple persisted categories, private shadow-tag model, semantic matching provider interface or local-model integration. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map and a publishing wizard. | No member sign-in, favorites, messages, structured exchange, internal notifications or parity feed. No WhatsApp integration. |
-| Operations and quality | Django tests and UI tests run in CI. Migrations are checked. A matching query-count fixture covers 250 candidate interests. SQLite is the local/default test database; Psycopg is installed. | No PostgreSQL CI job, wall-clock performance benchmark, query budget for search, metrics or shared login throttling. Media bytes in the DB are simple and portable, but increase backup and database costs. |
+| Operations and quality | Django tests and UI tests run in CI. Migrations are checked. A matching query-count fixture covers 250 candidate interests. Auth throttles and cleanup use the application database. SQLite is the local/default test database; Psycopg is installed. | No PostgreSQL CI job or wall-clock performance benchmark; search has no query budget or metrics. Media bytes in the DB are simple and portable, but increase backup and database costs. |
 
 ### Baseline note
 
@@ -99,9 +99,8 @@ must include an end-to-end user flow before it is called complete.
    confirm. Keep listing messages usable independently.
 6. **Community safety and trust.** Add configurable member invitations,
    reporting/moderation, abuse controls and reputation based on confirmed
-   exchanges. Do not collect identity documents. Introduce persistent,
-   deployment-appropriate login/TOTP throttling after validating proxy/IP
-   assumptions.
+   exchanges. Do not collect identity documents. Verify the new shared
+   login/registration/TOTP throttles with PostgreSQL and staging proxy settings.
 7. **Mobile parity.** Add member authentication and then implement browse,
    search, publishing, messages, opportunity inbox and transactions against the
    same instance-neutral APIs. Generate and commit API clients from OpenAPI.
@@ -497,6 +496,31 @@ must include an end-to-end user flow before it is called complete.
   unavailable for analyzer/runtime verification; PostgreSQL performance and
   migration execution remain unverified.
 
+### 14. Shared authentication throttles and PostgreSQL CI coverage
+
+- Added persistent `AuthThrottleBucket` rows keyed by a secret HMAC of account
+  identifiers or addresses. Password failures are limited by account and
+  address; registration plus invite validation are limited by address; TOTP
+  failures are limited by operator account and address, in addition to the
+  existing five-attempt pre-auth session window. Responses include `429` and
+  `Retry-After`. Successful password/TOTP checks clear only the relevant
+  account bucket; successful users do not reset shared address counters.
+- Default windows and thresholds are configurable through `.env.example`.
+  Forwarded addresses are ignored unless the app-facing peer matches an
+  explicitly configured `LIMEN_TRUSTED_PROXY_CIDRS` network; malformed chains
+  fall back to the peer address. No real proxy configuration was changed.
+- Added `cleanup_auth_throttles`, intended to run daily, to prune bucket rows
+  idle for 30 days. Stored keys are HMACs, not raw emails, usernames or IPs.
+- Migration: `accounts.0003_auththrottlebucket`; not applied to a real DB.
+- Added a PostgreSQL 16 CI job that applies migrations and runs the API suite,
+  plus a PostgreSQL-only concurrent row-lock test. This environment has no
+  PostgreSQL server or Docker runtime, so that job and test have not run here.
+- Verification: all 294 discovered local API tests pass with one
+  PostgreSQL-specific test skipped (293 executed); Ruff, formatting, migration
+  consistency and Django system checks pass. `check --deploy` also ran and
+  reports expected local-development warnings for DEBUG, secret key and TLS
+  flags; this is not evidence of deployment readiness.
+
 ## Current blockers
 
 No technical blocker prevents work. Product policy is still needed before
@@ -506,7 +530,8 @@ reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Review authentication abuse controls and PostgreSQL compatibility next, then
-measure matching on PostgreSQL before changing query strategy. Native session
-design remains the dependency for mobile favorites, messaging, opportunities
-and barter; service publication also needs mobile kind selection.
+Run the PostgreSQL CI job and concurrency test on the fork, then configure the
+actual trusted proxy CIDR in staging and verify visitor-address limiting
+end-to-end. Next measure matching on PostgreSQL before changing query strategy.
+Native session design remains the dependency for mobile favorites, messaging,
+opportunities and barter; service publication also needs mobile kind selection.
