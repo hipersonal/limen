@@ -100,6 +100,7 @@ def _listing_candidates_for_need(need: MarketNeed):
         Listing.objects.filter(
             is_published=True,
             owner_paused=False,
+            kind=need.kind,
             city=need.city,
             owner__opportunity_preferences__receive_listing_matches=True,
             mode__in=_compatible_exchange_modes(need.mode),
@@ -153,32 +154,31 @@ def _lock_preference_recipients(
 def notify_need(need: MarketNeed) -> int:
     """Notify distinct suppliers when a member opens a need.
 
-    Listing supply covers goods; private member capacities cover goods or
-    services. Exact provider coordinates are compared only in this module and
-    never copied to an opportunity notice.
+    Published listing supply and private member capacities both cover goods
+    and services. Exact provider coordinates are compared only in this module
+    and never copied to an opportunity notice.
     """
     if need.status != MarketNeed.Status.OPEN or need.expires_at <= timezone.now():
         return 0
 
     listing_providers: set[int] = set()
     capacity_providers: set[int] = set()
-    if need.kind == MarketNeed.Kind.GOODS:
-        for owner_id, tags, lng, lat, mode in (
-            _listing_candidates_for_need(need)
-            .values_list("owner_id", "tags", "lng", "lat", "mode")
-            .iterator(chunk_size=1000)
+    for owner_id, tags, lng, lat, mode, kind in (
+        _listing_candidates_for_need(need)
+        .values_list("owner_id", "tags", "lng", "lat", "mode", "kind")
+        .iterator(chunk_size=1000)
+    ):
+        if _fits_need(
+            need,
+            kind=kind,
+            mode=mode,
+            category=need.category,
+            tags=tags,
+            city=need.city,
+            lng=lng,
+            lat=lat,
         ):
-            if _fits_need(
-                need,
-                kind=MarketNeed.Kind.GOODS,
-                mode=mode,
-                category=need.category,
-                tags=tags,
-                city=need.city,
-                lng=lng,
-                lat=lat,
-            ):
-                listing_providers.add(owner_id)
+            listing_providers.add(owner_id)
 
     for owner_id, tags, lng, lat, reach_km, mode in (
         _capacity_candidates_for_need(need)

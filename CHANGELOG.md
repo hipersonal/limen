@@ -58,6 +58,8 @@ matching behavior.
 - Matching now serializes offer and need notice fan-out with the recipient's
   notification preference, so a concurrent opt-out cannot be overtaken by an
   in-flight notification.
+- New service needs now match compatible, published service listings from
+  members who opted into need matching, alongside explicit service capacities.
 - Fixed the desktop categories panel starting 60px below the map when docked
   left without a city selector.
 - On desktop, the map category panel docks to either side, minimizes to a thin

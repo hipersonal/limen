@@ -50,9 +50,10 @@ before you start.
 - **Needs and capacities**: members can request goods/services, declare what
   they can provide, receive deterministic opt-in matches in a rate-limited
   internal inbox and reply privately. Needs, capacities and saved interests
-  distinguish cash, barter or either, and matching respects overlap. Matching
-  has a reproducible 3,000-listing fan-out benchmark; PostgreSQL results remain
-  pending. No external push channel is used.
+  distinguish cash, barter or either, and matching respects overlap. New needs
+  match compatible published goods/service listings and explicit capacities.
+  Matching has a reproducible 3,000-listing fan-out benchmark; PostgreSQL
+  results remain pending. No external push channel is used.
 - **Community invitations**: members can issue a configured number of
   single-use invitation links per rolling 30-day window. The system records
   inviter and redeemer, lets inviters revoke pending links and keeps member

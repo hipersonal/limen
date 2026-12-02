@@ -40,7 +40,7 @@ production data was changed.
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | The 3,000-row baseline is SQLite only. No PostGIS dependency is justified by current evidence. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require active configured slugs. Listings support up to ten category assignments while retaining the primary slug for old clients. The web consumes the catalog API and displays all assigned category labels across discovery surfaces. Tags remain up to eight slug strings in JSON, with a normalized relational projection used for aggregation and matching. | PostgreSQL plans for multi-category joins remain unverified. A first-class, operator-managed tag taxonomy is absent; tags are still free-form validated slugs. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
-| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Need and capacity creation have configurable daily member limits. Future offer notices use the same capped in-app inbox. Fan-out synchronizes with preference changes to preserve opt-out. A 250-interest fixture asserts bounded query count. | No external/background channel, semantic matching or wall-clock/PostgreSQL benchmark. Matching is synchronous and database-local. |
+| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opted-in published goods and service listings; deduplicated notices and private need replies. Need and capacity creation have configurable daily member limits. Future offer notices use the same capped in-app inbox. Fan-out synchronizes with preference changes to preserve opt-out. A 250-interest fixture asserts bounded query count. | No external/background channel, semantic matching or wall-clock/PostgreSQL benchmark. Matching is synchronous and database-local. |
 | Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Members can silence/un-silence other members to stop direct contact and push notices. Listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. | Appeals, member/profile reporting, waitlist, transaction reputation and trust levels are absent. Staging currently leaves `LIMEN_TRUSTED_PROXY_CIDRS` empty, so address limits share the local Gunicorn peer; the exact two-hop client-address policy needs configuration. PostgreSQL concurrency is not yet verified. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
@@ -1703,9 +1703,8 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   recipient notices from 3,000 capacities in 8 queries / 16.2 ms. Offer
   matching produced 3,000 notices from 3,000 needs in 44 statements / 261.6
   ms. Direct-offer matching narrowed 3,000 interests to 150 recipients in 7
-  queries / 16.5 ms. Compared with section 69's earlier run, the added query
-  work includes opt-in rechecks and transaction savepoints in Django's test
-  harness.
+  queries / 16.5 ms. Query totals include the opt-in rechecks and transaction
+  savepoints that Django's `TestCase` harness captures.
 - This confirms bounded database work for the tested 3,000-row fixtures and
   does not justify adding a background queue based on this local result. It is
   not evidence for PostgreSQL, concurrent workload, real staging latency or a
@@ -1740,3 +1739,30 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   home page and API when addressed with the staging Host header; the public
   HTTPS OpenAPI endpoint also returned 200. No database backup was needed
   because there was no migration or data write. No remote was pushed.
+
+### 71. Match service needs to published service listings
+
+- Reverse need matching previously considered published listings only when
+  the need kind was `goods`; service needs could match private capacities, but
+  not opted-in published service offers. Matching now looks up listings of
+  the same kind for both goods and services, then applies the existing mode,
+  category, tag, city and privacy-preserving distance checks. A same-category
+  goods listing cannot match a service need.
+- Extended the service matching test to assert both directions: a compatible
+  published service notifies its owner about a service need when they opted in,
+  and publishing a service notifies the need owner. The fixture also includes
+  an incompatible goods listing with the same category and tag; it receives
+  no need notice.
+- Full API suite passed on an in-memory SQLite database (359 tests, 9
+  skipped), all five 3,000-record scale fixtures passed, Django checks and
+  migration consistency passed, and Python compilation plus `git diff --check`
+  passed. Ruff is unavailable. The service-listing match does not add schema or
+  dependencies.
+- Backed up the active matching file at
+  `/srv/limen/backups/20261202T200328Z-service-listing-needs/`, deployed only
+  `listings/matching.py`, and restarted `limen-api.service` (active). Django's
+  check passed on deployed source. The staging home, OpenAPI and public
+  service-listing search each returned HTTP 200. No database records or
+  environment configuration changed, and no remote was pushed. Inspect this
+  flow at `https://merkado.datalab.ar/opportunities` with a service need and an
+  opted-in service listing.

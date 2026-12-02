@@ -2278,7 +2278,37 @@ class OpportunityMatchingTests(TestCase):
             lng=self.need.lng,
             lat=self.need.lat,
         )
+        OpportunityPreference.objects.create(
+            user=self.unrelated,
+            receive_listing_matches=True,
+        )
+        Listing.objects.create(
+            owner=self.unrelated,
+            title="Manual de reparación",
+            kind=Listing.Kind.GOODS,
+            category="services",
+            tags=["repair"],
+            mode=Listing.Mode.PESOS,
+            price="100",
+            availability=Listing.Availability.NOW,
+            city=self.need.city,
+            lng=self.need.lng,
+            lat=self.need.lat,
+        )
 
+        self.assertEqual(matching.notify_need(self.need), 1)
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                need=self.need,
+                recipient=self.supplier,
+            ).exists()
+        )
+        self.assertFalse(
+            OpportunityNotice.objects.filter(
+                need=self.need,
+                recipient=self.unrelated,
+            ).exists()
+        )
         self.assertEqual(matching.notify_listing(service), 1)
         self.assertTrue(
             OpportunityNotice.objects.filter(
