@@ -175,6 +175,8 @@
     "sendBarterOffer": "Enviar propuesta",
     "barterExchanges": "Trueques",
     "reportListing": "Reportar publicación",
+    "reportMessage": "Reportar mensaje",
+    "messageReportSent": "Reporte enviado",
     "myReports": {
       "title": "Mis reportes",
       "empty": "Todavía no enviaste reportes.",
@@ -416,6 +418,7 @@
     "empty": "Todavía no hay nada por acá"
   },
   "admin": {
+    "messageReports": { "title": "Reportes de mensajes", "description": "Revisá únicamente los mensajes privados reportados y aplicá acciones reversibles.", "message": "Mensaje #{id}", "byline": "Reportado por {reporter} · entre {sender} y {recipient} · {date}" },
     "login": {
       "title": "Panel de administración",
       "subtitle": "Ingresá a la consola de gestión",

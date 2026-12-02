@@ -175,6 +175,8 @@
     "sendBarterOffer": "Send offer",
     "barterExchanges": "Barter exchanges",
     "reportListing": "Report listing",
+    "reportMessage": "Report message",
+    "messageReportSent": "Report submitted",
     "myReports": {
       "title": "My reports",
       "empty": "You have not submitted any reports yet.",
@@ -416,6 +418,7 @@
     "empty": "Nothing here just yet"
   },
   "admin": {
+    "messageReports": { "title": "Message reports", "description": "Review only reported private messages and apply reversible actions.", "message": "Message #{id}", "byline": "Reported by {reporter} · between {sender} and {recipient} · {date}" },
     "login": {
       "title": "Admin Panel",
       "subtitle": "Sign in to the management console",

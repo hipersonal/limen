@@ -595,6 +595,28 @@ export function sendListingMessage(id: number, body: string, replyTo?: number) {
   })
 }
 
+export function reportMessage(id: number, reason: ListingReport["reason"], details = "") {
+  return api<MessageReport>(`/market/messages/${id}/reports`, { method: "POST", body: { reason, details } })
+}
+
+export interface MessageReport {
+  id: number; message_id: number; message_body: string; sender_name: string; recipient_name: string;
+  reporter: string; reason: ListingReport["reason"]; details: string;
+  status: ListingReport["status"]; reviewer: string | null; created_at: string;
+  reviewed_at: string | null; message_hidden_by_report: boolean;
+  reviews: { id: number; reviewer: string; action: "hide" | "dismiss" | "restore"; created_at: string }[]
+}
+
+export interface MessageReportPage { items: MessageReport[]; offset: number; limit: number; next_offset: number | null }
+
+export function getAdminMessageReports(status = "open", offset = 0, limit = 50) {
+  return api<MessageReportPage>(`/market/message-reports/admin?status=${encodeURIComponent(status)}&offset=${offset}&limit=${limit}`)
+}
+
+export function reviewMessageReport(id: number, action: "hide" | "dismiss" | "restore") {
+  return api<MessageReport>(`/market/message-reports/${id}/admin`, { method: "POST", body: { action } })
+}
+
 export interface BarterOffer {
   id: number
   proposed_by_id: number

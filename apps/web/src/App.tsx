@@ -54,6 +54,9 @@ const AdminReportsPage = lazy(() =>
     default: module.AdminReportsPage,
   }))
 )
+const AdminMessageReportsPage = lazy(() =>
+  import("@/pages/admin/message-reports").then((module) => ({ default: module.AdminMessageReportsPage }))
+)
 const AdminThemesPage = lazy(() =>
   import("@/pages/admin/themes").then((module) => ({
     default: module.AdminThemesPage,
@@ -138,6 +141,7 @@ export function App() {
               <Route path="accounts" element={<AdminAccountsPage />} />
               <Route path="categories" element={<AdminCategoriesPage />} />
               <Route path="reports" element={<AdminReportsPage />} />
+              <Route path="message-reports" element={<AdminMessageReportsPage />} />
               <Route path="locality" element={<AdminLocalityPage />} />
               <Route path="themes" element={<AdminThemesPage />} />
               <Route path="design">

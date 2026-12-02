@@ -451,6 +451,32 @@ class LimenApiClient {
     return MarketNeedOut.fromJson(response.data!);
   }
 
+  /// Admin Message Reports
+  /// `GET /api/market/message-reports/admin`
+  Future<MessageReportPageOut> adminMessageReports({
+    String? status,
+    int? offset,
+    int? limit,
+  }) async {
+    final query = <String, dynamic>{
+      'status': ?status,
+      'offset': ?offset,
+      'limit': ?limit,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/message-reports/admin', queryParameters: query);
+    return MessageReportPageOut.fromJson(response.data!);
+  }
+
+  /// Review Message Report
+  /// `POST /api/market/message-reports/{report_id}/admin`
+  Future<MessageReportOut> reviewMessageReport({
+    required int reportId,
+    required MessageReportReviewIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/message-reports/$reportId/admin', data: body.toJson());
+    return MessageReportOut.fromJson(response.data!);
+  }
+
   /// Close Need
   /// `POST /api/market/needs/{need_id}/close`
   Future<MarketNeedOut> closeNeed({
@@ -593,6 +619,16 @@ class LimenApiClient {
   }) async {
     final response = await _dio.post<Map<String, dynamic>>('/api/market/messages/$listingId', data: body.toJson());
     return MessageOut.fromJson(response.data!);
+  }
+
+  /// Create Message Report
+  /// `POST /api/market/messages/{message_id}/reports`
+  Future<MessageReportOut> createMessageReport({
+    required int messageId,
+    required MessageReportIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/messages/$messageId/reports', data: body.toJson());
+    return MessageReportOut.fromJson(response.data!);
   }
 
   /// Barters

@@ -41,7 +41,7 @@ production data was changed.
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require an active configured slug. Existing category slugs are preserved by the migration. | The web now consumes the public category API. Tags remain up to eight slug strings in JSON; multi-category assignment and a normalized tag taxonomy are still absent. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
 | Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Future offer notices use the same capped in-app inbox. A 250-interest fixture asserts bounded query count. | No external/background channel, semantic matching or wall-clock/PostgreSQL benchmark. Matching is synchronous and database-local. |
-| Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Seller profiles, favorites, member listing reports and superuser hide/dismiss/restore moderation with audit history exist. Auth failures use shared DB-backed limits. | No waitlist, appeals, message moderation, transaction reputation or trust levels. Proxy address attribution depends on `LIMEN_TRUSTED_PROXY_CIDRS`; PostgreSQL concurrency is not yet verified. |
+| Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Seller profiles, favorites, listing reports and private listing-message reports have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. | Barter/opportunity message moderation, appeals, waitlist, transaction reputation and trust levels are absent. Proxy address attribution depends on `LIMEN_TRUSTED_PROXY_CIDRS`; PostgreSQL concurrency is not yet verified. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags support deterministic matching. | No multiple persisted categories, private shadow-tag model, semantic matching provider interface or local-model integration. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map and a publishing wizard. OpenAPI now exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
@@ -699,6 +699,30 @@ reversible foundations continues meanwhile.
   MapLibre bundle warning. OpenAPI and generated Dart API client were refreshed.
   Flutter still does not persist or send tokens, and Flutter analysis is not
   available in this environment.
+
+### 24. Add member reporting and reversible moderation for private listing messages
+
+- Added `MessageReport` and `MessageReportReview`, with migration
+  `listings.0017_listingmessage_is_hidden_messagereport_and_more`. Only a
+  message participant can report it. Duplicate open reports are refused, and
+  the existing per-member daily report quota is shared with listing reports.
+- The superuser-only `/admin/message-reports` queue shows the reported message
+  snapshot, reporter, participants, reason and optional details. It does not
+  expose surrounding conversation history. Hiding removes the message from
+  participant inboxes and prevents replies; restoring is allowed only when
+  this report itself hid the message. Dismiss, hide and restore are timestamped
+  and attributed in an audit trail.
+- Added a report action in the member inbox. The inbox is now marked
+  `private, no-store`. Other message channels (barter and opportunity messages)
+  still have no reporting/moderation interface; appeals and retention policy
+  remain undecided and were not invented in this increment.
+- Verification: all 315 API tests passed (312 run, 3 expected skips), including
+  participant authorization, duplicate report prevention, moderator-only
+  access, hiding and restoration. Ruff, formatting, migration consistency,
+  Django checks, web lint and production build passed. The build retains the
+  existing large MapLibre chunk warning. Flutter/PostgreSQL CI remain
+  unavailable locally. Migration was exercised only against the isolated test
+  database and has not been applied to any instance.
 
 ## Next concrete objective
 

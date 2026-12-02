@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom"
 
 import { ListingResults } from "@/components/listing-results"
 import { MessageForm } from "@/components/listing-actions"
+import { Button } from "@workspace/ui/components/button"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { fromPublishedListing } from "@/data/listings"
@@ -11,6 +12,7 @@ import { useAdminAuth } from "@/lib/admin-auth"
 import {
   getFavorites,
   getMessages,
+  reportMessage,
   type ListingMessage,
   type PublishedListing,
 } from "@/lib/api"
@@ -128,6 +130,11 @@ function Inbox() {
   const { t, locale } = useI18n()
   const [items, setItems] = useState<ListingMessage[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [reported, setReported] = useState<number[]>([])
+  const [reporting, setReporting] = useState<number | null>(null)
+  const [reportError, setReportError] = useState(false)
+  const [reportReason, setReportReason] = useState<"spam" | "misleading" | "prohibited" | "privacy" | "other">("other")
+  const [reportDetails, setReportDetails] = useState("")
 
   useEffect(() => {
     let current = true
@@ -169,6 +176,25 @@ function Inbox() {
             </time>
           </p>
           <p className="break-words whitespace-pre-wrap">{item.body}</p>
+          {item.body !== "[Mensaje oculto por moderación]" && (
+            reported.includes(item.id) ? <p role="status" className="text-xs text-muted-foreground">{t("market.messageReportSent")}</p> : (
+              <details onToggle={(event) => { if (!(event.currentTarget as HTMLDetailsElement).open) setReportError(false) }}>
+                <summary className="w-fit cursor-pointer text-sm text-muted-foreground">{t("market.reportMessage")}</summary>
+                <form className="mt-2 flex max-w-lg flex-col gap-2" onSubmit={async (event) => {
+                  event.preventDefault()
+                  setReporting(item.id)
+                  try { await reportMessage(item.id, reportReason, reportDetails); setReported((previous) => [...previous, item.id]); setReportError(false) }
+                  catch { setReportError(true) }
+                  finally { setReporting(null) }
+                }}>
+                  <label className="text-sm"><span className="sr-only">{t("market.reportReason")}</span><select className="w-full rounded-md border bg-background px-3 py-2" value={reportReason} onChange={(event) => setReportReason(event.target.value as typeof reportReason)}>{(["spam", "misleading", "prohibited", "privacy", "other"] as const).map((reason) => <option key={reason} value={reason}>{t(`market.reportReasons.${reason}`)}</option>)}</select></label>
+                  <textarea aria-label={t("market.reportDetails")} className="min-h-16 rounded-md border bg-background px-3 py-2 text-sm" maxLength={500} value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} placeholder={t("market.reportDetails")} />
+                  <Button type="submit" size="sm" disabled={reporting === item.id}>{t("market.sendReport")}</Button>
+                  {reportError && <p role="alert" className="text-sm text-destructive">{t("market.error")}</p>}
+                </form>
+              </details>
+            )
+          )}
           <details>
             <summary className="mb-3 cursor-pointer">
               {t("market.reply")}

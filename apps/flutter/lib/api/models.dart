@@ -1269,6 +1269,150 @@ class MarketNeedIn {
       };
 }
 
+/// Generated from the `MessageReportOut` OpenAPI schema.
+class MessageReportOut {
+  const MessageReportOut({
+    required this.id,
+    required this.messageId,
+    required this.messageBody,
+    required this.senderName,
+    required this.recipientName,
+    required this.reporter,
+    required this.reason,
+    required this.details,
+    required this.status,
+    this.reviewer,
+    required this.createdAt,
+    this.reviewedAt,
+    required this.messageHiddenByReport,
+    required this.reviews,
+  });
+
+  final int id;
+  final int messageId;
+  final String messageBody;
+  final String senderName;
+  final String recipientName;
+  final String reporter;
+  final String reason;
+  final String details;
+  final String status;
+  final String? reviewer;
+  final DateTime createdAt;
+  final DateTime? reviewedAt;
+  final bool messageHiddenByReport;
+  final List<MessageReportReviewOut> reviews;
+
+  factory MessageReportOut.fromJson(Map<String, dynamic> json) => MessageReportOut(
+        id: json['id'] as int,
+        messageId: json['message_id'] as int,
+        messageBody: json['message_body'] as String,
+        senderName: json['sender_name'] as String,
+        recipientName: json['recipient_name'] as String,
+        reporter: json['reporter'] as String,
+        reason: json['reason'] as String,
+        details: json['details'] as String,
+        status: json['status'] as String,
+        reviewer: json['reviewer'] == null ? null : json['reviewer'] as String,
+        createdAt: DateTime.parse(json['created_at'] as String),
+        reviewedAt: json['reviewed_at'] == null ? null : DateTime.parse(json['reviewed_at'] as String),
+        messageHiddenByReport: json['message_hidden_by_report'] as bool,
+        reviews: (json['reviews'] as List<dynamic>).map((e) => MessageReportReviewOut.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'message_id': messageId,
+        'message_body': messageBody,
+        'sender_name': senderName,
+        'recipient_name': recipientName,
+        'reporter': reporter,
+        'reason': reason,
+        'details': details,
+        'status': status,
+        if (reviewer != null) 'reviewer': reviewer,
+        'created_at': createdAt.toIso8601String(),
+        if (reviewedAt != null) 'reviewed_at': reviewedAt?.toIso8601String(),
+        'message_hidden_by_report': messageHiddenByReport,
+        'reviews': reviews.map((e) => e.toJson()).toList(),
+      };
+}
+
+/// Generated from the `MessageReportPageOut` OpenAPI schema.
+class MessageReportPageOut {
+  const MessageReportPageOut({
+    required this.items,
+    required this.offset,
+    required this.limit,
+    this.nextOffset,
+  });
+
+  final List<MessageReportOut> items;
+  final int offset;
+  final int limit;
+  final int? nextOffset;
+
+  factory MessageReportPageOut.fromJson(Map<String, dynamic> json) => MessageReportPageOut(
+        items: (json['items'] as List<dynamic>).map((e) => MessageReportOut.fromJson(e as Map<String, dynamic>)).toList(),
+        offset: json['offset'] as int,
+        limit: json['limit'] as int,
+        nextOffset: json['next_offset'] == null ? null : json['next_offset'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+        'offset': offset,
+        'limit': limit,
+        if (nextOffset != null) 'next_offset': nextOffset,
+      };
+}
+
+/// Generated from the `MessageReportReviewOut` OpenAPI schema.
+class MessageReportReviewOut {
+  const MessageReportReviewOut({
+    required this.id,
+    required this.reviewer,
+    required this.action,
+    required this.createdAt,
+  });
+
+  final int id;
+  final String reviewer;
+  final String action;
+  final DateTime createdAt;
+
+  factory MessageReportReviewOut.fromJson(Map<String, dynamic> json) => MessageReportReviewOut(
+        id: json['id'] as int,
+        reviewer: json['reviewer'] as String,
+        action: json['action'] as String,
+        createdAt: DateTime.parse(json['created_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'reviewer': reviewer,
+        'action': action,
+        'created_at': createdAt.toIso8601String(),
+      };
+}
+
+/// Generated from the `MessageReportReviewIn` OpenAPI schema.
+class MessageReportReviewIn {
+  const MessageReportReviewIn({
+    required this.action,
+  });
+
+  final String action;
+
+  factory MessageReportReviewIn.fromJson(Map<String, dynamic> json) => MessageReportReviewIn(
+        action: json['action'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'action': action,
+      };
+}
+
 /// Generated from the `MemberCapacityOut` OpenAPI schema.
 class MemberCapacityOut {
   const MemberCapacityOut({
@@ -1828,6 +1972,27 @@ class MessageOut {
         'recipient': recipient,
         'body': body,
         'created_at': createdAt.toIso8601String(),
+      };
+}
+
+/// Generated from the `MessageReportIn` OpenAPI schema.
+class MessageReportIn {
+  const MessageReportIn({
+    required this.reason,
+    this.details,
+  });
+
+  final String reason;
+  final String? details;
+
+  factory MessageReportIn.fromJson(Map<String, dynamic> json) => MessageReportIn(
+        reason: json['reason'] as String,
+        details: json['details'] == null ? null : json['details'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'reason': reason,
+        if (details != null) 'details': details,
       };
 }
 

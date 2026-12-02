@@ -14,6 +14,11 @@ reads those before merging a release tag (see
 
 ### Added
 
+- Added member reporting and audited, reversible moderation for private listing
+  messages. Hiding a message removes it from participants' inboxes; the
+  operator queue exposes only the reported message and minimal context. Apply
+  migration `listings.0017_listingmessage_is_hidden_messagereport_and_more`.
+
 - Verified password sessions for regular web members and a database-backed
   operator dashboard with current counts and recent listings.
 - The web marketplace reads real listings, listing tags, and seller
@@ -153,6 +158,9 @@ reads those before merging a release tag (see
 - Apply `listings.0016_barterevent` to store attributed exchange lifecycle
   events. Existing offers, messages and current transaction states are not
   rewritten; event attribution begins with actions performed after migration.
+- Apply `listings.0017_listingmessage_is_hidden_messagereport_and_more` before
+  serving member message reports and operator moderation. It preserves existing
+  messages as visible and introduces no new setting.
 
 ### Changed
 

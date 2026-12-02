@@ -22,6 +22,7 @@ from .models import (
     Listing,
     ListingCategory,
     ListingImage,
+    ListingMessage,
     ListingReport,
     MarketInterest,
     MarketNeed,
@@ -1848,6 +1849,111 @@ class BarterTransactionTests(TestCase):
         second = self.post(self.requester, url, {"body": "Second message"})
         self.assertEqual(first.status_code, 201, first.content)
         self.assertEqual(second.status_code, 429)
+
+
+class MessageReportTests(TestCase):
+    def setUp(self):
+        self.sender = User.objects.create_user(
+            "msg-sender", "sender@example.test", "x", first_name="Sender"
+        )
+        self.recipient = User.objects.create_user(
+            "msg-recipient", "recipient@example.test", "x", first_name="Recipient"
+        )
+        self.admin = User.objects.create_superuser(
+            "msg-admin", "msg-admin@example.test", password="x"
+        )
+        self.listing = Listing.objects.create(owner=self.sender, title="Listing")
+        self.message = ListingMessage.objects.create(
+            listing=self.listing,
+            listing_title=self.listing.title,
+            sender=self.sender,
+            recipient=self.recipient,
+            body="Private message content",
+        )
+        self.clients = {}
+        for user in (self.sender, self.recipient, self.admin):
+            client = Client(enforce_csrf_checks=True)
+            force_sign_in(client, user)
+            client.get("/api/auth/csrf")
+            self.clients[user.pk] = (client, client.cookies["csrftoken"].value)
+
+    def post(self, user, path, data):
+        client, token = self.clients[user.pk]
+        return client.post(
+            path,
+            data=json.dumps(data),
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+
+    def test_participant_can_report_and_admin_can_hide_or_restore_message(self):
+        url = f"/api/market/messages/{self.message.pk}/reports"
+        response = self.post(self.recipient, url, {"reason": "privacy"})
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(
+            self.post(self.recipient, url, {"reason": "privacy"}).status_code, 409
+        )
+        anonymous = Client()
+        self.assertEqual(
+            anonymous.get("/api/market/message-reports/admin").status_code, 401
+        )
+        admin_client, _ = self.clients[self.admin.pk]
+        queue = admin_client.get("/api/market/message-reports/admin")
+        self.assertEqual(queue.status_code, 200, queue.content)
+        self.assertEqual(
+            queue.json()["items"][0]["message_body"], "Private message content"
+        )
+        report_id = response.json()["id"]
+        self.assertEqual(
+            self.post(
+                self.admin,
+                f"/api/market/message-reports/{report_id}/admin",
+                {"action": "hide"},
+            ).status_code,
+            200,
+        )
+        self.message.refresh_from_db()
+        self.assertTrue(self.message.is_hidden)
+        self.assertEqual(admin_client.get("/api/market/messages").json(), [])
+        self.assertEqual(
+            self.post(
+                self.admin,
+                f"/api/market/message-reports/{report_id}/admin",
+                {"action": "restore"},
+            ).status_code,
+            200,
+        )
+        self.message.refresh_from_db()
+        self.assertFalse(self.message.is_hidden)
+
+    def test_nonparticipant_cannot_report_and_member_cannot_moderate(self):
+        outsider = User.objects.create_user(
+            "msg-outsider", "outsider@example.test", "x"
+        )
+        client = Client()
+        force_sign_in(client, outsider)
+        self.assertEqual(
+            client.post(
+                f"/api/market/messages/{self.message.pk}/reports",
+                {"reason": "spam"},
+                content_type="application/json",
+            ).status_code,
+            404,
+        )
+        response = self.post(
+            self.recipient,
+            f"/api/market/messages/{self.message.pk}/reports",
+            {"reason": "spam"},
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(
+            self.post(
+                self.recipient,
+                f"/api/market/message-reports/{response.json()['id']}/admin",
+                {"action": "hide"},
+            ).status_code,
+            401,
+        )
 
 
 class ListingReportTests(TestCase):

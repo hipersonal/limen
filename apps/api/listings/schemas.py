@@ -151,6 +151,46 @@ class ListingReportReviewIn(Schema):
     action: str
 
 
+class MessageReportIn(Schema):
+    reason: str
+    details: str = ""
+
+
+class MessageReportReviewIn(Schema):
+    action: str
+
+
+class MessageReportReviewOut(Schema):
+    id: int
+    reviewer: str
+    action: str
+    created_at: datetime
+
+
+class MessageReportOut(Schema):
+    id: int
+    message_id: int
+    message_body: str
+    sender_name: str
+    recipient_name: str
+    reporter: str
+    reason: str
+    details: str
+    status: str
+    reviewer: str | None
+    created_at: datetime
+    reviewed_at: datetime | None
+    message_hidden_by_report: bool
+    reviews: list[MessageReportReviewOut]
+
+
+class MessageReportPageOut(Schema):
+    items: list[MessageReportOut]
+    offset: int
+    limit: int
+    next_offset: int | None
+
+
 class ListingReportReviewOut(Schema):
     id: int
     reviewer_id: int | None

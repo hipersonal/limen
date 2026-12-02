@@ -3,6 +3,7 @@ import {
   Flag,
   LayoutDashboard,
   LogOut,
+  MailWarning,
   MapPin,
   MoreVertical,
   Palette,
@@ -165,6 +166,18 @@ export function AdminSidebar() {
                 >
                   <Flag />
                   <span>{t("admin.nav.reports")}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  id="admin-sidebar-nav-message-reports"
+                  render={<Link to="/admin/message-reports" />}
+                  isActive={location.pathname === "/admin/message-reports"}
+                  tooltip={t("admin.messageReports.title")}
+                  className="relative data-active:before:absolute data-active:before:inset-y-1 data-active:before:start-0 data-active:before:w-0.5 data-active:before:rounded-full data-active:before:bg-primary"
+                >
+                  <MailWarning />
+                  <span>{t("admin.messageReports.title")}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>

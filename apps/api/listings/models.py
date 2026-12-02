@@ -149,6 +149,7 @@ class ListingMessage(models.Model):
         related_name="received_listing_messages",
     )
     body = models.CharField(max_length=1000)
+    is_hidden = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -156,6 +157,90 @@ class ListingMessage(models.Model):
 
     def __str__(self):
         return f"Message {self.pk}"
+
+
+class MessageReport(models.Model):
+    """Member report of a private listing message; only that message is in scope."""
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        DISMISSED = "dismissed", "Dismissed"
+        ACTIONED = "actioned", "Actioned"
+        RESTORED = "restored", "Restored"
+
+    message = models.ForeignKey(ListingMessage, on_delete=models.SET_NULL, null=True)
+    message_id_snapshot = models.PositiveBigIntegerField()
+    body_snapshot = models.CharField(max_length=1000)
+    sender_name = models.CharField(max_length=150)
+    recipient_name = models.CharField(max_length=150)
+    reporter = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="message_reports",
+    )
+    reason = models.CharField(
+        max_length=12,
+        choices=[
+            ("spam", "Spam"),
+            ("misleading", "Misleading"),
+            ("prohibited", "Prohibited content"),
+            ("privacy", "Privacy concern"),
+            ("other", "Other"),
+        ],
+    )
+    details = models.CharField(max_length=500, blank=True)
+    status = models.CharField(
+        max_length=12, choices=Status.choices, default=Status.OPEN
+    )
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_message_reports",
+    )
+    message_hidden_by_report = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reporter", "message_id_snapshot"],
+                condition=models.Q(status="open"),
+                name="one_open_msg_report_member",
+            )
+        ]
+        indexes = [models.Index(fields=["status", "created_at"])]
+
+    def __str__(self):
+        return f"Message report {self.pk}: message {self.message_id_snapshot}"
+
+
+class MessageReportReview(models.Model):
+    report = models.ForeignKey(
+        MessageReport, on_delete=models.CASCADE, related_name="reviews"
+    )
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    reviewer_name = models.CharField(max_length=150)
+    action = models.CharField(
+        max_length=8,
+        choices=[
+            ("hide", "Hide message"),
+            ("dismiss", "Dismiss report"),
+            ("restore", "Restore message"),
+        ],
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+
+    def __str__(self):
+        return f"Message report review {self.pk}: {self.action}"
 
 
 class ListingReport(models.Model):

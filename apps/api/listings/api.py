@@ -39,6 +39,8 @@ from .models import (
     MarketInterest,
     MarketNeed,
     MemberCapacity,
+    MessageReport,
+    MessageReportReview,
     OpportunityMessage,
     OpportunityNotice,
     OpportunityPreference,
@@ -75,6 +77,10 @@ from .schemas import (
     MemberListingReportPageOut,
     MessageIn,
     MessageOut,
+    MessageReportIn,
+    MessageReportOut,
+    MessageReportPageOut,
+    MessageReportReviewIn,
     OfferNoticeOut,
     OpportunityMessageOut,
     OpportunityNoticeOut,
@@ -817,6 +823,118 @@ def my_needs(request, response: HttpResponse):
     ]
 
 
+def _message_report_payload(report):
+    return {
+        "id": report.pk,
+        "message_id": report.message_id_snapshot,
+        "message_body": report.body_snapshot,
+        "sender_name": report.sender_name,
+        "recipient_name": report.recipient_name,
+        "reporter": _public_name(report.reporter),
+        "reason": report.reason,
+        "details": report.details,
+        "status": report.status,
+        "reviewer": _public_name(report.reviewer) if report.reviewer else None,
+        "created_at": report.created_at,
+        "reviewed_at": report.reviewed_at,
+        "message_hidden_by_report": report.message_hidden_by_report,
+        "reviews": [
+            {
+                "id": review.pk,
+                "reviewer": review.reviewer_name,
+                "action": review.action,
+                "created_at": review.created_at,
+            }
+            for review in report.reviews.all()
+        ],
+    }
+
+
+def _member_report_count_since(user, since):
+    return (
+        ListingReport.objects.filter(reporter=user, created_at__gte=since).count()
+        + MessageReport.objects.filter(reporter=user, created_at__gte=since).count()
+    )
+
+
+@market_router.get(
+    "/message-reports/admin",
+    auth=superuser_auth,
+    response={200: MessageReportPageOut, 400: ErrorOut},
+)
+def admin_message_reports(
+    request,
+    status: str = Query("open"),
+    offset: int = Query(0, ge=0),
+    limit: int = Query(PAGE_SIZE_MAX, ge=1, le=PAGE_SIZE_MAX),
+):
+    if status not in {"open", "dismissed", "actioned", "restored", "all"}:
+        return 400, {"detail": "invalid_report_status"}
+    reports = MessageReport.objects.select_related(
+        "reporter", "reviewer"
+    ).prefetch_related("reviews")
+    if status != "all":
+        reports = reports.filter(status=status)
+    page = list(reports[offset : offset + limit + 1])
+    items = page[:limit]
+    return {
+        "items": [_message_report_payload(item) for item in items],
+        "offset": offset,
+        "limit": limit,
+        "next_offset": offset + limit if len(page) > limit else None,
+    }
+
+
+@market_router.post(
+    "/message-reports/{report_id}/admin",
+    auth=superuser_auth,
+    response={200: MessageReportOut, 400: ErrorOut, 404: ErrorOut},
+)
+@transaction.atomic
+def review_message_report(request, report_id: int, payload: MessageReportReviewIn):
+    report = MessageReport.objects.select_for_update().filter(pk=report_id).first()
+    if report is None:
+        return 404, {"detail": "not_found"}
+    if payload.action not in {"hide", "dismiss", "restore"}:
+        return 400, {"detail": "invalid_report_action"}
+    if payload.action == "restore":
+        if (
+            report.status != MessageReport.Status.ACTIONED
+            or not report.message_hidden_by_report
+            or report.message_id is None
+        ):
+            return 400, {"detail": "report_not_restorable"}
+        ListingMessage.objects.filter(pk=report.message_id).update(is_hidden=False)
+        report.message_hidden_by_report = False
+        report.status = MessageReport.Status.RESTORED
+    elif report.status != MessageReport.Status.OPEN:
+        return 400, {"detail": "report_already_reviewed"}
+    elif payload.action == "hide":
+        report.message_hidden_by_report = (
+            ListingMessage.objects.filter(pk=report.message_id, is_hidden=False).update(
+                is_hidden=True
+            )
+            > 0
+            if report.message_id
+            else False
+        )
+        report.status = MessageReport.Status.ACTIONED
+    else:
+        report.status = MessageReport.Status.DISMISSED
+    MessageReportReview.objects.create(
+        report=report,
+        reviewer=request.auth,
+        reviewer_name=_public_name(request.auth),
+        action=payload.action,
+    )
+    report.reviewer = request.auth
+    report.reviewed_at = timezone.now()
+    report.save(
+        update_fields=["status", "reviewer", "reviewed_at", "message_hidden_by_report"]
+    )
+    return _message_report_payload(report)
+
+
 @market_router.post(
     "/needs",
     auth=session_auth,
@@ -1318,7 +1436,7 @@ def send_opportunity_message(request, need_id: int, payload: MessageIn):
 
 def _messages_for(user):
     return ListingMessage.objects.filter(
-        Q(sender=user) | Q(recipient=user)
+        Q(sender=user) | Q(recipient=user), is_hidden=False
     ).select_related("sender", "recipient")
 
 
@@ -1330,13 +1448,16 @@ def _message_payload(message):
         "sender_id": message.sender_id,
         "sender": _public_name(message.sender),
         "recipient": _public_name(message.recipient),
-        "body": message.body,
+        "body": "[Mensaje oculto por moderación]"
+        if message.is_hidden
+        else message.body,
         "created_at": message.created_at,
     }
 
 
 @market_router.get("/messages", auth=session_auth, response=list[MessageOut])
-def messages(request):
+def messages(request, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
     return [_message_payload(message) for message in _messages_for(request.auth)[:100]]
 
 
@@ -1380,6 +1501,57 @@ def send_message(request, listing_id: int, payload: MessageIn):
         body=body,
     )
     return 201, _message_payload(message)
+
+
+@market_router.post(
+    "/messages/{message_id}/reports",
+    auth=session_auth,
+    response={
+        201: MessageReportOut,
+        400: ErrorOut,
+        404: ErrorOut,
+        409: ErrorOut,
+        429: ErrorOut,
+    },
+)
+@transaction.atomic
+def create_message_report(request, message_id: int, payload: MessageReportIn):
+    message = (
+        _messages_for(request.auth)
+        .select_related("sender", "recipient")
+        .filter(pk=message_id)
+        .first()
+    )
+    if message is None or message.is_hidden:
+        return 404, {"detail": "not_found"}
+    if payload.reason not in ListingReport.Reason.values:
+        return 400, {"detail": "invalid_report_reason"}
+    details = payload.details.strip()
+    if len(details) > 500:
+        return 400, {"detail": "report_details_too_long"}
+    User.objects.select_for_update().get(pk=request.auth.pk)
+    if MessageReport.objects.filter(
+        reporter=request.auth,
+        message_id_snapshot=message.pk,
+        status=MessageReport.Status.OPEN,
+    ).exists():
+        return 409, {"detail": "report_already_open"}
+    if (
+        _member_report_count_since(request.auth, timezone.now() - timedelta(days=1))
+        >= settings.LIMEN_LISTING_REPORTS_PER_DAY
+    ):
+        return 429, {"detail": "listing_report_rate_limited"}
+    report = MessageReport.objects.create(
+        message=message,
+        message_id_snapshot=message.pk,
+        body_snapshot=message.body,
+        sender_name=_public_name(message.sender),
+        recipient_name=_public_name(message.recipient),
+        reporter=request.auth,
+        reason=payload.reason,
+        details=details,
+    )
+    return 201, _message_report_payload(report)
 
 
 def _record_barter_event(exchange, actor, action, from_status, *, offer=None):
@@ -1739,10 +1911,7 @@ def create_listing_report(request, listing_id: int, payload: ListingReportIn):
     if previous:
         return 409, {"detail": "report_already_open"}
     if (
-        ListingReport.objects.filter(
-            reporter=request.auth,
-            created_at__gte=timezone.now() - timedelta(days=1),
-        ).count()
+        _member_report_count_since(request.auth, timezone.now() - timedelta(days=1))
         >= settings.LIMEN_LISTING_REPORTS_PER_DAY
     ):
         return 429, {"detail": "listing_report_rate_limited"}
