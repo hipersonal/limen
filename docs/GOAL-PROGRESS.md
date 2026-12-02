@@ -2261,6 +2261,13 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   virtualenv, with Django's temporary test database: 376 tests passed with 13
   expected skips. Django system checks reported no issues. The warning that
   the clone lacks a `staticfiles/` directory did not fail checks or tests.
+- `makemigrations --check --dry-run` reports no model/migration drift. A
+  production-mode `check --deploy` using only a fake test secret reports the
+  expected edge-termination warning (`SECURE_SSL_REDIRECT` stays off in
+  Django), plus the intentional choices not to enable HSTS for every
+  subdomain or request preload (`W005`, `W021`). The public HTTP-to-HTTPS
+  redirect was already verified at CT100; no live secret or environment file
+  was read for this check.
 - Opened the staging SQLite file read-only and ran `EXPLAIN QUERY PLAN` plus
   20 direct SQL samples per query. The 3,000-row catalogue's city feed used
   `listing_city_geo_idx` and a temporary B-tree for sorting (1.312 ms median
