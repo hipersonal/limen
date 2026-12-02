@@ -40,7 +40,10 @@ import {
 } from "@workspace/ui/components/toggle-group"
 
 import { CategoryGrid } from "@/components/categories/category-grid"
-import { MapCategoriesPanel } from "@/components/categories/map-categories-panel"
+import {
+  getSavedMapCategoriesWidth,
+  MapCategoriesPanel,
+} from "@/components/categories/map-categories-panel"
 import { ListingResults } from "@/components/listing-results"
 import { listingAreas } from "@/components/limen-map/listing-areas"
 import { ListingCard, type ListingCardSize } from "@/components/listing-card"
@@ -227,6 +230,146 @@ function explorerListings(ctx: HomeBlockContext) {
   return areaKeys.flatMap((key) => areas.get(key)?.listings ?? [])
 }
 
+type MapCategoriesDockSide = "floating" | "left" | "right"
+
+const MAP_CATEGORIES_DOCK_KEY = "limen.map.categories.dockSide"
+const MAP_CATEGORIES_COLLAPSED_KEY = "limen.map.categories.desktopCollapsed"
+const COLLAPSED_DOCK_WIDTH = 48
+
+function readMapCategoriesDockSide(): MapCategoriesDockSide {
+  try {
+    const saved = localStorage.getItem(MAP_CATEGORIES_DOCK_KEY)
+    if (saved === "left" || saved === "right" || saved === "floating")
+      return saved
+  } catch {
+    // Use the default placement if browser storage is disabled.
+  }
+  return "right"
+}
+
+function readMapCategoriesCollapsed() {
+  try {
+    return localStorage.getItem(MAP_CATEGORIES_COLLAPSED_KEY) === "true"
+  } catch {
+    return false
+  }
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+function MapBlockView({
+  ctx,
+  showCategories,
+}: {
+  ctx: HomeBlockContext
+  showCategories: boolean
+}) {
+  const [dockSide, setDockSide] = React.useState(readMapCategoriesDockSide)
+  const [collapsed, setCollapsed] = React.useState(readMapCategoriesCollapsed)
+  const [panelWidth, setPanelWidth] = React.useState(getSavedMapCategoriesWidth)
+
+  const updateDockSide = (side: MapCategoriesDockSide) => {
+    setDockSide(side)
+    try {
+      localStorage.setItem(MAP_CATEGORIES_DOCK_KEY, side)
+    } catch {
+      // Keep the placement in memory when browser storage is unavailable.
+    }
+  }
+
+  const updateCollapsed = (value: boolean) => {
+    setCollapsed(value)
+    try {
+      localStorage.setItem(MAP_CATEGORIES_COLLAPSED_KEY, String(value))
+    } catch {
+      // Keep the collapsed state in memory when browser storage is unavailable.
+    }
+  }
+
+  if (!ctx.city || !ctx.searchOrigin) return null
+
+  const effectiveDock = showCategories ? dockSide : "floating"
+  const dockWidth =
+    showCategories && dockSide !== "floating"
+      ? collapsed
+        ? COLLAPSED_DOCK_WIDTH
+        : panelWidth
+      : 0
+
+  return (
+    <section
+      id="home-map-section"
+      className="limen-map"
+      aria-label={ctx.t("home.view.map")}
+      data-categories-dock={effectiveDock}
+      style={
+        {
+          "--map-categories-dock-width": `${dockWidth}px`,
+        } as React.CSSProperties
+      }
+    >
+      <div className="absolute inset-0" inert={ctx.mapResults !== null}>
+        <Suspense>
+          <LimenMap
+            city={ctx.city}
+            nearby={ctx.nearby}
+            nearbyTotal={ctx.nearbyTotal}
+            nearbyLoading={ctx.nearbyLoading}
+            nearbyFailed={ctx.nearbyFailed}
+            heatmapListings={ctx.filteredListings}
+            heatmapPoints={ctx.heatmapPoints ?? undefined}
+            heatmapLoading={ctx.heatmapLoading}
+            heatmapFailed={ctx.heatmapFailed}
+            heatmap={ctx.heatmap}
+            setHeatmap={ctx.setHeatmap}
+            origin={ctx.searchOrigin}
+            radius={ctx.radius}
+            setRadius={ctx.setRadius}
+            onChooseOrigin={ctx.onChooseOrigin}
+            originReady={ctx.originReady}
+            originSaveFailed={ctx.originSaveFailed}
+            tileUrl={ctx.tileUrl}
+            searchQuery={ctx.searchQuery}
+            setSearchQuery={ctx.setSearchQuery}
+            searchBarRef={ctx.floatingSearchRef}
+            onShowResults={() => ctx.setMapResults({})}
+            onShowArea={(areaKeys) => ctx.setMapResults({ areaKeys })}
+          />
+        </Suspense>
+
+        {showCategories && (
+          <MapCategoriesPanel
+            category={ctx.category}
+            setCategory={ctx.setCategory}
+            categories={ctx.categories}
+            dockSide={dockSide}
+            onDockSideChange={updateDockSide}
+            desktopCollapsed={collapsed}
+            onDesktopCollapsedChange={updateCollapsed}
+            onWidthChange={setPanelWidth}
+          />
+        )}
+      </div>
+      {ctx.mapResults && (
+        <ListingResults
+          listings={explorerListings(ctx)}
+          search={
+            ctx.mapResults.areaKeys
+              ? undefined
+              : (ctx.listingSearch ?? undefined)
+          }
+          distanceBySlug={
+            ctx.heatmap
+              ? undefined
+              : new Map(ctx.nearby.map(({ listing, km }) => [listing.slug, km]))
+          }
+          onBack={() => ctx.setMapResults(null)}
+          scopedToArea={ctx.mapResults.areaKeys?.length === 1}
+        />
+      )}
+    </section>
+  )
+}
+
 function renderListingTagDirectory(ctx: HomeBlockContext) {
   const directory = ctx.categories.flatMap((category) => {
     if (category.slug === "all") return []
@@ -265,74 +408,12 @@ export const HOME_BLOCKS: BlockDef[] = [
         fallback: false,
       },
     ],
-    render: (ctx, options) =>
-      ctx.city &&
-      ctx.searchOrigin && (
-        // Figma "section-map": full-width rounded container with the floating
-        // search + Explore bar pinned to its bottom edge.
-        <section
-          id="home-map-section"
-          className="limen-map"
-          aria-label={ctx.t("home.view.map")}
-        >
-          <div className="absolute inset-0" inert={ctx.mapResults !== null}>
-            <Suspense>
-              <LimenMap
-                city={ctx.city}
-                nearby={ctx.nearby}
-                nearbyTotal={ctx.nearbyTotal}
-                nearbyLoading={ctx.nearbyLoading}
-                nearbyFailed={ctx.nearbyFailed}
-                heatmapListings={ctx.filteredListings}
-                heatmapPoints={ctx.heatmapPoints ?? undefined}
-                heatmapLoading={ctx.heatmapLoading}
-                heatmapFailed={ctx.heatmapFailed}
-                heatmap={ctx.heatmap}
-                setHeatmap={ctx.setHeatmap}
-                origin={ctx.searchOrigin}
-                radius={ctx.radius}
-                setRadius={ctx.setRadius}
-                onChooseOrigin={ctx.onChooseOrigin}
-                originReady={ctx.originReady}
-                originSaveFailed={ctx.originSaveFailed}
-                tileUrl={ctx.tileUrl}
-                searchQuery={ctx.searchQuery}
-                setSearchQuery={ctx.setSearchQuery}
-                searchBarRef={ctx.floatingSearchRef}
-                onShowResults={() => ctx.setMapResults({})}
-                onShowArea={(areaKeys) => ctx.setMapResults({ areaKeys })}
-              />
-            </Suspense>
-
-            {option(options, "showCategories", false) && (
-              <MapCategoriesPanel
-                category={ctx.category}
-                setCategory={ctx.setCategory}
-                categories={ctx.categories}
-              />
-            )}
-          </div>
-          {ctx.mapResults && (
-            <ListingResults
-              listings={explorerListings(ctx)}
-              search={
-                ctx.mapResults.areaKeys
-                  ? undefined
-                  : (ctx.listingSearch ?? undefined)
-              }
-              distanceBySlug={
-                ctx.heatmap
-                  ? undefined
-                  : new Map(
-                      ctx.nearby.map(({ listing, km }) => [listing.slug, km])
-                    )
-              }
-              onBack={() => ctx.setMapResults(null)}
-              scopedToArea={ctx.mapResults.areaKeys?.length === 1}
-            />
-          )}
-        </section>
-      ),
+    render: (ctx, options) => (
+      <MapBlockView
+        ctx={ctx}
+        showCategories={option(options, "showCategories", false)}
+      />
+    ),
   },
   {
     id: "categories",

@@ -1284,3 +1284,20 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   deployed the corrected assets. Public home, JS/CSS bundles and `/api/server`
   returned HTTP 200; the served CSS contains the bounded rail inset. Awaiting
   the owner's mobile re-check.
+
+### 50. Dock the map categories panel on desktop
+
+- Desktop users can dock the category panel to the left or right, resize it,
+  collapse it to a narrow tab that retains the selected category, or switch it
+  back to floating mode. The selected placement, collapse state and width are
+  stored in browser local storage. Docking reserves a real column in the map
+  viewport and recenters the floating search bar in the remaining map area.
+  The mobile dock remains unchanged.
+- Web typecheck, ESLint, root-hosted production build and `git diff --check`
+  passed. The existing large MapLibre chunk warning remains. Backed up the
+  staging webroot to `/srv/limen/backups/20261202T154417Z-desktop-category-dock/`
+  and deployed only frontend assets; no API, database or production changes.
+  The build's index and hashed JS/CSS assets are present in the active webroot.
+  This shell could not resolve `merkado.datalab.ar`, so public HTTP smoke
+  checks were unavailable here; the owner can verify the desktop behavior at
+  `https://merkado.datalab.ar/`.

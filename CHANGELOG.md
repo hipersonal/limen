@@ -14,6 +14,10 @@ reads those before merging a release tag (see
 
 ### Added
 
+- On desktop, the map category panel can dock to either side, resize, collapse
+  to a selected-category tab, or return to floating mode. The dock reserves
+  map width and recenters the floating search bar; the preference persists in
+  the browser. Mobile behavior is unchanged.
 - Fixed the mobile category dock being hidden: its rail now has a bounded map
   height, so the panel's `max-block-size` resolves and the collapsed trigger is
   visible.
