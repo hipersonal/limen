@@ -2351,3 +2351,18 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   data changed during this audit. The next UX proposal is to surface need
   conversations from “Mis necesidades” and count incoming replies as unread,
   after owner review of the pending Messages spacing increment.
+
+### 103. Correct the Messages scrollbar spacing
+
+- Restored the intended message bubble padding (`px-3 py-2`) and removed the
+  extra right padding from the scroll container, so the change affects only
+  the gap between outgoing bubbles and the scrollbar. This corrects the prior
+  visual adjustment after the owner clarified the target.
+- The frontend production build passed with `VITE_BASE=/`. Staging index,
+  JavaScript, CSS and `/api/server` all returned HTTP 200 over HTTPS, with the
+  expected root-based asset URLs and HSTS. The first build attempt omitted
+  `VITE_BASE=/`; its index was briefly deployed with invalid `/demo/assets`
+  links, caught by the smoke check, and immediately replaced with the correct
+  build. Backup: `/srv/limen/backups/20261203T000000Z-messages-scrollbar-spacing/`.
+  No database or API changes were made. Owner should review `/messages` on
+  desktop and mobile before another UX increment.
