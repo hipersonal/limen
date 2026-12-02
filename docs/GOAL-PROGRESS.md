@@ -45,7 +45,7 @@ production data was changed.
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags support deterministic matching. | No multiple persisted categories, private shadow-tag model, semantic matching provider interface or local-model integration. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map and a publishing wizard. OpenAPI now exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
-| Operations and quality | Django and UI tests run in CI; migrations are checked. Matching query-count fixtures cover 250 interests. Auth throttles and token cleanup use the application database. A PostgreSQL 16 CI job runs the API suite and spatial benchmark. | The PostgreSQL job has not been verified from this checkout. Local performance evidence is SQLite only, with no real deployment latency or runtime metrics. Media bytes in the DB increase backup and database costs. |
+| Operations and quality | Django and UI tests run in CI; migrations are checked. Matching query-count fixtures cover 250 interests. Auth throttles and token cleanup use the application database. A PostgreSQL 16 CI job runs the API suite, spatial benchmark and 3,000-listing opportunity fan-out benchmark. | The PostgreSQL job has not been verified from this checkout. Local performance evidence is SQLite only, with no real deployment latency or runtime metrics. Media bytes in the DB increase backup and database costs. |
 
 ### Baseline note
 
@@ -638,6 +638,23 @@ reversible foundations continues meanwhile.
   formatting, migration consistency and Django checks passed. Web lint and
   production build passed; Vite still reports the existing large MapLibre
   bundle warning.
+
+### 21. Measure reverse-push matching fan-out
+
+- Added an opt-in rollback-only benchmark that creates 3,000 published listings
+  in one city/category, opens a matching need, checks that one supplier receives
+  one notice regardless of listing count and enforces a maximum of six SQL
+  queries. No configured instance data is touched.
+- Local SQLite run: 29.6 ms, five SQL queries, 3,000 candidate listings and one
+  recipient. This is a local baseline, not a production latency claim. No
+  optimization was justified by this single measurement; matching remains
+  deterministic and privacy-safe.
+- Added a PostgreSQL CI step for the same fixture so backend latency/query
+  behavior can be compared when CI runs. No PostgreSQL result is claimed yet.
+- Verification: benchmark passed locally at 29.6 ms / five queries. Full API
+  suite passed (308 discovered, 305 run, 3 expected skips); Ruff, formatting,
+  migration consistency, Django checks and `git diff --check` passed. Prettier
+  validated the edited CI workflow; PostgreSQL CI has not yet run.
 
 ## Next concrete objective
 

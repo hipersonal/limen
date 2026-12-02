@@ -99,6 +99,9 @@ reads those before merging a release tag (see
   invite history and see who redeemed each link. A configurable rolling
   30-day quota defaults to three and can be disabled per instance; no email is
   sent automatically.
+- Added an opt-in need-matching benchmark with 3,000 published listing fixtures,
+  a query ceiling and deduplicated-recipient assertion. PostgreSQL CI now
+  measures both spatial search and opportunity fan-out.
 
 ### Upgrade notes
 

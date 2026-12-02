@@ -691,7 +691,7 @@ class ReadListingTests(TestCase):
 @tag("performance")
 @skipUnless(
     os.environ.get("LIMEN_RUN_PERFORMANCE_TESTS") == "1",
-    "Set LIMEN_RUN_PERFORMANCE_TESTS=1 to run the isolated search benchmark.",
+    "Set LIMEN_RUN_PERFORMANCE_TESTS=1 to run isolated performance benchmarks.",
 )
 class ListingSearchScaleTests(TestCase):
     """Reproducible spatial-search load check on the configured test database.
@@ -739,6 +739,73 @@ class ListingSearchScaleTests(TestCase):
         print(
             "PERF listing_nearest_search"
             f" backend={connection.vendor} candidates=3000 page=24"
+            f" sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
+        )
+
+
+@tag("performance")
+@skipUnless(
+    os.environ.get("LIMEN_RUN_PERFORMANCE_TESTS") == "1",
+    "Set LIMEN_RUN_PERFORMANCE_TESTS=1 to run isolated performance benchmarks.",
+)
+class OpportunityMatchingScaleTests(TestCase):
+    """Measure notification fan-out over a city/category listing cohort."""
+
+    def test_need_matching_over_three_thousand_listings(self):
+        requester = User.objects.create_user(
+            "need-scale-requester", "need-scale@example.test"
+        )
+        supplier = User.objects.create_user(
+            "need-scale-supplier", "supplier-scale@example.test"
+        )
+        OpportunityPreference.objects.create(
+            user=supplier, receive_listing_matches=True
+        )
+        need = MarketNeed.objects.create(
+            owner=requester,
+            title="Flour needed",
+            kind=MarketNeed.Kind.GOODS,
+            category="food",
+            tags=["flour"],
+            city="example",
+            lng=-57.55,
+            lat=-38.0,
+            radius_km=5,
+            expires_at=timezone.now() + timedelta(days=3),
+        )
+        Listing.objects.bulk_create(
+            [
+                Listing(
+                    owner=supplier,
+                    title=f"Flour offer {index}",
+                    kind=Listing.Kind.GOODS,
+                    category="food",
+                    tags=["flour"],
+                    mode=Listing.Mode.PESOS,
+                    price="100",
+                    availability=Listing.Availability.NOW,
+                    city="example",
+                    lng=-57.55 + (index % 50) * 0.00001,
+                    lat=-38.0 + (index // 50) * 0.00001,
+                )
+                for index in range(3000)
+            ],
+            batch_size=500,
+        )
+
+        started = perf_counter()
+        with CaptureQueriesContext(connection) as queries:
+            notified = matching.notify_need(need)
+        elapsed_ms = (perf_counter() - started) * 1_000
+
+        self.assertEqual(notified, 1)  # one notice per member, not per listing
+        self.assertEqual(
+            OpportunityNotice.objects.filter(need=need, recipient=supplier).count(), 1
+        )
+        self.assertLessEqual(len(queries), 6, [query["sql"] for query in queries])
+        print(
+            "PERF need_matching"
+            f" backend={connection.vendor} candidates=3000 recipients=1"
             f" sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
         )
 

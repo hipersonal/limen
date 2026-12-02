@@ -235,6 +235,10 @@ The opt-in spatial-search benchmark creates 3,000 listings inside Django's
 rollback-only test database, records elapsed time and SQL query count, and
 checks the returned page. It never writes fixtures to the configured instance
 database. PostgreSQL CI runs it against its ephemeral service database.
+`listings.tests.OpportunityMatchingScaleTests` similarly measures a need
+matching fan-out over 3,000 listings and verifies notices deduplicate per
+member. Both performance checks are opt-in locally with
+`LIMEN_RUN_PERFORMANCE_TESTS=1` and run in the PostgreSQL CI job.
 
 ## Migrations
 
