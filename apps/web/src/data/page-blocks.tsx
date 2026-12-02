@@ -40,10 +40,7 @@ import {
 } from "@workspace/ui/components/toggle-group"
 
 import { CategoryGrid } from "@/components/categories/category-grid"
-import {
-  getSavedMapCategoriesWidth,
-  MapCategoriesPanel,
-} from "@/components/categories/map-categories-panel"
+import { MapCategoriesPanel } from "@/components/categories/map-categories-panel"
 import { ListingResults } from "@/components/listing-results"
 import { listingAreas } from "@/components/limen-map/listing-areas"
 import { ListingCard, type ListingCardSize } from "@/components/listing-card"
@@ -253,7 +250,6 @@ function MapBlockView({
   showCategories: boolean
 }) {
   const [dockSide, setDockSide] = React.useState(readMapCategoriesDockSide)
-  const [panelWidth, setPanelWidth] = React.useState(getSavedMapCategoriesWidth)
 
   const updateDockSide = (side: MapCategoriesDockSide) => {
     setDockSide(side)
@@ -267,7 +263,7 @@ function MapBlockView({
   if (!ctx.city || !ctx.searchOrigin) return null
 
   const effectiveDock = showCategories ? dockSide : "none"
-  const dockWidth = showCategories ? panelWidth : 0
+  const dockWidth = showCategories ? 256 : 0
 
   return (
     <section
@@ -317,7 +313,6 @@ function MapBlockView({
             categories={ctx.categories}
             dockSide={dockSide}
             onDockSideChange={updateDockSide}
-            onWidthChange={setPanelWidth}
           />
         )}
       </div>

@@ -1329,3 +1329,18 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   controls, side switching and map/search alignment, the retained width
   control, removal of drag/fold/float controls, stale preference fallback, and
   the unchanged mobile dock. No API or database changes.
+
+### 53. Remove desktop panel folding and resizing affordances
+
+- The owner asked to remove the desktop caret and lower-right resize handle,
+  along with their behaviors. Desktop now renders a non-collapsible category
+  list at a fixed width; only the left/right dock controls remain, aligned in
+  the same header row as “Categories”. Mobile keeps its collapsible category
+  strip.
+- Web typecheck, ESLint, root-hosted production build and `git diff --check`
+  passed; the known large MapLibre chunk warning remains. Backed up the
+  staging webroot to
+  `/srv/limen/backups/20261202T160554Z-desktop-category-dock-no-fold-resize/`
+  and deployed frontend assets only. Chromium verified header alignment, no
+  desktop summary caret or resize handle, left/right docking, and the mobile
+  category toggle. No API or database changes.

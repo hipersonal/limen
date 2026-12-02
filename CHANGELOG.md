@@ -16,7 +16,7 @@ reads those before merging a release tag (see
 
 - Fixed the desktop categories panel starting 60px below the map when docked
   left without a city selector.
-- On desktop, the map category panel docks to either side and can be resized.
+- On desktop, the map category panel docks to either side at a fixed width.
   The dock reserves map width and recenters the floating search bar; the side
   preference persists in the browser. Mobile behavior is unchanged.
 - Fixed the mobile category dock being hidden: its rail now has a bounded map
