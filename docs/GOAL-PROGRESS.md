@@ -1158,3 +1158,24 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   header bundle is live at `/assets/index-GzH3TKNO.js`. Backup is in
   `/srv/limen/backups/20261202-134157-unread-message-badges/`. Flutter remains
   paused; no production deploy or push to `origin` occurred.
+
+### 43. Read-only query-plan audit on the staging data snapshot
+
+- Inspected Django's category, geographic-box and substring-text query shapes
+  against the 3,000-listing SQLite snapshot from staging. Connected to the
+  private backup with SQLite `query_only=ON`; no staging records or services
+  were changed.
+- SQLite's planner uses `listing_city_geo_idx` for the category query's city
+  equality, then the listing/category assignment unique index. It still builds
+  temporary B-trees for distinctness and newest-first ordering. The geographic
+  candidate query uses the same index for city and the latitude range; publish
+  state, owner pause and longitude remain residual filters. The full text
+  refinement plan scans `listings_listing`, looks up owners and assigned
+  categories, and builds a temporary ordering B-tree, as expected for
+  `%substring%` matching without a specialized text index.
+- These are SQLite plans, not evidence about PostgreSQL. GitHub's PostgreSQL
+  16 job runs on pull requests and `main`; the current fork branch has no
+  associated workflow run, and this environment has no local PostgreSQL
+  server/client. After the staging UI review, the next technical step is to
+  obtain PostgreSQL CI evidence for these queries before adding database
+  indexes or a text-search dependency.
