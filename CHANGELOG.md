@@ -25,6 +25,9 @@ reads those before merging a release tag (see
 - Offer-interest tags now have a normalized, backfilled index so the database
   can skip incompatible subscriptions before proximity matching. Apply
   migration `listings.0022_marketinteresttag`.
+- Need and capacity tags are now indexed too, so offers and needs can prefilter
+  their opposite-side candidates in SQL while retaining untagged matches.
+  Apply migration `listings.0023_marketneedtag_membercapacitytag`.
 - Added member reporting and audited, reversible moderation for private listing
   messages. Hiding a message removes it from participants' inboxes; the
   operator queue exposes only the reported message and minimal context. Apply

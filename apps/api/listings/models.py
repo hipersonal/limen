@@ -115,19 +115,26 @@ class ListingTag(models.Model):
 
 def update_listing_tag_index(listing_id: int, tags: list[str]) -> None:
     """Synchronize the query-optimized tag index with the public JSON values."""
+    _sync_tag_projection(ListingTag, "listing", listing_id, tags)
+
+
+def _sync_tag_projection(index_model, relation: str, object_id: int, tags: list[str]):
     desired = (
         {tag for tag in tags if isinstance(tag, str) and 1 <= len(tag) <= 30}
         if isinstance(tags, list)
         else set()
     )
+    relation_id = f"{relation}_id"
     existing = set(
-        ListingTag.objects.filter(listing_id=listing_id).values_list("tag", flat=True)
+        index_model.objects.filter(**{relation_id: object_id}).values_list(
+            "tag", flat=True
+        )
     )
     if removed := existing - desired:
-        ListingTag.objects.filter(listing_id=listing_id, tag__in=removed).delete()
+        index_model.objects.filter(**{relation_id: object_id}, tag__in=removed).delete()
     if added := desired - existing:
-        ListingTag.objects.bulk_create(
-            (ListingTag(listing_id=listing_id, tag=tag) for tag in added),
+        index_model.objects.bulk_create(
+            (index_model(**{relation_id: object_id}, tag=tag) for tag in added),
             ignore_conflicts=True,
         )
 
@@ -616,6 +623,43 @@ class MarketNeed(models.Model):
         return self.title
 
 
+class MarketNeedTag(models.Model):
+    """Relational index derived from MarketNeed.tags for matching."""
+
+    need = models.ForeignKey(
+        MarketNeed, on_delete=models.CASCADE, related_name="tag_index"
+    )
+    tag = models.SlugField(max_length=30)
+
+    class Meta:
+        ordering = ["tag", "need_id"]
+        constraints = [
+            models.UniqueConstraint(fields=["need", "tag"], name="unique_need_tag_pair")
+        ]
+        indexes = [models.Index(fields=["tag", "need"], name="needtag_lookup_idx")]
+
+    def __str__(self):
+        return f"{self.tag} on need {self.need_id}"
+
+
+def update_market_need_tag_index(need_id: int, tags: list[str]) -> None:
+    _sync_tag_projection(MarketNeedTag, "need", need_id, tags)
+
+
+def _sync_market_need_tag_index(
+    sender, instance, created, update_fields=None, **kwargs
+):
+    if created or update_fields is None or "tags" in update_fields:
+        update_market_need_tag_index(instance.pk, instance.tags or [])
+
+
+post_save.connect(
+    _sync_market_need_tag_index,
+    sender=MarketNeed,
+    dispatch_uid="sync_market_need_tag_index",
+)
+
+
 class MemberCapacity(models.Model):
     """A member's private, explicit declaration of goods or services offered."""
 
@@ -648,6 +692,47 @@ class MemberCapacity(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class MemberCapacityTag(models.Model):
+    """Relational index derived from MemberCapacity.tags for matching."""
+
+    capacity = models.ForeignKey(
+        MemberCapacity, on_delete=models.CASCADE, related_name="tag_index"
+    )
+    tag = models.SlugField(max_length=30)
+
+    class Meta:
+        ordering = ["tag", "capacity_id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["capacity", "tag"], name="unique_capacity_tag_pair"
+            )
+        ]
+        indexes = [
+            models.Index(fields=["tag", "capacity"], name="capacitytag_lookup_idx")
+        ]
+
+    def __str__(self):
+        return f"{self.tag} on capacity {self.capacity_id}"
+
+
+def update_member_capacity_tag_index(capacity_id: int, tags: list[str]) -> None:
+    _sync_tag_projection(MemberCapacityTag, "capacity", capacity_id, tags)
+
+
+def _sync_member_capacity_tag_index(
+    sender, instance, created, update_fields=None, **kwargs
+):
+    if created or update_fields is None or "tags" in update_fields:
+        update_member_capacity_tag_index(instance.pk, instance.tags or [])
+
+
+post_save.connect(
+    _sync_member_capacity_tag_index,
+    sender=MemberCapacity,
+    dispatch_uid="sync_member_capacity_tag_index",
+)
 
 
 class MarketInterest(models.Model):
@@ -709,25 +794,7 @@ class MarketInterestTag(models.Model):
 
 def update_market_interest_tag_index(interest_id: int, tags: list[str]) -> None:
     """Synchronize the query-optimized index with the private JSON tags."""
-    desired = (
-        {tag for tag in tags if isinstance(tag, str) and 1 <= len(tag) <= 30}
-        if isinstance(tags, list)
-        else set()
-    )
-    existing = set(
-        MarketInterestTag.objects.filter(interest_id=interest_id).values_list(
-            "tag", flat=True
-        )
-    )
-    if removed := existing - desired:
-        MarketInterestTag.objects.filter(
-            interest_id=interest_id, tag__in=removed
-        ).delete()
-    if added := desired - existing:
-        MarketInterestTag.objects.bulk_create(
-            (MarketInterestTag(interest_id=interest_id, tag=tag) for tag in added),
-            ignore_conflicts=True,
-        )
+    _sync_tag_projection(MarketInterestTag, "interest", interest_id, tags)
 
 
 def _sync_market_interest_tag_index(

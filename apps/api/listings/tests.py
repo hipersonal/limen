@@ -29,7 +29,9 @@ from .models import (
     MarketInterest,
     MarketInterestTag,
     MarketNeed,
+    MarketNeedTag,
     MemberCapacity,
+    MemberCapacityTag,
     OpportunityMessage,
     OpportunityNotice,
     OpportunityPreference,
@@ -98,6 +100,62 @@ class MarketInterestTagMigrationTests(TransactionTestCase):
                     )
                 ),
                 ["flour"],
+            )
+        finally:
+            MigrationExecutor(connection).migrate([migrate_to])
+
+
+class NeedAndCapacityTagMigrationTests(TransactionTestCase):
+    def test_migration_backfills_existing_need_and_capacity_tags(self):
+        from django.db.migrations.executor import MigrationExecutor
+
+        migrate_from = ("listings", "0022_marketinteresttag")
+        migrate_to = ("listings", "0023_marketneedtag_membercapacitytag")
+        MigrationExecutor(connection).migrate([migrate_from])
+        try:
+            old_apps = (
+                MigrationExecutor(connection).loader.project_state([migrate_from]).apps
+            )
+            old_need = old_apps.get_model("listings", "MarketNeed")
+            old_capacity = old_apps.get_model("listings", "MemberCapacity")
+            owner = User.objects.create_user(
+                "tag-migration", "tag-migration@example.test"
+            )
+            need = old_need.objects.create(
+                owner_id=owner.pk,
+                title="Need flour",
+                category="food",
+                tags=["flour", "flour", {"malformed": "value"}],
+                expires_at=timezone.now() + timedelta(days=1),
+            )
+            capacity = old_capacity.objects.create(
+                owner_id=owner.pk,
+                title="Flour supply",
+                category="food",
+                tags=["flour", "rice", "rice"],
+            )
+
+            MigrationExecutor(connection).migrate([migrate_to])
+            new_apps = (
+                MigrationExecutor(connection).loader.project_state([migrate_to]).apps
+            )
+            new_need_tag = new_apps.get_model("listings", "MarketNeedTag")
+            new_capacity_tag = new_apps.get_model("listings", "MemberCapacityTag")
+            self.assertEqual(
+                set(
+                    new_need_tag.objects.filter(need_id=need.pk).values_list(
+                        "tag", flat=True
+                    )
+                ),
+                {"flour"},
+            )
+            self.assertEqual(
+                set(
+                    new_capacity_tag.objects.filter(
+                        capacity_id=capacity.pk
+                    ).values_list("tag", flat=True)
+                ),
+                {"flour", "rice"},
             )
         finally:
             MigrationExecutor(connection).migrate([migrate_to])
@@ -886,6 +944,76 @@ class OpportunityMatchingScaleTests(TestCase):
             f" sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
         )
 
+    def test_need_matching_uses_capacity_tag_index_at_community_scale(self):
+        requester = User.objects.create_user(
+            "capacity-scale-requester", "capacity-need@example.test"
+        )
+        need = MarketNeed.objects.create(
+            owner=requester,
+            title="Flour needed",
+            kind=MarketNeed.Kind.GOODS,
+            category="food",
+            tags=["flour"],
+            city="example",
+            expires_at=timezone.now() + timedelta(days=3),
+        )
+        members = User.objects.bulk_create(
+            [
+                User(
+                    username=f"capacity-member-{member}",
+                    email=f"capacity-member-{member}@example.test",
+                    password="!",
+                )
+                for member in range(150)
+            ],
+            batch_size=500,
+        )
+        capacities = [
+            MemberCapacity(
+                owner=member,
+                title=f"Capacity {index}",
+                kind=MemberCapacity.Kind.GOODS,
+                category="food",
+                tags=["flour"] if index == 0 else ["rice"],
+                city="example",
+            )
+            for member in members
+            for index in range(20)
+        ]
+        MemberCapacity.objects.bulk_create(capacities, batch_size=500)
+        MemberCapacityTag.objects.bulk_create(
+            MemberCapacityTag(capacity=capacity, tag=capacity.tags[0])
+            for capacity in capacities
+        )
+
+        candidate_count = matching._capacity_candidates_for_need(need).count()
+        self.assertEqual(candidate_count, 150)
+        started = perf_counter()
+        with CaptureQueriesContext(connection) as queries:
+            created = matching.notify_need(need)
+        elapsed_ms = (perf_counter() - started) * 1_000
+
+        self.assertEqual(created, 150)
+        self.assertEqual(
+            OpportunityNotice.objects.filter(need=need)
+            .values("recipient_id")
+            .distinct()
+            .count(),
+            150,
+        )
+        self.assertLessEqual(len(queries), 7, f"observed {len(queries)} queries")
+        self.assertTrue(
+            any(
+                "listings_membercapacitytag" in query["sql"].lower()
+                for query in queries
+            )
+        )
+        print(
+            "PERF need_capacity_matching"
+            f" backend={connection.vendor} capacities=3000 candidates={candidate_count}"
+            f" recipients=150 sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
+        )
+
     def test_offer_fanout_over_three_thousand_needs_uses_bounded_batches(self):
         requester = User.objects.create_user(
             "offer-scale-requester", "offer-need@example.test"
@@ -917,6 +1045,12 @@ class OpportunityMatchingScaleTests(TestCase):
                 for index in range(3000)
             ],
             batch_size=500,
+        )
+        MarketNeedTag.objects.bulk_create(
+            MarketNeedTag(need_id=need_id, tag="flour")
+            for need_id in MarketNeed.objects.filter(owner=requester).values_list(
+                "pk", flat=True
+            )
         )
 
         started = perf_counter()
@@ -1189,6 +1323,32 @@ class ListingCategoryTests(TestCase):
             list(listing.tag_index.values_list("tag", flat=True)), ["local"]
         )
 
+    def test_need_and_capacity_tag_projections_track_creates_and_edits(self):
+        owner = User.objects.create_user("supply", "supply@example.test")
+        need = MarketNeed.objects.create(
+            owner=owner,
+            title="Flour needed",
+            category="food",
+            tags=["flour", "flour", {"malformed": "value"}],
+            expires_at=timezone.now() + timedelta(days=1),
+        )
+        self.assertEqual(list(need.tag_index.values_list("tag", flat=True)), ["flour"])
+        need.tags = ["rice"]
+        need.save(update_fields=["tags"])
+        self.assertEqual(list(need.tag_index.values_list("tag", flat=True)), ["rice"])
+
+        capacity = MemberCapacity.objects.create(
+            owner=owner, title="Bakery", category="food", tags=["bread"]
+        )
+        self.assertEqual(
+            list(capacity.tag_index.values_list("tag", flat=True)), ["bread"]
+        )
+        capacity.tags = ["flour"]
+        capacity.save(update_fields=["tags"])
+        self.assertEqual(
+            list(capacity.tag_index.values_list("tag", flat=True)), ["flour"]
+        )
+
     def test_superuser_can_update_taxonomy_and_deactivate_omitted_slugs(self):
         admin = User.objects.create_superuser(
             "admin", "admin@example.test", password="secret"
@@ -1388,6 +1548,105 @@ class OpportunityMatchingTests(TestCase):
         ]
         self.assertEqual(len(candidate_queries), 1)
         self.assertIn("listings_listingtag", candidate_queries[0].lower())
+
+    def test_new_offer_narrows_need_tags_and_keeps_untagged_needs(self):
+        unrelated = MarketNeed.objects.create(
+            owner=self.requester,
+            title="Rice needed",
+            category="food",
+            tags=["rice"],
+            city=self.need.city,
+            lng=self.need.lng,
+            lat=self.need.lat,
+            expires_at=timezone.now() + timedelta(days=3),
+        )
+        untagged = MarketNeed.objects.create(
+            owner=self.requester,
+            title="Food needed",
+            category="food",
+            tags=[],
+            city=self.need.city,
+            expires_at=timezone.now() + timedelta(days=3),
+        )
+
+        with CaptureQueriesContext(connection) as queries:
+            candidates = matching._need_candidates_for_tags(
+                MarketNeed.objects.filter(
+                    pk__in=[self.need.pk, unrelated.pk, untagged.pk]
+                ),
+                self.listing.tags,
+            )
+            self.assertEqual(candidates.count(), 2)
+            created = matching.notify_listing(self.listing)
+
+        self.assertEqual(created, 2)
+        self.assertEqual(
+            set(
+                OpportunityNotice.objects.filter(listing__isnull=True).values_list(
+                    "need_id", flat=True
+                )
+            ),
+            {self.need.pk, untagged.pk},
+        )
+        self.assertTrue(
+            any("listings_marketneedtag" in query["sql"].lower() for query in queries)
+        )
+
+    def test_need_matching_narrows_capacity_tags_and_keeps_untagged(self):
+        self.listing.is_published = False
+        self.listing.save(update_fields=["is_published"])
+        rice_supplier = User.objects.create_user("rice-cap", "rice-cap@example.test")
+        flour_capacity = MemberCapacity.objects.create(
+            owner=self.supplier,
+            title="Flour supplier",
+            category="food",
+            tags=["flour"],
+            city=self.need.city,
+            lng=self.need.lng,
+            lat=self.need.lat,
+        )
+        MemberCapacity.objects.create(
+            owner=rice_supplier,
+            title="Rice supplier",
+            category="food",
+            tags=["rice"],
+            city=self.need.city,
+            lng=self.need.lng,
+            lat=self.need.lat,
+        )
+        untagged_supplier = User.objects.create_user(
+            "untagged-cap", "untagged-cap@example.test"
+        )
+        untagged_capacity = MemberCapacity.objects.create(
+            owner=untagged_supplier,
+            title="General food supplier",
+            category="food",
+            tags=[],
+            city=self.need.city,
+            lng=self.need.lng,
+            lat=self.need.lat,
+        )
+
+        with CaptureQueriesContext(connection) as queries:
+            candidates = matching._capacity_candidates_for_need(self.need)
+            self.assertEqual(candidates.count(), 2)
+            notified = matching.notify_need(self.need)
+
+        self.assertEqual(notified, 2)
+        self.assertEqual(
+            set(
+                OpportunityNotice.objects.filter(need=self.need).values_list(
+                    "recipient_id", flat=True
+                )
+            ),
+            {flour_capacity.owner_id, untagged_capacity.owner_id},
+        )
+        self.assertTrue(
+            any(
+                "listings_membercapacitytag" in query["sql"].lower()
+                for query in queries
+            )
+        )
 
     def test_citywide_need_can_match_a_located_listing(self):
         self.need.lng = None

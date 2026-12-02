@@ -36,6 +36,10 @@ backfills it, and saves keep it current. Direct-offer matching narrows tagged
 interests in SQL while preserving untagged interests. Offer, supplier-opt-in
 and capacity fan-out collect notices in batches and check member blocks in
 SQL, avoiding one set of database round trips per matched need.
+`MarketNeedTag` and `MemberCapacityTag` similarly index demand and declared
+capacity tags; migration `listings.0023_marketneedtag_membercapacitytag`
+backfills both, and tag changes keep them synchronized. Reverse-push and
+capacity matching use these projections to prune incompatible candidates.
 
 ## How a request is routed
 
@@ -262,10 +266,11 @@ rollback-only test database, records elapsed time and SQL query count, and
 checks the returned page. It never writes fixtures to the configured instance
 database. `listings.tests.OpportunityMatchingScaleTests` checks matching needs
 against 3,000 listings, one offer against 3,000 open needs, and 3,000 offer
-interests distributed across 150 members. All four fixtures are opt-in locally
-with `LIMEN_RUN_PERFORMANCE_TESTS=1` and run in the PostgreSQL 16 CI job, whose
-workflow also applies migrations to an ephemeral database. The workflow is
-configured coverage; its result for unpushed local commits remains unverified.
+interests and 3,000 capacities distributed across 150 members. All five
+fixtures are opt-in locally with `LIMEN_RUN_PERFORMANCE_TESTS=1` and run in the
+PostgreSQL 16 CI job, whose workflow also applies migrations to an ephemeral
+database. The workflow is configured coverage; its result for unpushed local
+commits remains unverified.
 
 ## Migrations
 
@@ -284,7 +289,7 @@ a pull request whose models changed without a migration. Beyond that:
   migration keeps working after the code it was written against has changed.
 - **Work on both SQLite and PostgreSQL.** Development and tests default to
   SQLite; Psycopg is available for deployments that choose PostgreSQL
-  (`DATABASE_URL`). The PostgreSQL 16 CI job runs the API suite and four
+  (`DATABASE_URL`). The PostgreSQL 16 CI job runs the API suite and five
   3,000-row search/matching fixtures. Check its result for each pushed change;
   local SQLite success alone does not prove PostgreSQL compatibility.
 

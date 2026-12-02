@@ -144,6 +144,9 @@ versus up to 12,000 statements in the former per-need path.
 Opt-in direct-offer interests now have a separately backfilled tag projection;
 matching prunes 3,000 synthetic interests to 150 candidates across 150 members
 in four SQL queries. Both indexes keep the existing JSON API shape.
+Need and capacity tags use the same approach: the local 3,000-capacity fixture
+narrows to 150 candidates in six queries. Existing needs and capacities are
+backfilled by migration `listings.0023_marketneedtag_membercapacitytag`.
 Radius search narrows candidates with ordinary latitude/longitude columns,
 then computes distances against approximate public positions. Category
 configuration is stored in the instance database. The 3,000-row benchmark

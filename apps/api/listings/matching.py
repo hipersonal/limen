@@ -82,6 +82,23 @@ def _listing_candidates_for_need(need: MarketNeed):
     return listings.distinct()
 
 
+def _capacity_candidates_for_need(need: MarketNeed):
+    capacities = MemberCapacity.objects.filter(
+        is_active=True, city=need.city, category=need.category, kind=need.kind
+    ).exclude(owner_id=need.owner_id)
+    if need.tags:
+        return capacities.filter(
+            Q(tags=[]) | Q(tag_index__tag__in=need.tags)
+        ).distinct()
+    return capacities
+
+
+def _need_candidates_for_tags(needs, tags: list[str]):
+    if tags:
+        return needs.filter(Q(tags=[]) | Q(tag_index__tag__in=tags)).distinct()
+    return needs
+
+
 def notify_need(need: MarketNeed) -> int:
     """Notify distinct suppliers when a member opens a need.
 
@@ -110,12 +127,11 @@ def notify_need(need: MarketNeed) -> int:
             ):
                 providers.add(owner_id)
 
-    capacities = MemberCapacity.objects.filter(
-        is_active=True, city=need.city, category=need.category, kind=need.kind
-    ).exclude(owner_id=need.owner_id)
-    for owner_id, tags, lng, lat, reach_km in capacities.values_list(
-        "owner_id", "tags", "lng", "lat", "radius_km"
-    ).iterator(chunk_size=1000):
+    for owner_id, tags, lng, lat, reach_km in (
+        _capacity_candidates_for_need(need)
+        .values_list("owner_id", "tags", "lng", "lat", "radius_km")
+        .iterator(chunk_size=1000)
+    ):
         if _fits_need(
             need,
             kind=need.kind,
@@ -180,7 +196,10 @@ def _notify_matching_needs(
 ) -> int:
     batch = []
     created = 0
-    candidates = _unblocked_needs(needs.exclude(owner_id=member_id), member_id)
+    compatible_tag_needs = _need_candidates_for_tags(needs, tags)
+    candidates = _unblocked_needs(
+        compatible_tag_needs.exclude(owner_id=member_id), member_id
+    )
     for need in candidates.iterator(chunk_size=500):
         if not _fits_need(
             need,

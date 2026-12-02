@@ -874,16 +874,15 @@ reversible foundations continues meanwhile.
 - Inspected `.github/workflows/ci.yml`: its PostgreSQL 16 job applies the
   migrations to an ephemeral service database, runs the full API suite, then
   runs `ListingSearchScaleTests` and `OpportunityMatchingScaleTests` with
-  `LIMEN_RUN_PERFORMANCE_TESTS=1`. The latter class includes the 3,000
-  listing-to-need, 3,000 need-to-listing and 3,000 offer-interest fixtures.
-  The job therefore covers both relational tag migrations and all three
-  matching paths.
+  `LIMEN_RUN_PERFORMANCE_TESTS=1`. At this checkpoint the latter class
+  included the 3,000 listing-to-need and 3,000 need-to-listing fixtures; the
+  job covered the initial `ListingTag` migration and both matching paths.
 - Corrected `apps/api/README.md`, which incorrectly said PostgreSQL CI coverage
   was pending. Coverage is configured, but a passing run for the current local
   commits is not available: `main` is 34 commits ahead of `origin/main`, and
   these commits have not been pushed. No external service or database was
   changed.
-- Local verification remains the 324-test SQLite suite and all three opt-in
+- Local verification at that checkpoint was the 324-test SQLite suite and all three opt-in
   SQLite performance fixtures recorded above. PostgreSQL execution is still
   unverified until CI runs against these commits.
 
@@ -906,9 +905,10 @@ reversible foundations continues meanwhile.
   interest rows, confirms duplicate and malformed JSON values are filtered
   from the projection, and confirms the original JSON stays unchanged.
 - The PostgreSQL CI step already runs the whole performance-test class, so it
-  now includes this fixture too; I renamed the step to reflect the expanded
-  coverage. Workflow coverage is configured, but no run exists for local,
-  unpushed changes. Migration `0022` has only run in the isolated test DB.
+  includes the direct-interest fixture too; I renamed the step to reflect the
+  expanded coverage. Workflow coverage is configured, but no run exists for
+  local, unpushed changes. Migration `0022` has only run in the isolated test
+  DB.
 - Verification: all 327 API tests passed (322 run, 5 expected skips); Ruff,
   formatting, migration consistency and Django checks passed. All four opt-in
   SQLite performance fixtures passed: search (3,000 rows, 3 queries,
@@ -917,15 +917,42 @@ reversible foundations continues meanwhile.
   interests (3,000 subscriptions, 150 candidates, 4 queries, 16.8 ms).
   PostgreSQL execution remains unverified for these unpushed commits.
 
+### 33. Pre-filter need and capacity tags in both matching directions
+
+- Added private relational projections `MarketNeedTag` and
+  `MemberCapacityTag`. Migration `listings.0023_marketneedtag_membercapacitytag`
+  backfills both JSON tag fields in batches and filters malformed/duplicate
+  values without rewriting the original data. Model create and tag updates
+  synchronize the projection.
+- New offers now select only matching or untagged needs in SQL. A need likewise
+  selects only matching or untagged member capacities. Existing approximate
+  distance checks, owner exclusions, preferences, privacy and notice
+  deduplication remain in place. QuerySet results use `DISTINCT` only when a
+  tag join can duplicate rows.
+- Added functional tests for candidate joins, excluded labels, untagged
+  matches, model create/edit synchronization and a migration test with
+  pre-existing need and capacity records.
+- The 3,000-capacity synthetic fixture uses the same configured maximum of 20
+  capacities across 150 members; it narrows to 150 matches and creates 150
+  notices in six SQLite queries (16.2 ms). The 3,000-open-need fan-out
+  benchmark still creates all notices in 41 queries (231.2 ms).
+- Verification: all 332 API tests passed (326 run, 6 expected skips); Ruff,
+  formatting, migration consistency and Django checks passed. All five
+  performance fixtures passed: 3,000-row search (3 queries, 19.3 ms), reverse
+  listing matching (150 candidates, 6 queries, 7.7 ms), capacity matching
+  (150 candidates, 6 queries, 16.2 ms), offer-to-need fan-out (41 queries,
+  231.2 ms) and direct interests (150 candidates, 4 queries, 15.4 ms).
+  These are local SQLite synthetic results; PostgreSQL CI has not run against
+  these unpushed commits. Migration `0023` ran only in isolated test databases.
+
 ## Next concrete objective
 
 Flutter and Dart are not installed in this working environment, so mobile
 credential integration cannot be safely resolved or built here. Continue with
-query-side tag filtering for open needs and declared capacities, preserving
-the untagged-match rules, then resume Flutter authentication when its SDK is
+multiple persisted categories per listing with a backward-compatible API and
+web publishing/filter flow, then resume Flutter authentication when its SDK is
 available. For PostgreSQL, use the existing CI job to verify local checkpoints
 once they are present on a pushed ref; do not infer a pass from the workflow
 definition. Do not claim mobile parity until native clients persist, send,
-revoke and clear credentials
-and their platform checks run. PostgreSQL deployment measurements and applying
-pending migrations remain unverified.
+revoke and clear credentials and their platform checks run. PostgreSQL
+deployment measurements and applying pending migrations remain unverified.
