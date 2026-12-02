@@ -29,6 +29,12 @@ reads those before merging a release tag (see
   paginated text, mode, city, category, sort and approximate-radius search.
   Feed and geographic indexes support the first server-side query path, and
   the generated OpenAPI snapshot and Dart client now include the endpoint.
+- `GET /api/market/listing-density` returns filtered heatmap counts aggregated
+  by public approximate area, without exposing individual records or points.
+- The published map-only homepage and Explorer now use paginated server search
+  and aggregated heatmap data instead of downloading the full city catalogue.
+  Explorer refinement requires every typed term to match somewhere in a
+  listing, consistent with the former client-side behavior.
 
 ### Changed
 

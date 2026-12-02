@@ -40,10 +40,12 @@ before you start.
 ## What does not exist yet
 
 The web marketplace is usable for staging. Categories still come from a web
-catalog. The API now offers paginated text, mode and radius search, but the web
-still downloads its full feed and filters in the client. The Flutter app does
-not have marketplace parity. There is no structured barter proposal, public
-email sign-up, or operator moderation queue. The
+catalog. The API offers paginated text, mode and radius search and aggregate
+heatmap points. The map-only layout and its Explorer use those endpoints;
+layouts with other catalogue blocks still download the full feed. The Flutter
+app does not have marketplace parity.
+There is no structured barter proposal, public email sign-up, or operator
+moderation queue. The
 [staging handover](docs/STAGING-HANDOVER-2026-12-01.md) records the current
 behavior and limits. The [product vision](docs/PRODUCT-VISION.md) records the
 longer-term concepts, including request broadcasts, community trust, karma,
@@ -58,10 +60,11 @@ Ranked by what each step unblocks.
    sessions for members and requires an authenticator-app code for operators.
    Decide how native sessions and invitation or email sign-up should work.
    *Blocks authenticated Flutter features.*
-2. **Finish the listings read side.** Move the web map and Explorer to the
-   paginated API search, add configurable categories, and bring Flutter feeds
-   and detail screens in step with the API. Current radius search narrows
-   candidates in SQL and calculates exact public-grid distance in Python.
+2. **Finish the listings read side.** Remove full-feed downloads from the
+   remaining web layouts, add configurable categories, and bring Flutter feeds
+   and detail screens in step with the API.
+   Current radius search narrows candidates in SQL and calculates exact
+   public-grid distance in Python.
 3. **Token authentication and CORS.** Bearer tokens beside the operator sessions,
    and cross-origin headers for browsers. *Unblocks all three Flutter targets.*
 4. **Barter, withdrawal and media.** Let members offer one of their own
@@ -74,10 +77,11 @@ Ranked by what each step unblocks.
 7. **Hardening.** Rate limiting on sign-in and registration, per account as well
    as per address, and tests against PostgreSQL.
 
-The map currently fetches the city/category feed in pages and calculates
-distance from the approximate public positions in the browser. A server-side
-bounding-box query could use ordinary latitude/longitude columns on SQLite
-and PostgreSQL. Consider PostGIS if later queries need more geometry support.
+The map-only layout uses server-side search and heatmap aggregation. Other
+layouts still fetch the city/category feed in pages. Radius search narrows
+candidates with ordinary latitude/longitude columns, then computes distances
+against approximate public positions. Consider PostGIS only if measured needs
+require more geometry support.
 
 ## Open questions
 

@@ -76,6 +76,16 @@ class ListingPageOut(Schema):
     next_offset: int | None
 
 
+class ListingDensityPointOut(Schema):
+    lng: float
+    lat: float
+    count: int
+
+
+class ListingDensityOut(Schema):
+    items: list[ListingDensityPointOut]
+
+
 class SellerOut(Schema):
     id: int
     name: str

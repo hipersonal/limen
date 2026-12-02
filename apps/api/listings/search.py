@@ -74,16 +74,18 @@ def _distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 def apply_text_filter(queryset, text: str):
     if not text:
         return queryset
-    return (
-        queryset.annotate(tags_text=Cast("tags", output_field=TextField()))
-        .filter(
-            Q(title__icontains=text)
-            | Q(description__icontains=text)
-            | Q(category__icontains=text)
-            | Q(tags_text__icontains=text)
-            | Q(owner__username__icontains=text)
-            | Q(owner__first_name__icontains=text)
-            | Q(owner__last_name__icontains=text)
+    queryset = queryset.annotate(tags_text=Cast("tags", output_field=TextField()))
+    # A space-separated refinement means every term must match somewhere in
+    # the listing, while each term may match a different field. This mirrors
+    # the Explorer's former client-side refinement behavior.
+    for term in text.split():
+        queryset = queryset.filter(
+            Q(title__icontains=term)
+            | Q(description__icontains=term)
+            | Q(category__icontains=term)
+            | Q(tags_text__icontains=term)
+            | Q(owner__username__icontains=term)
+            | Q(owner__first_name__icontains=term)
+            | Q(owner__last_name__icontains=term)
         )
-        .distinct()
-    )
+    return queryset.distinct()

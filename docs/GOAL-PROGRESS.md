@@ -36,7 +36,7 @@ production data was changed.
 | Area | Verified state | Gap, dependency or risk |
 | --- | --- | --- |
 | Goods listings | Create, edit, publish/hide, photos, tags, city and approximate location work through the API and web. | Model is a single `Listing`; service/request/capability types are not represented. |
-| Search and scale | `GET /api/listings` filters city/category and accepts `limit`/`offset` (max 50). | It returns a bare list without total. Web repeatedly downloads every page, then filters text, distance, sorts and paginates locally. Map and Explorer depend on this full in-memory catalogue. There are no feed or geographic indexes. |
+| Search and scale | Legacy `GET /api/listings` filters city/category and accepts `limit`/`offset` (max 50); a new paginated search and aggregate heatmap API exist. | The map-only layout and Explorer use the new APIs. Other layouts still load the full catalogue; total-result performance is unmeasured. |
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map search supports distance and approximate zones. | Radius matching runs in the browser after full feed download. Performance at large catalogues is unmeasured. No PostGIS dependency is justified yet. |
 | Categories and tags | Category is a validated slug; tags are up to eight slug strings in a JSON field. | The category catalogue is hard-coded in web code. Server only validates slug shape, so unknown categories can enter through direct API calls. JSON tags are not a normalized or indexed taxonomy. |
 | Money and barter | Listings allow cash, barter or both; price and descriptive barter text are stored. Private messages and replies work. | No offer/counter-offer state, offered listing, bilateral confirmation, transaction history or ratings. A message reply is not a durable conversation/transaction model. |
@@ -68,13 +68,11 @@ must include an end-to-end user flow before it is called complete.
 
 1. **Restore a clean quality baseline.** Fix the existing Ruff errors and add
    regression coverage for the account-owned saved map center.
-2. **Server-side marketplace search.** Add a typed, backward-compatible search
-   response with text, category, city, mode, geographic radius and sort filters;
-   stable page metadata; exact radius filtering after an indexed bounding-box
-   candidate query; and indexes. Keep the legacy list API for generated and
-   older clients. Then migrate web Explorer/map reads in bounded increments so
-   browser-side full-catalog downloads can be removed without losing map
-   behavior. Add query-count and reproducible scale checks.
+2. **Server-side marketplace search.** The typed, backward-compatible search,
+   index and aggregate-density APIs now power the map-only map and Explorer.
+   Keep the legacy list API for older clients. Remaining work: remove full-feed
+   reads from non-map-only layouts where possible, then add query-count and
+   reproducible scale checks before claiming catalogue scalability.
 3. **Persistent category taxonomy.** Add an operator-manageable category
    catalogue and validated listing relationships, with a safe transition for
    existing category slugs and client support. Preserve deployment autonomy.
@@ -123,9 +121,9 @@ must include an end-to-end user flow before it is called complete.
   decisions.
 - Keep exact listing coordinates private and use minimum-necessary data in
   matching and notification payloads.
-- Cap one search API page at 50 and radius at 50 km, matching current client
-  choices. Revisit only after performance measurement and a rendering design
-  that can handle the resulting density.
+- Cap search API pages at 200 and radius at 50 km, matching Explorer/radius
+  choices. The map will request smaller pages. Revisit only after performance
+  measurement and a rendering design that can handle the resulting density.
 - Price ordering puts barter-only (null-price) listings last. `both` means a
   listing accepts both cash and barter; selecting cash or barter also includes
   `both` listings.
@@ -166,8 +164,27 @@ must include an end-to-end user flow before it is called complete.
   a result radius to reveal a member's exact stored point.
 - Added tests for text search, page boundaries, barter mode matching, nearest
   radius results, public coordinate rounding and invalid search bounds.
-- This increment is **API-only**. The web still downloads all feed pages and
-  filters them in memory, so the scalability objective is not complete.
+- Added `GET /api/market/listing-density`, which aggregates by the same
+  privacy-preserving public grid and returns only cell centers and counts.
+- The map-only layout now fetches nearest listings from server pages (bounded
+  by the selected radius's map display cap), uses server totals for result
+  counts, and opens the Explorer on server-paginated search. The heatmap uses
+  aggregate points. Explorer refinement, sort and page-size controls are
+  server-backed; area-specific map results keep their local scope. Other
+  layouts still load full feed pages for their directory blocks.
+- Search treats whitespace-separated terms as AND across searchable fields,
+  preserving the Explorer's previous refinement semantics.
+- Focused API tests cover density aggregation, multi-term refinement and larger
+  search page sizes. The web repository has no component test runner; typecheck,
+  lint and production build are used for this UI integration.
+- Verification for this integration: all 246 API tests pass; Ruff, Django
+  system checks and migration consistency pass; web typecheck, lint and
+  production build pass; the UI design-system suite passes all 24 tests. The
+  build still reports the existing large MapLibre chunk warning. OpenAPI and
+  the generated Dart API client now include the density operation (50 schemas,
+  50 operations); Flutter analyze remains unavailable because the SDK is not
+  installed. No database migration was needed for this integration. PostgreSQL
+  behavior and performance at catalog scale remain unverified.
 
 ## Current blockers
 
@@ -178,8 +195,8 @@ behavior. Work on independent, reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Integrate the new search API into the web Explorer and map so their text,
-category, distance and sort filters are server-backed and the UI requests only
-the needed pages. Preserve map counts, nearby result caps, popup groups,
-Explorer refinement and Favorites behavior. Add focused web tests before
-moving on to persistent categories and demand/capability matching.
+Finish verification and documentation for the map-only migration. Then remove
+remaining full-feed downloads from layouts that still use catalogue blocks,
+preserving their directory behavior with bounded/search-backed reads. Add
+focused client coverage before moving on to persistent categories and
+demand/capability matching.

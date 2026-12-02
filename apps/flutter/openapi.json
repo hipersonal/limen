@@ -529,7 +529,7 @@
             }
           }
         },
-        "description": "Public: the blocks a page should render. Empty blocks +\n``published_at: null`` means \"never configured\" — clients fall back.",
+        "description": "Public: the blocks a page should render. Empty blocks +\n``published_at: null`` means \"never configured\" \u2014 clients fall back.",
         "tags": [
           "layouts"
         ]
@@ -1486,7 +1486,7 @@
             "name": "limit",
             "schema": {
               "default": 24,
-              "maximum": 50,
+              "maximum": 200,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -1528,6 +1528,70 @@
           }
         },
         "description": "Search public listings with database filters and bounded page output.\n\nThe original ``GET /listings`` response remains unchanged for older and\ngenerated clients. Radius calculations use the public approximate point.",
+        "tags": [
+          "market"
+        ]
+      }
+    },
+    "/api/market/listing-density": {
+      "get": {
+        "operationId": "listings_api_listing_density",
+        "summary": "Listing Density",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "city",
+            "schema": {
+              "default": "",
+              "title": "City",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "default": "",
+              "title": "Category",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "default": "",
+              "title": "Query",
+              "type": "string"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingDensityOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Aggregate published coordinates into public privacy cells.\n\nThe heatmap receives one point per approximate area, never the exact\ncoordinates or individual listing records.",
         "tags": [
           "market"
         ]
@@ -3468,6 +3532,45 @@
         "title": "ListingPageOut",
         "type": "object"
       },
+      "ListingDensityOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ListingDensityPointOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ListingDensityOut",
+        "type": "object"
+      },
+      "ListingDensityPointOut": {
+        "properties": {
+          "lng": {
+            "title": "Lng",
+            "type": "number"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lng",
+          "lat",
+          "count"
+        ],
+        "title": "ListingDensityPointOut",
+        "type": "object"
+      },
       "SellerOut": {
         "properties": {
           "id": {
@@ -3700,7 +3803,7 @@
             "type": "number"
           },
           "bounds_km": {
-            "default": 50,
+            "default": 50.0,
             "title": "Bounds Km",
             "type": "number"
           }

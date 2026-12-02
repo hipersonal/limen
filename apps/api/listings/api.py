@@ -24,6 +24,7 @@ from .models import Favorite, Listing, ListingImage, ListingMessage
 from .privacy import ZONE_RADIUS_METERS, approximate_location
 from .schemas import (
     FavoriteStateOut,
+    ListingDensityOut,
     ListingEditIn,
     ListingIn,
     ListingLocationIn,
@@ -42,6 +43,7 @@ market_router = Router(tags=["market"])
 # nosniff make that the only thing a browser will do with it.
 IMAGE_CSP = "default-src 'none'; sandbox"
 PAGE_SIZE_MAX = 50
+SEARCH_PAGE_SIZE_MAX = 200
 SEARCH_RADIUS_MAX_KM = 50
 SEARCH_TEXT_MAX = 100
 
@@ -137,7 +139,7 @@ def search_listings(
     lng: float | None = Query(None),
     radius_km: float | None = Query(None),
     sort: str = Query("newest"),
-    limit: int = Query(24, ge=1, le=PAGE_SIZE_MAX),
+    limit: int = Query(24, ge=1, le=SEARCH_PAGE_SIZE_MAX),
     offset: int = Query(0, ge=0),
 ):
     """Search public listings with database filters and bounded page output.
@@ -224,6 +226,45 @@ def search_listings(
         "limit": limit,
         "offset": offset,
         "next_offset": next_offset,
+    }
+
+
+@market_router.get("/listing-density", response={200: ListingDensityOut, 400: ErrorOut})
+def listing_density(
+    request,
+    city: str = Query(""),
+    category: str = Query(""),
+    query: str = Query(""),
+):
+    """Aggregate published coordinates into public privacy cells.
+
+    The heatmap receives one point per approximate area, never the exact
+    coordinates or individual listing records.
+    """
+    query = query.strip()
+    if len(query) > SEARCH_TEXT_MAX or len(city) > 40 or len(category) > 40:
+        return 400, {"detail": "invalid_filter"}
+
+    queryset = _visible()
+    if city:
+        queryset = queryset.filter(city=city)
+    if category:
+        queryset = queryset.filter(category=category)
+    queryset = (
+        apply_text_filter(queryset, query)
+        .exclude(lng__isnull=True)
+        .exclude(lat__isnull=True)
+    )
+
+    counts: dict[tuple[float, float], int] = {}
+    for lng, lat in queryset.values_list("lng", "lat"):
+        point = approximate_location(lng, lat)
+        counts[point] = counts.get(point, 0) + 1
+    return {
+        "items": [
+            {"lng": lng, "lat": lat, "count": count}
+            for (lng, lat), count in counts.items()
+        ]
     }
 
 

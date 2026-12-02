@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Grid2X2, Images, List, Map as MapIcon, Search } from "lucide-react"
 import { ListingDetailLink } from "@/components/listing-detail-link"
 
@@ -11,7 +11,16 @@ import {
 import { ListingPagination } from "@/components/listing-pagination"
 import { useListingPagination } from "@/hooks/use-listing-pagination"
 import { ListingCard } from "@/components/listing-card"
-import { listingText, type ListingConfig } from "@/data/listings"
+import {
+  fromPublishedListing,
+  listingText,
+  type ListingConfig,
+} from "@/data/listings"
+import {
+  searchPublishedListingPage,
+  type ListingSearchParams,
+  type ListingSearchSort,
+} from "@/lib/api"
 import { useI18n } from "@/i18n"
 
 export function ListingResultRow({ listing }: { listing: ListingConfig }) {
@@ -111,6 +120,7 @@ export function ListingResults({
   title,
   emptyMessage,
   distanceBySlug,
+  search,
 }: {
   listings: ListingConfig[]
   onBack?: () => void
@@ -118,6 +128,7 @@ export function ListingResults({
   title?: string
   emptyMessage?: string
   distanceBySlug?: ReadonlyMap<string, number>
+  search?: ListingSearchParams
 }) {
   const { t, locale } = useI18n()
   const [format, setFormat] = useState<Format>("list")
@@ -125,6 +136,14 @@ export function ListingResults({
     distanceBySlug ? "nearest" : "newest"
   )
   const [query, setQuery] = useState("")
+  const [serverPage, setServerPage] = useState(1)
+  const [serverPageSize, setServerPageSize] = useState(10)
+  const [serverResult, setServerResult] = useState<{
+    key: string
+    items: ListingConfig[]
+    total: number
+    failed: boolean
+  } | null>(null)
   const sorted = useMemo(
     () =>
       [...listings].sort((a, b) => {
@@ -169,8 +188,81 @@ export function ListingResults({
   const pagination = useListingPagination(results, 10)
   const scrollBody = useRef<HTMLDivElement>(null)
 
+  const serverSort: ListingSearchSort =
+    order === "nearest"
+      ? "nearest"
+      : order === "cheapest"
+        ? "price_asc"
+        : order === "priciest"
+          ? "price_desc"
+          : order
+  const serverParams = useMemo(() => {
+    if (!search) return null
+    return {
+      ...search,
+      query: [search.query, query].filter(Boolean).join(" "),
+      sort: serverSort,
+      limit: serverPageSize,
+      offset: (serverPage - 1) * serverPageSize,
+    } satisfies ListingSearchParams
+  }, [search, query, serverSort, serverPage, serverPageSize])
+  const serverKey = serverParams ? JSON.stringify(serverParams) : ""
+
+  useEffect(() => {
+    if (!serverParams) return
+    let current = true
+    searchPublishedListingPage(serverParams).then(
+      (page) => {
+        if (current)
+          setServerResult({
+            key: serverKey,
+            items: page.items.map(fromPublishedListing),
+            total: page.total,
+            failed: false,
+          })
+      },
+      () => {
+        if (current)
+          setServerResult({ key: serverKey, items: [], total: 0, failed: true })
+      }
+    )
+    return () => {
+      current = false
+    }
+  }, [serverParams, serverKey])
+
+  const serverCurrent = search ? serverResult?.key === serverKey : false
+  const serverLoading = Boolean(search && !serverCurrent)
+  const serverFailed = Boolean(serverCurrent && serverResult?.failed)
+  const visibleResults = search
+    ? serverCurrent && serverResult && !serverResult.failed
+      ? serverResult.items
+      : []
+    : pagination.items
+  const visibleTotal = search
+    ? serverCurrent && serverResult && !serverResult.failed
+      ? serverResult.total
+      : 0
+    : results.length
+  const visiblePageCount = Math.max(
+    1,
+    Math.ceil(visibleTotal / (search ? serverPageSize : pagination.pageSize))
+  )
+  const visiblePage = search ? Math.min(serverPage, visiblePageCount) : pagination.page
+
   function goToPage(page: number) {
-    pagination.setPage(page)
+    if (search) setServerPage(page)
+    else pagination.setPage(page)
+    if (scrollBody.current) scrollBody.current.scrollTop = 0
+  }
+
+  function changePageSize(size: number) {
+    if (search) {
+      setServerPageSize(size)
+      setServerPage(1)
+    } else {
+      pagination.changeSize(size)
+    }
     if (scrollBody.current) scrollBody.current.scrollTop = 0
   }
 
@@ -198,7 +290,7 @@ export function ListingResults({
             {t(
               scopedToArea ? "webListing.areaListings" : "listingResults.count",
               {
-                count: results.length,
+                count: search ? visibleTotal : results.length,
               }
             )}
           </span>
@@ -216,7 +308,8 @@ export function ListingResults({
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
-              goToPage(1)
+              if (search) setServerPage(1)
+              else goToPage(1)
             }}
           />
         </div>
@@ -227,7 +320,8 @@ export function ListingResults({
             value={order}
             onChange={(event) => {
               setOrder(event.target.value as Order)
-              goToPage(1)
+              if (search) setServerPage(1)
+              else goToPage(1)
             }}
           >
             {(distanceBySlug ? ["nearest", ...orders] : orders).map((value) => (
@@ -267,13 +361,21 @@ export function ListingResults({
         ref={scrollBody}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5"
       >
-        {!results.length ? (
+        {serverLoading ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            {t("market.loading")}
+          </p>
+        ) : serverFailed ? (
+          <p role="alert" className="text-sm text-destructive">
+            {t("market.error")}
+          </p>
+        ) : !visibleTotal ? (
           <p role="status" className="text-sm text-muted-foreground">
             {(!listings.length && emptyMessage) || t("listingResults.empty")}
           </p>
         ) : format === "list" ? (
           <ul className="w-full divide-y">
-            {pagination.items.map((listing) => (
+            {visibleResults.map((listing) => (
               <li key={listing.slug}>
                 <FullListingResultRow listing={listing} />
               </li>
@@ -287,7 +389,7 @@ export function ListingResults({
                 : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
             }
           >
-            {pagination.items.map((listing) => {
+            {visibleResults.map((listing) => {
               if (format === "cards") {
                 return (
                   <li key={listing.slug}>
@@ -324,18 +426,15 @@ export function ListingResults({
           </ul>
         )}
       </div>
-      {results.length > 0 && (
+      {visibleTotal > 0 && !serverLoading && !serverFailed && (
         <div className="shrink-0 border-t px-3 py-2 sm:px-5">
           <ListingPagination
-            page={pagination.page}
-            pageCount={pagination.pageCount}
-            pageSize={pagination.pageSize}
+            page={visiblePage}
+            pageCount={visiblePageCount}
+            pageSize={search ? serverPageSize : pagination.pageSize}
             sizes={[10, 25, 50, 100, 200]}
             onPageChange={goToPage}
-            onSizeChange={(size) => {
-              pagination.changeSize(size)
-              goToPage(1)
-            }}
+            onSizeChange={changePageSize}
           />
         </div>
       )}

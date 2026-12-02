@@ -381,6 +381,11 @@ class ReadListingTests(TestCase):
         self.assertEqual(second["next_offset"], None)
         self.assertEqual([item["id"] for item in second["items"]], [newer.pk])
 
+        refined = self.client.get(
+            "/api/market/listings?city=example&query=bread%20handmade"
+        ).json()
+        self.assertEqual([item["id"] for item in refined["items"]], [newer.pk])
+
     def test_mode_filters_include_listings_that_accept_both_modes(self):
         barter = Listing.objects.create(
             owner=self.ana,
@@ -482,6 +487,62 @@ class ReadListingTests(TestCase):
         self.assertEqual(
             self.client.get("/api/market/listings?sort=nearest").json(),
             {"detail": "location_required_for_sort"},
+        )
+
+    def test_search_accepts_explorer_page_sizes_above_the_legacy_feed_cap(self):
+        response = self.client.get("/api/market/listings?limit=100").json()
+        self.assertEqual(response["limit"], 100)
+        self.assertEqual(response["total"], 1)
+
+    def test_density_aggregates_only_public_approximate_areas(self):
+        first = Listing.objects.create(
+            owner=self.ana,
+            title="Garden tool one",
+            category="garden",
+            mode="pesos",
+            price="1",
+            availability="now",
+            city="example",
+            lng=-57.55,
+            lat=-38.0,
+        )
+        Listing.objects.create(
+            owner=self.ana,
+            title="Garden tool two",
+            category="garden",
+            mode="pesos",
+            price="1",
+            availability="now",
+            city="example",
+            lng=-57.5501,
+            lat=-38.0001,
+        )
+        Listing.objects.create(
+            owner=self.ana,
+            title="Hidden garden tool",
+            category="garden",
+            mode="pesos",
+            price="1",
+            availability="now",
+            city="example",
+            lng=-57.55,
+            lat=-38.0,
+            is_published=False,
+        )
+
+        response = self.client.get(
+            "/api/market/listing-density?city=example&category=garden"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["items"],
+            [
+                {
+                    "lng": approximate_location(first.lng, first.lat)[0],
+                    "lat": approximate_location(first.lng, first.lat)[1],
+                    "count": 2,
+                }
+            ],
         )
 
     def test_the_feed_does_not_load_photo_bytes(self):

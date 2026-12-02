@@ -48,7 +48,7 @@ import { CATALOG_CATEGORIES, POSTABLE_CATEGORIES } from "@/data/categories"
 import type { CityConfig } from "@/data/cities"
 import { nearbyMapLimit, type MapPoint, type NearbyRadius } from "@/data/nearby-listings"
 import type { ListingConfig } from "@/data/listings"
-import type { LayoutBlock } from "@/lib/api"
+import type { LayoutBlock, ListingSearchParams } from "@/lib/api"
 import { instanceBlocks } from "@/lib/instance"
 
 // The catalog owns the lazy renderer and exports block definitions.
@@ -81,6 +81,13 @@ export interface HomeBlockContext {
   cityListings: ListingConfig[]
   filteredListings: ListingConfig[]
   nearby: { listing: ListingConfig; km: number }[]
+  nearbyTotal: number
+  nearbyLoading: boolean
+  nearbyFailed: boolean
+  heatmapPoints: { lng: number; lat: number; count: number }[] | null
+  heatmapLoading: boolean
+  heatmapFailed: boolean
+  listingSearch: ListingSearchParams | null
   heatmap: boolean
   setHeatmap: (enabled: boolean) => void
   radius: NearbyRadius
@@ -262,7 +269,13 @@ export const HOME_BLOCKS: BlockDef[] = [
               <LimenMap
                 city={ctx.city}
                 nearby={ctx.nearby}
+                nearbyTotal={ctx.nearbyTotal}
+                nearbyLoading={ctx.nearbyLoading}
+                nearbyFailed={ctx.nearbyFailed}
                 heatmapListings={ctx.filteredListings}
+                heatmapPoints={ctx.heatmapPoints ?? undefined}
+                heatmapLoading={ctx.heatmapLoading}
+                heatmapFailed={ctx.heatmapFailed}
                 heatmap={ctx.heatmap}
                 setHeatmap={ctx.setHeatmap}
                 origin={ctx.searchOrigin}
@@ -291,6 +304,7 @@ export const HOME_BLOCKS: BlockDef[] = [
           {ctx.mapResults && (
             <ListingResults
               listings={explorerListings(ctx)}
+              search={ctx.mapResults.areaKeys ? undefined : ctx.listingSearch ?? undefined}
               distanceBySlug={ctx.heatmap ? undefined : new Map(ctx.nearby.map(({ listing, km }) => [listing.slug, km]))}
               onBack={() => ctx.setMapResults(null)}
               scopedToArea={ctx.mapResults.areaKeys?.length === 1}

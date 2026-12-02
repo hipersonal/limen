@@ -300,6 +300,71 @@ export interface PublishedListing {
   created_at: string
 }
 
+export type ListingSearchSort =
+  | "newest"
+  | "oldest"
+  | "price_asc"
+  | "price_desc"
+  | "nearest"
+
+export interface ListingSearchParams {
+  city?: string
+  category?: string
+  query?: string
+  mode?: ListingMode
+  lat?: number
+  lng?: number
+  radiusKm?: number
+  sort?: ListingSearchSort
+  limit?: number
+  offset?: number
+}
+
+export interface ListingSearchPage {
+  items: PublishedListing[]
+  total: number
+  limit: number
+  offset: number
+  next_offset: number | null
+}
+
+export interface ListingDensityPoint {
+  lng: number
+  lat: number
+  count: number
+}
+
+export async function searchPublishedListingPage(
+  params: ListingSearchParams
+) {
+  const query = new URLSearchParams()
+  if (params.city) query.set("city", params.city)
+  if (params.category) query.set("category", params.category)
+  if (params.query) query.set("query", params.query)
+  if (params.mode) query.set("mode", params.mode)
+  if (params.lat !== undefined) query.set("lat", String(params.lat))
+  if (params.lng !== undefined) query.set("lng", String(params.lng))
+  if (params.radiusKm !== undefined)
+    query.set("radius_km", String(params.radiusKm))
+  if (params.sort) query.set("sort", params.sort)
+  if (params.limit !== undefined) query.set("limit", String(params.limit))
+  if (params.offset !== undefined) query.set("offset", String(params.offset))
+  return api<ListingSearchPage>(`/market/listings?${query}`)
+}
+
+export async function getListingDensity(
+  params: Pick<ListingSearchParams, "city" | "category" | "query">
+) {
+  const query = new URLSearchParams()
+  if (params.city) query.set("city", params.city)
+  if (params.category) query.set("category", params.category)
+  if (params.query) query.set("query", params.query)
+  const result = await api<{ items: ListingDensityPoint[] }>(
+    `/market/listing-density?${query}`
+  )
+  return result.items
+}
+
 export async function listPublishedListings(city: string, category: string) {
   const pageSize = 50
   const listings = new Map<number, PublishedListing>()

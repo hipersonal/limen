@@ -285,6 +285,22 @@ class LimenApiClient {
     return ListingPageOut.fromJson(response.data!);
   }
 
+  /// Listing Density
+  /// `GET /api/market/listing-density`
+  Future<ListingDensityOut> listingDensity({
+    String? city,
+    String? category,
+    String? query,
+  }) async {
+    final query = <String, dynamic>{
+      'city': ?city,
+      'category': ?category,
+      'query': ?query,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/listing-density', queryParameters: query);
+    return ListingDensityOut.fromJson(response.data!);
+  }
+
   /// Seller Profile
   /// `GET /api/market/sellers/{seller}`
   Future<SellerOut> sellerProfile({

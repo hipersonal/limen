@@ -103,7 +103,13 @@ interface LimenMapProps {
   onShowResults: () => void
   onShowArea: (keys: string[]) => void
   nearby: { listing: ListingConfig; km: number }[]
+  nearbyTotal: number
+  nearbyLoading: boolean
+  nearbyFailed: boolean
   heatmapListings: ListingConfig[]
+  heatmapPoints?: { lng: number; lat: number; count: number }[]
+  heatmapLoading: boolean
+  heatmapFailed: boolean
   heatmap: boolean
   setHeatmap: (enabled: boolean) => void
   origin: MapPoint
@@ -119,7 +125,13 @@ interface LimenMapProps {
 export function LimenMap({
   city,
   nearby,
+  nearbyTotal,
+  nearbyLoading,
+  nearbyFailed,
   heatmapListings,
+  heatmapPoints,
+  heatmapLoading,
+  heatmapFailed,
   heatmap,
   setHeatmap,
   origin,
@@ -165,8 +177,14 @@ export function LimenMap({
     [nearby, mapLimit]
   )
   const heatAreas = React.useMemo(
-    () => listingAreas(heatmapListings),
-    [heatmapListings]
+    () =>
+      heatmapPoints ??
+      Array.from(listingAreas(heatmapListings).values(), (area) => ({
+        lng: area.center[0],
+        lat: area.center[1],
+        count: area.listings.length,
+      })),
+    [heatmapListings, heatmapPoints]
   )
   const [activeKeys, setActiveKeys] = React.useState<string[]>([])
   const active = React.useMemo(() => {
@@ -398,10 +416,10 @@ export function LimenMap({
     ]
     const density = {
       type: "FeatureCollection" as const,
-      features: Array.from(heatAreas.values(), ({ center, listings }) => ({
+      features: heatAreas.map(({ lng, lat, count }) => ({
         type: "Feature" as const,
-        geometry: { type: "Point" as const, coordinates: center },
-        properties: { count: listings.length },
+        geometry: { type: "Point" as const, coordinates: [lng, lat] },
+        properties: { count },
       })),
     }
 
@@ -818,7 +836,7 @@ export function LimenMap({
               if (heatmap) return
               const map = mapRef.current
               const bounds = new maplibregl.LngLatBounds()
-              for (const area of heatAreas.values()) bounds.extend(area.center)
+              for (const area of heatAreas) bounds.extend([area.lng, area.lat])
               if (map && !bounds.isEmpty())
                 map.fitBounds(bounds, {
                   padding: 80,
@@ -832,18 +850,29 @@ export function LimenMap({
           </Button>
         </div>
         {heatmap ? (
-          <div className="flex items-center justify-center gap-1.5 text-xs">
-            <span>{t("webListing.heatmapLow")}</span>
-            <span
-              aria-hidden="true"
-              className="h-2 w-14 rounded-full bg-linear-to-r from-blue-600 via-yellow-400 to-red-600"
-            />
-            <span>{t("webListing.heatmapHigh")}</span>
+          <div
+            aria-live="polite"
+            className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground"
+          >
+            {heatmapLoading ? (
+              t("market.loading")
+            ) : heatmapFailed ? (
+              t("market.error")
+            ) : (
+              <>
+                <span>{t("webListing.heatmapLow")}</span>
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-14 rounded-full bg-linear-to-r from-blue-600 via-yellow-400 to-red-600"
+                />
+                <span>{t("webListing.heatmapHigh")}</span>
+              </>
+            )}
           </div>
         ) : !picking &&
           !locationError &&
           !originSaveFailed &&
-          nearby.length > mapLimit ? (
+          nearbyTotal > mapLimit ? (
           <div className="flex flex-wrap items-center justify-center gap-x-2 text-xs text-muted-foreground">
             <span aria-live="polite">
               {t("webListing.nearbyMapLimit", { count: mapLimit })}
@@ -862,20 +891,26 @@ export function LimenMap({
             aria-live="polite"
             className="text-center text-xs text-muted-foreground"
           >
-            {t(
-              picking
+            {nearbyLoading ? (
+              t("market.loading")
+            ) : nearbyFailed ? (
+              t("market.error")
+            ) : (
+              t(
+                picking
                 ? "webListing.pickOriginHint"
                 : locationError
                   ? "webListing.locationUnavailable"
                   : originSaveFailed
                     ? "webListing.originSaveFailed"
-                    : nearby.length === 1
+                    : nearbyTotal === 1
                       ? "webListing.nearbySingle"
                       : "webListing.nearbyCount",
               {
-                count: nearby.length,
+                count: nearbyTotal,
                 radius,
               }
+              )
             )}
           </p>
         )}

@@ -828,6 +828,48 @@ class ListingPageOut {
       };
 }
 
+/// Generated from the `ListingDensityOut` OpenAPI schema.
+class ListingDensityOut {
+  const ListingDensityOut({
+    required this.items,
+  });
+
+  final List<ListingDensityPointOut> items;
+
+  factory ListingDensityOut.fromJson(Map<String, dynamic> json) => ListingDensityOut(
+        items: (json['items'] as List<dynamic>).map((e) => ListingDensityPointOut.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+      };
+}
+
+/// Generated from the `ListingDensityPointOut` OpenAPI schema.
+class ListingDensityPointOut {
+  const ListingDensityPointOut({
+    required this.lng,
+    required this.lat,
+    required this.count,
+  });
+
+  final double lng;
+  final double lat;
+  final int count;
+
+  factory ListingDensityPointOut.fromJson(Map<String, dynamic> json) => ListingDensityPointOut(
+        lng: json['lng'] as double,
+        lat: json['lat'] as double,
+        count: json['count'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'lng': lng,
+        'lat': lat,
+        'count': count,
+      };
+}
+
 /// Generated from the `SellerOut` OpenAPI schema.
 class SellerOut {
   const SellerOut({
