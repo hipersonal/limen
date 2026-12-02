@@ -148,6 +148,87 @@ class ListingMessage(models.Model):
         return f"Message {self.pk}"
 
 
+class ListingReport(models.Model):
+    """A member report and its minimal, auditable moderation outcome."""
+
+    class Reason(models.TextChoices):
+        SPAM = "spam", "Spam"
+        MISLEADING = "misleading", "Misleading"
+        PROHIBITED = "prohibited", "Prohibited content"
+        PRIVACY = "privacy", "Privacy concern"
+        OTHER = "other", "Other"
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        DISMISSED = "dismissed", "Dismissed"
+        ACTIONED = "actioned", "Actioned"
+        RESTORED = "restored", "Restored"
+
+    listing = models.ForeignKey(
+        Listing, on_delete=models.SET_NULL, null=True, related_name="reports"
+    )
+    listing_id_snapshot = models.PositiveBigIntegerField()
+    listing_title = models.CharField(max_length=60)
+    listing_owner_name = models.CharField(max_length=150)
+    reporter = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="listing_reports",
+    )
+    reason = models.CharField(max_length=12, choices=Reason.choices)
+    details = models.CharField(max_length=500, blank=True)
+    status = models.CharField(
+        max_length=12, choices=Status.choices, default=Status.OPEN
+    )
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_listing_reports",
+    )
+    listing_hidden_by_report = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reporter", "listing_id_snapshot"],
+                condition=models.Q(status="open"),
+                name="one_open_listing_report_per_member",
+            )
+        ]
+        indexes = [models.Index(fields=["status", "created_at"])]
+
+    def __str__(self):
+        return f"Report {self.pk}: listing {self.listing_id_snapshot}"
+
+
+class ListingReportReview(models.Model):
+    class Action(models.TextChoices):
+        HIDE = "hide", "Hide listing"
+        DISMISS = "dismiss", "Dismiss report"
+        RESTORE = "restore", "Restore listing"
+
+    report = models.ForeignKey(
+        ListingReport, on_delete=models.CASCADE, related_name="reviews"
+    )
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    reviewer_name = models.CharField(max_length=150)
+    action = models.CharField(max_length=8, choices=Action.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+
+    def __str__(self):
+        return f"Report review {self.pk}: {self.action}"
+
+
 class BarterTransaction(models.Model):
     """Private, auditable negotiation for exchanging two published listings."""
 

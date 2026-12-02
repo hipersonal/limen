@@ -148,6 +148,9 @@ LIMEN_OPPORTUNITY_MESSAGES_PER_HOUR = max(
 LIMEN_BARTER_MESSAGES_PER_HOUR = max(
     0, int(os.environ.get("LIMEN_BARTER_MESSAGES_PER_HOUR", "20"))
 )
+LIMEN_LISTING_REPORTS_PER_DAY = max(
+    0, int(os.environ.get("LIMEN_LISTING_REPORTS_PER_DAY", "5"))
+)
 
 INSTALLED_APPS = [
     # django.contrib.admin with its site replaced: no password-only login, and

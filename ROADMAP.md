@@ -52,8 +52,10 @@ private needs and capacities, deterministic matching, a rate-limited internal
 opportunities inbox and private replies. Members opt into matching existing
 listings; no external push channel is configured. Structured barter proposals,
 counteroffers, private negotiation and bilateral completion confirmation are
-implemented on the web and API. Ratings, reservation/withdrawal, public email
-sign-up, and an operator moderation queue remain unimplemented. The
+implemented on the web and API. Member listing reports and a superuser
+moderation queue support hide, restore and dismiss actions with an audit
+history. Ratings, reservation/withdrawal, public email sign-up and moderation
+of user-to-user messages remain unimplemented. The
 [staging handover](docs/STAGING-HANDOVER-2026-12-01.md) records the current
 behavior and limits. The [product vision](docs/PRODUCT-VISION.md) records the
 remaining concepts, including broader direct offers, community trust, karma,
@@ -81,8 +83,9 @@ Ranked by what each step unblocks.
    conversation, explicit states and bilateral completion confirmation.
 5. **Consumer sign-up with an emailed one-time code.** Needs an email backend
    setting.
-6. **Moderation queue.** A report queue for the operator console. The
-   dashboard already shows counts and recent announcements from the database.
+6. **Moderation follow-through.** Extend review coverage to messages and member
+   reports, with appeals and appropriate retention rules. Listing reports
+   already have an operator queue and audited reversible actions.
 7. **Hardening.** Rate limiting on sign-in and registration, per account as well
    as per address, and tests against PostgreSQL.
 

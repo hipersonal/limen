@@ -289,7 +289,7 @@ must include an end-to-end user flow before it is called complete.
 - Known gaps: matching candidate scans and notice fan-out have not been
   benchmarked at large scale; no background worker or external push exists;
   notification settings are deployment environment values rather than
-  operator-editable rows; broad direct-offer campaigns and moderation are not
+  operator-editable rows; broad direct-offer campaigns and message moderation
   implemented. Turning listing opt-in off does not retract notices already
   queued while it was on.
 
@@ -330,6 +330,35 @@ must include an end-to-end user flow before it is called complete.
   Flutter/Dart runtime checks are unavailable. No staging/production data or
   services were touched.
 
+### 7. Add community listing reports and operator review
+
+- Added `ListingReport` with migration `listings.0011_listingreport` and
+  `ListingReportReview` plus restoration tracking in
+  `listings.0012_listingreport_listing_hidden_by_report_and_more`. Members can
+  report another member's published listing under spam/scam, misleading,
+  prohibited content, privacy or other. Each member can have one open report
+  per listing; the default limit is five reports per rolling day and is
+  configurable as `LIMEN_LISTING_REPORTS_PER_DAY` (zero disables submissions).
+- Reports snapshot listing title and owner display name, but include no
+  coordinates. Only superusers can read the paginated moderation queue or
+  resolve reports. Dismissal, hiding and restoration are audited with reviewer
+  and timestamp. A report can restore only a listing that this report itself
+  hid, preventing a report action from republishing a listing hidden earlier.
+- The public listing detail now offers a report form to signed-in members. The
+  admin console has a translated reports queue with status filters, server
+  pagination, and hide/dismiss/restore actions. No email, external provider or
+  automatic moderation model is involved. Report submitters do not yet have a
+  status or appeal screen; moderation currently covers listings only.
+- Verification: all 278 API tests pass, including six report-specific cases
+  covering duplicate and
+  self-report rejection, hidden listings, submission limit, superuser-only
+  review, hide/dismiss/restore audit, safe restoration and 50-item pagination.
+  Ruff, Django checks and migration consistency pass. Web typecheck, ESLint,
+  production build and the UI suite (24 tests) pass; the existing large
+  MapLibre chunk warning remains. Generated OpenAPI and Dart contain 75 models
+  and 74 operations. PostgreSQL and Flutter/Dart runtime checks remain
+  unavailable. No staging/production database was migrated.
+
 ## Current blockers
 
 No technical blocker prevents work. Product policy is still needed before
@@ -339,6 +368,6 @@ reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Finish verification of the barter increment and checkpoint it locally. Next,
-evaluate abuse-resistant member reporting and a basic moderation queue, then
-continue mobile parity for the opportunity and barter flows.
+Checkpoint community reports/moderation. Then begin mobile parity for
+authenticated marketplace, opportunities and barter flows; native
+authentication is still the main dependency.

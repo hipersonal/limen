@@ -136,6 +136,47 @@ class MessageOut(Schema):
     created_at: datetime
 
 
+class ListingReportIn(Schema):
+    reason: str
+    details: str = ""
+
+
+class ListingReportReviewIn(Schema):
+    action: str
+
+
+class ListingReportReviewOut(Schema):
+    id: int
+    reviewer_id: int | None
+    reviewer: str
+    action: str
+    created_at: datetime
+
+
+class ListingReportOut(Schema):
+    id: int
+    listing_id: int
+    listing_title: str
+    listing_owner_name: str
+    reporter_id: int
+    reporter: str
+    reason: str
+    details: str
+    status: str
+    reviewer: str | None
+    created_at: datetime
+    reviewed_at: datetime | None
+    listing_hidden_by_report: bool
+    reviews: list[ListingReportReviewOut]
+
+
+class ListingReportPageOut(Schema):
+    items: list[ListingReportOut]
+    offset: int
+    limit: int
+    next_offset: int | None
+
+
 class BarterProposalIn(Schema):
     offered_listing_id: int
 

@@ -33,6 +33,8 @@ from .models import (
     ListingCategory,
     ListingImage,
     ListingMessage,
+    ListingReport,
+    ListingReportReview,
     MarketNeed,
     MemberCapacity,
     OpportunityMessage,
@@ -56,6 +58,10 @@ from .schemas import (
     ListingLocationIn,
     ListingOut,
     ListingPageOut,
+    ListingReportIn,
+    ListingReportOut,
+    ListingReportPageOut,
+    ListingReportReviewIn,
     MarketNeedIn,
     MarketNeedOut,
     MemberCapacityIn,
@@ -1413,3 +1419,161 @@ def barter_message(request, exchange_id: int, payload: BarterMessageIn):
         "body": message.body,
         "created_at": message.created_at,
     }
+
+
+def _report_payload(report):
+    return {
+        "id": report.pk,
+        "listing_id": report.listing_id_snapshot,
+        "listing_title": report.listing_title,
+        "listing_owner_name": report.listing_owner_name,
+        "reporter_id": report.reporter_id,
+        "reporter": _public_name(report.reporter),
+        "reason": report.reason,
+        "details": report.details,
+        "status": report.status,
+        "reviewer": _public_name(report.reviewer) if report.reviewer_id else None,
+        "created_at": report.created_at,
+        "reviewed_at": report.reviewed_at,
+        "listing_hidden_by_report": report.listing_hidden_by_report,
+        "reviews": [
+            {
+                "id": review.pk,
+                "reviewer_id": review.reviewer_id,
+                "reviewer": review.reviewer_name,
+                "action": review.action,
+                "created_at": review.created_at,
+            }
+            for review in report.reviews.all()
+        ],
+    }
+
+
+@market_router.post(
+    "/listings/{listing_id}/reports",
+    auth=session_auth,
+    response={
+        201: ListingReportOut,
+        400: ErrorOut,
+        404: ErrorOut,
+        409: ErrorOut,
+        429: ErrorOut,
+    },
+)
+@transaction.atomic
+def create_listing_report(request, listing_id: int, payload: ListingReportIn):
+    listing = (
+        Listing.objects.filter(pk=listing_id, is_published=True)
+        .select_related("owner")
+        .first()
+    )
+    if listing is None:
+        return 404, {"detail": "not_found"}
+    if listing.owner_id == request.auth.pk:
+        return 400, {"detail": "cannot_report_own_listing"}
+    if payload.reason not in ListingReport.Reason.values:
+        return 400, {"detail": "invalid_report_reason"}
+    details = payload.details.strip()
+    if len(details) > 500:
+        return 400, {"detail": "report_details_too_long"}
+    User.objects.select_for_update().get(pk=request.auth.pk)
+    previous = ListingReport.objects.filter(
+        reporter=request.auth,
+        listing_id_snapshot=listing.pk,
+        status=ListingReport.Status.OPEN,
+    ).first()
+    if previous:
+        return 409, {"detail": "report_already_open"}
+    if (
+        ListingReport.objects.filter(
+            reporter=request.auth,
+            created_at__gte=timezone.now() - timedelta(days=1),
+        ).count()
+        >= settings.LIMEN_LISTING_REPORTS_PER_DAY
+    ):
+        return 429, {"detail": "listing_report_rate_limited"}
+    report = ListingReport.objects.create(
+        listing=listing,
+        listing_id_snapshot=listing.pk,
+        listing_title=listing.title,
+        listing_owner_name=_public_name(listing.owner),
+        reporter=request.auth,
+        reason=payload.reason,
+        details=details,
+    )
+    return 201, _report_payload(report)
+
+
+@market_router.get(
+    "/reports/admin",
+    auth=superuser_auth,
+    response={200: ListingReportPageOut, 400: ErrorOut},
+)
+def admin_listing_reports(
+    request,
+    status: str = Query("open"),
+    offset: int = Query(0, ge=0),
+    limit: int = Query(PAGE_SIZE_MAX, ge=1, le=PAGE_SIZE_MAX),
+):
+    if status not in {"open", "dismissed", "actioned", "restored", "all"}:
+        return 400, {"detail": "invalid_report_status"}
+    reports = ListingReport.objects.select_related(
+        "reporter", "reviewer", "listing"
+    ).prefetch_related("reviews")
+    if status != "all":
+        reports = reports.filter(status=status)
+    page = list(reports[offset : offset + limit + 1])
+    items = page[:limit]
+    return 200, {
+        "items": [_report_payload(report) for report in items],
+        "offset": offset,
+        "limit": limit,
+        "next_offset": offset + limit if len(page) > limit else None,
+    }
+
+
+@market_router.post(
+    "/reports/{report_id}/admin",
+    auth=superuser_auth,
+    response={200: ListingReportOut, 400: ErrorOut, 404: ErrorOut},
+)
+@transaction.atomic
+def review_listing_report(request, report_id: int, payload: ListingReportReviewIn):
+    report = ListingReport.objects.select_for_update().filter(pk=report_id).first()
+    if report is None:
+        return 404, {"detail": "not_found"}
+    if payload.action not in {"hide", "dismiss", "restore"}:
+        return 400, {"detail": "invalid_report_action"}
+    if payload.action == "restore":
+        if (
+            report.status != ListingReport.Status.ACTIONED
+            or not report.listing_hidden_by_report
+            or report.listing_id is None
+        ):
+            return 400, {"detail": "report_not_restorable"}
+        Listing.objects.filter(pk=report.listing_id).update(is_published=True)
+        report.listing_hidden_by_report = False
+        report.status = ListingReport.Status.RESTORED
+    elif report.status != ListingReport.Status.OPEN:
+        return 400, {"detail": "report_already_reviewed"}
+    elif payload.action == "hide":
+        if report.listing_id:
+            hidden = Listing.objects.filter(
+                pk=report.listing_id, is_published=True
+            ).update(is_published=False)
+            report.listing_hidden_by_report = hidden > 0
+        report.status = ListingReport.Status.ACTIONED
+    else:
+        report.status = ListingReport.Status.DISMISSED
+    ListingReportReview.objects.create(
+        report=report,
+        reviewer=request.auth,
+        reviewer_name=_public_name(request.auth),
+        action=payload.action,
+    )
+    report.reviewer = request.auth
+    report.reviewed_at = timezone.now()
+    report.save(
+        update_fields=["status", "reviewer", "reviewed_at", "listing_hidden_by_report"]
+    )
+    return _report_payload(report)

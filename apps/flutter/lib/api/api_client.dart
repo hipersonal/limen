@@ -557,6 +557,42 @@ class LimenApiClient {
     return BarterMessageOut.fromJson(response.data!);
   }
 
+  /// Create Listing Report
+  /// `POST /api/market/listings/{listing_id}/reports`
+  Future<ListingReportOut> createListingReport({
+    required int listingId,
+    required ListingReportIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/listings/$listingId/reports', data: body.toJson());
+    return ListingReportOut.fromJson(response.data!);
+  }
+
+  /// Admin Listing Reports
+  /// `GET /api/market/reports/admin`
+  Future<ListingReportPageOut> adminListingReports({
+    String? status,
+    int? offset,
+    int? limit,
+  }) async {
+    final query = <String, dynamic>{
+      'status': ?status,
+      'offset': ?offset,
+      'limit': ?limit,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/reports/admin', queryParameters: query);
+    return ListingReportPageOut.fromJson(response.data!);
+  }
+
+  /// Review Listing Report
+  /// `POST /api/market/reports/{report_id}/admin`
+  Future<ListingReportOut> reviewListingReport({
+    required int reportId,
+    required ListingReportReviewIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/reports/$reportId/admin', data: body.toJson());
+    return ListingReportOut.fromJson(response.data!);
+  }
+
   /// Get Server Info
   /// `GET /api/server`
   Future<ServerInfoOut> getServerInfo() async {

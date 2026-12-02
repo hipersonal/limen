@@ -633,6 +633,52 @@ export function sendBarterMessage(exchangeId: number, body: string) {
   })
 }
 
+export interface ListingReport {
+  id: number
+  listing_id: number
+  listing_title: string
+  listing_owner_name: string
+  reporter_id: number
+  reporter: string
+  reason: "spam" | "misleading" | "prohibited" | "privacy" | "other"
+  details: string
+  status: "open" | "dismissed" | "actioned" | "restored"
+  reviewer: string | null
+  listing_hidden_by_report: boolean
+  created_at: string
+  reviewed_at: string | null
+  reviews: { id: number; reviewer_id: number | null; reviewer: string; action: "hide" | "dismiss" | "restore"; created_at: string }[]
+}
+
+export interface ListingReportPage {
+  items: ListingReport[]
+  offset: number
+  limit: number
+  next_offset: number | null
+}
+
+export function reportListing(
+  id: number,
+  reason: ListingReport["reason"],
+  details: string,
+) {
+  return api<ListingReport>(`/market/listings/${id}/reports`, {
+    method: "POST",
+    body: { reason, details },
+  })
+}
+
+export function getAdminListingReports(status = "open", offset = 0, limit = 50) {
+  return api<ListingReportPage>(`/market/reports/admin?status=${encodeURIComponent(status)}&offset=${offset}&limit=${limit}`)
+}
+
+export function reviewListingReport(id: number, action: "hide" | "dismiss" | "restore") {
+  return api<ListingReport>(`/market/reports/${id}/admin`, {
+    method: "POST",
+    body: { action },
+  })
+}
+
 export interface MarketNeed {
   id: number
   title: string

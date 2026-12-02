@@ -56,6 +56,11 @@ reads those before merging a release tag (see
   both members. The web adds a proposal dialog on barter-capable listings and
   an Exchanges page linked from the account menu. No listing is automatically
   hidden or reserved, and no money or reputation score is assigned.
+- Added member-submitted listing reports and a superuser-only moderation queue.
+  Reports are private, deduplicated while open and rate-limited per member.
+  Operators can dismiss, hide or restore a listing; review actions retain the
+  reviewer and timestamp, and restoration only reverses a hide caused by that
+  report.
 
 ### Upgrade notes
 
@@ -71,6 +76,10 @@ reads those before merging a release tag (see
   before serving the structured barter flow. Set
   `LIMEN_BARTER_MESSAGES_PER_HOUR` if the default 20/hour member limit should
   differ. No external service is required.
+- Apply `listings.0011_listingreport` and
+  `listings.0012_listingreport_listing_hidden_by_report_and_more` before
+  serving report submission and moderation. Configure
+  `LIMEN_LISTING_REPORTS_PER_DAY` (default 5) per community if needed.
 
 ### Changed
 

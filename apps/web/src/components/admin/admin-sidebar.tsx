@@ -1,5 +1,6 @@
 import {
   ChevronDown,
+  Flag,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -152,6 +153,18 @@ export function AdminSidebar() {
                 >
                   <Tags />
                   <span>{t("admin.nav.categories")}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  id="admin-sidebar-nav-reports"
+                  render={<Link to="/admin/reports" />}
+                  isActive={location.pathname === "/admin/reports"}
+                  tooltip={t("admin.nav.reports")}
+                  className="relative data-active:before:absolute data-active:before:inset-y-1 data-active:before:start-0 data-active:before:w-0.5 data-active:before:rounded-full data-active:before:bg-primary"
+                >
+                  <Flag />
+                  <span>{t("admin.nav.reports")}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>

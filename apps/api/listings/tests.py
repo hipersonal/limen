@@ -16,6 +16,7 @@ from .models import (
     Listing,
     ListingCategory,
     ListingImage,
+    ListingReport,
     MarketNeed,
     MemberCapacity,
     OpportunityNotice,
@@ -1360,3 +1361,192 @@ class BarterTransactionTests(TestCase):
         second = self.post(self.requester, url, {"body": "Second message"})
         self.assertEqual(first.status_code, 201, first.content)
         self.assertEqual(second.status_code, 429)
+
+
+class ListingReportTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(
+            "report-owner", "owner-report@example.test", "x", first_name="Owner"
+        )
+        self.reporter = User.objects.create_user(
+            "reporter", "reporter@example.test", "x", first_name="Reporter"
+        )
+        self.admin = User.objects.create_superuser(
+            "moderator", "moderator@example.test", password="x"
+        )
+        self.listing = Listing.objects.create(
+            owner=self.owner,
+            title="Questionable listing",
+            category="home",
+            mode="trueque",
+            availability="now",
+        )
+        self.clients = {}
+        for user in (self.owner, self.reporter, self.admin):
+            client = Client(enforce_csrf_checks=True)
+            force_sign_in(client, user)
+            client.get("/api/auth/csrf")
+            self.clients[user.pk] = (client, client.cookies["csrftoken"].value)
+
+    def post(self, user, path, data):
+        client, token = self.clients[user.pk]
+        return client.post(
+            path,
+            data=json.dumps(data),
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+
+    def test_member_can_report_once_and_cannot_report_own_or_hidden_listing(self):
+        url = f"/api/market/listings/{self.listing.pk}/reports"
+        payload = {"reason": "privacy", "details": "This reveals an address."}
+        response = self.post(self.reporter, url, payload)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(response.json()["status"], "open")
+        self.assertEqual(self.post(self.reporter, url, payload).status_code, 409)
+        self.assertEqual(self.post(self.owner, url, payload).status_code, 400)
+        Listing.objects.filter(pk=self.listing.pk).update(is_published=False)
+        self.assertEqual(self.post(self.reporter, url, payload).status_code, 404)
+
+    @override_settings(LIMEN_LISTING_REPORTS_PER_DAY=1)
+    def test_report_submissions_are_rate_limited_per_member(self):
+        other = Listing.objects.create(
+            owner=self.owner,
+            title="Second listing",
+            category="home",
+            mode="trueque",
+            availability="now",
+        )
+        one = self.post(
+            self.reporter,
+            f"/api/market/listings/{self.listing.pk}/reports",
+            {"reason": "spam"},
+        )
+        two = self.post(
+            self.reporter,
+            f"/api/market/listings/{other.pk}/reports",
+            {"reason": "spam"},
+        )
+        self.assertEqual(one.status_code, 201)
+        self.assertEqual(two.status_code, 429)
+
+    def test_only_superusers_review_and_hide_or_dismiss_reports(self):
+        created = self.post(
+            self.reporter,
+            f"/api/market/listings/{self.listing.pk}/reports",
+            {"reason": "misleading", "details": "Claim doesn't match the photo."},
+        )
+        report_id = created.json()["id"]
+        self.assertEqual(
+            self.clients[self.reporter.pk][0]
+            .get("/api/market/reports/admin")
+            .status_code,
+            401,
+        )
+        client, token = self.clients[self.admin.pk]
+        queue = client.get("/api/market/reports/admin")
+        self.assertEqual(queue.status_code, 200)
+        self.assertEqual(
+            queue.json()["items"][0]["listing_title"], "Questionable listing"
+        )
+        reviewed = self.post(
+            self.admin,
+            f"/api/market/reports/{report_id}/admin",
+            {"action": "hide"},
+        )
+        self.assertEqual(reviewed.json()["status"], "actioned")
+        self.assertEqual(reviewed.json()["reviewer"], "moderator")
+        self.listing.refresh_from_db()
+        self.assertFalse(self.listing.is_published)
+        report = ListingReport.objects.get(pk=report_id)
+        self.assertIsNotNone(report.reviewed_at)
+        self.assertTrue(report.listing_hidden_by_report)
+        restored = self.post(
+            self.admin,
+            f"/api/market/reports/{report_id}/admin",
+            {"action": "restore"},
+        )
+        self.assertEqual(restored.json()["status"], "restored")
+        self.assertEqual(
+            [review["action"] for review in restored.json()["reviews"]],
+            ["hide", "restore"],
+        )
+        self.listing.refresh_from_db()
+        self.assertTrue(self.listing.is_published)
+
+    def test_report_can_be_dismissed_and_invalid_actions_are_rejected(self):
+        created = self.post(
+            self.reporter,
+            f"/api/market/listings/{self.listing.pk}/reports",
+            {"reason": "other"},
+        )
+        report_id = created.json()["id"]
+        invalid = self.post(
+            self.admin,
+            f"/api/market/reports/{report_id}/admin",
+            {"action": "delete"},
+        )
+        self.assertEqual(invalid.status_code, 400)
+        dismissed = self.post(
+            self.admin,
+            f"/api/market/reports/{report_id}/admin",
+            {"action": "dismiss"},
+        )
+        self.assertEqual(dismissed.json()["status"], "dismissed")
+        self.assertEqual(
+            self.post(
+                self.admin,
+                f"/api/market/reports/{report_id}/admin",
+                {"action": "hide"},
+            ).status_code,
+            400,
+        )
+
+    def test_restore_does_not_republish_a_listing_hidden_before_review(self):
+        Listing.objects.filter(pk=self.listing.pk).update(is_published=False)
+        ListingReport.objects.create(
+            listing=self.listing,
+            listing_id_snapshot=self.listing.pk,
+            listing_title=self.listing.title,
+            listing_owner_name="Owner",
+            reporter=self.reporter,
+            reason=ListingReport.Reason.SPAM,
+        )
+        report = ListingReport.objects.get()
+        hidden = self.post(
+            self.admin,
+            f"/api/market/reports/{report.pk}/admin",
+            {"action": "hide"},
+        )
+        self.assertFalse(hidden.json()["listing_hidden_by_report"])
+        self.assertEqual(
+            self.post(
+                self.admin,
+                f"/api/market/reports/{report.pk}/admin",
+                {"action": "restore"},
+            ).status_code,
+            400,
+        )
+        self.listing.refresh_from_db()
+        self.assertFalse(self.listing.is_published)
+
+    def test_moderation_queue_has_server_pagination(self):
+        ListingReport.objects.bulk_create(
+            [
+                ListingReport(
+                    listing_id_snapshot=10000 + index,
+                    listing_title=f"Report {index}",
+                    listing_owner_name="Owner",
+                    reporter=self.reporter,
+                    reason=ListingReport.Reason.OTHER,
+                )
+                for index in range(51)
+            ]
+        )
+        client, _ = self.clients[self.admin.pk]
+        first = client.get("/api/market/reports/admin?limit=50")
+        second = client.get("/api/market/reports/admin?limit=50&offset=50")
+        self.assertEqual(len(first.json()["items"]), 50)
+        self.assertEqual(first.json()["next_offset"], 50)
+        self.assertEqual(len(second.json()["items"]), 1)
+        self.assertIsNone(second.json()["next_offset"])

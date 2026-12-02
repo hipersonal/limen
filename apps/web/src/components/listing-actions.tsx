@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, useLocation } from "react-router-dom"
-import { Bookmark, Pencil, Repeat, Send } from "lucide-react"
+import { Bookmark, Flag, Pencil, Repeat, Send } from "lucide-react"
 
 import { Button } from "@workspace/ui/components/button"
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@workspace/ui/components/dialog"
@@ -13,8 +13,10 @@ import {
   createBarter,
   getBarterListingOptions,
   getFavorite,
+  reportListing,
   sendListingMessage,
   setFavorite,
+  type ListingReport,
   type ListingMessage,
   type BarterListingOption,
   type PublishedListing,
@@ -104,6 +106,10 @@ function SignedInActions({
   const [barterBusy, setBarterBusy] = useState(false)
   const [barterSent, setBarterSent] = useState(false)
   const [barterOpen, setBarterOpen] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
+  const [reportReason, setReportReason] = useState<ListingReport["reason"]>("other")
+  const [reportDetails, setReportDetails] = useState("")
+  const [reportSent, setReportSent] = useState(false)
 
   useEffect(() => {
     let current = true
@@ -158,6 +164,21 @@ function SignedInActions({
       setError(true)
     } finally {
       setBarterBusy(false)
+    }
+  }
+
+  async function submitReport(event: FormEvent) {
+    event.preventDefault()
+    if (busy) return
+    setBusy(true)
+    setError(false)
+    try {
+      await reportListing(listing.id, reportReason, reportDetails)
+      setReportSent(true)
+    } catch {
+      setError(true)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -229,6 +250,30 @@ function SignedInActions({
               </DialogContent>
             </Dialog>
           )}
+          <Dialog open={reportOpen} onOpenChange={setReportOpen}>
+            <DialogTrigger render={<Button type="button" variant="ghost" onClick={() => setReportSent(false)} />}>
+              <Flag aria-hidden="true" />
+              {t("market.reportListing")}
+            </DialogTrigger>
+            <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl">
+              <DialogTitle className="pe-10">{t("market.reportListing")}</DialogTitle>
+              {reportSent ? (
+                <p role="status">{t("market.reportSent")}</p>
+              ) : (
+                <form onSubmit={submitReport} className="space-y-4">
+                  <label className="block space-y-1 text-sm">
+                    <span>{t("market.reportReason")}</span>
+                    <select className="w-full rounded-md border bg-background px-3 py-2" value={reportReason} onChange={(event) => setReportReason(event.target.value as ListingReport["reason"])}>
+                      {(["spam", "misleading", "prohibited", "privacy", "other"] as const).map((reason) => <option key={reason} value={reason}>{t(`market.reportReasons.${reason}`)}</option>)}
+                    </select>
+                  </label>
+                  <Textarea value={reportDetails} maxLength={500} onChange={(event) => setReportDetails(event.target.value)} aria-label={t("market.reportDetails")} placeholder={t("market.reportDetails")} />
+                  <Button type="submit" disabled={busy}>{t("market.sendReport")}</Button>
+                  {error && <p role="alert">{t("market.error")}</p>}
+                </form>
+              )}
+            </DialogContent>
+          </Dialog>
         </>
       )}
       <Button

@@ -81,6 +81,8 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `GET/POST /market/needs/{id}/messages` | Private replies between a requester and a member matched to that need. Participants are checked on every read and write. |
 | `GET /market/barters`, `POST /market/barters/{listing_id}` | Private barter exchange inbox and creation of an offer using one of the member's published listings. |
 | `POST /market/barters/{id}/offers`, `/actions/{accept\|reject\|cancel\|confirm}`, `/messages` | Counteroffers, explicit state transitions, bilateral completion confirmation and participant-only negotiation messages. Every offer remains in exchange history. |
+| `POST /market/listings/{id}/reports` | Authenticated members can privately report another member's published listing. One open report per member/listing; per-day submission limit is configurable. |
+| `GET /market/reports/admin?status=...`, `POST /market/reports/{id}/admin` | Superuser-only moderation queue with audit history. Reviewers may dismiss, hide or restore listings; restore only reverses a hide performed by that report. |
 | `GET/PUT /auth/me/map-origin/{city}` | Read or save the signed-in user's search center for a configured city. Reads return `{"point": null}` if unset and use `Cache-Control: private, no-store`. The API resolves ownership from the session. |
 | `GET /dashboard` | Operator-only real counts and recent published listings. |
 
@@ -137,6 +139,9 @@ creation and opportunity messages are limited by
 deployment policy documented in `.env.example`; no external notification
 provider is called. Barter negotiation messages use the independent
 `LIMEN_BARTER_MESSAGES_PER_HOUR` limit (default 20); zero disables sending.
+Listing reports are limited by `LIMEN_LISTING_REPORTS_PER_DAY` (default 5);
+zero pauses report submissions while preserving operator access to existing
+reports.
 
 ## Adding an endpoint
 
