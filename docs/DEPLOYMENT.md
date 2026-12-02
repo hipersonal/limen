@@ -280,19 +280,23 @@ admin password or re-publish the default layouts.
 
 ## 10. Before you expose it
 
-- **Login has no rate limiting yet.** `/api/auth/login` and `/api/register` are
-  brute-forceable. TOTP is mandatory for operators, but its attempt cap is
-  per-session, not per-account. Add `limit_req` in nginx (or an equivalent at
-  your CDN), and where you can, restrict `/admin` and `/api/auth/` to a VPN or
-  IP allow-list.
+- **Configure proxy-aware rate limiting.** Password, registration and TOTP
+  failures use database-backed per-account and per-address limits. The app
+  ignores forwarded addresses unless `LIMEN_TRUSTED_PROXY_CIDRS` lists every
+  trusted hop between Gunicorn and the client. With local Apache and Gunicorn,
+  a blank setting can collapse all visitors into one loopback address bucket.
+  Never trust broad LAN ranges or arbitrary peers.
 - **Back up** `/srv/limen/data/db.sqlite3` on a schedule. SQLite handles this
   demo-sized, read-heavy workload with a few workers; move to Postgres
   (`DATABASE_URL=postgres://…`) when there is data worth losing. The tiles file
   can be downloaded or generated again, so backing it up is optional.
 - Keep `/srv/limen/env` mode `600` and out of backups that leave the machine.
-- `manage.py check --deploy` will flag `SECURE_SSL_REDIRECT` and HSTS. Both are
-  deliberate to leave off behind a CDN or tunnel (see section 7); enable them
-  if nginx itself terminates TLS.
+- `SECURE_SSL_REDIRECT` remains off when TLS terminates at an edge proxy; that
+  proxy must redirect HTTP to HTTPS and forward `X-Forwarded-Proto` accurately.
+  Django emits a one-year HSTS header on production HTTPS responses, but static
+  files bypass Django. Add the same HSTS header to the edge TLS vhost (see
+  "Apache with an edge proxy") for full-site coverage. The policy does not
+  include subdomains or enable preload.
 
 ## Troubleshooting
 
@@ -336,7 +340,17 @@ After using Certbot on the edge, confirm that the HTTPS vhost uses the same
 Host-preserving proxy settings and sets `X-Forwarded-Proto` to `https`.
 Keep the app container's HTTP listener on the private network. Enable the
 Apache modules used by the vhosts, including `proxy`, `proxy_http` and
-`headers`, and check the config before reloading.
+`headers`, and check the config before reloading. Add HSTS to the TLS vhost so
+it covers both the static web root and proxied API responses:
+
+```apache
+Header always set Strict-Transport-Security "max-age=31536000"
+```
+
+This one-year policy does not opt subdomains into HTTPS or request browser
+preloading. HSTS is honored only when delivered over valid HTTPS; the web app's
+first API response also receives HSTS from Django in production, but the edge
+header is needed to cover static responses.
 
 `REMOTE_ADDR` is the peer that connects directly to Gunicorn. If Apache on the
 app container proxies locally to `127.0.0.1:8000`, Django sees loopback rather

@@ -1367,31 +1367,43 @@ class OpportunityMatchingScaleTests(TestCase):
 
         client = Client()
         force_sign_in(client, recipient)
-        with CaptureQueriesContext(connection) as need_queries:
-            started = perf_counter()
-            need_response = client.get("/api/market/opportunities")
-            need_elapsed_ms = (perf_counter() - started) * 1_000
-        with CaptureQueriesContext(connection) as offer_queries:
-            started = perf_counter()
-            offer_response = client.get("/api/market/offers")
-            offer_elapsed_ms = (perf_counter() - started) * 1_000
 
-        self.assertEqual(need_response.status_code, 200, need_response.content)
-        self.assertEqual(offer_response.status_code, 200, offer_response.content)
-        self.assertEqual(len(need_response.json()), 100)
-        self.assertEqual(len(offer_response.json()), 100)
+        def measure_pages(path):
+            query_counts = []
+            elapsed_ms = []
+            sampled_ids = []
+            for offset in (0, 700, 1400):
+                with CaptureQueriesContext(connection) as queries:
+                    started = perf_counter()
+                    response = client.get(
+                        f"{path}?offset={offset}&limit=100"
+                    )
+                    elapsed_ms.append((perf_counter() - started) * 1_000)
+                self.assertEqual(response.status_code, 200, response.content)
+                page = response.json()
+                self.assertEqual(len(page), 100)
+                sampled_ids.extend(item["id"] for item in page)
+                query_counts.append(len(queries))
+            self.assertEqual(len(set(sampled_ids)), len(sampled_ids))
+            self.assertLessEqual(max(query_counts), 20, query_counts)
+            return query_counts, elapsed_ms
+
+        need_queries, need_elapsed_ms = measure_pages(
+            "/api/market/opportunities"
+        )
+        offer_queries, offer_elapsed_ms = measure_pages("/api/market/offers")
+
         self.assertEqual(
             OpportunityNotice.objects.filter(recipient=recipient).count(), 3000
         )
-        self.assertLessEqual(len(need_queries), 20, [q["sql"] for q in need_queries])
-        self.assertLessEqual(len(offer_queries), 20, [q["sql"] for q in offer_queries])
         print(
             "PERF opportunity_inbox"
             f" backend={connection.vendor} notices=3000"
-            f" need_page=100 need_queries={len(need_queries)}"
-            f" need_ms={need_elapsed_ms:.1f}"
-            f" offer_page=100 offer_queries={len(offer_queries)}"
-            f" offer_ms={offer_elapsed_ms:.1f}"
+            f" offsets=0,700,1400 page=100"
+            f" need_queries={need_queries}"
+            f" need_ms={[round(value, 1) for value in need_elapsed_ms]}"
+            f" offer_queries={offer_queries}"
+            f" offer_ms={[round(value, 1) for value in offer_elapsed_ms]}"
         )
 
 
@@ -2111,6 +2123,101 @@ class OpportunityMatchingTests(TestCase):
         OpportunityPreference.objects.create(
             user=self.supplier, receive_listing_matches=True
         )
+
+    def test_opportunity_and_offer_inboxes_page_beyond_one_hundred(self):
+        now = timezone.now()
+        needs = MarketNeed.objects.bulk_create(
+            [
+                MarketNeed(
+                    owner=self.requester,
+                    title=f"Need {index}",
+                    category="food",
+                    lng=-57.54891,
+                    lat=-38.00121,
+                    expires_at=now + timedelta(days=3),
+                )
+                for index in range(105)
+            ]
+        )
+        need_notices = OpportunityNotice.objects.bulk_create(
+            [
+                OpportunityNotice(
+                    recipient=self.supplier,
+                    need=need,
+                    delivered_at=now,
+                )
+                for need in needs
+            ]
+        )
+
+        listings = Listing.objects.bulk_create(
+            [
+                Listing(
+                    owner=self.requester,
+                    title=f"Offer {index}",
+                    category="food",
+                    mode=Listing.Mode.PESOS,
+                    price="10",
+                    availability=Listing.Availability.NOW,
+                    lng=-57.54891,
+                    lat=-38.00121,
+                )
+                for index in range(105)
+            ]
+        )
+        offer_notices = OpportunityNotice.objects.bulk_create(
+            [
+                OpportunityNotice(
+                    recipient=self.supplier,
+                    listing=listing,
+                    delivered_at=now,
+                )
+                for listing in listings
+            ]
+        )
+        for notices in (need_notices, offer_notices):
+            OpportunityNotice.objects.filter(
+                pk__in=[notice.pk for notice in notices]
+            ).update(created_at=now)
+
+        client = Client()
+        force_sign_in(client, self.supplier)
+        expected_ids = {
+            "/api/market/opportunities": sorted(
+                [notice.pk for notice in need_notices], reverse=True
+            ),
+            "/api/market/offers": sorted(
+                [notice.pk for notice in offer_notices], reverse=True
+            ),
+        }
+
+        for path, expected in expected_ids.items():
+            with self.subTest(path=path):
+                default_response = client.get(path)
+                self.assertEqual(default_response.status_code, 200)
+                self.assertEqual(
+                    default_response["Cache-Control"], "private, no-store"
+                )
+                self.assertIsInstance(default_response.json(), list)
+                self.assertEqual(len(default_response.json()), 100)
+                expected_location = approximate_location(-57.54891, -38.00121)
+                for item in default_response.json():
+                    self.assertEqual((item["lng"], item["lat"]), expected_location)
+                    self.assertNotEqual(
+                        (item["lng"], item["lat"]), (-57.54891, -38.00121)
+                    )
+                    self.assertEqual(item["location_radius_m"], ZONE_RADIUS_METERS)
+
+                pages = []
+                for offset in (0, 50, 100):
+                    response = client.get(f"{path}?offset={offset}&limit=50")
+                    self.assertEqual(response.status_code, 200, response.content)
+                    self.assertEqual(response["Cache-Control"], "private, no-store")
+                    pages.extend(item["id"] for item in response.json())
+
+                self.assertEqual(pages, expected)
+                self.assertEqual(len(set(pages)), 105)
+                self.assertEqual(client.get(f"{path}?limit=101").status_code, 422)
 
     def test_need_listing_candidates_clear_unneeded_default_ordering(self):
         candidates = matching._listing_candidates_for_need(self.need)

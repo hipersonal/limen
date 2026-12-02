@@ -18,6 +18,11 @@ matching behavior.
 ## [Unreleased]
 
 ### Added
+- Private need and offer notice endpoints now accept `offset` and `limit` up
+  to 100 while keeping the existing default list response intact.
+- Django production responses use a configurable one-year HSTS max age by
+  default; set `DJANGO_SECURE_HSTS_SECONDS=0` to disable it. Static web assets
+  served by a reverse proxy need an edge header for full-site HSTS coverage.
 
 - Offer notices now preload listing categories and image metadata in batches,
   removing per-offer database queries while building the inbox. No migration.

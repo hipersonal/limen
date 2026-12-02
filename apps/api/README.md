@@ -112,6 +112,12 @@ correctly. If Apache proxies locally to Gunicorn, its loopback address is also
 a hop. Run `uv run python manage.py cleanup_auth_throttles` daily to prune keys
 idle for 30 days.
 
+In production (`DJANGO_DEBUG=0`), Django adds an HSTS header to HTTPS responses
+with a one-year max age by default. This instance-level default can be changed
+with `DJANGO_SECURE_HSTS_SECONDS`; use `0` to disable it. Subdomains are not
+included. Static files served directly by a reverse proxy need the same header
+at that proxy if HSTS should cover the entire web app before its first API call.
+
 Errors are `{"detail": "<machine_readable_code>"}` (`accounts.schemas.ErrorOut`).
 Return a short snake_case code a client can switch on, not a sentence.
 
@@ -145,8 +151,8 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `GET/POST /market/capacities` and `PATCH /market/capacities/{id}/active` | A member's private, explicit goods/service capacities, exchange mode and pause/reactivation controls. Active capacities receive compatible open needs; creation is limited per member per rolling 24 hours (`429 opportunity_capacity_rate_limited` when exceeded). |
 | `GET/POST/DELETE /market/interests`, `PATCH /market/interests/{id}/active` | Private member subscriptions for future offers by type, exchange mode, category, optional tags, city and approximate-area radius. At most the configured number may be stored per member. |
 | `GET/PUT /market/opportunity-preferences` | Independent opt-ins for matching open needs to the member's existing listings and for receiving future offers matching saved interests. Both are off by default; switching either off deletes its undelivered notices while preserving delivered history. Fan-out serializes against preference changes so concurrent matching cannot recreate pending notices after opt-out. |
-| `GET /market/opportunities`, `PUT /market/opportunities/{id}/read` | A private inbox endpoint for open need matches. Notices deduplicate per recipient/need; delivery is capped per rolling 24 hours. |
-| `GET /market/offers` | A private inbox endpoint for new offer notices, merged with needs by the web client. Notices deduplicate per recipient/listing and share the same rolling 24-hour cap. No external push channel is used. |
+| `GET /market/opportunities`, `PUT /market/opportunities/{id}/read` | A private inbox endpoint for open need matches. Notices deduplicate per recipient/need; delivery is capped per rolling 24 hours. The GET accepts `offset` and `limit` (1–100); its default first page remains a list of up to 100 notices. |
+| `GET /market/offers` | A private inbox endpoint for new offer notices, merged with needs by the web client. Notices deduplicate per recipient/listing and share the same rolling 24-hour cap. GET accepts the same `offset`/`limit` pagination. No external push channel is used. |
 | `GET/POST /market/needs/{id}/messages` | Private replies between a requester and a member matched to that need. Participants are checked on every read and write. |
 | `GET /market/barters`, `POST /market/barters/{listing_id}` | Private barter exchange inbox and creation of an offer using one of the member's published listings. Exchange records include participant-attributed lifecycle events. |
 | `POST /market/barters/{id}/offers`, `/actions/{accept\|reject\|cancel\|confirm}`, `/messages` | Counteroffers, explicit state transitions, bilateral completion confirmation and participant-only negotiation messages. Offers and lifecycle changes remain in exchange history. |

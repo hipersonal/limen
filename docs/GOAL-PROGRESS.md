@@ -2092,3 +2092,107 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   no daily timer; installing one would change CT infrastructure and remains
   subject to the operator's authorization. No staging database or settings
   were changed.
+
+### 89. Restore spacing between message bubbles and the thread scrollbar
+
+- Corrected the messages thread gutter after the owner clarified that the
+  unwanted compression was the space between the bubbles and the scrollbar,
+  not padding inside each bubble. Bubble padding remains `px-3 py-2`; the
+  scroll area now uses a 16 px right gutter on mobile and 24 px at the `sm`
+  breakpoint and above.
+- Web TypeScript/Vite production build and `git diff --check` passed. Copied
+  the generated static build to staging `/srv/limen/www` without deleting
+  existing files; the deployed index and referenced CSS/JS assets compare
+  byte-for-byte with the build. A later read-only check targeted the named
+  local Apache vhost (rather than its default vhost) and the public HTTPS URL;
+  both returned 200 and referenced the new JS/CSS assets. No API, database or
+  production changes were made. A local commit could not be created because
+  `.git` is mounted read-only in this execution environment.
+- Awaiting owner review of `/messages` after this correction before the next
+  product-facing increment. The next independent backend gap identified is
+  pagination for the opportunity and offer inboxes, currently capped at 100.
+
+### 90. Recheck the CT filesystem after the disk increase
+
+- Read-only inspection reports `/` as ext4, 11 GiB total, 8.9 GiB used and
+  1.4 GiB available. It is mounted read-write. `findmnt` identifies its source
+  as `/dev/mapper/pve-vm--108--disk--0`, but that node and `/dev/mapper` are
+  absent in this execution namespace. `lsblk` lists host disks, but their
+  device nodes are also absent. The larger CT volume therefore has not been
+  exposed to this session, and no safe target for `resize2fs` is available.
+- No filesystem command or data mutation was performed. The expansion still
+  requires a Proxmox host/admin session that exposes the CT logical volume.
+
+### 91. Audit the active staging proxy and browser-security settings
+
+- Read the active API process environment by allowlisting only security
+  settings; no secret values were emitted. Django runs with `DEBUG=0` and a
+  configured secret key. The trusted-proxy list is empty. The app Apache vhost
+  preserves Host and proxies to Gunicorn at `127.0.0.1:8000`; the staging
+  domain's valid TLS endpoint is reachable through `192.168.0.100` (CT100).
+  Therefore address-based authentication limits currently share the loopback
+  address instead of separating visitors. Account-based limits remain active.
+- The public HTTP homepage redirects to HTTPS. HTTPS checks show that neither
+  the static homepage nor API responses include HSTS. Django's API responses
+  do include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and
+  `Referrer-Policy: same-origin`; the static homepage does not. No CSP or
+  Permissions-Policy is configured. These response checks are read-only; no
+  security header policy was changed because the right edge-proxy policy needs
+  operator review and must account for the map, geolocation and asset sources.
+- Asked the owner to authorize changing only
+  `LIMEN_TRUSTED_PROXY_CIDRS` in `/srv/limen/env` to trust loopback and CT100,
+  followed by an API service restart. No environment file or service was
+  changed while awaiting that authorization.
+
+### 92. Add configurable HSTS to production API responses
+
+- Django now emits `Strict-Transport-Security: max-age=31536000` on HTTPS
+  responses when `DJANGO_DEBUG=0`; development defaults to no HSTS. Operators
+  can override the duration with `DJANGO_SECURE_HSTS_SECONDS` or disable it
+  with `0`. Subdomains and preload remain off. Added coverage for production
+  defaults, override/disable behavior, negative-value rejection, proxy-ended
+  HTTPS and plain HTTP.
+- All 375 API tests passed with 13 expected skips; Django's system check and
+  `git diff --check` passed. Ruff is not installed in this environment. No
+  migration or staging database change was needed.
+- Backed up the prior settings source at
+  `/srv/limen/backups/20261202T223739Z-production-hsts/`, deployed the settings
+  and tests, and restarted `limen-api.service` (active). Public staging checks
+  returned 200 with the expected HSTS on `/api/server` and `/api/openapi.json`;
+  the private messages endpoint remained 401 without a session. The static
+  homepage remains without HSTS because CT100 serves it through its edge
+  vhost; `docs/DEPLOYMENT.md` now documents the edge directive. Updated that
+  deployment guide and `ROADMAP.md` to remove the stale claim that login had
+  no rate limits and to state that staging still needs the proxy trust list.
+  The owner has not yet authorized the separate trusted-proxy environment
+  change.
+
+### 93. Add backward-compatible pagination to opportunity inbox endpoints
+
+- `GET /market/opportunities` and `GET /market/offers` now accept validated
+  `offset` (default 0) and `limit` (default and maximum 100). Both keep their
+  existing list response and select a stable newest-first page in SQL. The
+  web client still reads only the initial page, so this increment exposes the
+  API capability; consuming more pages requires a separate interface change.
+- Added an integration fixture with 105 need notices and 105 offer notices.
+  It verifies the old default list shape/count, full 50-item page traversal
+  without duplicates or missing records, the 100-item upper bound, and
+  approximate rather than exact coordinates in both notice types. It also
+  verifies that each page retains `Cache-Control: private, no-store`. The full
+  API suite discovered 376 tests: 363 passed and 13 were skipped. The focused
+  integration test passed again after adding the cache assertion. Django
+  checks, migration consistency, Python compilation and `git diff --check`
+  passed. Ruff is not installed; no schema or data migration was required.
+- Extended the existing opt-in 3,000-notice inbox benchmark to sample offsets
+  0, 700 and 1,400 for both sources and assert the sampled pages contain no
+  duplicate notices. On in-memory SQLite, need pages used 7 queries each and
+  measured 12.2–15.3 ms; offer pages used 9 queries each and measured
+  18.9–19.9 ms. This fixture is included in PostgreSQL CI, but no PostgreSQL
+  run is claimed; the recorded measurements are local SQLite only.
+- Backed up the previous API source at
+  `/srv/limen/backups/20261202T224624Z-opportunity-inbox-pagination/`, deployed
+  the API and test source, and restarted `limen-api.service` (active). Staging
+  OpenAPI advertises both query parameters on both endpoints; anonymous
+  requests to both still receive 401, and `/` remains 200. Staging has too few
+  real notices to verify multiple live pages, so that behavior is verified by
+  the local integration fixture. No staging records were changed.

@@ -1565,7 +1565,12 @@ def set_opportunity_preferences(
 @market_router.get(
     "/opportunities", auth=session_auth, response=list[OpportunityNoticeOut]
 )
-def my_opportunities(request, response: HttpResponse):
+def my_opportunities(
+    request,
+    response: HttpResponse,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=100),
+):
     response["Cache-Control"] = "private, no-store"
     now = timezone.now()
     _deliver_pending_notices(request.auth, source="need", now=now)
@@ -1578,7 +1583,9 @@ def my_opportunities(request, response: HttpResponse):
             need__expires_at__gt=now,
         ),
         request.auth,
-    ).select_related("need", "need__owner")[:100]
+    ).select_related("need", "need__owner").order_by(
+        "-created_at", "-pk"
+    )[offset : offset + limit]
     output = []
     for notice in notices:
         need = _need_payload(notice.need, owner_location=False)
@@ -1641,7 +1648,12 @@ def _deliver_pending_notices(user, *, source: str, now):
 
 
 @market_router.get("/offers", auth=session_auth, response=list[OfferNoticeOut])
-def my_offer_notices(request, response: HttpResponse):
+def my_offer_notices(
+    request,
+    response: HttpResponse,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=100),
+):
     response["Cache-Control"] = "private, no-store"
     now = timezone.now()
     _deliver_pending_notices(request.auth, source="listing", now=now)
@@ -1657,7 +1669,7 @@ def my_offer_notices(request, response: HttpResponse):
     ).select_related("listing", "listing__owner").prefetch_related(
         Prefetch("listing__images", queryset=ListingImage.objects.defer("data")),
         "listing__categories",
-    )[:100]
+    ).order_by("-created_at", "-pk")[offset : offset + limit]
     output = []
     for notice in notices:
         listing = notice.listing

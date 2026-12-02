@@ -15,7 +15,9 @@ before you start.
 - **Operator console** (`/admin`): sign-in with a mandatory second factor,
   invite-only registration, user and invite management. Failed password,
   invite-validation, registration and TOTP attempts are rate-limited through
-  shared database state; client-address proxy trust is explicitly configured.
+  shared database state. Proxy trust is configurable; staging still needs the
+  operator to configure trusted hops so address limits can distinguish
+  visitors instead of sharing the local Apache/Gunicorn address bucket.
 - **Page layouts**: operators compose the homepage from blocks, draft and
   publish it, and the web and mobile clients render the published layout.
 - **A deployment's identity**: name, description, logo, favicon and brand
@@ -57,10 +59,11 @@ before you start.
   distinguish cash, barter or either, and matching respects overlap. New needs
   match compatible published goods/service listings and explicit capacities.
   Matching has a reproducible 3,000-listing fan-out benchmark; PostgreSQL
-  results remain pending. The two opportunity-notice endpoints currently
-  return only the first 100 notices each; the web client loads each list once,
-  so older notices need server-side pagination. No external push channel is
-  used.
+  results remain pending. Both opportunity-notice endpoints now accept
+  `offset`/`limit` pages of up to 100 while preserving the existing list
+  response by default. The web client still loads only its first 100 entries,
+  so older notices remain inaccessible in the UI until it consumes further
+  pages. No external push channel is used.
 - **Community invitations**: members can issue a configured number of
   single-use invitation links per rolling 30-day window. The system records
   inviter and redeemer, lets inviters revoke pending links and keeps member
