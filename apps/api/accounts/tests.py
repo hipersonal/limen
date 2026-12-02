@@ -846,19 +846,40 @@ class MobileTokenTests(AccountsTestCase):
         )
 
     def test_cleanup_command_prunes_old_expired_tokens_only(self):
+        now = timezone.now()
         old_expired = MobileAccessToken.objects.create(
             user=self.member,
             token_digest="a" * 64,
-            expires_at=timezone.now() - timedelta(days=31),
+            expires_at=now - timedelta(days=31),
         )
         recent_expired = MobileAccessToken.objects.create(
             user=self.member,
             token_digest="b" * 64,
-            expires_at=timezone.now() - timedelta(days=1),
+            expires_at=now - timedelta(days=1),
+        )
+        old_revoked = MobileAccessToken.objects.create(
+            user=self.member,
+            token_digest="c" * 64,
+            expires_at=now + timedelta(days=30),
+            revoked_at=now - timedelta(days=31),
+        )
+        recent_revoked = MobileAccessToken.objects.create(
+            user=self.member,
+            token_digest="d" * 64,
+            expires_at=now + timedelta(days=30),
+            revoked_at=now - timedelta(days=1),
+        )
+        active = MobileAccessToken.objects.create(
+            user=self.member,
+            token_digest="e" * 64,
+            expires_at=now + timedelta(days=30),
         )
         call_command("cleanup_mobile_tokens", stdout=StringIO())
         self.assertFalse(MobileAccessToken.objects.filter(pk=old_expired.pk).exists())
+        self.assertFalse(MobileAccessToken.objects.filter(pk=old_revoked.pk).exists())
         self.assertTrue(MobileAccessToken.objects.filter(pk=recent_expired.pk).exists())
+        self.assertTrue(MobileAccessToken.objects.filter(pk=recent_revoked.pk).exists())
+        self.assertTrue(MobileAccessToken.objects.filter(pk=active.pk).exists())
 
 
 # ---- session -----------------------------------------------------------------
