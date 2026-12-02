@@ -2246,3 +2246,17 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   the final visual spacing still needs owner review at
   `https://merkado.datalab.ar/messages`.
 - No API, database, or user data changed. No push was made.
+
+### 97. Recheck the available API test environment
+
+- Tried to run the API suite from the current clone. `python` is not installed,
+  `python3` has no Django module, and `uv` is unavailable. The deployed
+  application tree has no discoverable virtualenv in this execution
+  namespace. No dependencies were installed, and no staging database was
+  opened or changed.
+- The latest frontend increment did pass its TypeScript production build, but
+  that does not verify backend behavior. Until an existing Django environment
+  is exposed, API tests cannot be rerun from this session. The next product
+  step remains to wait for the owner's review of the Messages spacing, then
+  consume paginated opportunity notices in the UI as a separately reviewable
+  increment. Flutter remains paused; no push was made.
