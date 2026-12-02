@@ -61,7 +61,9 @@ before you start.
   policy exists yet.
 - **Offer circulation**: members can subscribe privately to future offers by
   type, category, tags and city/radius. Notices are opt-in, deduplicated, and
-  share the internal inbox's daily cap.
+  share the internal inbox's daily cap. Pausing or deleting an interest prunes
+  pending notices that no longer match an active interest; delivered history
+  is retained, and another matching interest keeps the pending notice.
 - **Web map and Explorer**: proximity and text filtering, saved search points,
   clustered counts, approximate public listing locations and an optional
   heatmap. The Explorer supports photos, list and card formats with sorting,
