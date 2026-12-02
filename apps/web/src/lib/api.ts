@@ -342,9 +342,10 @@ export interface ListingCategory {
   position: number
   is_active: boolean
   listing_count: number
+  tags: string[]
 }
 
-export type ListingCategoryInput = Omit<ListingCategory, "listing_count">
+export type ListingCategoryInput = Omit<ListingCategory, "listing_count" | "tags">
 
 export function getListingCategories() {
   return api<ListingCategory[]>("/market/categories")

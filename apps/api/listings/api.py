@@ -8,6 +8,7 @@ sends the CSRF token like any other cookie-authenticated write.
 
 import json
 import math
+from collections import Counter, defaultdict
 
 from django.db import transaction
 from django.db.models import Count, F, Prefetch, Q
@@ -277,6 +278,12 @@ def _category_payloads(*, include_inactive: bool) -> list[dict]:
         .annotate(total=Count("pk"))
         .values_list("category", "total")
     )
+    tag_counts: dict[str, Counter[str]] = defaultdict(Counter)
+    for slug, tags in Listing.objects.filter(is_published=True).values_list(
+        "category", "tags"
+    ).iterator(chunk_size=1000):
+        if isinstance(tags, list):
+            tag_counts[slug].update(tag for tag in tags if isinstance(tag, str) and tag)
     categories = ListingCategory.objects.all()
     if not include_inactive:
         categories = categories.filter(is_active=True)
@@ -289,6 +296,13 @@ def _category_payloads(*, include_inactive: bool) -> list[dict]:
             "position": category.position,
             "is_active": category.is_active,
             "listing_count": counts.get(category.slug, 0),
+            "tags": [
+                tag
+                for tag, _ in sorted(
+                    tag_counts[category.slug].items(),
+                    key=lambda entry: (-entry[1], entry[0]),
+                )
+            ],
         }
         for category in categories
     ]

@@ -41,10 +41,10 @@ before you start.
 
 The web marketplace is usable for staging. Categories are now persisted per
 instance and editable by an operator; the API reports real published counts.
-The API also offers paginated text, mode and radius search and aggregate
-heatmap points. The map-only layout and its Explorer use those endpoints;
-layouts with other catalogue blocks still download the full feed. The Flutter
-app does not have marketplace parity.
+The API also offers paginated text, mode and radius search, aggregate heatmap
+points and published category-tag aggregates. All homepage layouts page their
+feed through the API, and composed layouts can use the map search endpoints.
+The Flutter app does not have marketplace parity.
 There is no structured barter proposal, public email sign-up, or operator
 moderation queue. The
 [staging handover](docs/STAGING-HANDOVER-2026-12-01.md) records the current
@@ -78,12 +78,12 @@ Ranked by what each step unblocks.
 7. **Hardening.** Rate limiting on sign-in and registration, per account as well
    as per address, and tests against PostgreSQL.
 
-The map-only layout uses server-side search and heatmap aggregation. Other
-layouts still fetch the city/category feed in pages. Radius search narrows
-candidates with ordinary latitude/longitude columns, then computes distances
-against approximate public positions. Category configuration is stored in the
-instance database. Consider PostGIS only if measured needs require more
-geometry support.
+All homepage layouts use paginated server-side search and taxonomy tag
+aggregates; layouts can combine the server-backed map with other blocks.
+Radius search narrows candidates with ordinary latitude/longitude columns,
+then computes distances against approximate public positions. Category
+configuration is stored in the instance database. Consider PostGIS only if
+measured needs require more geometry support.
 
 ## Open questions
 

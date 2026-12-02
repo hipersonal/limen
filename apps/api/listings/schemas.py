@@ -94,6 +94,7 @@ class ListingCategoryOut(Schema):
     position: int
     is_active: bool
     listing_count: int
+    tags: list[str]
 
 
 class ListingCategoryIn(Schema):

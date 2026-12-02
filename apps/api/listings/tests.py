@@ -715,16 +715,26 @@ class MarketTests(TestCase):
 class ListingCategoryTests(TestCase):
     def test_public_taxonomy_has_real_published_counts(self):
         owner = User.objects.create_user("seller", "seller@example.test")
-        Listing.objects.create(owner=owner, title="Visible", category="food")
         Listing.objects.create(
-            owner=owner, title="Hidden", category="food", is_published=False
+            owner=owner, title="Visible", category="food", tags=["bread", "local"]
+        )
+        Listing.objects.create(
+            owner=owner, title="Visible too", category="food", tags=["bread"]
+        )
+        Listing.objects.create(
+            owner=owner,
+            title="Hidden",
+            category="food",
+            tags=["secret"],
+            is_published=False,
         )
         ListingCategory.objects.filter(slug="goods").update(is_active=False)
 
         response = self.client.get("/api/market/categories")
         self.assertEqual(response.status_code, 200)
         categories = {item["slug"]: item for item in response.json()}
-        self.assertEqual(categories["food"]["listing_count"], 1)
+        self.assertEqual(categories["food"]["listing_count"], 2)
+        self.assertEqual(categories["food"]["tags"], ["bread", "local"])
         self.assertNotIn("goods", categories)
 
     def test_superuser_can_update_taxonomy_and_deactivate_omitted_slugs(self):

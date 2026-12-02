@@ -80,7 +80,6 @@ export interface HomeBlockContext {
   locale: string
   /** The server's TileJSON; null keeps the default tile host. */
   tileUrl: string | null
-  cityListings: ListingConfig[]
   filteredListings: ListingConfig[]
   nearby: { listing: ListingConfig; km: number }[]
   nearbyTotal: number
@@ -101,6 +100,12 @@ export interface HomeBlockContext {
   mapResults: { areaKeys?: string[] } | null
   setMapResults: (results: HomeBlockContext["mapResults"]) => void
   visibleListings: ListingConfig[]
+  feedTotal: number
+  feedLoading: boolean
+  feedLoadingMore: boolean
+  feedFailed: boolean
+  feedHasMore: boolean
+  loadMoreFeed: () => void
   category: string
   setCategory: (slug: string) => void
   searchQuery: string
@@ -221,10 +226,7 @@ function explorerListings(ctx: HomeBlockContext) {
 function renderListingTagDirectory(ctx: HomeBlockContext) {
   const directory = ctx.categories.flatMap((category) => {
     if (category.slug === "all") return []
-    const tags = new Set(
-      ctx.cityListings.filter((listing) => listing.category === category.slug)
-        .flatMap((listing) => listing.published?.tags ?? [])
-    )
+    const tags = new Set(category.tags?.map(({ label }) => label) ?? [])
     return tags.size ? [{ category, tags: [...tags] }] : []
   })
 
@@ -449,6 +451,15 @@ export const HOME_BLOCKS: BlockDef[] = [
             id="home-feed-list"
             className={FEED_COLUMN_CLASSES[columns] ?? FEED_COLUMN_CLASSES[4]}
           >
+            {ctx.feedFailed && (
+              <p role="alert" className="text-sm text-destructive">{ctx.t("market.error")}</p>
+            )}
+            {ctx.feedLoading && ctx.visibleListings.length === 0 && (
+              <p role="status" className="text-sm text-muted-foreground">{ctx.t("market.loading")}</p>
+            )}
+            {!ctx.feedLoading && !ctx.feedFailed && ctx.visibleListings.length === 0 && (
+              <p className="text-sm text-muted-foreground">{ctx.t("listingResults.empty")}</p>
+            )}
             {ctx.visibleListings.map((listing) => (
               <ListingCard
                 key={listing.slug}
@@ -456,6 +467,16 @@ export const HOME_BLOCKS: BlockDef[] = [
                 size={cardSize}
               />
             ))}
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm text-muted-foreground">
+              {ctx.t("listingResults.count", { count: ctx.feedTotal })}
+            </span>
+            {ctx.feedHasMore && (
+              <Button variant="outline" onClick={ctx.loadMoreFeed} disabled={ctx.feedLoadingMore}>
+                {ctx.t(ctx.feedLoadingMore ? "market.loading" : "home.loadMore")}
+              </Button>
+            )}
           </div>
         </section>
       )

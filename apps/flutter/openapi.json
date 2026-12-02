@@ -3707,6 +3707,13 @@
           "listing_count": {
             "title": "Listing Count",
             "type": "integer"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
           }
         },
         "required": [
@@ -3716,7 +3723,8 @@
           "icon",
           "position",
           "is_active",
-          "listing_count"
+          "listing_count",
+          "tags"
         ],
         "title": "ListingCategoryOut",
         "type": "object"

@@ -13,6 +13,11 @@ function asCategory(category: Awaited<ReturnType<typeof getListingCategories>>[n
     nameEn: category.name_en,
     emoji: category.icon,
     href: `/c/${category.slug}`,
+    tags: (category.tags ?? []).map((label) => ({
+      slug: label.toLocaleLowerCase(),
+      label,
+      href: `/c/${category.slug}?q=${encodeURIComponent(label)}`,
+    })),
   }
 }
 

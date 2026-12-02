@@ -39,6 +39,11 @@ reads those before merging a release tag (see
   and used by the web and Flutter publication and browse flows. Published
   counts come from the database; deactivated categories stay attached to older
   listings.
+- Homepage listing feeds now use 24-item server-side search pages with a
+  load-more action; city, category, text and radius filters no longer require
+  downloading the whole catalogue. The category directory uses published tag
+  aggregates from the taxonomy API. Map search also works in layouts that
+  combine the map with other blocks.
 
 ### Upgrade notes
 

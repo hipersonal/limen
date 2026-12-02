@@ -24,7 +24,6 @@ import {
 } from "@/data/nearby-listings"
 import {
   getListingDensity,
-  listPublishedListings,
   searchPublishedListingPage,
   type LayoutBlock,
   type ListingSearchParams,
@@ -103,6 +102,8 @@ export function HomePage() {
   const { blocks, source } = usePageLayout("home", DEFAULT_HOME_LAYOUT)
   const visibleBlocks = blocks.filter(({ visible }) => visible)
   const mapOnly = visibleBlocks.length === 1 && visibleBlocks[0].id === "map"
+  const hasMap = visibleBlocks.some(({ id }) => id === "map")
+  const hasFeed = visibleBlocks.some(({ id }) => id === "feed")
   const cityId = city?.id ?? ""
   const mapOrigin = useMapSearchOrigin(cityId)
   const categoryFilter = categoryCatalog.postable.some(({ slug }) => slug === category)
@@ -124,59 +125,7 @@ export function HomePage() {
   }, [cityId, categoryFilter, query, searchOrigin, radius])
   const mapSearchKey = JSON.stringify(mapSearchParams)
   const mapResultLimit = nearbyMapLimit(radius)
-  const [feed, setFeed] = React.useState<{
-    city: string
-    category: string
-    listings: ListingConfig[]
-    failed: boolean
-  } | null>(null)
-
-  React.useEffect(() => {
-    if (citiesSource === "loading" || source === "loading" || mapOnly) return
-    let current = true
-    listPublishedListings(cityId, categoryFilter)
-      .then((listings) => {
-        if (current)
-          setFeed({
-            city: cityId,
-            category: categoryFilter,
-            listings: listings.map(fromPublishedListing),
-            failed: false,
-          })
-      })
-      .catch(() => {
-        if (current)
-          setFeed({
-            city: cityId,
-            category: categoryFilter,
-            listings: [],
-            failed: true,
-          })
-      })
-    return () => {
-      current = false
-    }
-  }, [cityId, categoryFilter, citiesSource, source, mapOnly])
-
-  const currentFeed =
-    feed?.city === cityId && feed.category === categoryFilter ? feed : null
-  const cityListings = mapOnly
-    ? EMPTY_LISTINGS
-    : (currentFeed?.listings ?? EMPTY_LISTINGS)
-  const normalizedQuery = query.toLocaleLowerCase()
-  const filteredListings = React.useMemo(() => cityListings.filter((listing) =>
-    (!categoryFilter || listing.category === categoryFilter) &&
-    (!normalizedQuery || [
-      listing.published?.title,
-      listing.published?.description,
-      listing.published?.category,
-      ...(listing.published?.tags ?? []),
-    ].join(" ").toLocaleLowerCase().includes(normalizedQuery))
-  ), [cityListings, categoryFilter, normalizedQuery])
-  const localNearby = React.useMemo(
-    () => searchOrigin ? nearbyListings(filteredListings, searchOrigin, radius) : [],
-    [filteredListings, searchOrigin, radius]
-  )
+  const filteredListings = EMPTY_LISTINGS
   const [remoteNearby, setRemoteNearby] = React.useState<{
     key: string
     listings: ListingConfig[]
@@ -188,7 +137,7 @@ export function HomePage() {
     if (
       citiesSource === "loading" ||
       source === "loading" ||
-      !mapOnly ||
+      !hasMap ||
       !mapSearchParams
     )
       return
@@ -258,27 +207,27 @@ export function HomePage() {
       current = false
       window.clearTimeout(timer)
     }
-  }, [citiesSource, source, mapOnly, mapSearchParams, mapSearchKey, mapResultLimit])
+  }, [citiesSource, source, hasMap, mapSearchParams, mapSearchKey, mapResultLimit])
 
-  const mapSearchCurrent = mapOnly && remoteNearby?.key === mapSearchKey
+  const mapSearchCurrent = hasMap && remoteNearby?.key === mapSearchKey
   const mapListings = mapSearchCurrent
     ? remoteNearby.listings
     : EMPTY_LISTINGS
   const nearby = React.useMemo(
     () =>
-      mapOnly
+      hasMap
         ? searchOrigin
           ? nearbyListings(mapListings, searchOrigin, radius)
           : []
-        : localNearby,
-    [mapOnly, mapListings, localNearby, searchOrigin, radius]
+        : [],
+    [hasMap, mapListings, searchOrigin, radius]
   )
-  const nearbyTotal = mapOnly
+  const nearbyTotal = hasMap
     ? mapSearchCurrent
       ? remoteNearby.total
       : 0
-    : localNearby.length
-  const nearbyLoading = Boolean(mapOnly && mapSearchParams && !mapSearchCurrent)
+    : 0
+  const nearbyLoading = Boolean(hasMap && mapSearchParams && !mapSearchCurrent)
   const nearbyFailed = Boolean(mapSearchCurrent && remoteNearby.failed)
 
   const densityParams = React.useMemo(
@@ -296,7 +245,7 @@ export function HomePage() {
     failed: boolean
   } | null>(null)
   React.useEffect(() => {
-    if (citiesSource === "loading" || source === "loading" || !mapOnly) return
+    if (citiesSource === "loading" || source === "loading" || !hasMap) return
     let current = true
     const timer = window.setTimeout(() => {
       getListingDensity(densityParams).then(
@@ -312,15 +261,15 @@ export function HomePage() {
       current = false
       window.clearTimeout(timer)
     }
-  }, [citiesSource, source, mapOnly, densityParams, densityKey])
-  const heatmapPoints = mapOnly
+  }, [citiesSource, source, hasMap, densityParams, densityKey])
+  const heatmapPoints = hasMap
     ? densityResult?.key === densityKey
       ? densityResult.items
       : []
     : null
-  const heatmapLoading = Boolean(mapOnly && densityResult?.key !== densityKey)
+  const heatmapLoading = Boolean(hasMap && densityResult?.key !== densityKey)
   const heatmapFailed = Boolean(
-    mapOnly && densityResult?.key === densityKey && densityResult.failed
+    hasMap && densityResult?.key === densityKey && densityResult.failed
   )
   const listingSearch = React.useMemo<ListingSearchParams | null>(() => {
     if (!mapSearchParams) return null
@@ -332,6 +281,75 @@ export function HomePage() {
       sort: "newest",
     }
   }, [mapSearchParams, heatmap, cityId, categoryFilter, query])
+
+  const feedParams = React.useMemo<ListingSearchParams | null>(() => {
+    if (!cityId) return null
+    const params: ListingSearchParams = {
+      city: cityId,
+      category: categoryFilter || undefined,
+      query: query || undefined,
+      sort: "newest",
+    }
+    if (distance !== "any" && searchOrigin) {
+      params.lat = searchOrigin[1]
+      params.lng = searchOrigin[0]
+      params.radiusKm = distance === "d5" ? 5 : 10
+    }
+    return params
+  }, [cityId, categoryFilter, query, distance, searchOrigin])
+  const feedKey = JSON.stringify(feedParams)
+  const [feed, setFeed] = React.useState<{
+    key: string
+    items: ListingConfig[]
+    total: number
+    nextOffset: number | null
+    loading: boolean
+    loadingMore: boolean
+    failed: boolean
+  } | null>(null)
+  const currentFeed = feed?.key === feedKey ? feed : null
+
+  React.useEffect(() => {
+    if (citiesSource === "loading" || source === "loading" || !hasFeed || !feedParams) return
+    let current = true
+    const timer = window.setTimeout(() => {
+      setFeed({ key: feedKey, items: [], total: 0, nextOffset: null, loading: true, loadingMore: false, failed: false })
+      searchPublishedListingPage({ ...feedParams, limit: 24, offset: 0 }).then(
+        (page) => {
+          if (current) setFeed({
+            key: feedKey,
+            items: page.items.map(fromPublishedListing),
+            total: page.total,
+            nextOffset: page.next_offset,
+            loading: false,
+            loadingMore: false,
+            failed: false,
+          })
+        },
+        () => {
+          if (current) setFeed({ key: feedKey, items: [], total: 0, nextOffset: null, loading: false, loadingMore: false, failed: true })
+        }
+      )
+    }, 160)
+    return () => { current = false; window.clearTimeout(timer) }
+  }, [citiesSource, source, hasFeed, feedParams, feedKey])
+
+  const loadMoreFeed = React.useCallback(() => {
+    if (!currentFeed || currentFeed.nextOffset === null || currentFeed.loadingMore) return
+    const offset = currentFeed.nextOffset
+    setFeed({ ...currentFeed, loadingMore: true })
+    searchPublishedListingPage({ ...feedParams!, limit: 24, offset }).then(
+      (page) => setFeed((latest) => latest?.key === feedKey ? {
+        ...latest,
+        items: [...latest.items, ...page.items.map(fromPublishedListing)],
+        total: page.total,
+        nextOffset: page.next_offset,
+        loadingMore: false,
+      } : latest),
+      () => setFeed((latest) => latest?.key === feedKey ? { ...latest, loadingMore: false, failed: true } : latest)
+    )
+  }, [currentFeed, feedParams, feedKey])
+  const visibleListings = currentFeed?.items ?? EMPTY_LISTINGS
 
   const [floatingSearch, setFloatingSearch] = React.useState<HTMLDivElement | null>(null)
   const [headerSearchOutOfView, setHeaderSearchOutOfView] =
@@ -356,7 +374,6 @@ export function HomePage() {
     categories: categoryCatalog.categories,
     locale,
     tileUrl,
-    cityListings,
     nearby,
     nearbyTotal,
     nearbyLoading,
@@ -376,7 +393,13 @@ export function HomePage() {
     filteredListings,
     mapResults,
     setMapResults,
-    visibleListings: filteredListings,
+    visibleListings,
+    feedTotal: currentFeed?.total ?? 0,
+    feedLoading: hasFeed && !currentFeed && Boolean(feedParams),
+    feedLoadingMore: currentFeed?.loadingMore ?? false,
+    feedFailed: currentFeed?.failed ?? false,
+    feedHasMore: currentFeed?.nextOffset !== null && currentFeed?.nextOffset !== undefined,
+    loadMoreFeed,
     searchQuery,
     setSearchQuery,
     category,
@@ -471,16 +494,6 @@ export function HomePage() {
                 : "webListing.mapNoCity"
             )}
           </p>
-        )}
-        {currentFeed?.failed && (
-          <Alert
-            variant="destructive"
-            className={
-              mapOnly ? "absolute inset-x-3 bottom-20 z-20 w-auto" : undefined
-            }
-          >
-            <AlertDescription>{t("webListing.loadErrorFeed")}</AlertDescription>
-          </Alert>
         )}
         {blocks.map((block) => (
           <PageBlock key={block.id} block={block} ctx={ctx} />

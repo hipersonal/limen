@@ -36,8 +36,8 @@ production data was changed.
 | Area | Verified state | Gap, dependency or risk |
 | --- | --- | --- |
 | Goods listings | Create, edit, publish/hide, photos, tags, city and approximate location work through the API and web. | Model is a single `Listing`; service/request/capability types are not represented. |
-| Search and scale | Legacy `GET /api/listings` filters city/category and accepts `limit`/`offset` (max 50); a new paginated search and aggregate heatmap API exist. | The map-only layout and Explorer use the new APIs. Other layouts still load the full catalogue; total-result performance is unmeasured. |
-| Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map search supports distance and approximate zones. | Radius matching runs in the browser after full feed download. Performance at large catalogues is unmeasured. No PostGIS dependency is justified yet. |
+| Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. | Category tag aggregation scans published tag JSON; query-count and large-catalog performance are unmeasured. |
+| Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | Performance at large catalogues is unmeasured. No PostGIS dependency is justified yet. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require an active configured slug. Existing category slugs are preserved by the migration. | The web now consumes the public category API. Tags remain up to eight slug strings in JSON; multi-category assignment and a normalized tag taxonomy are still absent. |
 | Money and barter | Listings allow cash, barter or both; price and descriptive barter text are stored. Private messages and replies work. | No offer/counter-offer state, offered listing, bilateral confirmation, transaction history or ratings. A message reply is not a durable conversation/transaction model. |
 | Direct/reverse push | No demand, capability, matching or notification model exists. | Depends on demand/capability records, configurable opt-in, deterministic matching, delivery history, deduplication and rate/frequency policies. No external push provider is needed for an initial in-app inbox. |
@@ -69,11 +69,12 @@ must include an end-to-end user flow before it is called complete.
 1. **Restore a clean quality baseline.** Fix the existing Ruff errors and add
    regression coverage for the account-owned saved map center.
 2. **Server-side marketplace search.** The typed, backward-compatible search,
-   index and aggregate-density APIs now power the map-only map and Explorer.
-   Keep the legacy list API for older clients. Remaining work: remove full-feed
-   reads from non-map-only layouts where possible, then add query-count and
-   reproducible scale checks before claiming catalogue scalability.
-3. **Persistent category taxonomy.** Implemented in the current worktree as a
+   index and aggregate-density APIs power map search and Explorer. Homepage
+   feeds now page on the server across layouts; category tag directories use
+   real API aggregates. Keep the legacy list API for older clients. Remaining
+   work: query-count and reproducible scale checks before claiming catalogue
+   scalability.
+3. **Persistent category taxonomy.** Implemented and checkpointed as a
    per-instance catalogue with operator controls, safe inactive state for
    existing listing slugs and web category filters. Multi-category listing
    relationships remain future domain work; this increment deliberately keeps
@@ -173,8 +174,8 @@ must include an end-to-end user flow before it is called complete.
   by the selected radius's map display cap), uses server totals for result
   counts, and opens the Explorer on server-paginated search. The heatmap uses
   aggregate points. Explorer refinement, sort and page-size controls are
-  server-backed; area-specific map results keep their local scope. Other
-  layouts still load full feed pages for their directory blocks.
+  server-backed; area-specific map results keep their local scope. The next
+  increment replaced full-feed reads in the other homepage layouts.
 - Search treats whitespace-separated terms as AND across searchable fields,
   preserving the Explorer's previous refinement semantics.
 - Focused API tests cover density aggregation, multi-term refinement and larger
@@ -221,6 +222,28 @@ must include an end-to-end user flow before it is called complete.
 - No production or staging database was migrated. Deployments must apply
   `listings.0004_listingcategory` before serving these clients.
 
+### 4. Paginate all homepage feeds and source directory tags from the API
+
+- Replaced the non-map homepage's complete catalogue request and browser-side
+  text/radius filtering with 24-item server-search pages and a working “load
+  more” action. City, category, text, and 5/10 km filters are sent to the API;
+  “any” leaves the radius unbounded. Loading, empty and failure states are
+  visible in the feed.
+- Map search and heatmap fetches now run in any published layout containing a
+  map, not only the map-only preset.
+- The category directory receives real tags aggregated from published rows
+  by the taxonomy endpoint, ranked by frequency. Unpublished listings do not
+  contribute. This avoids downloading listing records just to render tags.
+- Added API coverage for tag ranking and exclusion of unpublished tags.
+- Verification: all 253 API tests pass, including published tag aggregation
+  and hidden-listing exclusion. Ruff, Django system checks and migration
+  consistency pass. Web typecheck, ESLint and production build pass; UI tests
+  pass (24). OpenAPI and the generated Dart client were refreshed from the
+  running Django schema (53 models, 53 operations). Flutter/Dart analysis and
+  PostgreSQL checks were not available. The existing large MapLibre chunk
+  warning remains. No migration was needed and no staging/production state
+  was changed.
+
 ## Current blockers
 
 No technical blocker prevents work. Product policy is still needed before
@@ -230,8 +253,6 @@ behavior. Work on independent, reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Commit the verified category taxonomy increment locally. Then migrate the
-remaining non-map-only homepage blocks away from full-catalog downloads while
-preserving real tag-directory and feed behavior. Follow with demand/capability
-records and deterministic opportunity matching, the next product differentiator
-that can be implemented without choosing external notification policy.
+Checkpoint the verified homepage pagination and category-tag aggregate
+increment locally. Next, model demand/capability and deterministic opportunity
+matching without choosing external notification policy.

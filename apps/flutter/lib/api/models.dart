@@ -880,6 +880,7 @@ class ListingCategoryOut {
     required this.position,
     required this.isActive,
     required this.listingCount,
+    required this.tags,
   });
 
   final String slug;
@@ -889,6 +890,7 @@ class ListingCategoryOut {
   final int position;
   final bool isActive;
   final int listingCount;
+  final List<String> tags;
 
   factory ListingCategoryOut.fromJson(Map<String, dynamic> json) => ListingCategoryOut(
         slug: json['slug'] as String,
@@ -898,6 +900,7 @@ class ListingCategoryOut {
         position: json['position'] as int,
         isActive: json['is_active'] as bool,
         listingCount: json['listing_count'] as int,
+        tags: (json['tags'] as List<dynamic>).map((e) => e as String).toList(),
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -908,6 +911,7 @@ class ListingCategoryOut {
         'position': position,
         'is_active': isActive,
         'listing_count': listingCount,
+        'tags': tags.map((e) => e).toList(),
       };
 }
 

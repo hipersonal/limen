@@ -63,7 +63,7 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `GET /listings` | Backward-compatible public published feed. Filter by `city` and `category`, and use `limit` (maximum 50) and `offset`. Returns a bare list. |
 | `GET /market/listings` | Public search with `city`, `category`, `query`, `mode`, optional `lat`/`lng`/`radius_km`, `sort`, `limit` and `offset`. Returns `items`, `total`, and stable next-page metadata. Page size is at most 200 and radius at most 50 km. Radius matches use the same approximate grid centers exposed publicly. |
 | `GET /market/listing-density` | Public city/category/text-filtered heatmap points aggregated into the same approximate grid cells used in listing responses. Returns a count per public cell without individual listing records or exact coordinates. |
-| `GET /market/categories` | Active instance categories with real published-listing counts. |
+| `GET /market/categories` | Active instance categories with real published-listing counts and tags ranked by the number of published listings carrying each tag. Hidden listings do not contribute. |
 | `GET/PUT /market/categories/admin` | Superuser category catalogue, including inactive entries. Saving replaces active state and ordering; omitted slugs become inactive. |
 | `GET /listings/{id}` and `GET /listings/{id}/images/{image_id}` | Public detail and versioned photos for published records. |
 | `POST /listings` | Authenticated creation with multipart fields and up to six photos. |
@@ -93,9 +93,10 @@ center in Python so SQLite and PostgreSQL return the same privacy-preserving
 results. The response page is bounded, but a dense 50 km search can still
 require evaluating many bounding-box candidates; measure that path before
 raising radius limits or adding database-specific geo infrastructure. The web
-map-only layout now uses this search for radius results and the Explorer;
-other layouts still load the full city feed to support their category and
-listing blocks.
+homepage feeds use this search in every layout and request 24 newest results
+per page. Their optional 5/10 km radius is evaluated by the same server query.
+The map can use the same search in a composed layout, not only when it fills
+the whole page.
 `GET /market/listing-density` is an aggregate read for map heatmaps. It scans
 matching coordinate pairs in the application to apply the shared grid
 rounding, then sends only cell centers and counts to the client. Benchmark this
@@ -107,7 +108,10 @@ existing web categories and any slugs already present in listings. Publication
 accepts only active categories. Deactivation preserves the slug on existing
 records, and owners may still edit a listing without changing its inactive
 category. The authenticated admin endpoint keeps configuration local to each
-instance, and refuses to save a catalogue with no active categories.
+instance, and refuses to save a catalogue with no active categories. Category
+tag aggregates are read from published listings' JSON tag fields; this narrow
+scan avoids transferring listing details but should be benchmarked as the
+catalogue grows.
 
 ## Adding an endpoint
 

@@ -35,6 +35,7 @@
   },
   "home": {
     "feedHeading": "What's around",
+    "loadMore": "Load more",
     "feedSubheading": "What's on offer around the corner",
     "categoriesHeading": "Categories",
     "publishCta": "Post something nearby",
