@@ -53,7 +53,10 @@ before you start.
   distinguish cash, barter or either, and matching respects overlap. New needs
   match compatible published goods/service listings and explicit capacities.
   Matching has a reproducible 3,000-listing fan-out benchmark; PostgreSQL
-  results remain pending. No external push channel is used.
+  results remain pending. The two opportunity-notice endpoints currently
+  return only the first 100 notices each; the web client loads each list once,
+  so older notices need server-side pagination. No external push channel is
+  used.
 - **Community invitations**: members can issue a configured number of
   single-use invitation links per rolling 30-day window. The system records
   inviter and redeemer, lets inviters revoke pending links and keeps member

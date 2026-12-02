@@ -1944,3 +1944,24 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   performance. PostgreSQL 16 CI remains the authoritative runtime check; no
   local server/container is available, and CI has not been triggered for the
   fork review branch.
+
+### 81. Trace the in-app opportunity inbox's delivery and retrieval path
+
+- Confirmed that `GET /api/market/opportunities` and `GET /api/market/offers`
+  each return a hard-coded first 100 rows. The web client fetches each array
+  once, merges them chronologically and has no continuation control. Read
+  acknowledgements do not remove rows, so after enough deliveries older
+  notices remain stored but are inaccessible through these list routes. The
+  daily delivery cap limits arrival rate, not lifetime inbox size.
+- Read-only `EXPLAIN QUERY PLAN` against staging's SQLite schema showed the
+  existing `(recipient, delivered_at, created_at)` index selected for pending
+  delivery and delivered inbox filtering, primary-key lookup for matched
+  needs/listings, and existing forward/reverse member-block indexes. The
+  delivered inbox plan uses a temporary B-tree for ordering. Staging currently
+  has no opportunity notices, so this verifies query shape/index selection,
+  not runtime at scale.
+- No records were selected or changed. The next inbox increment should add
+  stable server-side continuation across both notice sources, preserve merged
+  chronological order and read state, and test a recipient with more than 100
+  notices. It changes the **Oportunidades** interaction, so it should follow
+  the owner's staging review of the current UI-inventory route.
