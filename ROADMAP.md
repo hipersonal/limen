@@ -26,7 +26,9 @@ before you start.
   names.
 - **Flutter public browsing**: its home feed now uses the instance's paginated
   listing search, category, listing-type and submitted text filters, photos
-  and public listing detail. The API now has revocable member bearer tokens;
+  and public listing detail. Feed cards and detail resolve every assigned
+  category through the connected instance's catalogue. The API now has
+  revocable member bearer tokens;
   the Flutter app does not yet persist or send them, so map result markers and
   private/member actions remain unavailable there.
 - **Publishing a listing**: a signed-in user posts a listing with up to six

@@ -23,6 +23,9 @@ reads those before merging a release tag (see
   matches category slugs and names. Writes are capped at ten categories and
   validate their active slugs in one database query. Apply
   `listings.0024_listing_categories` to backfill existing primary categories.
+  The Flutter public feed and detail screen also resolve and display secondary
+  category labels, falling back to stable slugs when the instance catalogue is
+  unavailable.
 
 - Category tag totals now use a normalized relational index and database
   aggregation instead of scanning published listing JSON. The JSON field and

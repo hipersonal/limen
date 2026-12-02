@@ -44,7 +44,7 @@ production data was changed.
 | Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Members can silence/un-silence other members to stop direct contact and push notices. Listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. | Appeals, member/profile reporting, waitlist, transaction reputation and trust levels are absent. Proxy address attribution depends on `LIMEN_TRUSTED_PROXY_CIDRS`; PostgreSQL concurrency is not yet verified. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
-| Mobile and channels | Flutter has server discovery, branding, layouts, map and a publishing wizard. OpenAPI now exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
+| Mobile and channels | Flutter has server discovery, branding, layouts, map, a publishing wizard, public paginated browsing and detail. Its feed and detail now resolve all assigned category labels from the instance catalog, with slug fallback. OpenAPI exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
 | Operations and quality | Django and UI tests run in CI; migrations are checked. Matching query-count fixtures cover 250 interests. Auth throttles and token cleanup use the application database. A PostgreSQL 16 CI job runs the API suite, spatial benchmark and 3,000-listing opportunity fan-out benchmark. | The PostgreSQL job has not been verified from this checkout. Local performance evidence is SQLite only, with no real deployment latency or runtime metrics. Media bytes in the DB increase backup and database costs. |
 
 ### Baseline note
@@ -1057,3 +1057,15 @@ unverified.
   CI and the Flutter SDK are available. Meanwhile, continue with independent
   web/API increments whose requirements and verification can be completed in
   this environment; do not treat the missing tools as evidence of a pass.
+
+### 38. Surface configured secondary categories in Flutter browsing
+
+- Added a shared Flutter category-badge widget that resolves category slugs
+  against the connected instance's configured, localized taxonomy. Listing
+  cards and public detail show up to three labels and a tooltip listing any
+  remaining categories. If catalogue loading fails, stable slugs remain
+  visible rather than hiding category information.
+- Added widget coverage for localized labels, overflow disclosure and the
+  offline slug fallback. Flutter/Dart are absent in this environment, so the
+  test and analyzer could not be run here; this increment is not reported as
+  runtime-verified. The web build and ESLint checks from section 37 still pass.

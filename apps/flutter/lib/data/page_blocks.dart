@@ -29,18 +29,17 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../api/dio_provider.dart';
 import '../api/models.dart';
+import '../features/listing/listing_category_badges.dart';
+import '../features/map/map_view.dart';
+import '../l10n/app_localizations.dart';
 import '../state/server_connection.dart';
 import '../theme/tokens.dart';
-
-import '../api/models.dart';
-import '../features/map/map_view.dart';
 import '../ui/ui.dart';
-import '../l10n/app_localizations.dart';
 import 'categories.dart';
 import 'cities.dart';
 
@@ -552,6 +551,11 @@ class _ListingFeedCard extends StatelessWidget {
                 Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: LimenType.headingSmall),
                 if (!compact && item.description.isNotEmpty)
                   Text(item.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: LimenType.bodySmall),
+                ListingCategoryBadges(
+                  slugs: item.categories?.isNotEmpty == true
+                      ? item.categories!
+                      : [item.category],
+                ),
                 Wrap(
                   spacing: LimenSpacing.s2,
                   runSpacing: LimenSpacing.s1,

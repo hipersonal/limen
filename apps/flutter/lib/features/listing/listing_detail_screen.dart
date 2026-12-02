@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/server_connection.dart';
 import '../../theme/tokens.dart';
 import '../../ui/ui.dart';
+import 'listing_category_badges.dart';
 
 /// Public listing detail. Member actions wait for a mobile authentication
 /// contract; this screen intentionally only displays public listing fields.
@@ -113,6 +114,12 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                     Text(listing.title, style: LimenType.headingLarge),
                     SizedBox(height: LimenSpacing.s1),
                     Text(l.listingPostedBy(listing.author), style: LimenType.bodyMedium.copyWith(color: scheme.onSurfaceVariant)),
+                    SizedBox(height: LimenSpacing.s2),
+                    ListingCategoryBadges(
+                      slugs: listing.categories?.isNotEmpty == true
+                          ? listing.categories!
+                          : [listing.category],
+                    ),
                     SizedBox(height: LimenSpacing.s3),
                     Wrap(
                       spacing: LimenSpacing.s2,
