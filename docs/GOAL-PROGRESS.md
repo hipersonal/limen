@@ -1179,3 +1179,16 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   server/client. After the staging UI review, the next technical step is to
   obtain PostgreSQL CI evidence for these queries before adding database
   indexes or a text-search dependency.
+
+### 44. Compact unread-message badge
+
+- Following the owner's staging review, reduced the header badge's minimum
+  size from 20 px to 16 px and set the digits to white. Count and read behavior
+  are unchanged.
+- Web ESLint and production build passed; the existing large MapLibre chunk
+  warning remains. Staging's webroot was backed up at
+  `/srv/limen/backups/20261202-135554-compact-unread-badge/`, new hashed assets
+  were copied before `index.html`, and the public home and bundle returned
+  HTTP 200. The bundle contains the 16 px minimum and white digit styles.
+  Browser review of the size/color tweak is pending. Flutter remains paused;
+  no API or database change is part of this adjustment.
