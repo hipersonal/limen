@@ -18,7 +18,8 @@ reads those before merging a release tag (see
   `category` remains the primary slug for older clients; `categories` is now
   returned by listing APIs and accepted as repeated multipart fields when
   publishing or editing. Filters, category counts, tag totals and deterministic
-  opportunity matching include secondary categories. Apply migration
+  opportunity matching include secondary categories. Writes are capped at ten
+  categories and validate their active slugs in one database query. Apply
   `listings.0024_listing_categories` to backfill existing primary categories.
 
 - Category tag totals now use a normalized relational index and database

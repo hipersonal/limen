@@ -332,6 +332,35 @@ class CreateListingTests(TestCase):
             {"food", "pets"},
         )
 
+    def test_secondary_categories_are_validated_and_bounded(self):
+        invalid = self.post(
+            form(category="food", categories=["food", "not-configured"])
+        )
+        self.assertEqual(invalid.status_code, 400)
+        self.assertEqual(invalid.json(), {"detail": "invalid_category"})
+
+        too_many = self.post(
+            form(
+                category="food",
+                categories=[
+                    "food",
+                    "pets",
+                    "garden",
+                    "clothing",
+                    "home",
+                    "tech",
+                    "services",
+                    "goods",
+                    "trueque",
+                    "jobs",
+                    "other",
+                ],
+            )
+        )
+        self.assertEqual(too_many.status_code, 400)
+        self.assertEqual(too_many.json(), {"detail": "too_many_categories"})
+        self.assertEqual(Listing.objects.count(), 0)
+
     def test_publishes_a_service_and_preserves_the_legacy_goods_default(self):
         response = self.post(
             form(

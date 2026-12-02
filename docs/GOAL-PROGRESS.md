@@ -989,6 +989,19 @@ reversible foundations continues meanwhile.
   generator mode were used instead. Flutter/Dart SDK is unavailable, so no
   Dart analyzer run is claimed.
 
+### 35. Bound multi-category validation work
+
+- Category input is rejected above ten submitted values before any taxonomy
+  lookup. Slug syntax is checked in memory, then all categories are checked
+  against the active taxonomy in one query instead of one query per slug.
+  Existing saved inactive assignments remain valid on an edit that preserves
+  them; a new inactive/unknown category is still rejected.
+- Added API coverage for unknown secondary categories and the size limit.
+  Verification: all 338 API tests passed (332 run, 6 expected skips), along
+  with targeted publishing/edit tests, Ruff, formatting, migration checks and
+  Django system checks. This touches neither the schema nor any external
+  database.
+
 ## Next concrete objective
 
 Flutter and Dart are not installed in this working environment, so mobile

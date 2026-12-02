@@ -324,8 +324,8 @@ The API contract is `/api/openapi.json`. Two clients depend on it:
 
 Listings keep `category` as their primary category for compatibility and also
 return `categories`, the complete list of configured category slugs. Multipart
-publish/edit requests may send repeated `categories` fields. Older clients may
-omit that field; edits then preserve the saved assignments.
+publish/edit requests may send up to ten repeated `categories` fields. Older
+clients may omit that field; edits then preserve the saved assignments.
 
 ## Commands you will want
 

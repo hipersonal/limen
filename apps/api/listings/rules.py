@@ -44,32 +44,29 @@ def clean(
         raise ListingError("invalid_listing_kind")
 
     category = payload.category.strip()
-    category_exists = ListingCategory.objects.filter(
-        slug=category, is_active=True
-    ).exists()
-    if (
-        not category
-        or len(category) > 40
-        or not _SLUG.match(category)
-        or (not category_exists and not allow_inactive_category)
-    ):
+    if not category or len(category) > 40 or not _SLUG.match(category):
         raise ListingError("invalid_category")
 
+    allowed_inactive_categories = allowed_inactive_categories or set()
     submitted_categories = payload.categories
     if submitted_categories is None:
         submitted_categories = sorted(allowed_inactive_categories or {category})
+    if len(submitted_categories) > 10:
+        raise ListingError("too_many_categories")
     categories = list(
         dict.fromkeys([category, *(value.strip() for value in submitted_categories)])
     )
     if len(categories) > 10:
         raise ListingError("too_many_categories")
-    allowed_inactive_categories = allowed_inactive_categories or set()
+    if any(not slug or len(slug) > 40 or not _SLUG.match(slug) for slug in categories):
+        raise ListingError("invalid_category")
+    active_categories = set(
+        ListingCategory.objects.filter(slug__in=categories, is_active=True).values_list(
+            "slug", flat=True
+        )
+    )
     for slug in categories:
-        if not slug or len(slug) > 40 or not _SLUG.match(slug):
-            raise ListingError("invalid_category")
-        if not ListingCategory.objects.filter(
-            slug=slug, is_active=True
-        ).exists() and not (
+        if slug not in active_categories and not (
             (allow_inactive_category and slug == category)
             or slug in allowed_inactive_categories
         ):
