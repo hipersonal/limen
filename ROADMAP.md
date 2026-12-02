@@ -141,6 +141,9 @@ with six SQL queries. PostgreSQL CI still needs to confirm this query plan.
 Offer-to-need notification fan-out uses bounded batches and filters blocks in
 SQL: the local 3,000-need fixture created 3,000 notices in 41 statements,
 versus up to 12,000 statements in the former per-need path.
+Opt-in direct-offer interests now have a separately backfilled tag projection;
+matching prunes 3,000 synthetic interests to 150 candidates across 150 members
+in four SQL queries. Both indexes keep the existing JSON API shape.
 Radius search narrows candidates with ordinary latitude/longitude columns,
 then computes distances against approximate public positions. Category
 configuration is stored in the instance database. The 3,000-row benchmark

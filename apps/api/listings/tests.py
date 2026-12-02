@@ -8,7 +8,7 @@ from unittest import skipUnless
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
-from django.test import Client, TestCase, override_settings, tag
+from django.test import Client, TestCase, TransactionTestCase, override_settings, tag
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from PIL import Image
@@ -27,6 +27,7 @@ from .models import (
     ListingReport,
     ListingTag,
     MarketInterest,
+    MarketInterestTag,
     MarketNeed,
     MemberCapacity,
     OpportunityMessage,
@@ -54,6 +55,52 @@ def form(**overrides):
     }
     base.update(overrides)
     return base
+
+
+class MarketInterestTagMigrationTests(TransactionTestCase):
+    def test_migration_backfills_distinct_valid_tags_and_preserves_json(self):
+        from django.db.migrations.executor import MigrationExecutor
+
+        migrate_from = ("listings", "0021_listingtag")
+        migrate_to = ("listings", "0022_marketinteresttag")
+        MigrationExecutor(connection).migrate([migrate_from])
+        try:
+            old_apps = (
+                MigrationExecutor(connection).loader.project_state([migrate_from]).apps
+            )
+            old_interest_model = old_apps.get_model("listings", "MarketInterest")
+            owner = User.objects.create_user(
+                "interest-migration", "interest-migration@example.test"
+            )
+            interest = old_interest_model.objects.create(
+                owner_id=owner.pk,
+                kind="goods",
+                category="food",
+                tags=["flour", "flour", {"malformed": "entry"}, ""],
+                city="example",
+            )
+
+            MigrationExecutor(connection).migrate([migrate_to])
+            new_apps = (
+                MigrationExecutor(connection).loader.project_state([migrate_to]).apps
+            )
+            new_interest_model = new_apps.get_model("listings", "MarketInterest")
+            new_tag_model = new_apps.get_model("listings", "MarketInterestTag")
+            migrated = new_interest_model.objects.get(pk=interest.pk)
+
+            self.assertEqual(
+                migrated.tags, ["flour", "flour", {"malformed": "entry"}, ""]
+            )
+            self.assertEqual(
+                list(
+                    new_tag_model.objects.filter(interest_id=interest.pk).values_list(
+                        "tag", flat=True
+                    )
+                ),
+                ["flour"],
+            )
+        finally:
+            MigrationExecutor(connection).migrate([migrate_to])
 
 
 class ImageProcessingTests(TestCase):
@@ -889,6 +936,78 @@ class OpportunityMatchingScaleTests(TestCase):
             f" sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
         )
 
+    def test_offer_interests_use_tag_index_at_community_scale(self):
+        supplier = User.objects.create_user(
+            "interest-scale-supplier", "interest-supplier@example.test"
+        )
+        listing = Listing.objects.create(
+            owner=supplier,
+            title="Flour offer",
+            category="food",
+            tags=["flour"],
+            mode=Listing.Mode.PESOS,
+            price="100",
+            availability=Listing.Availability.NOW,
+            city="example",
+        )
+        members = User.objects.bulk_create(
+            [
+                User(
+                    username=f"interest-member-{member}",
+                    email=f"interest-member-{member}@example.test",
+                    password="!",
+                )
+                for member in range(150)
+            ],
+            batch_size=500,
+        )
+        OpportunityPreference.objects.bulk_create(
+            [
+                OpportunityPreference(user=member, receive_offers=True)
+                for member in members
+            ],
+            batch_size=500,
+        )
+        interests = [
+            MarketInterest(
+                owner=member,
+                kind=MarketInterest.Kind.GOODS,
+                category="food",
+                tags=["flour"] if index == 0 else ["rice"],
+                city="example",
+            )
+            for member in members
+            for index in range(20)
+        ]
+        MarketInterest.objects.bulk_create(interests, batch_size=500)
+        MarketInterestTag.objects.bulk_create(
+            MarketInterestTag(interest=interest, tag=interest.tags[0])
+            for interest in interests
+        )
+
+        candidate_count = matching._interest_candidates(listing).count()
+        self.assertEqual(candidate_count, 150)
+        started = perf_counter()
+        with CaptureQueriesContext(connection) as queries:
+            created = matching.notify_listing_interests(listing)
+        elapsed_ms = (perf_counter() - started) * 1_000
+
+        self.assertEqual(created, 150)
+        self.assertEqual(OpportunityNotice.objects.filter(listing=listing).count(), 150)
+        self.assertLessEqual(len(queries), 4, f"observed {len(queries)} queries")
+        self.assertTrue(
+            any(
+                "listings_marketinteresttag" in query["sql"].lower()
+                for query in queries
+            )
+        )
+        self.assertEqual(matching.notify_listing_interests(listing), 0)
+        print(
+            "PERF offer_interest_matching"
+            f" backend={connection.vendor} interests=3000 candidates={candidate_count}"
+            f" recipients=150 sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
+        )
+
 
 class DeleteListingTests(TestCase):
     def setUp(self):
@@ -1476,6 +1595,56 @@ class OpportunityMatchingTests(TestCase):
         self.listing.lng = original_lng
         self.listing.save(update_fields=["lng"])
         self.assertEqual(matching.notify_listing_interests(self.listing), 1)
+
+    def test_offer_interest_candidates_use_the_tag_index_and_keep_untagged(self):
+        OpportunityPreference.objects.create(user=self.requester, receive_offers=True)
+        matching_interest = MarketInterest.objects.create(
+            owner=self.requester,
+            kind=Listing.Kind.GOODS,
+            category="food",
+            tags=["rice"],
+            city=self.listing.city,
+            lng=self.need.lng,
+            lat=self.need.lat,
+            radius_km=1,
+        )
+        MarketInterest.objects.create(
+            owner=self.requester,
+            kind=Listing.Kind.GOODS,
+            category="food",
+            tags=["rice"],
+            city=self.listing.city,
+        )
+        untagged_interest = MarketInterest.objects.create(
+            owner=self.requester,
+            kind=Listing.Kind.GOODS,
+            category="food",
+            tags=[],
+            city=self.listing.city,
+        )
+        matching_interest.tags = ["flour"]
+        matching_interest.save(update_fields=["tags"])
+        self.assertEqual(
+            set(matching_interest.tag_index.values_list("tag", flat=True)), {"flour"}
+        )
+
+        with CaptureQueriesContext(connection) as queries:
+            self.assertEqual(matching._interest_candidates(self.listing).count(), 2)
+            created = matching.notify_listing_interests(self.listing)
+
+        self.assertEqual(created, 1)
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                listing=self.listing, recipient=self.requester
+            ).exists()
+        )
+        self.assertTrue(
+            any(
+                "listings_marketinteresttag" in query["sql"].lower()
+                for query in queries
+            )
+        )
+        self.assertFalse(untagged_interest.tag_index.exists())
 
     def test_offer_matching_query_count_stays_bounded_with_many_interests(self):
         """A representative fixture guards against one query per subscriber."""

@@ -127,7 +127,8 @@ def update_listing_tag_index(listing_id: int, tags: list[str]) -> None:
         ListingTag.objects.filter(listing_id=listing_id, tag__in=removed).delete()
     if added := desired - existing:
         ListingTag.objects.bulk_create(
-            ListingTag(listing_id=listing_id, tag=tag) for tag in added
+            (ListingTag(listing_id=listing_id, tag=tag) for tag in added),
+            ignore_conflicts=True,
         )
 
 
@@ -681,6 +682,66 @@ class MarketInterest(models.Model):
 
     def __str__(self):
         return f"{self.kind} interest: {self.category} ({self.owner_id})"
+
+
+class MarketInterestTag(models.Model):
+    """Relational index derived from MarketInterest.tags for matching."""
+
+    interest = models.ForeignKey(
+        MarketInterest, on_delete=models.CASCADE, related_name="tag_index"
+    )
+    tag = models.SlugField(max_length=30)
+
+    class Meta:
+        ordering = ["tag", "interest_id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["interest", "tag"], name="unique_interest_tag_pair"
+            )
+        ]
+        indexes = [
+            models.Index(fields=["tag", "interest"], name="interesttag_lookup_idx")
+        ]
+
+    def __str__(self):
+        return f"{self.tag} on interest {self.interest_id}"
+
+
+def update_market_interest_tag_index(interest_id: int, tags: list[str]) -> None:
+    """Synchronize the query-optimized index with the private JSON tags."""
+    desired = (
+        {tag for tag in tags if isinstance(tag, str) and 1 <= len(tag) <= 30}
+        if isinstance(tags, list)
+        else set()
+    )
+    existing = set(
+        MarketInterestTag.objects.filter(interest_id=interest_id).values_list(
+            "tag", flat=True
+        )
+    )
+    if removed := existing - desired:
+        MarketInterestTag.objects.filter(
+            interest_id=interest_id, tag__in=removed
+        ).delete()
+    if added := desired - existing:
+        MarketInterestTag.objects.bulk_create(
+            (MarketInterestTag(interest_id=interest_id, tag=tag) for tag in added),
+            ignore_conflicts=True,
+        )
+
+
+def _sync_market_interest_tag_index(
+    sender, instance, created, update_fields=None, **kwargs
+):
+    if created or update_fields is None or "tags" in update_fields:
+        update_market_interest_tag_index(instance.pk, instance.tags or [])
+
+
+post_save.connect(
+    _sync_market_interest_tag_index,
+    sender=MarketInterest,
+    dispatch_uid="sync_market_interest_tag_index",
+)
 
 
 class OpportunityNotice(models.Model):

@@ -126,7 +126,7 @@ jobs:
           uv run python manage.py test listings.tests.ListingSearchScaleTests
           --keepdb --verbosity 2
 
-      - name: Need matching fan-out benchmark (3,000 listings)
+      - name: Opportunity matching benchmarks (3,000 records)
         env:
           LIMEN_RUN_PERFORMANCE_TESTS: "1"
         run: >-

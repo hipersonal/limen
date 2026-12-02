@@ -22,6 +22,9 @@ reads those before merging a release tag (see
   through that index, while still considering untagged listings.
 - Offer, supplier-opt-in and capacity matching now create notices in bounded
   batches with SQL-side block filtering and idempotent need-recipient pairs.
+- Offer-interest tags now have a normalized, backfilled index so the database
+  can skip incompatible subscriptions before proximity matching. Apply
+  migration `listings.0022_marketinteresttag`.
 - Added member reporting and audited, reversible moderation for private listing
   messages. Hiding a message removes it from participants' inboxes; the
   operator queue exposes only the reported message and minimal context. Apply

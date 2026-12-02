@@ -30,9 +30,12 @@ The migration backfills existing listings and model saves/editor updates keep
 the projection synchronized. Apply pending migrations before serving code that
 queries this table. Reverse matching of member needs uses the same index to
 narrow tagged listing candidates before checking approximate distance; offers
-without tags remain eligible. Offer, supplier-opt-in and capacity fan-out
-collect notices in batches and check member blocks in SQL, avoiding one set of
-database round trips per matched need.
+without tags remain eligible. Offer-interest subscriptions have a matching
+`MarketInterestTag` projection; migration `listings.0022_marketinteresttag`
+backfills it, and saves keep it current. Direct-offer matching narrows tagged
+interests in SQL while preserving untagged interests. Offer, supplier-opt-in
+and capacity fan-out collect notices in batches and check member blocks in
+SQL, avoiding one set of database round trips per matched need.
 
 ## How a request is routed
 
@@ -257,10 +260,10 @@ those sessions, so reserve it for tests of that refusal.
 The opt-in spatial-search benchmark creates 3,000 listings inside Django's
 rollback-only test database, records elapsed time and SQL query count, and
 checks the returned page. It never writes fixtures to the configured instance
-database. `listings.tests.OpportunityMatchingScaleTests` checks both matching
-directions: needs against 3,000 listings, and one offer against 3,000 open
-needs. All three fixtures are opt-in locally with
-`LIMEN_RUN_PERFORMANCE_TESTS=1` and run in the PostgreSQL 16 CI job, whose
+database. `listings.tests.OpportunityMatchingScaleTests` checks matching needs
+against 3,000 listings, one offer against 3,000 open needs, and 3,000 offer
+interests distributed across 150 members. All four fixtures are opt-in locally
+with `LIMEN_RUN_PERFORMANCE_TESTS=1` and run in the PostgreSQL 16 CI job, whose
 workflow also applies migrations to an ephemeral database. The workflow is
 configured coverage; its result for unpushed local commits remains unverified.
 
@@ -281,8 +284,8 @@ a pull request whose models changed without a migration. Beyond that:
   migration keeps working after the code it was written against has changed.
 - **Work on both SQLite and PostgreSQL.** Development and tests default to
   SQLite; Psycopg is available for deployments that choose PostgreSQL
-  (`DATABASE_URL`). The PostgreSQL 16 CI job runs the API suite and the three
-  3,000-row search/matching benchmarks. Check its result for each pushed change;
+  (`DATABASE_URL`). The PostgreSQL 16 CI job runs the API suite and four
+  3,000-row search/matching fixtures. Check its result for each pushed change;
   local SQLite success alone does not prove PostgreSQL compatibility.
 
 ## Configuration

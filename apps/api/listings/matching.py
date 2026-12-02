@@ -270,22 +270,9 @@ def notify_listing_interests(listing: Listing) -> int:
     """Create pending notices for members who opted into matching new offers."""
     if not listing.is_published:
         return 0
-    blocks_between = MemberBlock.objects.filter(
-        Q(blocker_id=listing.owner_id, blocked_id=OuterRef("owner_id"))
-        | Q(blocked_id=listing.owner_id, blocker_id=OuterRef("owner_id"))
-    )
-    interests = MarketInterest.objects.filter(
-        owner__opportunity_preferences__receive_offers=True,
-        is_active=True,
-        kind=listing.kind,
-        category=listing.category,
-        city__in=["", listing.city],
-    ).exclude(owner_id=listing.owner_id)
     recipient_ids = {
         interest.owner_id
-        for interest in interests.annotate(_blocked=Exists(blocks_between))
-        .filter(_blocked=False)
-        .iterator(chunk_size=500)
+        for interest in _interest_candidates(listing).iterator(chunk_size=500)
         if _fits_interest(interest, listing)
     }
     if not recipient_ids:
@@ -304,6 +291,27 @@ def notify_listing_interests(listing: Listing) -> int:
         listing=listing, recipient_id__in=recipient_ids
     ).count()
     return max(0, after - before)
+
+
+def _interest_candidates(listing: Listing):
+    blocks_between = MemberBlock.objects.filter(
+        Q(blocker_id=listing.owner_id, blocked_id=OuterRef("owner_id"))
+        | Q(blocked_id=listing.owner_id, blocker_id=OuterRef("owner_id"))
+    )
+    interests = MarketInterest.objects.filter(
+        owner__opportunity_preferences__receive_offers=True,
+        is_active=True,
+        kind=listing.kind,
+        category=listing.category,
+        city__in=["", listing.city],
+    ).exclude(owner_id=listing.owner_id)
+    if listing.tags:
+        interests = interests.filter(Q(tags=[]) | Q(tag_index__tag__in=listing.tags))
+    return (
+        interests.annotate(_blocked=Exists(blocks_between))
+        .filter(_blocked=False)
+        .distinct()
+    )
 
 
 def notify_listing_supplier(listing: Listing) -> int:

@@ -874,9 +874,10 @@ reversible foundations continues meanwhile.
 - Inspected `.github/workflows/ci.yml`: its PostgreSQL 16 job applies the
   migrations to an ephemeral service database, runs the full API suite, then
   runs `ListingSearchScaleTests` and `OpportunityMatchingScaleTests` with
-  `LIMEN_RUN_PERFORMANCE_TESTS=1`. The latter class includes both the 3,000
-  listing-to-need and 3,000 need-to-listing matching fixtures. The test job
-  therefore covers the new relational tag migration and both matching paths.
+  `LIMEN_RUN_PERFORMANCE_TESTS=1`. The latter class includes the 3,000
+  listing-to-need, 3,000 need-to-listing and 3,000 offer-interest fixtures.
+  The job therefore covers both relational tag migrations and all three
+  matching paths.
 - Corrected `apps/api/README.md`, which incorrectly said PostgreSQL CI coverage
   was pending. Coverage is configured, but a passing run for the current local
   commits is not available: `main` is 34 commits ahead of `origin/main`, and
@@ -886,14 +887,45 @@ reversible foundations continues meanwhile.
   SQLite performance fixtures recorded above. PostgreSQL execution is still
   unverified until CI runs against these commits.
 
+### 32. Pre-filter direct-offer interests by indexed tags
+
+- Added `MarketInterestTag`, a private relational projection of each member's
+  saved interest tags. Migration `listings.0022_marketinteresttag` backfills
+  existing subscriptions in chunks and tolerates duplicate or malformed JSON
+  entries. Normal saves and API-created interests keep the projection
+  synchronized; the public API continues returning the existing JSON shape.
+- Direct-offer matching now lets SQL exclude incompatible tagged interests
+  before the application checks approximate distance. Members with an
+  untagged interest remain eligible, and multiple matching interests still
+  deduplicate to one notice per member.
+- A local synthetic fixture models 3,000 interests at the configured maximum
+  of 20 for each of 150 members. It returns 150 tag-compatible candidates and
+  creates 150 notices in four queries (16.8 ms on SQLite). PostgreSQL query
+  plans and production-scale latency remain unverified.
+- Added a migration test that moves from `0021` to `0022` with pre-existing
+  interest rows, confirms duplicate and malformed JSON values are filtered
+  from the projection, and confirms the original JSON stays unchanged.
+- The PostgreSQL CI step already runs the whole performance-test class, so it
+  now includes this fixture too; I renamed the step to reflect the expanded
+  coverage. Workflow coverage is configured, but no run exists for local,
+  unpushed changes. Migration `0022` has only run in the isolated test DB.
+- Verification: all 327 API tests passed (322 run, 5 expected skips); Ruff,
+  formatting, migration consistency and Django checks passed. All four opt-in
+  SQLite performance fixtures passed: search (3,000 rows, 3 queries,
+  18.9 ms), reverse matching (3,000 listings, 150 candidates, 6 queries,
+  7.6 ms), offer fan-out (3,000 needs, 41 queries, 254.3 ms) and direct
+  interests (3,000 subscriptions, 150 candidates, 4 queries, 16.8 ms).
+  PostgreSQL execution remains unverified for these unpushed commits.
+
 ## Next concrete objective
 
 Flutter and Dart are not installed in this working environment, so mobile
 credential integration cannot be safely resolved or built here. Continue with
-the bounded offer-interest matching path and its existing recipient cap, then
-resume Flutter authentication when its SDK is available. For PostgreSQL, use
-the existing CI job to verify local checkpoints once they are present on a
-pushed ref; do not infer a pass from the workflow definition. Do not claim
-mobile parity until native clients persist, send, revoke and clear credentials
+query-side tag filtering for open needs and declared capacities, preserving
+the untagged-match rules, then resume Flutter authentication when its SDK is
+available. For PostgreSQL, use the existing CI job to verify local checkpoints
+once they are present on a pushed ref; do not infer a pass from the workflow
+definition. Do not claim mobile parity until native clients persist, send,
+revoke and clear credentials
 and their platform checks run. PostgreSQL deployment measurements and applying
 pending migrations remain unverified.
