@@ -184,7 +184,9 @@
       "submitted": "Submitted {date}",
       "status": "Status: {status}",
       "reviewed": "reviewed {date}",
-      "pagination": "Report pages"
+      "pagination": "Report pages",
+      "message": "Message #{id} · {type}",
+      "messageTypes": { "listing": "listing inquiry", "barter": "barter", "opportunity": "opportunity" }
     },
     "myInvites": {
       "title": "My invitations",

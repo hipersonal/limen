@@ -18,6 +18,9 @@ reads those before merging a release tag (see
   messages. Hiding a message removes it from participants' inboxes; the
   operator queue exposes only the reported message and minimal context. Apply
   migration `listings.0017_listingmessage_is_hidden_messagereport_and_more`.
+- Members can now track listing and private-message reports together in one
+  owner-scoped paginated history without exposing the reported message body or
+  moderator metadata.
 
 - Verified password sessions for regular web members and a database-backed
   operator dashboard with current counts and recent listings.

@@ -228,7 +228,10 @@ class MemberListingReportOut(Schema):
     """A submitter's own status without moderator or reporter metadata."""
 
     id: int
-    listing_id: int
+    target_type: str
+    message_type: str | None = None
+    message_id: int | None = None
+    listing_id: int | None
     listing_title: str
     reason: str
     details: str

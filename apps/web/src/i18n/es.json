@@ -184,7 +184,9 @@
       "submitted": "Enviado el {date}",
       "status": "Estado: {status}",
       "reviewed": "revisado el {date}",
-      "pagination": "Páginas de reportes"
+      "pagination": "Páginas de reportes",
+      "message": "Mensaje #{id} · {type}",
+      "messageTypes": { "listing": "consulta de publicación", "barter": "trueque", "opportunity": "oportunidad" }
     },
     "myInvites": {
       "title": "Mis invitaciones",

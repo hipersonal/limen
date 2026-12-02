@@ -749,6 +749,26 @@ reversible foundations continues meanwhile.
   been applied to any deployed instance. Flutter analysis and PostgreSQL CI are
   still unavailable locally.
 
+### 26. Let members track all of their report types in one private history
+
+- Extended `GET /market/my-reports` to merge the member's listing and message
+  reports into a single newest-first page. Pagination is applied after merging;
+  each source query is bounded to the requested offset plus page size.
+- The response uses explicit target/channel discriminators. It does not include
+  message body snapshots, reporter or reviewer identities, review history or
+  location data. Existing listing-report fields remain available for older web
+  consumers; the current web page now labels message reports by channel.
+- Added coverage for the merged pagination and response minimization. This is
+  report tracking only; members cannot yet appeal a decision or report another
+  member profile. Appeals and identity-linked profile moderation need policy.
+- Verification: all 317 API tests passed (314 run, 3 expected skips), including
+  merged pagination, target discrimination and response minimization. Ruff,
+  formatting, migration consistency and Django checks passed. Web lint and
+  production build passed; the existing large MapLibre bundle warning remains.
+  OpenAPI and generated Dart client were refreshed. This API-only response/UI
+  increment requires no database migration. Flutter analysis/PostgreSQL CI
+  remain unavailable locally.
+
 ## Next concrete objective
 
 Integrate the new bearer API into Flutter using OS-backed credential storage,

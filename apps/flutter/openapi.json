@@ -7879,9 +7879,42 @@
             "title": "Id",
             "type": "integer"
           },
+          "target_type": {
+            "title": "Target Type",
+            "type": "string"
+          },
+          "message_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Type"
+          },
+          "message_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Id"
+          },
           "listing_id": {
-            "title": "Listing Id",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Id"
           },
           "listing_title": {
             "title": "Listing Title",
@@ -7919,6 +7952,7 @@
         },
         "required": [
           "id",
+          "target_type",
           "listing_id",
           "listing_title",
           "reason",

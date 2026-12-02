@@ -740,7 +740,10 @@ export interface ListingReportPage {
 
 export interface MemberListingReport {
   id: number
-  listing_id: number
+  target_type: "listing" | "message"
+  message_type: MessageReport["target_type"] | null
+  message_id: number | null
+  listing_id: number | null
   listing_title: string
   reason: ListingReport["reason"]
   details: string

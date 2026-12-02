@@ -86,7 +86,12 @@ function ReportPages() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base">
-                    {report.listing_title}
+                    {report.target_type === "listing"
+                      ? report.listing_title
+                      : t("market.myReports.message", {
+                          id: report.message_id ?? "?",
+                          type: t(`market.myReports.messageTypes.${report.message_type ?? "listing"}`),
+                        })}
                   </CardTitle>
                   <CardDescription>
                     {t("market.myReports.submitted", {

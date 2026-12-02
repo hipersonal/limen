@@ -2023,6 +2023,34 @@ class MessageReportTests(TestCase):
             [],
         )
 
+    def test_member_report_history_merges_listing_and_private_message_reports(self):
+        message_report = self.post(
+            self.recipient,
+            f"/api/market/messages/{self.message.pk}/reports",
+            {"reason": "other"},
+        )
+        listing = Listing.objects.create(owner=self.sender, title="Second listing")
+        listing_report = self.post(
+            self.recipient,
+            f"/api/market/listings/{listing.pk}/reports",
+            {"reason": "privacy"},
+        )
+        self.assertEqual(message_report.status_code, 201)
+        self.assertEqual(listing_report.status_code, 201)
+
+        client, _ = self.clients[self.recipient.pk]
+        first = client.get("/api/market/my-reports?limit=1").json()
+        second = client.get("/api/market/my-reports?limit=1&offset=1").json()
+        self.assertEqual(first["next_offset"], 1)
+        self.assertIsNone(second["next_offset"])
+        items = first["items"] + second["items"]
+        self.assertEqual(
+            {item["target_type"] for item in items}, {"listing", "message"}
+        )
+        message_item = next(item for item in items if item["target_type"] == "message")
+        self.assertEqual(message_item["message_type"], "listing")
+        self.assertNotIn("message_body", message_item)
+
 
 class ListingReportTests(TestCase):
     def setUp(self):

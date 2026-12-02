@@ -2028,25 +2028,58 @@ def member_listing_reports(
 ):
     """Return only the signed-in member's own reports and moderation status."""
     response["Cache-Control"] = "private, no-store"
-    reports = ListingReport.objects.filter(reporter=request.auth).order_by(
-        "-created_at", "-pk"
+    take = offset + limit + 1
+    listings = list(
+        ListingReport.objects.filter(reporter=request.auth).order_by(
+            "-created_at", "-pk"
+        )[:take]
     )
-    page = list(reports[offset : offset + limit + 1])
+    messages = list(
+        MessageReport.objects.filter(reporter=request.auth).order_by(
+            "-created_at", "-pk"
+        )[:take]
+    )
+    combined = [
+        {
+            "id": report.pk,
+            "target_type": "listing",
+            "message_type": None,
+            "message_id": None,
+            "listing_id": report.listing_id_snapshot,
+            "listing_title": report.listing_title,
+            "reason": report.reason,
+            "details": report.details,
+            "status": report.status,
+            "created_at": report.created_at,
+            "reviewed_at": report.reviewed_at,
+            "_sort": (report.created_at, report.pk, "listing"),
+        }
+        for report in listings
+    ]
+    combined.extend(
+        {
+            "id": report.pk,
+            "target_type": "message",
+            "message_type": report.target_type,
+            "message_id": report.message_id_snapshot,
+            "listing_id": None,
+            "listing_title": "",
+            "reason": report.reason,
+            "details": report.details,
+            "status": report.status,
+            "created_at": report.created_at,
+            "reviewed_at": report.reviewed_at,
+            "_sort": (report.created_at, report.pk, "message"),
+        }
+        for report in messages
+    )
+    combined.sort(key=lambda report: report["_sort"], reverse=True)
+    page = combined[offset : offset + limit + 1]
     items = page[:limit]
+    for item in items:
+        item.pop("_sort")
     return {
-        "items": [
-            {
-                "id": report.pk,
-                "listing_id": report.listing_id_snapshot,
-                "listing_title": report.listing_title,
-                "reason": report.reason,
-                "details": report.details,
-                "status": report.status,
-                "created_at": report.created_at,
-                "reviewed_at": report.reviewed_at,
-            }
-            for report in items
-        ],
+        "items": items,
         "offset": offset,
         "limit": limit,
         "next_offset": offset + limit if len(page) > limit else None,

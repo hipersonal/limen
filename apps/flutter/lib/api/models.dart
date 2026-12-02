@@ -2391,7 +2391,10 @@ class ListingReportIn {
 class MemberListingReportOut {
   const MemberListingReportOut({
     required this.id,
-    required this.listingId,
+    required this.targetType,
+    this.messageType,
+    this.messageId,
+    this.listingId,
     required this.listingTitle,
     required this.reason,
     required this.details,
@@ -2401,7 +2404,10 @@ class MemberListingReportOut {
   });
 
   final int id;
-  final int listingId;
+  final String targetType;
+  final String? messageType;
+  final int? messageId;
+  final int? listingId;
   final String listingTitle;
   final String reason;
   final String details;
@@ -2411,7 +2417,10 @@ class MemberListingReportOut {
 
   factory MemberListingReportOut.fromJson(Map<String, dynamic> json) => MemberListingReportOut(
         id: json['id'] as int,
-        listingId: json['listing_id'] as int,
+        targetType: json['target_type'] as String,
+        messageType: json['message_type'] == null ? null : json['message_type'] as String,
+        messageId: json['message_id'] == null ? null : json['message_id'] as int,
+        listingId: json['listing_id'] == null ? null : json['listing_id'] as int,
         listingTitle: json['listing_title'] as String,
         reason: json['reason'] as String,
         details: json['details'] as String,
@@ -2422,7 +2431,10 @@ class MemberListingReportOut {
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'id': id,
-        'listing_id': listingId,
+        'target_type': targetType,
+        if (messageType != null) 'message_type': messageType,
+        if (messageId != null) 'message_id': messageId,
+        if (listingId != null) 'listing_id': listingId,
         'listing_title': listingTitle,
         'reason': reason,
         'details': details,
