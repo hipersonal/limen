@@ -119,7 +119,9 @@ Ranked by what each step unblocks.
 6. **Moderation follow-through.** Listing reports and reports for private
    listing inquiry, barter and opportunity messages have superuser queues and
    audited reversible actions, and members can track their own listing and
-   message reports. Add member/profile reporting if product policy requires it.
+   message reports. Member-controlled silencing stops new contact and push
+   notices without deleting history. Add member/profile reporting if product
+   policy requires it.
    Define appeals and appropriate retention rules before implementing them.
    Configurable member invites now record inviter/redeemer;
    waitlist and trust-level policies remain open product work.

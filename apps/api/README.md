@@ -114,6 +114,7 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `GET /market/sellers/{seller}` | Public seller profile and up to 50 published listings. |
 | `GET /market/my-listings` | The session user's listings, including hidden records, with offset pagination. |
 | `GET /market/favorites` and `GET/PUT/DELETE /market/favorites/{id}` | Private favorites list, saved state, add and remove. The list returns up to 100 items. |
+| `GET /market/blocks`, `GET/PUT/DELETE /market/blocks/{member_id}` | Members can privately list, silence or un-silence another active member. A silence is mutual for direct messages, new barter requests and opportunity notices; existing listings and history remain. |
 | `GET /market/messages` and `POST /market/messages/{listing_id}` | The authenticated participant's inbox, up to 100 messages, and message or reply submission. |
 | `POST /market/messages/{id}/reports`, `/market/barters/messages/{id}/reports`, `/market/opportunity-messages/{id}/reports` | Participant-only report of a private message in the listing, barter or need conversation. The daily report quota is shared with listing reports. |
 | `GET /market/message-reports/admin`, `POST /market/message-reports/{id}/admin` | Superuser-only message moderation, showing only the reported message and minimal context. Hide/dismiss/restore actions are audited; restore reverses only this report's hide. |

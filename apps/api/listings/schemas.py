@@ -126,6 +126,24 @@ class FavoriteStateOut(Schema):
     saved: bool
 
 
+class MemberBlockOut(Schema):
+    id: int
+    blocked_id: int
+    blocked_name: str
+    created_at: datetime
+
+
+class MemberBlockStateOut(Schema):
+    blocked: bool
+
+
+class MemberBlockPageOut(Schema):
+    items: list[MemberBlockOut]
+    offset: int
+    limit: int
+    next_offset: int | None
+
+
 class MessageIn(Schema):
     body: str
     reply_to: int | None = None

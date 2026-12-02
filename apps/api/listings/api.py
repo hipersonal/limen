@@ -38,6 +38,7 @@ from .models import (
     ListingReportReview,
     MarketInterest,
     MarketNeed,
+    MemberBlock,
     MemberCapacity,
     MessageReport,
     MessageReportReview,
@@ -71,6 +72,8 @@ from .schemas import (
     MarketInterestStatusIn,
     MarketNeedIn,
     MarketNeedOut,
+    MemberBlockPageOut,
+    MemberBlockStateOut,
     MemberCapacityIn,
     MemberCapacityOut,
     MemberCapacityStatusIn,
@@ -722,6 +725,102 @@ def delete_favorite(request, listing_id: int):
     return {"saved": False}
 
 
+def _members_blocked_between(first_id: int, second_id: int) -> bool:
+    if first_id == second_id:
+        return False
+    return MemberBlock.objects.filter(
+        Q(blocker_id=first_id, blocked_id=second_id)
+        | Q(blocker_id=second_id, blocked_id=first_id)
+    ).exists()
+
+
+def _exclude_blocked_notice_pairs(queryset, user):
+    blocked_by_user = MemberBlock.objects.filter(blocker=user).values("blocked_id")
+    blocking_user = MemberBlock.objects.filter(blocked=user).values("blocker_id")
+    return queryset.exclude(
+        Q(need__owner_id__in=blocked_by_user)
+        | Q(need__owner_id__in=blocking_user)
+        | Q(listing__owner_id__in=blocked_by_user)
+        | Q(listing__owner_id__in=blocking_user)
+    )
+
+
+@market_router.get("/blocks", auth=session_auth, response=MemberBlockPageOut)
+def member_blocks(
+    request,
+    response: HttpResponse,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+):
+    response["Cache-Control"] = "private, no-store"
+    page = list(
+        MemberBlock.objects.filter(blocker=request.auth).select_related("blocked")[
+            offset : offset + limit + 1
+        ]
+    )
+    items = page[:limit]
+    return {
+        "items": [
+            {
+                "id": block.pk,
+                "blocked_id": block.blocked_id,
+                "blocked_name": _public_name(block.blocked),
+                "created_at": block.created_at,
+            }
+            for block in items
+        ],
+        "offset": offset,
+        "limit": limit,
+        "next_offset": offset + limit if len(page) > limit else None,
+    }
+
+
+@market_router.get(
+    "/blocks/{member_id}", auth=session_auth, response=MemberBlockStateOut
+)
+def member_block_state(request, member_id: int, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
+    return {
+        "blocked": MemberBlock.objects.filter(
+            blocker=request.auth, blocked_id=member_id
+        ).exists()
+    }
+
+
+@market_router.put(
+    "/blocks/{member_id}",
+    auth=session_auth,
+    response={200: MemberBlockStateOut, 400: ErrorOut, 404: ErrorOut},
+)
+@transaction.atomic
+def block_member(request, member_id: int, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
+    if member_id == request.auth.pk:
+        return 400, {"detail": "cannot_block_self"}
+    User.objects.select_for_update().get(pk=request.auth.pk)
+    target = User.objects.filter(pk=member_id, is_active=True).first()
+    if target is None:
+        return 404, {"detail": "not_found"}
+    _, created = MemberBlock.objects.get_or_create(blocker=request.auth, blocked=target)
+    if created:
+        OpportunityNotice.objects.filter(
+            Q(recipient_id=request.auth.pk, need__owner_id=target.pk)
+            | Q(recipient_id=target.pk, need__owner_id=request.auth.pk)
+            | Q(recipient_id=request.auth.pk, listing__owner_id=target.pk)
+            | Q(recipient_id=target.pk, listing__owner_id=request.auth.pk)
+        ).delete()
+    return {"blocked": True}
+
+
+@market_router.delete(
+    "/blocks/{member_id}", auth=session_auth, response=MemberBlockStateOut
+)
+def unblock_member(request, member_id: int, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
+    MemberBlock.objects.filter(blocker=request.auth, blocked_id=member_id).delete()
+    return {"blocked": False}
+
+
 def _clean_opportunity_fields(payload, *, kind_choices):
     title = payload.title.strip()
     description = payload.description.strip()
@@ -1252,12 +1351,15 @@ def my_opportunities(request, response: HttpResponse):
     response["Cache-Control"] = "private, no-store"
     now = timezone.now()
     _deliver_pending_notices(request.auth, source="need", now=now)
-    notices = OpportunityNotice.objects.filter(
-        recipient=request.auth,
-        need__isnull=False,
-        delivered_at__isnull=False,
-        need__status=MarketNeed.Status.OPEN,
-        need__expires_at__gt=now,
+    notices = _exclude_blocked_notice_pairs(
+        OpportunityNotice.objects.filter(
+            recipient=request.auth,
+            need__isnull=False,
+            delivered_at__isnull=False,
+            need__status=MarketNeed.Status.OPEN,
+            need__expires_at__gt=now,
+        ),
+        request.auth,
     ).select_related("need", "need__owner")[:100]
     output = []
     for notice in notices:
@@ -1307,6 +1409,7 @@ def _deliver_pending_notices(user, *, source: str, now):
                     listing__is_published=True,
                     recipient__opportunity_preferences__receive_offers=True,
                 )
+            pending = _exclude_blocked_notice_pairs(pending, user)
             pending_ids = list(
                 pending.order_by("created_at", "pk").values_list("pk", flat=True)[
                     :remaining
@@ -1322,11 +1425,14 @@ def my_offer_notices(request, response: HttpResponse):
     response["Cache-Control"] = "private, no-store"
     now = timezone.now()
     _deliver_pending_notices(request.auth, source="listing", now=now)
-    notices = OpportunityNotice.objects.filter(
-        recipient=request.auth,
-        listing__isnull=False,
-        delivered_at__isnull=False,
-        listing__is_published=True,
+    notices = _exclude_blocked_notice_pairs(
+        OpportunityNotice.objects.filter(
+            recipient=request.auth,
+            listing__isnull=False,
+            delivered_at__isnull=False,
+            listing__is_published=True,
+        ),
+        request.auth,
     ).select_related("listing", "listing__owner")[:100]
     output = []
     for notice in notices:
@@ -1392,6 +1498,8 @@ def _opportunity_message_payload(message: OpportunityMessage) -> dict:
 
 
 def _can_view_need(need: MarketNeed, user: User) -> bool:
+    if _members_blocked_between(need.owner_id, user.pk):
+        return False
     return (
         need.owner_id == user.pk
         or OpportunityNotice.objects.filter(need=need, recipient=user).exists()
@@ -1454,6 +1562,8 @@ def send_opportunity_message(request, need_id: int, payload: MessageIn):
 
     if recipient.pk == request.auth.pk or not recipient.is_active:
         return 400, {"detail": "invalid_recipient"}
+    if _members_blocked_between(request.auth.pk, recipient.pk):
+        return 404, {"detail": "not_found"}
     with transaction.atomic():
         User.objects.select_for_update().get(pk=request.auth.pk)
         if (
@@ -1542,6 +1652,8 @@ def send_message(request, listing_id: int, payload: MessageIn):
 
     if recipient.pk == request.auth.pk or not recipient.is_active:
         return 400, {"detail": "invalid_recipient"}
+    if _members_blocked_between(request.auth.pk, recipient.pk):
+        return 404, {"detail": "not_found"}
     message = ListingMessage.objects.create(
         listing_id=listing_id,
         listing_title=title,
@@ -1764,6 +1876,8 @@ def create_barter(request, target_listing_id: int, payload: BarterProposalIn):
         return 404, {"detail": "not_found"}
     if target.owner_id == request.auth.pk or target.mode == Listing.Mode.PESOS:
         return 400, {"detail": "invalid_barter"}
+    if _members_blocked_between(request.auth.pk, target.owner_id):
+        return 404, {"detail": "not_found"}
     exchange = BarterTransaction.objects.create(
         target_listing=target,
         target_title=target.title,
@@ -1795,6 +1909,8 @@ def create_barter(request, target_listing_id: int, payload: BarterProposalIn):
 def barter_offer_action(request, exchange_id: int, payload: BarterActionIn):
     exchange = _barter_for_user(exchange_id, request.auth, lock=True)
     if exchange is None:
+        return 404, {"detail": "not_found"}
+    if _members_blocked_between(exchange.requester_id, exchange.listing_owner_id):
         return 404, {"detail": "not_found"}
     if (
         payload.offered_listing_id is None
@@ -1838,6 +1954,10 @@ def barter_offer_action(request, exchange_id: int, payload: BarterActionIn):
 def barter_action(request, exchange_id: int, action: str):
     exchange = _barter_for_user(exchange_id, request.auth, lock=True)
     if exchange is None:
+        return 404, {"detail": "not_found"}
+    if action in {"accept", "confirm"} and _members_blocked_between(
+        exchange.requester_id, exchange.listing_owner_id
+    ):
         return 404, {"detail": "not_found"}
     from_status = exchange.status
     current = exchange.offers.filter(status=BarterOffer.Status.PENDING).last()
@@ -1902,6 +2022,8 @@ def barter_message(request, exchange_id: int, payload: BarterMessageIn):
     exchange = _barter_for_user(exchange_id, request.auth, lock=True)
     body = payload.body.strip()
     if exchange is None:
+        return 404, {"detail": "not_found"}
+    if _members_blocked_between(exchange.requester_id, exchange.listing_owner_id):
         return 404, {"detail": "not_found"}
     if (
         not body

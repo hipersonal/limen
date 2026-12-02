@@ -21,6 +21,10 @@ reads those before merging a release tag (see
 - Members can now track listing and private-message reports together in one
   owner-scoped paginated history without exposing the reported message body or
   moderator metadata.
+- Members can silence and un-silence another member from that member's profile.
+  It prevents new direct contact, barter requests and matching notices in both
+  directions while preserving existing listings and history. Apply
+  `listings.0019_memberblock`.
 
 - Verified password sessions for regular web members and a database-backed
   operator dashboard with current counts and recent listings.
@@ -167,6 +171,10 @@ reads those before merging a release tag (see
 - Apply `listings.0018_remove_messagereport_one_open_msg_report_member_and_more`
   before enabling moderation for barter and opportunity messages. Existing
   message reports are classified as listing inquiries by the migration default.
+- Apply `listings.0019_memberblock` before serving member block controls. Existing
+  accounts and conversations are unchanged; blocks start empty.
+- Apply `listings.0020_memberblock_member_block_reverse_idx` for indexed reverse
+  block lookups used by contact enforcement and opportunity matching.
 
 ### Changed
 

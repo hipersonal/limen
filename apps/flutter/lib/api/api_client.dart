@@ -435,6 +435,47 @@ class LimenApiClient {
     return FavoriteStateOut.fromJson(response.data!);
   }
 
+  /// Member Blocks
+  /// `GET /api/market/blocks`
+  Future<MemberBlockPageOut> memberBlocks({
+    int? offset,
+    int? limit,
+  }) async {
+    final query = <String, dynamic>{
+      'offset': ?offset,
+      'limit': ?limit,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/blocks', queryParameters: query);
+    return MemberBlockPageOut.fromJson(response.data!);
+  }
+
+  /// Member Block State
+  /// `GET /api/market/blocks/{member_id}`
+  Future<MemberBlockStateOut> memberBlockState({
+    required int memberId,
+  }) async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/blocks/$memberId');
+    return MemberBlockStateOut.fromJson(response.data!);
+  }
+
+  /// Block Member
+  /// `PUT /api/market/blocks/{member_id}`
+  Future<MemberBlockStateOut> blockMember({
+    required int memberId,
+  }) async {
+    final response = await _dio.put<Map<String, dynamic>>('/api/market/blocks/$memberId');
+    return MemberBlockStateOut.fromJson(response.data!);
+  }
+
+  /// Unblock Member
+  /// `DELETE /api/market/blocks/{member_id}`
+  Future<MemberBlockStateOut> unblockMember({
+    required int memberId,
+  }) async {
+    final response = await _dio.delete<Map<String, dynamic>>('/api/market/blocks/$memberId');
+    return MemberBlockStateOut.fromJson(response.data!);
+  }
+
   /// My Needs
   /// `GET /api/market/needs`
   Future<List<MarketNeedOut>> myNeeds() async {

@@ -175,6 +175,9 @@
     "sendBarterOffer": "Enviar propuesta",
     "barterExchanges": "Trueques",
     "reportListing": "Reportar publicación",
+    "blockMember": "Silenciar miembro",
+    "unblockMember": "Dejar de silenciar",
+    "memberSilenced": "No podrán enviarse mensajes ni avisos entre ustedes. Las publicaciones e historial existentes se conservan.",
     "reportMessage": "Reportar mensaje",
     "messageReportSent": "Reporte enviado",
     "myReports": {

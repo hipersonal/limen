@@ -1853,6 +1853,115 @@ class BarterTransactionTests(TestCase):
         self.assertEqual(second.status_code, 429)
 
 
+class MemberBlockTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(
+            "block-owner", "block-owner@example.test", "x"
+        )
+        self.member = User.objects.create_user(
+            "block-member", "block-member@example.test", "x"
+        )
+        self.owner_client = Client()
+        self.member_client = Client()
+        force_sign_in(self.owner_client, self.owner)
+        force_sign_in(self.member_client, self.member)
+        self.listing = Listing.objects.create(
+            owner=self.owner,
+            title="Tool to exchange",
+            category="home",
+            mode=Listing.Mode.TRUEQUE,
+            availability=Listing.Availability.NOW,
+        )
+        self.member_listing = Listing.objects.create(
+            owner=self.member,
+            title="Member offer",
+            category="home",
+            mode=Listing.Mode.TRUEQUE,
+            availability=Listing.Availability.NOW,
+        )
+        self.need = MarketNeed.objects.create(
+            owner=self.owner,
+            title="Need food",
+            category="food",
+            expires_at=timezone.now() + timedelta(days=2),
+        )
+        self.capacity = MemberCapacity.objects.create(
+            owner=self.member, title="Can supply food", category="food"
+        )
+
+    def test_member_manages_only_their_own_reversible_blocks(self):
+        url = f"/api/market/blocks/{self.member.pk}"
+        anonymous = Client()
+        self.assertEqual(anonymous.get("/api/market/blocks").status_code, 401)
+        self.assertEqual(
+            self.owner_client.put(f"/api/market/blocks/{self.owner.pk}").status_code,
+            400,
+        )
+        self.assertEqual(
+            self.owner_client.put("/api/market/blocks/999999").status_code, 404
+        )
+        self.assertEqual(self.owner_client.put(url).json(), {"blocked": True})
+        self.assertEqual(self.owner_client.put(url).json(), {"blocked": True})
+        page = self.owner_client.get("/api/market/blocks")
+        self.assertEqual(page.headers["Cache-Control"], "private, no-store")
+        self.assertEqual(
+            [item["blocked_id"] for item in page.json()["items"]], [self.member.pk]
+        )
+        self.assertEqual(
+            self.member_client.get(f"/api/market/blocks/{self.owner.pk}").json(),
+            {"blocked": False},
+        )
+        self.assertEqual(
+            self.member_client.get("/api/market/blocks").json()["items"], []
+        )
+        self.assertEqual(self.owner_client.delete(url).json(), {"blocked": False})
+        self.assertEqual(self.owner_client.delete(url).json(), {"blocked": False})
+
+    def test_blocks_stop_contact_and_matching_until_the_member_unblocks(self):
+        self.assertEqual(matching.notify_need(self.need), 1)
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                need=self.need, recipient=self.member
+            ).exists()
+        )
+
+        self.assertEqual(
+            self.owner_client.put(f"/api/market/blocks/{self.member.pk}").status_code,
+            200,
+        )
+        self.assertFalse(
+            OpportunityNotice.objects.filter(
+                need=self.need, recipient=self.member
+            ).exists()
+        )
+        self.assertEqual(matching.notify_need(self.need), 0)
+        self.assertEqual(
+            self.member_client.post(
+                f"/api/market/messages/{self.listing.pk}",
+                data=json.dumps({"body": "Contact"}),
+                content_type="application/json",
+            ).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.member_client.post(
+                f"/api/market/barters/{self.listing.pk}",
+                data=json.dumps({"offered_listing_id": self.member_listing.pk}),
+                content_type="application/json",
+            ).status_code,
+            404,
+        )
+
+        self.owner_client.delete(f"/api/market/blocks/{self.member.pk}")
+        self.assertEqual(matching.notify_need(self.need), 1)
+        reply = self.member_client.post(
+            f"/api/market/needs/{self.need.pk}/messages",
+            data=json.dumps({"body": "I can help"}),
+            content_type="application/json",
+        )
+        self.assertEqual(reply.status_code, 201, reply.content)
+
+
 class MessageReportTests(TestCase):
     def setUp(self):
         self.sender = User.objects.create_user(

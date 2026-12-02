@@ -1139,6 +1139,81 @@ class FavoriteStateOut {
       };
 }
 
+/// Generated from the `MemberBlockOut` OpenAPI schema.
+class MemberBlockOut {
+  const MemberBlockOut({
+    required this.id,
+    required this.blockedId,
+    required this.blockedName,
+    required this.createdAt,
+  });
+
+  final int id;
+  final int blockedId;
+  final String blockedName;
+  final DateTime createdAt;
+
+  factory MemberBlockOut.fromJson(Map<String, dynamic> json) => MemberBlockOut(
+        id: json['id'] as int,
+        blockedId: json['blocked_id'] as int,
+        blockedName: json['blocked_name'] as String,
+        createdAt: DateTime.parse(json['created_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'blocked_id': blockedId,
+        'blocked_name': blockedName,
+        'created_at': createdAt.toIso8601String(),
+      };
+}
+
+/// Generated from the `MemberBlockPageOut` OpenAPI schema.
+class MemberBlockPageOut {
+  const MemberBlockPageOut({
+    required this.items,
+    required this.offset,
+    required this.limit,
+    this.nextOffset,
+  });
+
+  final List<MemberBlockOut> items;
+  final int offset;
+  final int limit;
+  final int? nextOffset;
+
+  factory MemberBlockPageOut.fromJson(Map<String, dynamic> json) => MemberBlockPageOut(
+        items: (json['items'] as List<dynamic>).map((e) => MemberBlockOut.fromJson(e as Map<String, dynamic>)).toList(),
+        offset: json['offset'] as int,
+        limit: json['limit'] as int,
+        nextOffset: json['next_offset'] == null ? null : json['next_offset'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+        'offset': offset,
+        'limit': limit,
+        if (nextOffset != null) 'next_offset': nextOffset,
+      };
+}
+
+/// Generated from the `MemberBlockStateOut` OpenAPI schema.
+class MemberBlockStateOut {
+  const MemberBlockStateOut({
+    required this.blocked,
+  });
+
+  final bool blocked;
+
+  factory MemberBlockStateOut.fromJson(Map<String, dynamic> json) => MemberBlockStateOut(
+        blocked: json['blocked'] as bool,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'blocked': blocked,
+      };
+}
+
 /// Generated from the `MarketNeedOut` OpenAPI schema.
 class MarketNeedOut {
   const MarketNeedOut({

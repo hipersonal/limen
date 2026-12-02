@@ -175,6 +175,9 @@
     "sendBarterOffer": "Send offer",
     "barterExchanges": "Barter exchanges",
     "reportListing": "Report listing",
+    "blockMember": "Silence member",
+    "unblockMember": "Stop silencing",
+    "memberSilenced": "Messages and notices between you are paused. Existing listings and history remain available.",
     "reportMessage": "Report message",
     "messageReportSent": "Report submitted",
     "myReports": {

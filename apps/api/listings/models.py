@@ -135,6 +135,40 @@ class Favorite(models.Model):
         return f"Favorite {self.pk}"
 
 
+class MemberBlock(models.Model):
+    """A member-controlled, reversible pause on direct contact between members."""
+
+    blocker = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="member_blocks_issued",
+    )
+    blocked = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="member_blocks_received",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        indexes = [
+            models.Index(fields=["blocked", "blocker"], name="member_block_reverse_idx")
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["blocker", "blocked"], name="unique_member_block"
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(blocker=models.F("blocked")),
+                name="member_cannot_block_self",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Member {self.blocker_id} silenced member {self.blocked_id}"
+
+
 class ListingMessage(models.Model):
     listing = models.ForeignKey(Listing, on_delete=models.SET_NULL, null=True)
     listing_title = models.CharField(max_length=60)

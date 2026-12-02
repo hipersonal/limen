@@ -2354,6 +2354,196 @@
         ]
       }
     },
+    "/api/market/blocks": {
+      "get": {
+        "operationId": "listings_api_member_blocks",
+        "summary": "Member Blocks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberBlockPageOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/blocks/{member_id}": {
+      "get": {
+        "operationId": "listings_api_member_block_state",
+        "summary": "Member Block State",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "schema": {
+              "title": "Member Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberBlockStateOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "listings_api_block_member",
+        "summary": "Block Member",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "schema": {
+              "title": "Member Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberBlockStateOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "listings_api_unblock_member",
+        "summary": "Unblock Member",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "schema": {
+              "title": "Member Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberBlockStateOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/market/needs": {
       "get": {
         "operationId": "listings_api_my_needs",
@@ -6278,6 +6468,86 @@
           "saved"
         ],
         "title": "FavoriteStateOut",
+        "type": "object"
+      },
+      "MemberBlockOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "blocked_id": {
+            "title": "Blocked Id",
+            "type": "integer"
+          },
+          "blocked_name": {
+            "title": "Blocked Name",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "blocked_id",
+          "blocked_name",
+          "created_at"
+        ],
+        "title": "MemberBlockOut",
+        "type": "object"
+      },
+      "MemberBlockPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemberBlockOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "next_offset"
+        ],
+        "title": "MemberBlockPageOut",
+        "type": "object"
+      },
+      "MemberBlockStateOut": {
+        "properties": {
+          "blocked": {
+            "title": "Blocked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "blocked"
+        ],
+        "title": "MemberBlockStateOut",
         "type": "object"
       },
       "MarketNeedOut": {

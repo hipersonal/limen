@@ -2,12 +2,14 @@
 
 from math import asin, cos, radians, sin, sqrt
 
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from .models import (
     Listing,
     MarketInterest,
     MarketNeed,
+    MemberBlock,
     MemberCapacity,
     OpportunityNotice,
 )
@@ -175,6 +177,10 @@ def notify_listing_interests(listing: Listing) -> int:
     """Create pending notices for members who opted into matching new offers."""
     if not listing.is_published:
         return 0
+    blocks_between = MemberBlock.objects.filter(
+        Q(blocker_id=listing.owner_id, blocked_id=OuterRef("owner_id"))
+        | Q(blocked_id=listing.owner_id, blocker_id=OuterRef("owner_id"))
+    )
     interests = MarketInterest.objects.filter(
         owner__opportunity_preferences__receive_offers=True,
         is_active=True,
@@ -184,7 +190,9 @@ def notify_listing_interests(listing: Listing) -> int:
     ).exclude(owner_id=listing.owner_id)
     recipient_ids = {
         interest.owner_id
-        for interest in interests.iterator(chunk_size=500)
+        for interest in interests.annotate(_blocked=Exists(blocks_between))
+        .filter(_blocked=False)
+        .iterator(chunk_size=500)
         if _fits_interest(interest, listing)
     }
     if not recipient_ids:
@@ -259,6 +267,7 @@ def notify_capacity(capacity: MemberCapacity) -> int:
 
 
 def _notify(need: MarketNeed, recipients: set[int]) -> int:
+    recipients = _exclude_blocked_members(need.owner_id, recipients)
     if not recipients:
         return 0
     before = OpportunityNotice.objects.filter(
@@ -272,3 +281,17 @@ def _notify(need: MarketNeed, recipients: set[int]) -> int:
         need=need, recipient_id__in=recipients
     ).count()
     return max(0, after - before)
+
+
+def _exclude_blocked_members(owner_id: int, member_ids: set[int]) -> set[int]:
+    if not member_ids:
+        return member_ids
+    blocked_pairs = MemberBlock.objects.filter(
+        Q(blocker_id=owner_id, blocked_id__in=member_ids)
+        | Q(blocked_id=owner_id, blocker_id__in=member_ids)
+    ).values_list("blocker_id", "blocked_id")
+    excluded = {
+        blocked_id if blocker_id == owner_id else blocker_id
+        for blocker_id, blocked_id in blocked_pairs
+    }
+    return member_ids - excluded

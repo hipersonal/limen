@@ -2,11 +2,13 @@ import { useEffect, useState } from "react"
 import { useParams } from "react-router-dom"
 
 import { ListingCard } from "@/components/listing-card"
+import { Button } from "@workspace/ui/components/button"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { fromPublishedListing } from "@/data/listings"
 import { useI18n } from "@/i18n"
-import { ApiError, getSeller, type SellerProfile } from "@/lib/api"
+import { ApiError, getMemberBlockState, getSeller, setMemberBlocked, type SellerProfile } from "@/lib/api"
+import { useAdminAuth } from "@/lib/admin-auth"
 
 export function VendorProfilePage() {
   const { slug } = useParams()
@@ -15,8 +17,12 @@ export function VendorProfilePage() {
 
 function SellerPage({ slug }: { slug: string }) {
   const { t } = useI18n()
+  const { state: auth } = useAdminAuth()
   const [seller, setSeller] = useState<SellerProfile | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [blocked, setBlocked] = useState<boolean | null>(null)
+  const [blockBusy, setBlockBusy] = useState(false)
+  const [blockError, setBlockError] = useState(false)
 
   useEffect(() => {
     let current = true
@@ -38,13 +44,46 @@ function SellerPage({ slug }: { slug: string }) {
     }
   }, [slug])
 
+  useEffect(() => {
+    if (!seller || auth.status !== "authenticated" || seller.id === auth.user.id) return
+    let current = true
+    getMemberBlockState(seller.id).then(
+      (result) => { if (current) setBlocked(result.blocked) },
+      () => { if (current) setBlockError(true) },
+    )
+    return () => { current = false }
+  }, [auth, seller])
+
+  async function toggleBlock() {
+    if (!seller || blocked === null || blockBusy) return
+    setBlockBusy(true)
+    setBlockError(false)
+    try {
+      const result = await setMemberBlocked(seller.id, !blocked)
+      setBlocked(result.blocked)
+    } catch {
+      setBlockError(true)
+    } finally {
+      setBlockBusy(false)
+    }
+  }
+
   return (
     <div className="flex min-h-svh flex-col">
       <SiteHeader pageOwnsHeading />
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 p-6">
-        <h1 className="font-heading text-3xl font-bold">
-          {seller?.name ?? t("market.seller")}
-        </h1>
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="m-0 font-heading text-3xl font-bold">
+            {seller?.name ?? t("market.seller")}
+          </h1>
+          {seller && auth.status === "authenticated" && seller.id !== auth.user.id && (
+            <Button variant="outline" disabled={blocked === null || blockBusy} onClick={() => void toggleBlock()}>
+              {t(blocked ? "market.unblockMember" : "market.blockMember")}
+            </Button>
+          )}
+        </header>
+        {blocked && <p role="status" className="text-sm text-muted-foreground">{t("market.memberSilenced")}</p>}
+        {blockError && <p role="alert" className="text-sm text-destructive">{t("market.error")}</p>}
         {seller ? (
           <section aria-label={t("vendor.products.heading")}>
             {seller.listings.length === 0 ? (

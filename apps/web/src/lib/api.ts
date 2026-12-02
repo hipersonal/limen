@@ -584,6 +584,22 @@ export function setFavorite(id: number, saved: boolean) {
   })
 }
 
+export interface MemberBlockState { blocked: boolean }
+export interface MemberBlock { id: number; blocked_id: number; blocked_name: string; created_at: string }
+export interface MemberBlockPage { items: MemberBlock[]; offset: number; limit: number; next_offset: number | null }
+
+export function getMemberBlockState(memberId: number) {
+  return api<MemberBlockState>(`/market/blocks/${memberId}`)
+}
+
+export function setMemberBlocked(memberId: number, blocked: boolean) {
+  return api<MemberBlockState>(`/market/blocks/${memberId}`, { method: blocked ? "PUT" : "DELETE" })
+}
+
+export function getMemberBlocks(offset = 0, limit = 50) {
+  return api<MemberBlockPage>(`/market/blocks?offset=${offset}&limit=${limit}`)
+}
+
 export function getMessages() {
   return api<ListingMessage[]>("/market/messages")
 }

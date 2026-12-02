@@ -41,7 +41,7 @@ production data was changed.
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require an active configured slug. Existing category slugs are preserved by the migration. | The web now consumes the public category API. Tags remain up to eight slug strings in JSON; multi-category assignment and a normalized tag taxonomy are still absent. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
 | Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Future offer notices use the same capped in-app inbox. A 250-interest fixture asserts bounded query count. | No external/background channel, semantic matching or wall-clock/PostgreSQL benchmark. Matching is synchronous and database-local. |
-| Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Seller profiles, favorites, listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. | Appeals, member reports, waitlist, transaction reputation and trust levels are absent. Proxy address attribution depends on `LIMEN_TRUSTED_PROXY_CIDRS`; PostgreSQL concurrency is not yet verified. |
+| Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Members can silence/un-silence other members to stop direct contact and push notices. Listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. | Appeals, member/profile reporting, waitlist, transaction reputation and trust levels are absent. Proxy address attribution depends on `LIMEN_TRUSTED_PROXY_CIDRS`; PostgreSQL concurrency is not yet verified. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags support deterministic matching. | No multiple persisted categories, private shadow-tag model, semantic matching provider interface or local-model integration. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map and a publishing wizard. OpenAPI now exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
@@ -767,6 +767,34 @@ reversible foundations continues meanwhile.
   production build passed; the existing large MapLibre bundle warning remains.
   OpenAPI and generated Dart client were refreshed. This API-only response/UI
   increment requires no database migration. Flutter analysis/PostgreSQL CI
+  remain unavailable locally.
+
+### 27. Give members a reversible way to stop unwanted direct contact
+
+- Added `MemberBlock`, unique per blocker/blocked pair and protected by a
+  database constraint against self-blocking. Authenticated members can inspect
+  their own paginated list, check one profile, and silence or un-silence an
+  active member. The other member is not notified and cannot query who silenced
+  them.
+- A block prevents new listing messages, barter requests, counteroffers and
+  conversation messages, opportunity replies, and matching notices in both
+  directions. Pending/delivered opportunity notices between the pair are
+  removed when the block is created. Existing listings and transaction history
+  remain readable; reject/cancel actions remain available to close an existing
+  barter exchange. Unblocking restores future matching/contact eligibility.
+- Added a profile action, server-side enforcement, and coverage for private
+  block state, idempotent updates, no self-block, clearing/suppressing notices,
+  denied messages/barters, and restored matching after unblocking.
+- Migrations `listings.0019_memberblock` and
+  `listings.0020_memberblock_member_block_reverse_idx` add an empty block table
+  and an index for reverse lookups; existing accounts and conversations are
+  unchanged. Verification: all 319 API
+  tests passed (316 run, 3 expected skips); Ruff, formatting, migration
+  consistency and Django checks passed. Web lint and production build passed;
+  the existing MapLibre bundle warning remains. The offer-matching query-count
+  guard still passes with the pre-block query bound. OpenAPI and generated Dart
+  client were refreshed. The migration ran only in the isolated test database;
+  it has not been applied to any instance. Flutter analysis and PostgreSQL CI
   remain unavailable locally.
 
 ## Next concrete objective

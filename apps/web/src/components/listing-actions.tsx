@@ -13,9 +13,11 @@ import {
   createBarter,
   getBarterListingOptions,
   getFavorite,
+  getMemberBlockState,
   reportListing,
   sendListingMessage,
   setFavorite,
+  setMemberBlocked,
   type ListingReport,
   type ListingMessage,
   type BarterListingOption,
@@ -99,6 +101,8 @@ function SignedInActions({
 }) {
   const { t } = useI18n()
   const [saved, setSaved] = useState<boolean | null>(null)
+  const [sellerBlocked, setSellerBlocked] = useState<boolean | null>(null)
+  const [blockBusy, setBlockBusy] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const [ownListings, setOwnListings] = useState<BarterListingOption[] | null>(null)
@@ -125,6 +129,18 @@ function SignedInActions({
       current = false
     }
   }, [listing.id])
+
+  useEffect(() => {
+    let current = true
+    const request = userId === listing.author_id
+      ? Promise.resolve({ blocked: false })
+      : getMemberBlockState(listing.author_id)
+    request.then(
+      (result) => { if (current) setSellerBlocked(result.blocked) },
+      () => { if (current) setSellerBlocked(false) },
+    )
+    return () => { current = false }
+  }, [listing.author_id, userId])
 
   async function loadBarterListings() {
     setBarterOpen(true)
@@ -182,6 +198,20 @@ function SignedInActions({
     }
   }
 
+  async function unblockSeller() {
+    if (blockBusy || sellerBlocked !== true) return
+    setBlockBusy(true)
+    setError(false)
+    try {
+      await setMemberBlocked(listing.author_id, false)
+      setSellerBlocked(false)
+    } catch {
+      setError(true)
+    } finally {
+      setBlockBusy(false)
+    }
+  }
+
   const isOwner = userId === listing.author_id
   const favoriteLabel = t(saved ? "market.removeFavorite" : "market.saveFavorite")
 
@@ -201,6 +231,13 @@ function SignedInActions({
           </Button>
           <EditListingLocation listing={listing} />
         </>
+      ) : sellerBlocked === null ? (
+        <p role="status" className="text-sm text-muted-foreground">{t("market.loading")}</p>
+      ) : sellerBlocked ? (
+        <div className="flex basis-full flex-wrap items-center gap-2">
+          <p role="status" className="m-0 text-sm text-muted-foreground">{t("market.memberSilenced")}</p>
+          <Button type="button" variant="outline" disabled={blockBusy} onClick={() => void unblockSeller()}>{t("market.unblockMember")}</Button>
+        </div>
       ) : (
         <>
           <Dialog>
