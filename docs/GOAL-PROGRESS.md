@@ -515,8 +515,8 @@ must include an end-to-end user flow before it is called complete.
 - Added a PostgreSQL 16 CI job that applies migrations and runs the API suite,
   plus a PostgreSQL-only concurrent row-lock test. This environment has no
   PostgreSQL server or Docker runtime, so that job and test have not run here.
-- Verification: all 294 discovered local API tests pass with one
-  PostgreSQL-specific test skipped (293 executed); Ruff, formatting, migration
+- Verification: all 295 discovered local API tests pass with one
+  PostgreSQL-specific test skipped (294 executed); Ruff, formatting, migration
   consistency and Django system checks pass. `check --deploy` also ran and
   reports expected local-development warnings for DEBUG, secret key and TLS
   flags; this is not evidence of deployment readiness.
