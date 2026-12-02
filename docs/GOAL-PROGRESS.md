@@ -45,7 +45,7 @@ production data was changed.
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map, a publishing wizard, public paginated browsing and detail. Its feed and detail now resolve all assigned category labels from the instance catalog, with slug fallback. OpenAPI exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
-| Operations and quality | Django and UI tests run in CI; migrations are checked. Matching query-count fixtures cover 250 interests. Auth throttles and token cleanup use the application database. A PostgreSQL 16 CI job runs the API suite, spatial benchmark and 3,000-listing opportunity fan-out benchmark. | The PostgreSQL job has not been verified from this checkout. Local performance evidence is SQLite only, with no real deployment latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Media bytes in the DB increase backup and database costs. |
+| Operations and quality | Django and UI tests run in CI; migrations are checked. Matching query-count fixtures cover 250 interests. Auth throttles and token cleanup use the application database. A PostgreSQL 16 CI job runs the API suite, spatial benchmark and 3,000-listing opportunity fan-out benchmark. | The PostgreSQL job has not been verified from this checkout. Local performance evidence is SQLite only, with no real deployment latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Staging currently stores about 56.7 MB of photo blobs in a 64.1 MB SQLite database; larger/real catalogs still need monitoring. |
 
 ### Baseline note
 
@@ -1541,3 +1541,15 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   environment to correct the shared proxy-address bucket. HSTS policy and a
   maintenance timer also need explicit infrastructure decisions. Continue with
   independent code-level work while preserving Flutter's pause.
+
+### 61. Measure the staging image footprint before changing media storage
+
+- Queried the live staging SQLite file with `mode=ro` and `PRAGMA
+  query_only=ON`. It contains 3,000 listings and 3,001 images; photo blobs total
+  56,674,592 bytes (18,885 bytes average, 292,622 bytes maximum). The SQLite
+  file is 64,069,632 bytes. This supports retaining the current database-backed
+  image path at this staging scale; it does not predict production growth or
+  backup I/O under real photo uploads.
+- No records, files, dependencies, or service settings were changed. A media
+  service is not justified by this measurement alone. Re-measure with a real
+  catalog and backup timings before introducing another storage dependency.
