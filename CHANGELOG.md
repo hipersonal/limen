@@ -26,6 +26,11 @@ matching behavior.
   default; set `DJANGO_SECURE_HSTS_SECONDS=0` to disable it. Static web assets
   served by the staging Apache origin now receive the same HSTS policy.
 
+### Fixed
+- Opportunity matches now authorize a first private message only after their
+  notice has been delivered. Existing conversations remain readable after a
+  need closes.
+
 ### Changed
 - The Messages scroll area now keeps an 8px right gutter at every breakpoint;
   the message bubbles retain their original internal padding.

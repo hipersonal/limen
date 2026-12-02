@@ -2300,3 +2300,21 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   `/srv/limen/data/db.sqlite3`; it found zero candidates and deleted nothing.
   No API restart, schema change, database mutation or push was made. The
   command is documented in the API and deployment guides.
+
+### 100. Require delivered opportunity notices for first contact
+
+- Closed an authorization gap where a pending, rate-limited need match granted
+  access to the private thread and allowed a first message before the member's
+  notice had been delivered. Thread reads and first-contact writes now require
+  a delivered notice. Existing message participants retain access to their
+  visible conversation after the need closes.
+- Added coverage for denied read/write before delivery, successful access once
+  the inbox delivers the notice, and continued thread access after need closure.
+  The focused regression checks and full API suite passed: 379 tests, 13
+  skipped; Django system checks reported no issues.
+- Backed up and deployed the API source to
+  `/srv/limen/backups/20261202T232407Z-delivered-opportunity-access/`, then
+  restarted `limen-api.service` (active). Public smoke checks returned 200 for
+  `/api/server` and 401 for the private opportunities and need-message routes
+  without a session; all responses retained one-year HSTS. No migration,
+  database update or push was made.

@@ -3046,6 +3046,7 @@ class OpportunityMatchingTests(TestCase):
         matching.notify_need(self.need)
         supplier_client = Client()
         force_sign_in(supplier_client, self.supplier)
+        supplier_client.get("/api/market/opportunities")
         first = supplier_client.post(
             f"/api/market/needs/{self.need.pk}/messages",
             data=json.dumps({"body": "Tengo harina disponible."}),
@@ -3081,11 +3082,61 @@ class OpportunityMatchingTests(TestCase):
             404,
         )
 
+    def test_pending_notice_does_not_authorize_a_first_contact(self):
+        matching.notify_need(self.need)
+        supplier_client = Client()
+        force_sign_in(supplier_client, self.supplier)
+        thread_url = f"/api/market/needs/{self.need.pk}/messages"
+
+        self.assertEqual(supplier_client.get(thread_url).status_code, 404)
+        response = supplier_client.post(
+            thread_url,
+            data=json.dumps({"body": "¿Todavía necesitás harina?"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(OpportunityMessage.objects.filter(need=self.need).exists())
+        self.assertIsNone(
+            OpportunityNotice.objects.get(need=self.need, recipient=self.supplier)
+            .delivered_at
+        )
+
+        inbox = supplier_client.get("/api/market/opportunities")
+        self.assertEqual(inbox.status_code, 200)
+        self.assertEqual(len(inbox.json()), 1)
+        self.assertEqual(supplier_client.get(thread_url).status_code, 200)
+        response = supplier_client.post(
+            thread_url,
+            data=json.dumps({"body": "¿Todavía necesitás harina?"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+
+    def test_existing_thread_remains_visible_after_need_closes(self):
+        matching.notify_need(self.need)
+        message = OpportunityMessage.objects.create(
+            need=self.need,
+            sender=self.supplier,
+            recipient=self.requester,
+            body="Quedó una conversación previa.",
+        )
+        self.need.status = MarketNeed.Status.CLOSED
+        self.need.save(update_fields=["status"])
+        supplier_client = Client()
+        force_sign_in(supplier_client, self.supplier)
+
+        response = supplier_client.get(
+            f"/api/market/needs/{self.need.pk}/messages"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([row["id"] for row in response.json()], [message.pk])
+
     @override_settings(LIMEN_OPPORTUNITY_MESSAGES_PER_HOUR=1)
     def test_opportunity_messages_have_a_configurable_hourly_limit(self):
         matching.notify_need(self.need)
         client = Client()
         force_sign_in(client, self.supplier)
+        client.get("/api/market/opportunities")
         url = f"/api/market/needs/{self.need.pk}/messages"
         first = client.post(
             url,
@@ -4124,6 +4175,7 @@ class MemberBlockTests(TestCase):
         self.owner_client.delete(f"/api/market/blocks/{self.member.pk}")
         self.assertEqual(matching.notify_need(self.need), 1)
         self.assertEqual(matching.notify_listing(offered_for_need), 1)
+        self.member_client.get("/api/market/opportunities")
         reply = self.member_client.post(
             f"/api/market/needs/{self.need.pk}/messages",
             data=json.dumps({"body": "I can help"}),

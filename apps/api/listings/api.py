@@ -1737,10 +1737,18 @@ def _opportunity_message_payload(message: OpportunityMessage) -> dict:
 def _can_view_need(need: MarketNeed, user: User) -> bool:
     if _members_blocked_between(need.owner_id, user.pk):
         return False
-    return (
-        need.owner_id == user.pk
-        or OpportunityNotice.objects.filter(need=need, recipient=user).exists()
-    )
+    if need.owner_id == user.pk:
+        return True
+    if OpportunityNotice.objects.filter(
+        need=need, recipient=user, delivered_at__isnull=False
+    ).exists():
+        return True
+    # Keep an existing discussion available even if its need later closes or
+    # its historical notice predates delivery tracking. Pending matches alone
+    # must not reveal a need before the daily delivery cap allows it.
+    return OpportunityMessage.objects.filter(need=need).filter(
+        Q(sender=user) | Q(recipient=user)
+    ).exists()
 
 
 @market_router.get(
@@ -1791,7 +1799,9 @@ def send_opportunity_message(request, need_id: int, payload: MessageIn):
             or need.expires_at <= timezone.now()
             or need.owner_id == request.auth.pk
             or not OpportunityNotice.objects.filter(
-                need=need, recipient=request.auth
+                need=need,
+                recipient=request.auth,
+                delivered_at__isnull=False,
             ).exists()
         ):
             return 404, {"detail": "not_found"}
