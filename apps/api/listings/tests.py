@@ -1940,6 +1940,55 @@ class OpportunityMatchingTests(TestCase):
             [self.supplier.pk],
         )
 
+    def test_disabling_need_matches_discards_only_undelivered_notices(self):
+        self.assertEqual(matching.notify_need(self.need), 1)
+        delivered = OpportunityNotice.objects.get(need=self.need)
+        delivered.delivered_at = timezone.now()
+        delivered.save(update_fields=["delivered_at"])
+
+        pending_need = MarketNeed.objects.create(
+            owner=self.requester,
+            title="More flour needed",
+            kind=MarketNeed.Kind.GOODS,
+            category="food",
+            tags=["flour"],
+            city=self.listing.city,
+            lng=self.listing.lng,
+            lat=self.listing.lat,
+            radius_km=5,
+            expires_at=timezone.now() + timedelta(days=3),
+        )
+        self.assertEqual(matching.notify_need(pending_need), 1)
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                need=pending_need, recipient=self.supplier, delivered_at__isnull=True
+            ).exists()
+        )
+
+        client = Client()
+        force_sign_in(client, self.supplier)
+        response = client.put(
+            "/api/market/opportunity-preferences",
+            data=json.dumps(
+                {"receive_listing_matches": False, "receive_offers": False}
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertFalse(
+            OpportunityNotice.objects.filter(
+                need=pending_need, recipient=self.supplier
+            ).exists()
+        )
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                need=self.need,
+                recipient=self.supplier,
+                delivered_at__isnull=False,
+            ).exists()
+        )
+
     def test_secondary_listing_categories_match_existing_needs(self):
         ListingCategoryAssignment.objects.create(
             listing=self.listing,

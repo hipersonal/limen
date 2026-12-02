@@ -1587,3 +1587,19 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   `/srv/limen/backups/20261202T185406Z-favorites-pagination/`.
 - Next: owner can inspect `/favorites` in staging; keep this goal active and
   wait for product feedback before changing another discovery surface.
+
+### 64. Respect opt-out for pending need-match notifications
+
+- Audit found that disabling `receive_listing_matches` left pending need
+  notices eligible for later delivery, while disabling `receive_offers`
+  already deleted its pending notices. Updating either preference to off now
+  removes only that source's undelivered notices; delivered history remains.
+- Added a regression test that creates delivered and pending need notices,
+  disables the preference through the API and checks each state separately.
+- Focused `OpportunityMatchingTests` passed (26 tests); Django system checks
+  passed. Deployed only API source/tests to CT 108 and restarted the API. The
+  service is active; both Gunicorn and Apache return 401 for anonymous
+  preference requests. No migration, dependency, or database change.
+  Deployment backup: `/srv/limen/backups/20261202T190144Z-need-optout/`.
+- Next: owner can inspect the already-deployed `/favorites` pagination before
+  another discovery-view change; the opt-out correction needs no UI review.

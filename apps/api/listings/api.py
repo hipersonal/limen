@@ -1512,6 +1512,12 @@ def set_opportunity_preferences(
         )
         for listing in listings.iterator(chunk_size=500):
             matching.notify_listing_supplier(listing)
+    if old_listing_matches and not preference.receive_listing_matches:
+        OpportunityNotice.objects.filter(
+            recipient=request.auth,
+            need__isnull=False,
+            delivered_at__isnull=True,
+        ).delete()
     if old_offer_matches and not preference.receive_offers:
         OpportunityNotice.objects.filter(
             recipient=request.auth,

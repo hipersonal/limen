@@ -35,6 +35,9 @@ reads those before merging a release tag (see
   interface's 100-item ceiling while keeping text refinement, four orderings,
   page sizes, and all three display formats. The legacy list endpoint remains
   available to older clients.
+- Turning off need-match notifications now cancels that member's undelivered
+  need notices, matching the existing offer opt-out behavior while preserving
+  notices already delivered to the member.
 - Fixed the desktop categories panel starting 60px below the map when docked
   left without a city selector.
 - On desktop, the map category panel docks to either side, minimizes to a thin
