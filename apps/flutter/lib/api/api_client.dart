@@ -631,6 +631,26 @@ class LimenApiClient {
     return MessageReportOut.fromJson(response.data!);
   }
 
+  /// Create Barter Message Report
+  /// `POST /api/market/barters/messages/{message_id}/reports`
+  Future<MessageReportOut> createBarterMessageReport({
+    required int messageId,
+    required MessageReportIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/barters/messages/$messageId/reports', data: body.toJson());
+    return MessageReportOut.fromJson(response.data!);
+  }
+
+  /// Create Opportunity Message Report
+  /// `POST /api/market/opportunity-messages/{message_id}/reports`
+  Future<MessageReportOut> createOpportunityMessageReport({
+    required int messageId,
+    required MessageReportIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/opportunity-messages/$messageId/reports', data: body.toJson());
+    return MessageReportOut.fromJson(response.data!);
+  }
+
   /// Barters
   /// `GET /api/market/barters`
   Future<List<BarterTransactionOut>> barters() async {

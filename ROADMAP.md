@@ -117,10 +117,10 @@ Ranked by what each step unblocks.
 5. **Consumer sign-up with an emailed one-time code.** Needs an email backend
    setting.
 6. **Moderation follow-through.** Listing reports and reports for private
-   listing inquiry messages have superuser queues and audited reversible
-   actions. Extend the same coverage to barter and opportunity messages and
-   member reports. Define appeals and appropriate retention rules before
-   implementing them. Configurable member invites now record inviter/redeemer;
+   listing inquiry, barter and opportunity messages have superuser queues and
+   audited reversible actions. Extend the same coverage to member reports.
+   Define appeals and appropriate retention rules before implementing them.
+   Configurable member invites now record inviter/redeemer;
    waitlist and trust-level policies remain open product work.
 7. **Hardening.** Shared per-account/address auth throttles are implemented.
    Verify them with the PostgreSQL 16 CI job and staging proxy settings; then

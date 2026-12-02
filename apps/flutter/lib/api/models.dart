@@ -1273,6 +1273,7 @@ class MarketNeedIn {
 class MessageReportOut {
   const MessageReportOut({
     required this.id,
+    required this.targetType,
     required this.messageId,
     required this.messageBody,
     required this.senderName,
@@ -1289,6 +1290,7 @@ class MessageReportOut {
   });
 
   final int id;
+  final String targetType;
   final int messageId;
   final String messageBody;
   final String senderName;
@@ -1305,6 +1307,7 @@ class MessageReportOut {
 
   factory MessageReportOut.fromJson(Map<String, dynamic> json) => MessageReportOut(
         id: json['id'] as int,
+        targetType: json['target_type'] as String,
         messageId: json['message_id'] as int,
         messageBody: json['message_body'] as String,
         senderName: json['sender_name'] as String,
@@ -1322,6 +1325,7 @@ class MessageReportOut {
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'id': id,
+        'target_type': targetType,
         'message_id': messageId,
         'message_body': messageBody,
         'sender_name': senderName,

@@ -6,6 +6,7 @@ import { Input } from "@workspace/ui/components/input"
 import { Textarea } from "@workspace/ui/components/textarea"
 
 import { SiteFooter } from "@/components/site-footer"
+import { MessageReportForm } from "@/components/message-report-form"
 import { ListingDetailLink } from "@/components/listing-detail-link"
 import { SiteHeader } from "@/components/site-header"
 import { useCities } from "@/data/cities"
@@ -650,6 +651,7 @@ function OpportunityCard({
             <div key={message.id} className={`rounded-md p-3 text-sm ${message.sender_id === userId ? "ms-6 bg-primary/10" : "me-6 bg-muted"}`}>
               <p className="mb-1 font-medium">{message.sender} · {new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" }).format(new Date(message.created_at))}</p>
               <p className="mb-0 whitespace-pre-wrap">{message.body}</p>
+              <MessageReportForm target="opportunity" messageId={message.id} />
             </div>
           ))}
           <form onSubmit={(event) => void send(event)} className="flex flex-col gap-2 sm:flex-row">

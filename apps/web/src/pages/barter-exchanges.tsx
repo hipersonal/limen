@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation } from "react-router-dom"
 import { Button } from "@workspace/ui/components/button"
 
 import { SiteFooter } from "@/components/site-footer"
+import { MessageReportForm } from "@/components/message-report-form"
 import { SiteHeader } from "@/components/site-header"
 import { useI18n } from "@/i18n"
 import { useAdminAuth } from "@/lib/admin-auth"
@@ -207,7 +208,7 @@ function ExchangeCard({
         <div className="space-y-3 border-t pt-3">
           <h3 className="text-sm font-semibold">{t("market.barterConversation")}</h3>
           {exchange.messages.map((entry) => (
-            <p key={entry.id} className="text-sm"><span className="font-medium">{entry.sender}: </span>{entry.body}</p>
+            <div key={entry.id} className="text-sm"><p className="mb-1"><span className="font-medium">{entry.sender}: </span>{entry.body}</p><MessageReportForm target="barter" messageId={entry.id} /></div>
           ))}
           <form className="flex flex-col gap-2 sm:flex-row" onSubmit={(event) => void submitMessage(event)}>
             <input className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm" value={message} maxLength={1000} onChange={(event) => setMessage(event.target.value)} placeholder={t("market.barterMessagePlaceholder")} aria-label={t("market.barterMessagePlaceholder")} />

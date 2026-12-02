@@ -595,12 +595,13 @@ export function sendListingMessage(id: number, body: string, replyTo?: number) {
   })
 }
 
-export function reportMessage(id: number, reason: ListingReport["reason"], details = "") {
-  return api<MessageReport>(`/market/messages/${id}/reports`, { method: "POST", body: { reason, details } })
+export function reportMessage(target: MessageReport["target_type"], id: number, reason: ListingReport["reason"], details = "") {
+  const path = target === "listing" ? `messages/${id}` : target === "barter" ? `barters/messages/${id}` : `opportunity-messages/${id}`
+  return api<MessageReport>(`/market/${path}/reports`, { method: "POST", body: { reason, details } })
 }
 
 export interface MessageReport {
-  id: number; message_id: number; message_body: string; sender_name: string; recipient_name: string;
+  id: number; target_type: "listing" | "barter" | "opportunity"; message_id: number; message_body: string; sender_name: string; recipient_name: string;
   reporter: string; reason: ListingReport["reason"]; details: string;
   status: ListingReport["status"]; reviewer: string | null; created_at: string;
   reviewed_at: string | null; message_hidden_by_report: boolean;

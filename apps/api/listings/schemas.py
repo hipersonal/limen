@@ -169,6 +169,7 @@ class MessageReportReviewOut(Schema):
 
 class MessageReportOut(Schema):
     id: int
+    target_type: str
     message_id: int
     message_body: str
     sender_name: str

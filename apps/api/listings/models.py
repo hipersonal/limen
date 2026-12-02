@@ -160,7 +160,7 @@ class ListingMessage(models.Model):
 
 
 class MessageReport(models.Model):
-    """Member report of a private listing message; only that message is in scope."""
+    """Member report of one private message in any supported conversation type."""
 
     class Status(models.TextChoices):
         OPEN = "open", "Open"
@@ -168,7 +168,23 @@ class MessageReport(models.Model):
         ACTIONED = "actioned", "Actioned"
         RESTORED = "restored", "Restored"
 
-    message = models.ForeignKey(ListingMessage, on_delete=models.SET_NULL, null=True)
+    class TargetType(models.TextChoices):
+        LISTING = "listing", "Listing inquiry"
+        BARTER = "barter", "Barter exchange"
+        OPPORTUNITY = "opportunity", "Opportunity request"
+
+    target_type = models.CharField(
+        max_length=12, choices=TargetType.choices, default=TargetType.LISTING
+    )
+    message = models.ForeignKey(
+        ListingMessage, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    barter_message = models.ForeignKey(
+        "listings.BarterMessage", on_delete=models.SET_NULL, null=True, blank=True
+    )
+    opportunity_message = models.ForeignKey(
+        "listings.OpportunityMessage", on_delete=models.SET_NULL, null=True, blank=True
+    )
     message_id_snapshot = models.PositiveBigIntegerField()
     body_snapshot = models.CharField(max_length=1000)
     sender_name = models.CharField(max_length=150)
@@ -207,10 +223,33 @@ class MessageReport(models.Model):
         ordering = ["created_at", "pk"]
         constraints = [
             models.UniqueConstraint(
-                fields=["reporter", "message_id_snapshot"],
+                fields=["reporter", "target_type", "message_id_snapshot"],
                 condition=models.Q(status="open"),
                 name="one_open_msg_report_member",
-            )
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        target_type="listing",
+                        message__isnull=False,
+                        barter_message__isnull=True,
+                        opportunity_message__isnull=True,
+                    )
+                    | models.Q(
+                        target_type="barter",
+                        message__isnull=True,
+                        barter_message__isnull=False,
+                        opportunity_message__isnull=True,
+                    )
+                    | models.Q(
+                        target_type="opportunity",
+                        message__isnull=True,
+                        barter_message__isnull=True,
+                        opportunity_message__isnull=False,
+                    )
+                ),
+                name="message_report_one_target",
+            ),
         ]
         indexes = [models.Index(fields=["status", "created_at"])]
 
@@ -401,6 +440,7 @@ class BarterMessage(models.Model):
     )
     sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     body = models.CharField(max_length=1000)
+    is_hidden = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -639,6 +679,7 @@ class OpportunityMessage(models.Model):
         "self", on_delete=models.SET_NULL, null=True, blank=True
     )
     body = models.CharField(max_length=1000)
+    is_hidden = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

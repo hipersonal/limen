@@ -18,6 +18,7 @@ from accounts.testing import force_sign_in
 from . import images, matching
 from .models import (
     BarterEvent,
+    BarterMessage,
     BarterTransaction,
     Listing,
     ListingCategory,
@@ -27,6 +28,7 @@ from .models import (
     MarketInterest,
     MarketNeed,
     MemberCapacity,
+    OpportunityMessage,
     OpportunityNotice,
     OpportunityPreference,
 )
@@ -1870,6 +1872,28 @@ class MessageReportTests(TestCase):
             recipient=self.recipient,
             body="Private message content",
         )
+        self.exchange = BarterTransaction.objects.create(
+            target_listing=self.listing,
+            target_title=self.listing.title,
+            requester=self.recipient,
+            listing_owner=self.sender,
+        )
+        self.barter_message = BarterMessage.objects.create(
+            transaction=self.exchange, sender=self.recipient, body="Barter content"
+        )
+        self.need = MarketNeed.objects.create(
+            owner=self.sender,
+            title="Need",
+            category="food",
+            expires_at=timezone.now() + timedelta(days=1),
+        )
+        self.opportunity_message = OpportunityMessage.objects.create(
+            need=self.need,
+            sender=self.recipient,
+            recipient=self.sender,
+            body="Opportunity content",
+        )
+        OpportunityNotice.objects.create(need=self.need, recipient=self.recipient)
         self.clients = {}
         for user in (self.sender, self.recipient, self.admin):
             client = Client(enforce_csrf_checks=True)
@@ -1900,6 +1924,7 @@ class MessageReportTests(TestCase):
         admin_client, _ = self.clients[self.admin.pk]
         queue = admin_client.get("/api/market/message-reports/admin")
         self.assertEqual(queue.status_code, 200, queue.content)
+        self.assertEqual(queue.headers["Cache-Control"], "private, no-store")
         self.assertEqual(
             queue.json()["items"][0]["message_body"], "Private message content"
         )
@@ -1953,6 +1978,49 @@ class MessageReportTests(TestCase):
                 {"action": "hide"},
             ).status_code,
             401,
+        )
+
+    def test_barter_and_opportunity_messages_use_the_same_private_moderation(self):
+        barter = self.post(
+            self.sender,
+            f"/api/market/barters/messages/{self.barter_message.pk}/reports",
+            {"reason": "spam", "details": "Barter report"},
+        )
+        opportunity = self.post(
+            self.sender,
+            f"/api/market/opportunity-messages/{self.opportunity_message.pk}/reports",
+            {"reason": "privacy"},
+        )
+        self.assertEqual(barter.status_code, 201, barter.content)
+        self.assertEqual(barter.json()["target_type"], "barter")
+        self.assertEqual(opportunity.status_code, 201, opportunity.content)
+        self.assertEqual(opportunity.json()["target_type"], "opportunity")
+
+        admin, _ = self.clients[self.admin.pk]
+        queue = admin.get("/api/market/message-reports/admin")
+        self.assertEqual(queue.status_code, 200, queue.content)
+        reports = {item["target_type"]: item for item in queue.json()["items"]}
+        self.assertEqual(reports["barter"]["message_body"], "Barter content")
+        self.assertEqual(reports["opportunity"]["message_body"], "Opportunity content")
+
+        for report in (barter.json(), opportunity.json()):
+            response = self.post(
+                self.admin,
+                f"/api/market/message-reports/{report['id']}/admin",
+                {"action": "hide"},
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+        self.barter_message.refresh_from_db()
+        self.opportunity_message.refresh_from_db()
+        self.assertTrue(self.barter_message.is_hidden)
+        self.assertTrue(self.opportunity_message.is_hidden)
+        requester_client, _ = self.clients[self.recipient.pk]
+        barter_inbox = requester_client.get("/api/market/barters")
+        self.assertEqual(barter_inbox.headers["Cache-Control"], "private, no-store")
+        self.assertEqual(barter_inbox.json()[0]["messages"], [])
+        self.assertEqual(
+            requester_client.get(f"/api/market/needs/{self.need.pk}/messages").json(),
+            [],
         )
 
 

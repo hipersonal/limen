@@ -41,7 +41,7 @@ production data was changed.
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require an active configured slug. Existing category slugs are preserved by the migration. | The web now consumes the public category API. Tags remain up to eight slug strings in JSON; multi-category assignment and a normalized tag taxonomy are still absent. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
 | Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Future offer notices use the same capped in-app inbox. A 250-interest fixture asserts bounded query count. | No external/background channel, semantic matching or wall-clock/PostgreSQL benchmark. Matching is synchronous and database-local. |
-| Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Seller profiles, favorites, listing reports and private listing-message reports have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. | Barter/opportunity message moderation, appeals, waitlist, transaction reputation and trust levels are absent. Proxy address attribution depends on `LIMEN_TRUSTED_PROXY_CIDRS`; PostgreSQL concurrency is not yet verified. |
+| Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Seller profiles, favorites, listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. | Appeals, member reports, waitlist, transaction reputation and trust levels are absent. Proxy address attribution depends on `LIMEN_TRUSTED_PROXY_CIDRS`; PostgreSQL concurrency is not yet verified. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags support deterministic matching. | No multiple persisted categories, private shadow-tag model, semantic matching provider interface or local-model integration. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map and a publishing wizard. OpenAPI now exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
@@ -723,6 +723,31 @@ reversible foundations continues meanwhile.
   existing large MapLibre chunk warning. Flutter/PostgreSQL CI remain
   unavailable locally. Migration was exercised only against the isolated test
   database and has not been applied to any instance.
+
+### 25. Extend private-message moderation to barter and opportunity conversations
+
+- Generalized the report target with explicit nullable foreign keys for listing
+  inquiry, barter and opportunity messages, a target discriminator, a
+  same-target uniqueness key and a database check requiring exactly one target.
+  Migration `listings.0018_remove_messagereport_one_open_msg_report_member_and_more`
+  classifies preexisting reports as listing inquiries and leaves existing
+  messages visible.
+- Added participant-scoped report endpoints and report forms inside barter and
+  opportunity conversations. The existing admin queue identifies the message
+  channel while retaining one review flow, daily quota, audit trail and
+  reversible hide/restore behavior. Hiding removes only the target message from
+  its conversation response; it does not expose adjacent conversation history
+  to the moderator.
+- API coverage checks both channel types, queue context, moderation dispatch
+  and removal from participant conversation responses. Appeals and retention
+  policy remain undefined and out of scope until product policy is decided.
+- Verification: full API suite passed (316 discovered, 313 run, 3 expected
+  skips); Ruff, formatting, migration consistency and Django checks passed. Web
+  lint and production build passed; the existing large MapLibre bundle warning
+  remains. OpenAPI and the generated Dart API client were refreshed. The
+  migration was exercised against the isolated test database only; it has not
+  been applied to any deployed instance. Flutter analysis and PostgreSQL CI are
+  still unavailable locally.
 
 ## Next concrete objective
 

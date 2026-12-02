@@ -826,6 +826,7 @@ def my_needs(request, response: HttpResponse):
 def _message_report_payload(report):
     return {
         "id": report.pk,
+        "target_type": report.target_type,
         "message_id": report.message_id_snapshot,
         "message_body": report.body_snapshot,
         "sender_name": report.sender_name,
@@ -857,6 +858,46 @@ def _member_report_count_since(user, since):
     )
 
 
+def _create_message_report(request, message, target_type, payload, *, recipient=None):
+    if message.is_hidden:
+        return 404, {"detail": "not_found"}
+    if payload.reason not in ListingReport.Reason.values:
+        return 400, {"detail": "invalid_report_reason"}
+    details = payload.details.strip()
+    if len(details) > 500:
+        return 400, {"detail": "report_details_too_long"}
+    User.objects.select_for_update().get(pk=request.auth.pk)
+    if MessageReport.objects.filter(
+        reporter=request.auth,
+        target_type=target_type,
+        message_id_snapshot=message.pk,
+        status=MessageReport.Status.OPEN,
+    ).exists():
+        return 409, {"detail": "report_already_open"}
+    if (
+        _member_report_count_since(request.auth, timezone.now() - timedelta(days=1))
+        >= settings.LIMEN_LISTING_REPORTS_PER_DAY
+    ):
+        return 429, {"detail": "listing_report_rate_limited"}
+    related_fields = {
+        "listing": "message",
+        "barter": "barter_message",
+        "opportunity": "opportunity_message",
+    }
+    report = MessageReport.objects.create(
+        target_type=target_type,
+        message_id_snapshot=message.pk,
+        body_snapshot=message.body,
+        sender_name=_public_name(message.sender),
+        recipient_name=_public_name(recipient or message.recipient),
+        reporter=request.auth,
+        reason=payload.reason,
+        details=details,
+        **{related_fields[target_type]: message},
+    )
+    return 201, _message_report_payload(report)
+
+
 @market_router.get(
     "/message-reports/admin",
     auth=superuser_auth,
@@ -864,10 +905,12 @@ def _member_report_count_since(user, since):
 )
 def admin_message_reports(
     request,
+    response: HttpResponse,
     status: str = Query("open"),
     offset: int = Query(0, ge=0),
     limit: int = Query(PAGE_SIZE_MAX, ge=1, le=PAGE_SIZE_MAX),
 ):
+    response["Cache-Control"] = "private, no-store"
     if status not in {"open", "dismissed", "actioned", "restored", "all"}:
         return 400, {"detail": "invalid_report_status"}
     reports = MessageReport.objects.select_related(
@@ -897,26 +940,32 @@ def review_message_report(request, report_id: int, payload: MessageReportReviewI
         return 404, {"detail": "not_found"}
     if payload.action not in {"hide", "dismiss", "restore"}:
         return 400, {"detail": "invalid_report_action"}
+    target = {
+        "listing": (ListingMessage, report.message_id),
+        "barter": (BarterMessage, report.barter_message_id),
+        "opportunity": (OpportunityMessage, report.opportunity_message_id),
+    }.get(report.target_type)
     if payload.action == "restore":
         if (
             report.status != MessageReport.Status.ACTIONED
             or not report.message_hidden_by_report
-            or report.message_id is None
+            or target is None
+            or target[1] is None
         ):
             return 400, {"detail": "report_not_restorable"}
-        ListingMessage.objects.filter(pk=report.message_id).update(is_hidden=False)
+        target[0].objects.filter(pk=target[1]).update(is_hidden=False)
         report.message_hidden_by_report = False
         report.status = MessageReport.Status.RESTORED
     elif report.status != MessageReport.Status.OPEN:
         return 400, {"detail": "report_already_reviewed"}
     elif payload.action == "hide":
         report.message_hidden_by_report = (
-            ListingMessage.objects.filter(pk=report.message_id, is_hidden=False).update(
-                is_hidden=True
-            )
+            target is not None
+            and target[1] is not None
+            and target[0]
+            .objects.filter(pk=target[1], is_hidden=False)
+            .update(is_hidden=True)
             > 0
-            if report.message_id
-            else False
         )
         report.status = MessageReport.Status.ACTIONED
     else:
@@ -1324,7 +1373,7 @@ def mark_opportunity_read(request, notice_id: int):
 
 def _opportunity_messages_for(need: MarketNeed, user: User):
     return (
-        OpportunityMessage.objects.filter(need=need)
+        OpportunityMessage.objects.filter(need=need, is_hidden=False)
         .filter(Q(sender=user) | Q(recipient=user))
         .select_related("sender", "recipient")
     )
@@ -1524,34 +1573,70 @@ def create_message_report(request, message_id: int, payload: MessageReportIn):
     )
     if message is None or message.is_hidden:
         return 404, {"detail": "not_found"}
-    if payload.reason not in ListingReport.Reason.values:
-        return 400, {"detail": "invalid_report_reason"}
-    details = payload.details.strip()
-    if len(details) > 500:
-        return 400, {"detail": "report_details_too_long"}
-    User.objects.select_for_update().get(pk=request.auth.pk)
-    if MessageReport.objects.filter(
-        reporter=request.auth,
-        message_id_snapshot=message.pk,
-        status=MessageReport.Status.OPEN,
-    ).exists():
-        return 409, {"detail": "report_already_open"}
-    if (
-        _member_report_count_since(request.auth, timezone.now() - timedelta(days=1))
-        >= settings.LIMEN_LISTING_REPORTS_PER_DAY
-    ):
-        return 429, {"detail": "listing_report_rate_limited"}
-    report = MessageReport.objects.create(
-        message=message,
-        message_id_snapshot=message.pk,
-        body_snapshot=message.body,
-        sender_name=_public_name(message.sender),
-        recipient_name=_public_name(message.recipient),
-        reporter=request.auth,
-        reason=payload.reason,
-        details=details,
+    return _create_message_report(request, message, "listing", payload)
+
+
+@market_router.post(
+    "/barters/messages/{message_id}/reports",
+    auth=session_auth,
+    response={
+        201: MessageReportOut,
+        400: ErrorOut,
+        404: ErrorOut,
+        409: ErrorOut,
+        429: ErrorOut,
+    },
+)
+@transaction.atomic
+def create_barter_message_report(request, message_id: int, payload: MessageReportIn):
+    message = (
+        BarterMessage.objects.filter(pk=message_id)
+        .filter(
+            Q(transaction__requester=request.auth)
+            | Q(transaction__listing_owner=request.auth)
+        )
+        .select_related(
+            "sender", "transaction__requester", "transaction__listing_owner"
+        )
+        .first()
     )
-    return 201, _message_report_payload(report)
+    if message is None:
+        return 404, {"detail": "not_found"}
+    transaction = message.transaction
+    recipient = (
+        transaction.listing_owner
+        if message.sender_id == transaction.requester_id
+        else transaction.requester
+    )
+    return _create_message_report(
+        request, message, "barter", payload, recipient=recipient
+    )
+
+
+@market_router.post(
+    "/opportunity-messages/{message_id}/reports",
+    auth=session_auth,
+    response={
+        201: MessageReportOut,
+        400: ErrorOut,
+        404: ErrorOut,
+        409: ErrorOut,
+        429: ErrorOut,
+    },
+)
+@transaction.atomic
+def create_opportunity_message_report(
+    request, message_id: int, payload: MessageReportIn
+):
+    message = (
+        OpportunityMessage.objects.filter(pk=message_id)
+        .filter(Q(sender=request.auth) | Q(recipient=request.auth))
+        .select_related("sender", "recipient")
+        .first()
+    )
+    if message is None:
+        return 404, {"detail": "not_found"}
+    return _create_message_report(request, message, "opportunity", payload)
 
 
 def _record_barter_event(exchange, actor, action, from_status, *, offer=None):
@@ -1614,7 +1699,9 @@ def _barter_payload(exchange):
                 "body": message.body,
                 "created_at": message.created_at,
             }
-            for message in exchange.messages.select_related("sender").all()
+            for message in exchange.messages.filter(is_hidden=False).select_related(
+                "sender"
+            )
         ],
         "created_at": exchange.created_at,
         "updated_at": exchange.updated_at,
@@ -1633,7 +1720,8 @@ def _barter_for_user(exchange_id, user, *, lock=False):
 
 
 @market_router.get("/barters", auth=session_auth, response=list[BarterTransactionOut])
-def barters(request):
+def barters(request, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
     exchanges = (
         BarterTransaction.objects.filter(
             Q(requester=request.auth) | Q(listing_owner=request.auth)

@@ -115,7 +115,7 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `GET /market/my-listings` | The session user's listings, including hidden records, with offset pagination. |
 | `GET /market/favorites` and `GET/PUT/DELETE /market/favorites/{id}` | Private favorites list, saved state, add and remove. The list returns up to 100 items. |
 | `GET /market/messages` and `POST /market/messages/{listing_id}` | The authenticated participant's inbox, up to 100 messages, and message or reply submission. |
-| `POST /market/messages/{id}/reports` | Participant-only report of a private listing message. The existing daily report quota is shared with listing reports. |
+| `POST /market/messages/{id}/reports`, `/market/barters/messages/{id}/reports`, `/market/opportunity-messages/{id}/reports` | Participant-only report of a private message in the listing, barter or need conversation. The daily report quota is shared with listing reports. |
 | `GET /market/message-reports/admin`, `POST /market/message-reports/{id}/admin` | Superuser-only message moderation, showing only the reported message and minimal context. Hide/dismiss/restore actions are audited; restore reverses only this report's hide. |
 | `GET/POST /market/needs` and `POST /market/needs/{id}/close` | A member's private need requests, matching on creation, and owner-only closure. Needs expire after a member-selected 1–30 days; matching uses type, category, optional tags, city and approximate public-grid distance. |
 | `GET/POST /market/capacities` and `PATCH /market/capacities/{id}/active` | A member's private, explicit goods/service capacities and pause/reactivation controls. Active capacities receive compatible open needs. |

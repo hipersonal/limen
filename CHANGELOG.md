@@ -161,6 +161,9 @@ reads those before merging a release tag (see
 - Apply `listings.0017_listingmessage_is_hidden_messagereport_and_more` before
   serving member message reports and operator moderation. It preserves existing
   messages as visible and introduces no new setting.
+- Apply `listings.0018_remove_messagereport_one_open_msg_report_member_and_more`
+  before enabling moderation for barter and opportunity messages. Existing
+  message reports are classified as listing inquiries by the migration default.
 
 ### Changed
 
