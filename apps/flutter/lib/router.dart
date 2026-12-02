@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'features/connect/connect_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/listing/listing_detail_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/publish/publish_camera_screen.dart';
 import 'features/publish/publish_wizard_screen.dart';
@@ -14,11 +15,9 @@ import 'ui/ui.dart';
 
 /// Application routes.
 ///
-/// Only `/connect`, `/` and `/settings/server` are implemented. The rest are
-/// declared so navigation, deep links and the Publicar CTAs have real
-/// destinations, but they render [_Blocked] until their backend prerequisite
-/// exists. Declaring them beats leaving
-/// them out: the blocker is visible in code rather than tracked elsewhere.
+/// Connection, home, public listing detail and the staged publishing flow are
+/// implemented. Other destinations remain explicit [_Blocked] routes until
+/// their authentication or transaction prerequisites exist.
 ///
 /// Nothing but `/connect` is reachable without a server, because every screen
 /// below it renders data from one. The redirect enforces that in one place
@@ -74,8 +73,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.publish,
         name: 'publish',
-        // The wizard is built; only its submit is blocked (no POST /listings),
-        // which the last step says out loud rather than failing silently.
+        // Publishing still needs member authentication on mobile. The wizard
+        // reports that refusal instead of silently dropping a draft.
         builder: (context, state) => const PublishWizardScreen(),
       ),
       GoRoute(
@@ -86,10 +85,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.listing,
         name: 'listing',
-        builder: (context, state) => _Blocked(
-          screen: 'Listing detail — ${state.pathParameters['slug']}',
-          blockedBy: 'No Listing model; GET /listings/{slug} does not exist.',
-        ),
+        builder: (context, state) {
+          final id = int.tryParse(state.pathParameters['slug'] ?? '');
+          return id == null || id < 1
+              ? _Blocked(screen: 'Not found', blockedBy: 'Invalid listing id.')
+              : ListingDetailScreen(listingId: id);
+        },
       ),
       GoRoute(
         path: Routes.onboarding,

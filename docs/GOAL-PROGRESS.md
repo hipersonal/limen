@@ -359,6 +359,28 @@ must include an end-to-end user flow before it is called complete.
   and 74 operations. PostgreSQL and Flutter/Dart runtime checks remain
   unavailable. No staging/production database was migrated.
 
+### 8. Replace the Flutter listing feed placeholder with real browse data
+
+- The mobile home feed now calls `GET /api/market/listings` for 24-item pages,
+  sending the selected city, active category and submitted text query. It uses
+  API totals and next-page metadata, and displays real title, price, exchange
+  mode, author, description and first photo. Category controls now update the
+  live feed instead of being decorative.
+- Feed cards open the new public `/listings/:id` mobile detail screen, which
+  loads `GET /api/listings/{id}` and shows the real photo, exchange terms,
+  details, tags, availability and pickup area. No synthetic listing fixtures
+  are used in these screens.
+- Native authentication remains undefined, so detail stays read-only: no
+  contact, favorite, report or transaction actions are shown. MapLibre still
+  does not draw listing markers or search results; results are visible in the
+  feed. No new package dependency was added; Intl and GoRouter were already
+  dependencies.
+- Verification is incomplete: Flutter/Dart are not installed in this
+  environment, so `flutter analyze`, `flutter test` and app builds could not be
+  run. The API suite verifies backend contracts but does not compile this
+  client change. Do not treat mobile compilation as passing. No API schema or
+  database migration changed.
+
 ## Current blockers
 
 No technical blocker prevents work. Product policy is still needed before
@@ -368,6 +390,6 @@ reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Checkpoint community reports/moderation. Then begin mobile parity for
-authenticated marketplace, opportunities and barter flows; native
-authentication is still the main dependency.
+Checkpoint the verified source changes. Next continue independent domain
+coverage for public service offers, while recording native session design as
+the dependency for mobile favorites, messaging, opportunities and barter.

@@ -22,6 +22,10 @@ before you start.
   optional self-hosted map tiles.
 - **Clients**: a web app, and a Flutter app that connects to any server its user
   names.
+- **Flutter public browsing**: its home feed now uses the instance's paginated
+  listing search, category and submitted text filters, photos and public
+  listing detail. It has no member session yet, so map result markers and
+  private/member actions remain unavailable.
 - **Publishing a listing**: a signed-in user posts a listing with up to six
   photos from `/publish` on the web, with a crop step and a live preview. The
   server validates it, re-encodes the photos (dropping their GPS tags) and
@@ -47,7 +51,8 @@ instance and editable by an operator; the API reports real published counts.
 The API also offers paginated text, mode and radius search, aggregate heatmap
 points and published category-tag aggregates. All homepage layouts page their
 feed through the API, and composed layouts can use the map search endpoints.
-The Flutter app does not have marketplace parity. The web/API now support
+The Flutter app has a partial public browse path but does not have marketplace
+parity. The web/API now support
 private needs and capacities, deterministic matching, a rate-limited internal
 opportunities inbox and private replies. Members opt into matching existing
 listings; no external push channel is configured. Structured barter proposals,
@@ -71,9 +76,10 @@ Ranked by what each step unblocks.
    Decide how native sessions and invitation or email sign-up should work.
    *Blocks authenticated Flutter features.*
 2. **Finish the listings read side.** Homepage layouts use paginated server
-   search. Bring Flutter feeds and detail screens in step with the API.
-   Current radius search narrows candidates in SQL and calculates distance
-   against approximate public-grid positions in Python.
+   search and Flutter now uses that API for its feed and public detail. Add
+   map result markers and any remaining read-side facets after mobile
+   authentication is in place. Radius search narrows candidates in SQL and
+   calculates distance against approximate public-grid positions in Python.
 3. **Token authentication and CORS.** Bearer tokens beside the operator sessions,
    and cross-origin headers for browsers. *Unblocks all three Flutter targets.*
 4. **Barter follow-through and media.** Implement member ratings only after

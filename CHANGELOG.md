@@ -61,6 +61,10 @@ reads those before merging a release tag (see
   Operators can dismiss, hide or restore a listing; review actions retain the
   reviewer and timestamp, and restoration only reverses a hide caused by that
   report.
+- Replaced the Flutter home feed skeleton with live 24-item paginated API
+  results, server-side category and submitted text filters, real listing
+  photos and a public listing detail screen. The mobile map still does not
+  render result markers, and private actions await native member auth.
 
 ### Upgrade notes
 

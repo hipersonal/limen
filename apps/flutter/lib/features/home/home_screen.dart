@@ -144,6 +144,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _collapse = ValueNotifier<double>(headerCollapseFor(_sheetRest));
 
   final _sheet = DraggableScrollableController();
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
+  String _selectedCategory = 'all';
 
   /// How far the sheet may rise, recomputed each build from the screen and
   /// the header. Held as a field because the scroll callbacks need it and
@@ -163,6 +166,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void dispose() {
     _collapse.dispose();
     _sheet.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -198,6 +202,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  void _submitSearch(String query) {
+    setState(() => _searchQuery = query.trim());
+    if (_sheet.isAttached) _settle(_sheetMax);
+  }
+
+  void _selectCategory(String category) {
+    setState(() => _selectedCategory = category);
+    if (_sheet.isAttached) _settle(_sheetMax);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
@@ -230,6 +244,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       cities: cities,
       onCityChanged: (next) =>
           ref.read(selectedCityProvider.notifier).select(next),
+      selectedCategory: _selectedCategory,
+      onCategoryChanged: _selectCategory,
+      query: _searchQuery,
     );
 
     // Resolve the published blocks against this build's binding. A block id
@@ -275,6 +292,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     collapse: _collapse,
                     fallbackName: l.navBrand,
                     notice: notice,
+                    searchController: _searchController,
+                    onSearch: _submitSearch,
                   ),
                 ),
                 // The sheet reports its extent on every frame of a drag; the
@@ -342,11 +361,15 @@ class _MapHeader extends StatelessWidget {
     required this.collapse,
     required this.fallbackName,
     required this.notice,
+    required this.searchController,
+    required this.onSearch,
   });
 
   final ValueListenable<double> collapse;
   final String fallbackName;
   final String? notice;
+  final TextEditingController searchController;
+  final ValueChanged<String> onSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -384,8 +407,10 @@ class _MapHeader extends StatelessWidget {
               ],
               search: LimenSearchBar(
                 hint: l.navSearch,
+                controller: searchController,
                 exploreLabel: l.navExplore,
-                onExplore: () {},
+                onExplore: () => onSearch(searchController.text),
+                onSubmitted: onSearch,
                 // The bar it sits in already carries the elevation; a second
                 // shadow inside it reads as a seam.
                 elevated: false,

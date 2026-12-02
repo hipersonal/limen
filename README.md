@@ -10,8 +10,10 @@ there is no central operator and nothing to ask permission from.
 > supports search by proximity, publishing and editing, seller profiles,
 > favorites and private messages. Members can also publish private needs,
 > declare capacities and get deterministic local matches in an internal inbox.
-> The Flutter app connects to a server, with member sign-in and marketplace
-> parity still pending. Interfaces will change.
+> The Flutter app connects to a server and now browses real, paginated
+> listings with category/text filters and public listing details. Member
+> sign-in, map results, transactions and private marketplace actions still
+> await native authentication. Interfaces will change.
 > See the [roadmap](ROADMAP.md) for what is next.
 
 ## What's in the repository

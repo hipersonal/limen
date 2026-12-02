@@ -29,7 +29,12 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:go_router/go_router.dart';
 
+import '../api/dio_provider.dart';
+import '../api/models.dart';
+import '../state/server_connection.dart';
 import '../theme/tokens.dart';
 
 import '../api/models.dart';
@@ -66,6 +71,9 @@ class MobileBlockContext {
     required this.city,
     required this.cities,
     required this.onCityChanged,
+    required this.selectedCategory,
+    required this.onCategoryChanged,
+    required this.query,
   });
 
   final L l;
@@ -77,6 +85,9 @@ class MobileBlockContext {
   /// switcher is not limited to any list this build was compiled with.
   final Map<String, CityConfig> cities;
   final ValueChanged<String> onCityChanged;
+  final String selectedCategory;
+  final ValueChanged<String> onCategoryChanged;
+  final String query;
 }
 
 class BlockDef {
@@ -137,6 +148,8 @@ final kMobileHomeBlocks = <BlockDef>[
       // Design option 1h's three treatments, chosen by the operator in the
       // admin builder rather than fixed at build time.
       treatment: blockOption(options, 'treatment', 'pills'),
+      selected: ctx.selectedCategory,
+      onSelected: ctx.onCategoryChanged,
     ),
   ),
   BlockDef(
@@ -145,6 +158,9 @@ final kMobileHomeBlocks = <BlockDef>[
       // Mirrors the server domain for mobile: the two phone densities, never
       // the web's `xl`.
       cardSize: blockOption(options, 'cardSize', 'rg'),
+      city: ctx.cityId,
+      category: ctx.selectedCategory,
+      query: ctx.query,
     ),
   ),
 ];
@@ -192,9 +208,15 @@ class _CitySwitcherBlock extends StatelessWidget {
 ///   cards  — a wrapping grid of icon cards
 ///   tiles  — tonal tiles with the label beneath the glyph
 class _CategoriesBlock extends ConsumerWidget {
-  const _CategoriesBlock({required this.treatment});
+  const _CategoriesBlock({
+    required this.treatment,
+    required this.selected,
+    required this.onSelected,
+  });
 
   final String treatment;
+  final String selected;
+  final ValueChanged<String> onSelected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -209,7 +231,12 @@ class _CategoriesBlock extends ConsumerWidget {
         runSpacing: LimenSpacing.s2,
         children: [
           for (final c in categories)
-            LimenChip(label: c.label(l, locale), leading: Text(c.emoji)),
+            LimenChip(
+              label: c.label(l, locale),
+              leading: Text(c.emoji),
+              selected: selected == c.slug,
+              onTap: () => onSelected(c.slug),
+            ),
         ],
       ),
       'tiles' => GridView.count(
@@ -220,7 +247,12 @@ class _CategoriesBlock extends ConsumerWidget {
         crossAxisSpacing: LimenSpacing.s2,
         children: [
           for (final c in categories)
-            _CategoryTile(emoji: c.emoji, label: c.label(l, locale)),
+            _CategoryTile(
+              emoji: c.emoji,
+              label: c.label(l, locale),
+              selected: selected == c.slug,
+              onTap: () => onSelected(c.slug),
+            ),
         ],
       ),
       // `pills` is the default: a single scrolling row leaves the most map
@@ -234,6 +266,8 @@ class _CategoriesBlock extends ConsumerWidget {
           itemBuilder: (context, i) => LimenChip(
             label: categories[i].label(l, locale),
             leading: Text(categories[i].emoji),
+            selected: selected == categories[i].slug,
+            onTap: () => onSelected(categories[i].slug),
           ),
         ),
       ),
@@ -242,34 +276,49 @@ class _CategoriesBlock extends ConsumerWidget {
 }
 
 class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({required this.emoji, required this.label});
+  const _CategoryTile({
+    required this.emoji,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String emoji;
   final String label;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(
-          LimenComponentSizing.cardMediaRadius,
-        ),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(emoji, style: LimenType.headingMedium),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: LimenType.labelSmall.copyWith(
-              color: scheme.onSecondaryContainer,
+    return Material(
+      color: selected ? scheme.secondaryContainer : scheme.surfaceContainer,
+      borderRadius: BorderRadius.circular(LimenComponentSizing.cardMediaRadius),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(LimenComponentSizing.cardMediaRadius),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(
+              LimenComponentSizing.cardMediaRadius,
             ),
+            border: Border.all(color: selected ? scheme.primary : scheme.outlineVariant),
           ),
-        ],
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(emoji, style: LimenType.headingMedium),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: LimenType.labelSmall.copyWith(
+                  color: scheme.onSecondaryContainer,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -277,82 +326,218 @@ class _CategoryTile extends StatelessWidget {
 
 /// The listing feed.
 ///
-/// BLOCKED on a backend `Listing` model, so
-/// the rows below are placeholders. `cardSize` is wired through to them all
-/// the same, because the option has to be demonstrably live before real
-/// listings arrive — otherwise the first real feed is where it gets tested.
-/// Densities mirror `SIZE_CONFIG` in apps/web/src/components/listing-card.tsx:
-/// `rg` keeps the thumbnail and body, `sm` drops both.
-class _FeedBlock extends StatelessWidget {
-  const _FeedBlock({required this.cardSize});
+/// Real, paginated listing results from the connected instance.
+class _FeedBlock extends ConsumerStatefulWidget {
+  const _FeedBlock({
+    required this.cardSize,
+    required this.city,
+    required this.category,
+    required this.query,
+  });
 
   final String cardSize;
+  final String city;
+  final String category;
+  final String query;
+
+  @override
+  ConsumerState<_FeedBlock> createState() => _FeedBlockState();
+}
+
+class _FeedBlockState extends ConsumerState<_FeedBlock> {
+  static const _pageSize = 24;
+  List<ListingOut> _items = const [];
+  int _total = 0;
+  int? _nextOffset;
+  bool _loading = true;
+  bool _loadingMore = false;
+  bool _failed = false;
+  int _requestVersion = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetch();
+  }
+
+  @override
+  void didUpdateWidget(covariant _FeedBlock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.city != widget.city ||
+        oldWidget.category != widget.category ||
+        oldWidget.query != widget.query) {
+      _requestVersion++;
+      _items = const [];
+      _nextOffset = null;
+      _total = 0;
+      _failed = false;
+      _loading = true;
+      _loadingMore = false;
+      _fetch();
+    }
+  }
+
+  Future<void> _fetch({bool more = false}) async {
+    if (_loadingMore || (more && _nextOffset == null)) return;
+    final requestVersion = ++_requestVersion;
+    if (more) {
+      setState(() => _loadingMore = true);
+    } else if (!_loading) {
+      setState(() => _loading = true);
+    }
+    try {
+      final page = await ref.read(apiClientProvider).searchListings(
+            city: widget.city,
+            category: widget.category == 'all' ? null : widget.category,
+            query: widget.query.trim().isEmpty ? null : widget.query.trim(),
+            limit: _pageSize,
+            offset: more ? (_nextOffset ?? 0) : 0,
+          );
+      if (!mounted || requestVersion != _requestVersion) return;
+      setState(() {
+        _items = more ? [..._items, ...page.items] : page.items;
+        _total = page.total;
+        _nextOffset = page.nextOffset;
+        _failed = false;
+        _loading = false;
+        _loadingMore = false;
+      });
+    } catch (_) {
+      if (!mounted || requestVersion != _requestVersion) return;
+      setState(() {
+        _failed = true;
+        _loading = false;
+        _loadingMore = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final compact = cardSize == 'sm';
+    final server = ref.watch(activeServerProvider);
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final compact = widget.cardSize == 'sm';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: LimenSpacing.s3,
       children: [
-        LimenSectionHeader(title: l.homeFeedHeading),
-        for (var i = 0; i < 3; i++) _PlaceholderCard(compact: compact),
-        Text(
-          'Listing feed pending a backend Listing model.',
-          style: LimenType.bodySmall.copyWith(color: scheme.onSurfaceVariant),
+        LimenSectionHeader(
+          title: l.homeFeedHeading,
+          trailing: _total > 0
+              ? Text(_total == 1 ? l.vendorProductsCountOne : l.vendorProductsCount('$_total'))
+              : null,
         ),
+        if (_loading && _items.isEmpty)
+          const Center(child: Padding(
+            padding: EdgeInsets.all(24),
+            child: CircularProgressIndicator(),
+          ))
+        else if (_failed && _items.isEmpty)
+          _FeedMessage(message: l.serverConnectRetry, onRetry: () => _fetch())
+        else if (_items.isEmpty)
+          Text(l.vendorProductsEmptyTitle, style: LimenType.bodyMedium)
+        else ...[
+          for (final item in _items)
+            _ListingFeedCard(
+              item: item,
+              compact: compact,
+              imageBase: server?.origin,
+              locale: locale,
+              onTap: () => context.pushNamed(
+                'listing',
+                pathParameters: {'slug': '${item.id}'},
+              ),
+            ),
+          if (_nextOffset != null)
+            Align(
+              alignment: Alignment.center,
+              child: LimenButton(
+                label: l.publishNext,
+                variant: LimenButtonVariant.tertiary,
+                onPressed: _loadingMore ? null : () => _fetch(more: true),
+              ),
+            ),
+          if (_failed) _FeedMessage(message: l.serverConnectRetry, onRetry: () => _fetch(more: true)),
+        ],
       ],
     );
   }
 }
 
-class _PlaceholderCard extends StatelessWidget {
-  const _PlaceholderCard({required this.compact});
+class _ListingFeedCard extends StatelessWidget {
+  const _ListingFeedCard({
+    required this.item,
+    required this.compact,
+    required this.imageBase,
+    required this.locale,
+    required this.onTap,
+  });
 
+  final ListingOut item;
   final bool compact;
+  final Uri? imageBase;
+  final String locale;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget bar(double widthFactor, double height) => FractionallySizedBox(
-      alignment: Alignment.centerLeft,
-      widthFactor: widthFactor,
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(LimenRadius.xs),
-        ),
-      ),
-    );
+    final l = L.of(context);
+    final imageUrl = item.images.isNotEmpty && imageBase != null
+        ? imageBase!.resolve(item.images.first.url).toString()
+        : null;
+    final price = item.price == null
+        ? null
+        : NumberFormat.currency(
+            locale: locale,
+            symbol: '\$ ',
+            decimalDigits: 0,
+          ).format(double.tryParse(item.price!) ?? 0);
 
     return LimenCard(
+      onTap: onTap,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: LimenComponentSizing.cardGap,
         children: [
-          if (!compact)
-            Container(
-              width: LimenSpacing.s16,
-              height: LimenSpacing.s16,
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(
-                  LimenComponentSizing.cardMediaRadius,
-                ),
+          if (!compact && imageUrl != null)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(LimenComponentSizing.cardMediaRadius),
+              child: Image.network(
+                imageUrl,
+                width: LimenSpacing.s16,
+                height: LimenSpacing.s16,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const _ImageFallback(),
+                loadingBuilder: (context, child, progress) => progress == null
+                    ? child
+                    : const SizedBox.square(
+                        dimension: LimenSpacing.s16,
+                        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                      ),
               ),
-            ),
+            )
+          else if (!compact)
+            const _ImageFallback(),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: LimenSpacing.s2,
               children: [
-                bar(0.6, compact ? LimenSpacing.s2 : LimenSpacing.s3),
-                bar(0.35, LimenSpacing.s2),
-                if (!compact) bar(0.85, LimenSpacing.s2),
+                Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: LimenType.headingSmall),
+                if (!compact && item.description.isNotEmpty)
+                  Text(item.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: LimenType.bodySmall),
+                Wrap(
+                  spacing: LimenSpacing.s2,
+                  runSpacing: LimenSpacing.s1,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (price != null) Text(price, style: LimenType.labelLarge),
+                    if (item.mode != 'pesos') LimenChip(label: l.exchangeTrueque, tone: LimenChipTone.trueque, selected: false),
+                    Text(item.author, style: LimenType.labelSmall),
+                  ],
+                ),
               ],
             ),
           ),
@@ -360,4 +545,34 @@ class _PlaceholderCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ImageFallback extends StatelessWidget {
+  const _ImageFallback();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: LimenSpacing.s16,
+        height: LimenSpacing.s16,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(LimenComponentSizing.cardMediaRadius),
+        ),
+        child: const Icon(Icons.image_outlined),
+      );
+}
+
+class _FeedMessage extends StatelessWidget {
+  const _FeedMessage({required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Expanded(child: Text(message, style: LimenType.bodySmall)),
+          IconButton(onPressed: onRetry, icon: const Icon(Icons.refresh), tooltip: message),
+        ],
+      );
 }
