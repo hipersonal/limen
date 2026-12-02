@@ -650,7 +650,7 @@ function Inbox({ userId }: { userId: number }) {
                 </p>
               </div>
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto bg-muted/20 px-3 py-4 sm:px-5">
+            <div className="min-h-0 flex-1 overflow-y-auto bg-muted/20 py-4 ps-3 pe-2 sm:ps-5 sm:pe-2">
               {hasMore && items?.length ? (
                 <div className="mb-4 text-center">
                   <Button
@@ -682,7 +682,7 @@ function Inbox({ userId }: { userId: number }) {
                   {t("market.empty.messages")}
                 </p>
               ) : (
-                <div className="mx-auto flex max-w-3xl flex-col gap-2">
+                <div className="flex w-full flex-col gap-2">
                   {activities.map((activity, index) =>
                     activity.kind === "listing" ? (
                       <ChatBubble
@@ -940,28 +940,28 @@ function BarterMessageBubble({
   return (
     <div
       ref={rowRef}
-      className={`flex flex-col ${mine ? "items-end" : "items-start"}`}
+      className={`flex ${mine ? "justify-end" : "justify-start"}`}
     >
-      <p
-        className={`mb-1 max-w-[88%] text-[11px] font-medium sm:max-w-[75%] ${mine ? "text-right text-muted-foreground" : "text-primary"}`}
-      >
-        <span>{t("market.barterActivity")}</span>
-        <span aria-hidden="true"> · </span>
-        {exchange.target_listing_id ? (
-          <ListingDetailLink
-            className="underline decoration-current/50 underline-offset-2"
-            to={`/listings/${exchange.target_listing_id}`}
-            state={{ listingOrigin: location }}
-          >
-            {exchange.target_title}
-          </ListingDetailLink>
-        ) : (
-          <span>{exchange.target_title}</span>
-        )}
-      </p>
       <article
-        className={`max-w-[88%] rounded-2xl shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm bg-primary py-1 ps-1.5 pe-1 text-primary-foreground" : "rounded-bl-sm border bg-background px-3 py-2"}`}
+        className={`max-w-[88%] rounded-2xl px-3 py-2 shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm border bg-background"}`}
       >
+        <p
+          className={`mb-1 flex flex-wrap items-center gap-1 text-[11px] font-medium ${mine ? "text-primary-foreground/80" : "text-primary"}`}
+        >
+          <span>{t("market.barterActivity")}</span>
+          <span aria-hidden="true">·</span>
+          {exchange.target_listing_id ? (
+            <ListingDetailLink
+              className="underline decoration-current/50 underline-offset-2"
+              to={`/listings/${exchange.target_listing_id}`}
+              state={{ listingOrigin: location }}
+            >
+              {exchange.target_title}
+            </ListingDetailLink>
+          ) : (
+            <span>{exchange.target_title}</span>
+          )}
+        </p>
         <p className="text-sm break-words whitespace-pre-wrap">
           {message.body}
         </p>
@@ -1060,7 +1060,7 @@ function BarterOfferBubble({
       className={`flex ${mine ? "justify-end" : "justify-start"}`}
     >
       <article
-        className={`w-full max-w-[88%] space-y-2 rounded-xl border p-3 shadow-sm sm:max-w-[75%] ${mine ? "border-primary/20 bg-primary/5" : "bg-background"}`}
+        className={`w-full max-w-[88%] space-y-2 rounded-xl border p-3 shadow-sm sm:max-w-[36rem] ${mine ? "border-primary/20 bg-primary/5" : "bg-background"}`}
       >
         <header className="flex flex-wrap items-center justify-between gap-2">
           <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold">
@@ -1285,35 +1285,35 @@ function ChatBubble({
   return (
     <div
       ref={rowRef}
-      className={`flex flex-col ${mine ? "items-end" : "items-start"}`}
+      className={`flex ${mine ? "justify-end" : "justify-start"}`}
     >
-      {newListingContext &&
-        (item.listing_id !== null || item.listing_title) && (
-          <p
-            className={`mb-1 flex max-w-[88%] items-center gap-1 text-[11px] font-medium sm:max-w-[75%] ${mine ? "justify-end text-right text-muted-foreground" : "text-primary"}`}
-          >
-            {item.listing_title ? (
-              <>
-                <span aria-hidden="true">↳</span>
-                <span>{t("market.listingContext")} ·</span>
-              </>
-            ) : null}
-            {item.listing_id ? (
-              <ListingDetailLink
-                className="underline decoration-current/50 underline-offset-2 hover:decoration-current"
-                to={`/listings/${item.listing_id}`}
-                state={{ listingOrigin: location }}
-              >
-                {item.listing_title}
-              </ListingDetailLink>
-            ) : (
-              <span>{item.listing_title}</span>
-            )}
-          </p>
-        )}
       <article
-        className={`max-w-[88%] rounded-2xl shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm bg-primary py-1 ps-1.5 pe-1 text-primary-foreground" : "rounded-bl-sm border bg-background px-3 py-2"}`}
+        className={`max-w-[88%] rounded-2xl px-3 py-2 shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm border bg-background"}`}
       >
+        {newListingContext &&
+          (item.listing_id !== null || item.listing_title) && (
+            <p
+              className={`mb-1 flex items-center gap-1 text-[11px] font-medium ${mine ? "text-primary-foreground/80" : "text-primary"}`}
+            >
+              {item.listing_title ? (
+                <>
+                  <span aria-hidden="true">↳</span>
+                  <span>{t("market.listingContext")} ·</span>
+                </>
+              ) : null}
+              {item.listing_id ? (
+                <ListingDetailLink
+                  className="underline decoration-current/50 underline-offset-2 hover:decoration-current"
+                  to={`/listings/${item.listing_id}`}
+                  state={{ listingOrigin: location }}
+                >
+                  {item.listing_title}
+                </ListingDetailLink>
+              ) : (
+                <span>{item.listing_title}</span>
+              )}
+            </p>
+          )}
         <p className="text-sm break-words whitespace-pre-wrap">{item.body}</p>
         <div
           className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-primary-foreground/70" : "text-muted-foreground"}`}

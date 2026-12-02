@@ -1433,9 +1433,7 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   retain their arrow, publication label and link. In the composer, the context
   label and selector share a row; if general conversation is the only choice,
   they collapse to a single compact context line. The composer uses less
-  padding. After review showed the previous reduction was too subtle, outgoing
-  text bubbles now use 6px left, 4px right and 4px vertical padding; incoming
-  bubbles and structured barter cards keep their existing spacing. Enter
+  padding. Enter
   submits the form; Shift+Enter adds a line break, while IME composition remains
   safe.
 - Web typecheck, ESLint and root-hosted production build passed; the existing
@@ -1452,19 +1450,20 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   confirmed computed outgoing padding of 6px left, 4px right and 4px vertical.
   No API or database changes.
 
-### 58. Keep linked context from widening chat bubbles
+### 58. Align chat bubbles with the scroll area
 
-- Measured the rendered inbox after the padding-only change. The right-side
-  whitespace came from the publication title inside each message bubble, which
-  set its minimum width. Listing and barter context links now render as a small
-  line above the bubble; the message body and timestamp determine bubble width.
-  Their arrows, context labels and links remain intact. General messages stay
-  untitled.
-- Web typecheck, ESLint and root-hosted production build passed; the known
-  MapLibre chunk-size warning remains. Deployed web-only assets with a full
-  webroot backup at
-  `/srv/limen/backups/20261202T175440Z-message-context-outside-bubble/`.
-  Chromium confirmed a short linked message now has a compact bubble while the
-  linked publication context remains in the thread. No API or database change.
+- The first adjustment put publication and barter references above the bubbles
+  and reduced outgoing bubble padding. That misread the requested spacing and
+  looked wrong. Restored the references inside each bubble and normal `px-3
+  py-2` padding. The actual excess gap was caused by the activity list's
+  centered `max-w-3xl`; it now uses the full available width with an 8px right
+  gutter. Structured barter offer cards retain a 36rem desktop maximum width.
+- Deployed web-only assets with a full webroot backup at
+  `/srv/limen/backups/20261202T180102Z-chat-bubble-gutter/`. Typecheck, ESLint
+  and root-hosted production build passed before deployment. A follow-up
+  Chromium geometry check could not launch in this restricted workspace
+  (sandbox host shutdown: operation not permitted), so the owner should review
+  the live inbox at `https://merkado.datalab.ar/messages`. No API or database
+  change.
 - The owner expanded the staging disk. The mounted ext4 filesystem now reports
   11 GB total, 3 GB free (71% used), so no further resize was needed.

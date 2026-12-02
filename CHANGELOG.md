@@ -20,14 +20,13 @@ reads those before merging a release tag (see
   Its placeholder also switches from “reply” to “message” in the general
   context. The API only permits this for an existing contact and still
   enforces member blocks; no migration is required.
-- General message bubbles have no context heading. In the Messages composer,
-  the context label and selector share one compact row (or collapse to a
-  single context line when there is only one option); Enter submits and
-  Shift+Enter inserts a line break. Outgoing message bubbles use 6px left,
-  4px right and 4px vertical padding; incoming bubbles keep their prior
-  spacing.
-- Listing and barter references sit above their text bubbles rather than
-  inside them, so a long linked title no longer stretches a short message.
+- General message bubbles have no context heading. Listing and barter context
+  references remain inside their bubbles, with the normal internal padding.
+  The chat activity list uses the available width and an 8px right gutter so
+  outgoing bubbles sit close to the scrollbar. In the Messages composer, the
+  context label and selector share one compact row (or collapse to a single
+  context line when there is only one option); Enter submits and Shift+Enter
+  inserts a line break.
 - Fixed the desktop categories panel starting 60px below the map when docked
   left without a city selector.
 - On desktop, the map category panel docks to either side, minimizes to a thin
