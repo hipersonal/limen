@@ -99,3 +99,22 @@ class Invite(models.Model):
         if self.expires_at < timezone.now():
             return "expired"
         return "pending"
+
+
+class MobileAccessToken(models.Model):
+    """Revocable, opaque member credential. Only its SHA-256 digest is stored."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="mobile_tokens"
+    )
+    token_digest = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "expires_at"])]
+
+    def __str__(self) -> str:
+        return f"Mobile token for user {self.user_id}"

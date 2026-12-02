@@ -31,7 +31,7 @@ from django.utils import timezone
 from listings.models import Listing
 
 from . import security, throttling
-from .models import AuthThrottleBucket, Invite, MapSearchOrigin, User
+from .models import AuthThrottleBucket, Invite, MapSearchOrigin, MobileAccessToken, User
 from .testing import force_sign_in
 
 PASSWORD = "correct horse battery staple"
@@ -630,6 +630,102 @@ class TotpEnrollmentTests(AccountsTestCase):
         self.assertSignedInAs(user.email)
 
 
+class MobileTokenTests(AccountsTestCase):
+    def setUp(self):
+        super().setUp()
+        self.member = make_user("mobile@example.com", enrolled=False)
+
+    def issue_token(self, user=None):
+        user = user or self.member
+        return self.post(
+            "/api/auth/token", {"identifier": user.email, "password": PASSWORD}
+        )
+
+    def test_token_login_returns_non_cacheable_bearer_and_stores_only_digest(self):
+        response = self.issue_token()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Cache-Control"], "no-store")
+        self.assertEqual(response["Pragma"], "no-cache")
+        body = response.json()
+        self.assertEqual(body["token_type"], "Bearer")
+        self.assertNotIn(
+            body["access_token"],
+            MobileAccessToken.objects.values_list("token_digest", flat=True),
+        )
+        self.assertEqual(MobileAccessToken.objects.count(), 1)
+        self.assertFalse(response.cookies)
+
+    def test_bearer_can_use_member_api_and_revocation_takes_effect(self):
+        token = self.issue_token().json()["access_token"]
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {token}"}
+        self.assertEqual(self.client.get("/api/auth/me", **headers).status_code, 200)
+        self.assertEqual(
+            self.client.get("/api/auth/me/map-origin/example", **headers).status_code,
+            200,
+        )
+        updated = self.client.put(
+            "/api/auth/me/map-origin/example",
+            data=json.dumps({"lng": 12.5, "lat": -40.25}),
+            content_type="application/json",
+            **headers,
+        )
+        self.assertEqual(updated.status_code, 204)
+        self.assertEqual(MapSearchOrigin.objects.get(user=self.member).lng, 12.5)
+        self.assertEqual(
+            self.client.post("/api/auth/token/logout", **headers).status_code, 204
+        )
+        self.assertEqual(self.client.get("/api/auth/me", **headers).status_code, 401)
+
+    def test_invalid_expired_and_revoked_tokens_are_refused(self):
+        self.assertEqual(
+            self.client.get(
+                "/api/auth/me", HTTP_AUTHORIZATION="Bearer unknown"
+            ).status_code,
+            401,
+        )
+        token = self.issue_token().json()["access_token"]
+        credential = MobileAccessToken.objects.get(user=self.member)
+        credential.expires_at = timezone.now() - timedelta(seconds=1)
+        credential.save(update_fields=["expires_at"])
+        self.assertEqual(
+            self.client.get(
+                "/api/auth/me", HTTP_AUTHORIZATION=f"Bearer {token}"
+            ).status_code,
+            401,
+        )
+
+    def test_operator_accounts_cannot_receive_mobile_tokens(self):
+        response = self.issue_token(self.admin)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(MobileAccessToken.objects.count(), 0)
+        self.assertEqual(self.client.get("/api/users").status_code, 401)
+
+    def test_mobile_login_uses_the_same_account_rate_limit(self):
+        self.assertEqual(self.issue_token().status_code, 200)
+        self.assertEqual(
+            self.post(
+                "/api/auth/login",
+                {"identifier": self.member.email, "password": "wrong"},
+            ).status_code,
+            401,
+        )
+
+    def test_cleanup_command_prunes_old_expired_tokens_only(self):
+        old_expired = MobileAccessToken.objects.create(
+            user=self.member,
+            token_digest="a" * 64,
+            expires_at=timezone.now() - timedelta(days=31),
+        )
+        recent_expired = MobileAccessToken.objects.create(
+            user=self.member,
+            token_digest="b" * 64,
+            expires_at=timezone.now() - timedelta(days=1),
+        )
+        call_command("cleanup_mobile_tokens", stdout=StringIO())
+        self.assertFalse(MobileAccessToken.objects.filter(pk=old_expired.pk).exists())
+        self.assertTrue(MobileAccessToken.objects.filter(pk=recent_expired.pk).exists())
+
+
 # ---- session -----------------------------------------------------------------
 
 
@@ -706,7 +802,13 @@ class SecondFactorGateTests(AccountsTestCase):
                 for requirement in operation.get("security", []):
                     schemes.update(requirement)
         self.assertEqual(
-            schemes, {"CsrfCookieAuth", "MfaSessionAuth", "MfaSuperuserAuth"}
+            schemes,
+            {
+                "CsrfCookieAuth",
+                "MfaSessionAuth",
+                "MfaSuperuserAuth",
+                "MobileBearerAuth",
+            },
         )
 
 

@@ -2,6 +2,10 @@
 invite-redeeming registration. See schemas.py for the request/response
 contract; security.py for the pre-auth session mechanics."""
 
+import hashlib
+import secrets
+from datetime import timedelta
+
 from django.conf import settings
 from django.contrib.auth import authenticate, logout
 from django.contrib.auth.password_validation import validate_password
@@ -18,8 +22,8 @@ from listings.models import Listing
 from server.cities import catalog
 
 from . import security, throttling
-from .auth import session_auth, superuser_auth
-from .models import Invite, MapSearchOrigin, User
+from .auth import mobile_bearer_auth, session_auth, superuser_auth
+from .models import Invite, MapSearchOrigin, MobileAccessToken, User
 from .schemas import (
     DashboardOut,
     ErrorOut,
@@ -30,6 +34,7 @@ from .schemas import (
     LoginOut,
     MapOriginOut,
     MapOriginPoint,
+    MobileTokenOut,
     RegisterIn,
     RegisterValidateOut,
     SessionOut,
@@ -88,6 +93,43 @@ def _registration_error(request, response, detail):
     return limited or (400, {"detail": detail})
 
 
+def _check_login_credentials(request, identifier, password, response):
+    """Shared credential and throttle path for browser and mobile login."""
+    identifier = identifier.strip()
+    address = throttling.client_address(request)
+    candidate = None
+    username = identifier
+    if "@" in identifier:
+        candidate = User.objects.filter(email__iexact=identifier).first()
+        username = candidate.username if candidate else identifier
+    if candidate is None:
+        candidate = User.objects.filter(username__iexact=username).first()
+    if candidate is None:
+        account_keys = [f"identifier:{identifier.casefold()}"]
+    else:
+        account_keys = sorted(
+            {
+                f"user:{candidate.pk}",
+                f"email:{candidate.email.casefold()}",
+                f"username:{candidate.username.casefold()}",
+            }
+        )
+    scopes = [
+        *(("login_account", key) for key in account_keys),
+        ("login_address", address),
+    ]
+    if limited := _active_throttle(scopes, response):
+        return None, account_keys, limited
+    user = authenticate(request, username=username, password=password)
+    if user is None or not user.is_active:
+        if limited := _record_auth_failure(scopes, response):
+            return None, account_keys, limited
+        return None, account_keys, (401, {"detail": "invalid_credentials"})
+    for key in account_keys:
+        throttling.clear("login_account", key)
+    return user, account_keys, None
+
+
 # ---- auth ------------------------------------------------------------------
 
 
@@ -104,48 +146,11 @@ def get_csrf(request):
     exclude_none=True,
 )
 def auth_login(request, payload: LoginIn, response: HttpResponse):
-    identifier = payload.identifier.strip()
-    address = throttling.client_address(request)
-    address_scope = [("login_address", address)]
-    if limited := _active_throttle(address_scope, response):
-        return limited
-
-    # Accept email or username; email is unique so at most one match.
-    username = identifier
-    candidate = None
-    if "@" in identifier:
-        candidate = User.objects.filter(email__iexact=identifier).first()
-        username = candidate.username if candidate else identifier
-
-    if candidate is None:
-        candidate = User.objects.filter(username__iexact=username).first()
-    if candidate is None:
-        account_keys = [f"identifier:{identifier.casefold()}"]
-    else:
-        # Lock both accepted identifiers plus the stable account ID, so a
-        # caller cannot switch email/username to evade a per-account window.
-        account_keys = sorted(
-            {
-                f"user:{candidate.pk}",
-                f"email:{candidate.email.casefold()}",
-                f"username:{candidate.username.casefold()}",
-            }
-        )
-    scopes = [
-        *(("login_account", key) for key in account_keys),
-        ("login_address", address),
-    ]
-    if limited := _active_throttle(scopes, response):
-        return limited
-
-    user = authenticate(request, username=username, password=payload.password)
-    if user is None or not user.is_active:
-        if limited := _record_auth_failure(scopes, response):
-            return limited
-        return 401, {"detail": "invalid_credentials"}
-
-    for key in account_keys:
-        throttling.clear("login_account", key)
+    user, _account_keys, error = _check_login_credentials(
+        request, payload.identifier, payload.password, response
+    )
+    if error:
+        return error
 
     if not security.requires_mfa(user):
         security.complete_password_login(request, user)
@@ -155,6 +160,44 @@ def auth_login(request, payload: LoginIn, response: HttpResponse):
     if user.totp_confirmed:
         return 200, {"status": "mfa_required"}
     return 200, {"status": "mfa_setup_required"}
+
+
+@api.post(
+    "/auth/token",
+    response={200: MobileTokenOut, 401: ErrorOut, 403: ErrorOut, 429: ErrorOut},
+)
+def auth_mobile_token(request, payload: LoginIn, response: HttpResponse):
+    response["Cache-Control"] = "no-store"
+    response["Pragma"] = "no-cache"
+    user, _account_keys, error = _check_login_credentials(
+        request, payload.identifier, payload.password, response
+    )
+    if error:
+        return error
+    if user.is_staff or user.is_superuser or security.requires_mfa(user):
+        return 403, {"detail": "mobile_auth_unavailable_for_operator_accounts"}
+
+    raw_token = secrets.token_urlsafe(48)
+    lifetime = int(getattr(settings, "LIMEN_MOBILE_TOKEN_TTL_DAYS", 30))
+    lifetime = max(1, min(lifetime, 90))
+    expires_at = timezone.now() + timedelta(days=lifetime)
+    MobileAccessToken.objects.create(
+        user=user,
+        token_digest=hashlib.sha256(raw_token.encode("utf-8")).hexdigest(),
+        expires_at=expires_at,
+    )
+    return 200, {
+        "access_token": raw_token,
+        "expires_at": expires_at,
+        "user": user,
+    }
+
+
+@api.post("/auth/token/logout", auth=mobile_bearer_auth, response={204: None})
+def auth_mobile_token_logout(request):
+    request.mobile_access_token.revoked_at = timezone.now()
+    request.mobile_access_token.save(update_fields=["revoked_at"])
+    return 204, None
 
 
 @api.post(

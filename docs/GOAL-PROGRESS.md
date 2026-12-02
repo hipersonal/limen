@@ -582,14 +582,45 @@ setting invitation quotas, identity verification, karma economics, transaction
 rating rules, paid features or external channel behavior. Work on independent,
 reversible foundations continues meanwhile.
 
+### 19. Establish revocable member bearer authentication for native clients
+
+- Added `MobileAccessToken`, an expiring and revocable bearer credential. The
+  database stores only SHA-256 digests; raw secrets are returned once and token
+  responses are non-cacheable. Last-use timestamps are throttled to one write
+  per five minutes per token.
+- Added `POST /auth/token` and `POST /auth/token/logout`. Issuance shares the
+  existing account/address password throttles, refuses inactive/operator
+  accounts, creates no Django browser session, and defaults to a 30-day
+  lifetime configurable from 1–90 days. Existing member endpoints accept
+  either verified cookie sessions or bearer credentials. Operator APIs remain
+  on the separate TOTP-verified session auth.
+- Added `cleanup_mobile_tokens` for daily pruning after 30 days of revocation
+  or expiry; recent revoked/expired rows remain available for short-term audit.
+- Added the `accounts.0004_mobileaccesstoken` migration, generated OpenAPI and
+  Flutter API client updates, and deployment/API documentation. Native client
+  use over HTTPS is the expected deployment; Flutter Web requires separate
+  exact-origin CORS and token-storage decisions. No CORS policy was widened.
+- Security coverage checks token hashing, non-cacheable/no-cookie issuance,
+  authenticated reads and writes, expiry, revocation, operator refusal,
+  shared throttles, token cleanup and OpenAPI schemes. Targeted auth tests
+  passed (21 tests). Full API suite passed (302 discovered, 300 run, 2 skips).
+  Ruff, Django checks and migration consistency passed. PostgreSQL CI has not
+  yet run this migration, and Flutter analyzer/tests remain unavailable because
+  the SDK is not installed.
+- Remaining vertical slice: add OS-backed token persistence and bearer
+  injection to Flutter, then expose sign-in/sign-out and member screens. Do not
+  store the token in plain preferences. Current secure-storage package choice
+  remains unverified in this environment.
+
 ## Next concrete objective
 
-Run Flutter formatting/analyzer/tests for the publisher and feed filter when
-the SDK is available. Capture the PostgreSQL benchmark and concurrency results
-from CI; verify trusted-proxy attribution only with the actual configured
-staging proxy network, which must not be guessed. Native session design remains
-the dependency for mobile favorites, messaging, opportunities and barter; the
-client must use an OS-backed credential store rather than plain preferences.
+Integrate the new bearer API into Flutter using OS-backed credential storage,
+then implement mobile sign-in/sign-out and authenticated member actions. Run
+Flutter formatting/analyzer/tests for the publisher, feed filter and auth when
+the SDK is available. Capture the PostgreSQL benchmark, migration and
+concurrency results from CI; verify trusted-proxy attribution only with the
+actual configured staging proxy network, which must not be guessed. The client
+must use an OS-backed credential store rather than plain preferences.
 The current candidate is `flutter_secure_storage` 11.2.0: its [package
 documentation](https://pub.dev/packages/flutter_secure_storage) lists Android
 and iOS secure storage, while its web implementation requires HTTPS.

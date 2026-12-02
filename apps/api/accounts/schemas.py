@@ -51,6 +51,13 @@ class LoginOut(Schema):
     user: UserOut | None = None
 
 
+class MobileTokenOut(Schema):
+    access_token: str
+    token_type: str = "Bearer"
+    expires_at: datetime
+    user: UserOut
+
+
 class SessionOut(Schema):
     user: UserOut
 

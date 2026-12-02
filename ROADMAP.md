@@ -26,8 +26,9 @@ before you start.
   names.
 - **Flutter public browsing**: its home feed now uses the instance's paginated
   listing search, category, listing-type and submitted text filters, photos
-  and public listing detail. It has no member session yet, so map result
-  markers and private/member actions remain unavailable.
+  and public listing detail. The API now has revocable member bearer tokens;
+  the Flutter app does not yet persist or send them, so map result markers and
+  private/member actions remain unavailable there.
 - **Publishing a listing**: a signed-in user posts a listing with up to six
   photos from `/publish` on the web, classifies it as a good or service, and
   can add free-form arrangement/schedule details to service offers, and uses a
@@ -83,18 +84,21 @@ roadmap items and should not be read as implemented features.
 
 Ranked by what each step unblocks.
 
-1. **Decide the native authentication flow.** The web uses verified password
-   sessions for members and requires an authenticator-app code for operators.
-   Decide how native sessions and invitation or email sign-up should work.
-   *Blocks authenticated Flutter features.*
+1. **Finish native authentication.** The API now issues revocable, expiring
+   bearer tokens to regular members and accepts them on member endpoints;
+   privileged accounts remain behind web TOTP. Integrate login/logout and an
+   OS-backed credential store in Flutter, then unlock favorites, messages,
+   needs, offers and barter. Flutter Web requires a separate browser-storage
+   and CORS threat model. *Blocks authenticated Flutter features.*
 2. **Finish the listings read side.** Homepage layouts use paginated server
    search and Flutter now uses that API for its feed and public detail. Add
    map result markers and remaining read-side facets after mobile
    authentication is in place. Public listings distinguish goods and services,
    and the web Explorer filters by type. Radius search narrows candidates in SQL and
    calculates distance against approximate public-grid positions in Python.
-3. **Token authentication and CORS.** Bearer tokens beside the operator sessions,
-   and cross-origin headers for browsers. *Unblocks all three Flutter targets.*
+3. **Native session completion and browser-origin policy.** The bearer API
+   groundwork is in place. Add exact-origin CORS only if a browser client is
+   actually deployed cross-origin; native Flutter does not require CORS.
 4. **Barter follow-through and media.** Implement member ratings only after
    defining abuse controls and criteria; complete the owner withdrawal flow;
    and consider a pluggable storage backend for photos (currently stored in

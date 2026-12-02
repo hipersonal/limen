@@ -49,6 +49,21 @@ quiet.
 | needs a signed-in user | `session_auth` from `accounts/auth.py` |
 | is for operators | `superuser_auth` from `accounts/auth.py` |
 
+`POST /auth/token` is the deliberate exception to the public-write rule: it
+accepts member credentials and returns a short-lived bearer credential, but it
+does not create a browser session or accept cookies. It shares the same
+account/address login throttles as `/auth/login`, refuses staff/superuser
+accounts, returns `Cache-Control: no-store`, and stores only a SHA-256 digest
+of the random token. `POST /auth/token/logout` revokes the presented token.
+Member endpoints accept either the verified web session or this bearer token;
+operator endpoints continue to require a TOTP-verified web session. Token
+lifetime is configured with `LIMEN_MOBILE_TOKEN_TTL_DAYS` (1–90, default 30).
+Send credentials and tokens only over HTTPS. Native Flutter clients do not use
+browser CORS; a future Flutter Web client needs a separately designed exact
+origin allowlist before cross-origin access is enabled.
+Schedule `uv run python manage.py cleanup_mobile_tokens` daily; revoked or
+expired rows are retained for 30 days before pruning.
+
 **Never use ninja's `django_auth`.** It accepts any authenticated Django
 session. The classes in `accounts/auth.py` require a verified password session
 for members and a completed TOTP step for privileged accounts.

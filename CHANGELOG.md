@@ -88,6 +88,13 @@ reads those before merging a release tag (see
   a row-lock concurrency test that is skipped on SQLite.
 - PostgreSQL CI now measures a reproducible nearest-listing search over 3,000
   spatial fixtures and reports elapsed time plus SQL query count.
+- The API issues revocable, expiring bearer tokens to regular members and
+  accepts them on member endpoints. Tokens are random, only SHA-256 digests are
+  stored, login shares the existing rate limits, and operator TOTP protections
+  are unchanged. The generated OpenAPI snapshot and Flutter client include the
+  token endpoints; a daily cleanup command prunes tokens after 30 days of
+  revocation/expiry. Secure token persistence and authenticated Flutter flows
+  remain pending.
 
 ### Upgrade notes
 
@@ -120,6 +127,10 @@ reads those before merging a release tag (see
   throttles. Set `LIMEN_TRUSTED_PROXY_CIDRS` only to the app-facing trusted
   proxy networks; without it, forwarded address headers are ignored. Schedule
   `cleanup_auth_throttles` daily to prune keys idle for 30 days.
+- Apply `accounts.0004_mobileaccesstoken` before serving bearer-token
+  authentication. `LIMEN_MOBILE_TOKEN_TTL_DAYS` defaults to 30 and accepts
+  values from 1 to 90. Existing web sessions and operator TOTP enrollment are
+  unaffected.
 
 ### Changed
 

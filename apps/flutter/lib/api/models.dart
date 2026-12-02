@@ -104,6 +104,35 @@ class LoginIn {
       };
 }
 
+/// Generated from the `MobileTokenOut` OpenAPI schema.
+class MobileTokenOut {
+  const MobileTokenOut({
+    required this.accessToken,
+    this.tokenType,
+    required this.expiresAt,
+    required this.user,
+  });
+
+  final String accessToken;
+  final String? tokenType;
+  final DateTime expiresAt;
+  final UserOut user;
+
+  factory MobileTokenOut.fromJson(Map<String, dynamic> json) => MobileTokenOut(
+        accessToken: json['access_token'] as String,
+        tokenType: json['token_type'] == null ? null : json['token_type'] as String,
+        expiresAt: DateTime.parse(json['expires_at'] as String),
+        user: UserOut.fromJson(json['user'] as Map<String, dynamic>),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'access_token': accessToken,
+        if (tokenType != null) 'token_type': tokenType,
+        'expires_at': expiresAt.toIso8601String(),
+        'user': user.toJson(),
+      };
+}
+
 /// Generated from the `SessionOut` OpenAPI schema.
 class SessionOut {
   const SessionOut({

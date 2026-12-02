@@ -109,6 +109,9 @@ LIMEN_DEFAULT_LOCALE = os.environ.get("LIMEN_DEFAULT_LOCALE", "es")
 # workers and browser sessions without requiring Redis. Configure only actual
 # reverse-proxy networks here; untrusted X-Forwarded-For values are ignored.
 LIMEN_TRUSTED_PROXY_CIDRS = _env_list("LIMEN_TRUSTED_PROXY_CIDRS", "")
+LIMEN_MOBILE_TOKEN_TTL_DAYS = int(os.environ.get("LIMEN_MOBILE_TOKEN_TTL_DAYS", "30"))
+if not 1 <= LIMEN_MOBILE_TOKEN_TTL_DAYS <= 90:
+    raise ImproperlyConfigured("LIMEN_MOBILE_TOKEN_TTL_DAYS must be between 1 and 90")
 try:
     for trusted_proxy_cidr in LIMEN_TRUSTED_PROXY_CIDRS:
         ipaddress.ip_network(trusted_proxy_cidr, strict=False)

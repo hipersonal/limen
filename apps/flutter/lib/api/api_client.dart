@@ -30,6 +30,21 @@ class LimenApiClient {
     return LoginOut.fromJson(response.data!);
   }
 
+  /// Auth Mobile Token
+  /// `POST /api/auth/token`
+  Future<MobileTokenOut> authMobileToken({
+    required LoginIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/auth/token', data: body.toJson());
+    return MobileTokenOut.fromJson(response.data!);
+  }
+
+  /// Auth Mobile Token Logout
+  /// `POST /api/auth/token/logout`
+  Future<void> authMobileTokenLogout() async {
+    await _dio.post<void>('/api/auth/token/logout');
+  }
+
   /// Totp Verify
   /// `POST /api/auth/totp/verify`
   Future<SessionOut> totpVerify({
