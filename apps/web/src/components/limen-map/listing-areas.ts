@@ -25,41 +25,13 @@ export function listingAreas(listings: ListingConfig[]) {
   return areas
 }
 
-const EARTH_RADIUS_METERS = 6_371_000
-const RADIANS = Math.PI / 180
-const SEGMENTS = 48
-
-function areaRing({
-  center: [lng, lat],
-  radius,
-}: ListingArea): [number, number][] {
-  const latitude = lat * RADIANS
-  const distance = radius / EARTH_RADIUS_METERS
-  const ring: [number, number][] = []
-  for (let step = 0; step < SEGMENTS; step++) {
-    const bearing = (2 * Math.PI * step) / SEGMENTS
-    const pointLat = Math.asin(
-      Math.sin(latitude) * Math.cos(distance) +
-        Math.cos(latitude) * Math.sin(distance) * Math.cos(bearing)
-    )
-    const longitudeOffset = Math.atan2(
-      Math.sin(bearing) * Math.sin(distance) * Math.cos(latitude),
-      Math.cos(distance) - Math.sin(latitude) * Math.sin(pointLat)
-    )
-    // Keep the ring continuous if it crosses the antimeridian.
-    ring.push([lng + longitudeOffset / RADIANS, pointLat / RADIANS])
-  }
-  ring.push(ring[0])
-  return ring
-}
-
 export function listingAreaFeatures(areas: Iterable<ListingArea>) {
   return {
     type: "FeatureCollection" as const,
     features: Array.from(areas, (area) => ({
       type: "Feature" as const,
-      properties: { area: area.key },
-      geometry: { type: "Polygon" as const, coordinates: [areaRing(area)] },
+      properties: { area: area.key, radius: area.radius },
+      geometry: { type: "Point" as const, coordinates: area.center },
     })),
   }
 }

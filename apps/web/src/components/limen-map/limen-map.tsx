@@ -51,14 +51,14 @@ import "./limen-map.css"
 const STREET_LABEL_WIDTH_METERS = 400 * 2 ** 5
 const STREET_LABEL_OPTIONS = { visible: false, minZoom: 10 }
 const AREA_SOURCE = "listing-areas"
-const AREA_FILL = "listing-areas-fill"
-const AREA_OUTLINE = "listing-areas-outline"
+const AREA_GLOW = "listing-areas-glow"
+const AREA_GLOW_IMAGE = "listing-area-glow-image"
 const RANGE_SOURCE = "listing-search-radius"
 const RANGE_FILL = "listing-search-radius-fill"
 const HEAT_SOURCE = "listing-density"
 const HEAT_LAYER = "listing-density-heatmap"
 
-function searchRadiusImage(color: string) {
+function searchRadiusCanvas(color: string) {
   const canvas = document.createElement("canvas")
   const size = 256
   const center = size / 2
@@ -83,7 +83,18 @@ function searchRadiusImage(color: string) {
     context.fillStyle = gradient
     context.fillRect(0, 0, size, size)
   }
-  return canvas.toDataURL()
+  return canvas
+}
+
+function searchRadiusImage(color: string) {
+  return searchRadiusCanvas(color).toDataURL()
+}
+
+function searchRadiusImageData(color: string) {
+  const canvas = searchRadiusCanvas(color)
+  return canvas
+    .getContext("2d")!
+    .getImageData(0, 0, canvas.width, canvas.height)
 }
 
 interface LimenMapProps {
@@ -415,17 +426,19 @@ export function LimenMap({
           heatmap ? "visible" : "none"
         )
         instance.setLayoutProperty(
-          AREA_OUTLINE,
+          AREA_GLOW,
           "visibility",
           heatmap ? "none" : "visible"
         )
-        instance.setPaintProperty(AREA_FILL, "fill-opacity", heatmap ? 0 : 0.18)
         return
       }
 
       const color = getComputedStyle(document.documentElement)
         .getPropertyValue("--color-primary")
         .trim()
+      if (!instance.hasImage(AREA_GLOW_IMAGE)) {
+        instance.addImage(AREA_GLOW_IMAGE, searchRadiusImageData(color))
+      }
       instance.addSource(AREA_SOURCE, { type: "geojson", data })
       instance.addSource(RANGE_SOURCE, {
         type: "image",
@@ -500,17 +513,33 @@ export function LimenMap({
         firstLabel?.id
       )
       instance.addLayer({
-        id: AREA_FILL,
+        id: AREA_GLOW,
         source: AREA_SOURCE,
-        type: "fill",
-        paint: { "fill-color": color, "fill-opacity": heatmap ? 0 : 0.18 },
-      })
-      instance.addLayer({
-        id: AREA_OUTLINE,
-        source: AREA_SOURCE,
-        type: "line",
-        layout: { visibility: heatmap ? "none" : "visible" },
-        paint: { "line-color": color, "line-width": 1, "line-opacity": 0.55 },
+        type: "symbol",
+        layout: {
+          visibility: heatmap ? "none" : "visible",
+          "icon-image": AREA_GLOW_IMAGE,
+          "icon-anchor": "center",
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+          "icon-size": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            8,
+            ["*", ["get", "radius"], 0.0000325],
+            10,
+            ["*", ["get", "radius"], 0.00013],
+            12,
+            ["*", ["get", "radius"], 0.00052],
+            14,
+            ["*", ["get", "radius"], 0.00208],
+            16,
+            ["*", ["get", "radius"], 0.0083],
+            18,
+            ["*", ["get", "radius"], 0.0332],
+          ],
+        },
       })
     }
 
