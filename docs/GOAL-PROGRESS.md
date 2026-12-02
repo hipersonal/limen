@@ -2225,3 +2225,24 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   topology. No app/database changes or migration were needed. The trusted
   proxy CIDR configuration still awaits owner authorization; PostgreSQL CI and
   client consumption of the new notice pagination remain open items.
+
+### 96. Correct the Messages gutter and restore root asset URLs
+
+- Kept both message bubble components at their existing `px-3 py-2` internal
+  padding. Reduced only the chat scroll area's right padding to `pe-2` (8px)
+  on mobile and desktop, so outgoing bubbles sit nearer the scrollbar without
+  changing their shape or text spacing.
+- The build exposed a stale staging `index.html` that referenced
+  `/demo/assets/...`; those public URLs returned the SPA HTML rather than JS or
+  CSS. Rebuilt with `VITE_BASE=/`, backed up the previous index at
+  `/srv/limen/backups/20261202T230252Z-messages-scroll-gutter/`, copied the
+  new hashed assets first, and switched the index last. Existing assets and
+  brand files were preserved.
+- TypeScript and the production web build passed (Vite retains its existing
+  large MapLibre chunk warning). Public HTTP checks returned 200 for `/`,
+  `/messages`, `/listings/8`, and both referenced bundles; JS was served as
+  `text/javascript` and CSS as `text/css`. HSTS remained present on the home
+  response. A graphical browser was unavailable in this execution session, so
+  the final visual spacing still needs owner review at
+  `https://merkado.datalab.ar/messages`.
+- No API, database, or user data changed. No push was made.

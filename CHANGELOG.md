@@ -24,6 +24,12 @@ matching behavior.
   default; set `DJANGO_SECURE_HSTS_SECONDS=0` to disable it. Static web assets
   served by the staging Apache origin now receive the same HSTS policy.
 
+### Changed
+- The Messages scroll area now keeps an 8px right gutter at every breakpoint;
+  the message bubbles retain their original internal padding.
+- The staging web index again references root-based `/assets/` bundles, which
+  Apache serves correctly, instead of the stale `/demo/assets/` paths.
+
 - Offer notices now preload listing categories and image metadata in batches,
   removing per-offer database queries while building the inbox. No migration.
 - The sample-data UI inventory is now restricted to superusers at
