@@ -19,6 +19,11 @@ matching behavior.
 
 ### Added
 
+- Pausing or deleting a saved offer interest now removes undelivered offer
+  notices that no longer match any active interest. Delivered notices remain,
+  and a pending notice is retained when another active interest still matches
+  its listing. Matching fan-out serializes with interest changes to prevent a
+  concurrent publication from re-creating a notice after opt-out. No migration.
 - Needs, member capacities and saved offer interests now declare whether they
   accept or seek money, barter, or either. Deterministic direct and reverse
   matching only connects overlapping modes; `both` overlaps with either.

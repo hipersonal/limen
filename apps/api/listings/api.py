@@ -1431,7 +1431,11 @@ def set_interest_active(
 ):
     response["Cache-Control"] = "private, no-store"
     User.objects.select_for_update().get(pk=request.auth.pk)
-    interest = MarketInterest.objects.filter(owner=request.auth, pk=interest_id).first()
+    interest = (
+        MarketInterest.objects.select_for_update()
+        .filter(owner=request.auth, pk=interest_id)
+        .first()
+    )
     if interest is None:
         return 404, {"detail": "not_found"}
     if (
@@ -1445,6 +1449,8 @@ def set_interest_active(
         return 429, {"detail": "opportunity_interest_limit_reached"}
     interest.is_active = payload.is_active
     interest.save(update_fields=["is_active"])
+    if not interest.is_active:
+        matching.prune_pending_offer_notices(request.auth.pk)
     return 200, _interest_payload(interest)
 
 
@@ -1453,13 +1459,19 @@ def set_interest_active(
     auth=session_auth,
     response={204: None, 404: ErrorOut},
 )
+@transaction.atomic
 def delete_interest(request, interest_id: int, response: HttpResponse):
     response["Cache-Control"] = "private, no-store"
-    deleted, _ = MarketInterest.objects.filter(
-        owner=request.auth, pk=interest_id
-    ).delete()
-    if not deleted:
+    User.objects.select_for_update().get(pk=request.auth.pk)
+    interest = (
+        MarketInterest.objects.select_for_update()
+        .filter(owner=request.auth, pk=interest_id)
+        .first()
+    )
+    if interest is None:
         return 404, {"detail": "not_found"}
+    interest.delete()
+    matching.prune_pending_offer_notices(request.auth.pk)
     return 204, None
 
 

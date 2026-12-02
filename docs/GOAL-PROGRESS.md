@@ -1871,13 +1871,40 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 
 ### 77. Reconcile skipped SQLite tests with PostgreSQL CI coverage
 
-- The 10 skips from the full SQLite API run are accounted for: 5 tests require
-  PostgreSQL row locks (auth throttle, need/capacity creation quotas and both
+- The 11 skips from the full SQLite API run are accounted for: 6 tests require
+  PostgreSQL row locks (auth throttle, need/capacity creation quotas and three
   opportunity opt-out races), and 5 scale tests require
   `LIMEN_RUN_PERFORMANCE_TESTS=1`.
 - `.github/workflows/ci.yml` configures PostgreSQL 16, runs the full API suite
   against it, then explicitly enables both scale-test classes. Thus the
-  workflow is configured to execute all 10 skipped tests. This checkout has
+  workflow is configured to execute all 11 skipped tests. This checkout has
   no local PostgreSQL or container runtime and no GitHub Actions run has yet
   verified that configuration; this is source-level coverage inspection, not
   a passing PostgreSQL result.
+
+### 78. Apply saved-interest opt-outs to queued offer notices
+
+- Pausing or deleting a saved offer interest now prunes pending offer notices
+  that are no longer backed by an active matching interest. Delivered notices
+  remain as history, and a deduplicated pending notice remains while any other
+  active interest still matches. Global offer opt-out behavior is unchanged.
+- Serialized matching fan-out with interest mutations using the member row as
+  the shared lock, then rechecked active interests before creating notices.
+  This keeps lock order consistent with the interest and preference APIs and
+  prevents a concurrent fan-out from restoring a notice after opt-out.
+- Added endpoint regression coverage for pause, delete, overlapping interests
+  and delivered notices, plus a PostgreSQL-only concurrency test. All 366 API
+  tests passed on SQLite (11 skipped: PostgreSQL row-lock cases and opt-in
+  performance cases). The focused matching suite passed (37 tests); the
+  PostgreSQL-specific concurrency class was skipped on SQLite. With scale
+  checks enabled, all four matching scale tests passed; the 3,000-interest
+  fixture matched 150 recipients in 8 SQL statements and 21.9 ms. Django
+  checks, migration consistency, compilation and whitespace checks passed.
+- No schema or database change. PostgreSQL locking behavior remains unverified
+  locally; the new race test is included in the existing PostgreSQL CI suite.
+- Deployed `listings/api.py` and `listings/matching.py` to staging after backing
+  them up at `/srv/limen/backups/20261202T205728Z-interest-optout-notices/`.
+  Restarted `limen-api.service` and verified it is active. HTTPS smoke checks
+  returned 200 for `/` and `/api/openapi.json`, and the private interests route
+  returned the expected 401 without a session. Deployed files match the clone;
+  no staging rows or schema were changed.

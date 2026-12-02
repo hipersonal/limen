@@ -213,8 +213,9 @@ is the member's explicit request/supply signal. Existing listing owners receive
 need matches only after enabling that preference. Separately, a member can save
 private interests and opt into notices for future offers; both preferences are
 off by default, and enabling them does not send historical matches. Notices are
-deduplicated per recipient/source and new-offer notices are withdrawn from the
-pending queue when the member opts out. Need notices expire with their request;
+deduplicated per recipient/source. Disabling offer notices, pausing an interest
+or deleting an interest removes pending offers no longer backed by an active
+matching interest, while delivered history remains. Need notices expire with their request;
 offer notices disappear when the listing is unpublished or deleted. All notices
 are queued in the internal inbox. The configurable
 `LIMEN_OPPORTUNITY_DAILY_LIMIT` (default 10) controls how many are delivered to

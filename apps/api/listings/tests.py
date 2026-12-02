@@ -1288,7 +1288,9 @@ class OpportunityMatchingScaleTests(TestCase):
 
         self.assertEqual(created, 150)
         self.assertEqual(OpportunityNotice.objects.filter(listing=listing).count(), 150)
-        self.assertLessEqual(len(queries), 7, f"observed {len(queries)} queries")
+        # The owner-row lock serializes concurrent interest opt-outs with
+        # fan-out; keep the extra query bounded independently of member count.
+        self.assertLessEqual(len(queries), 8, f"observed {len(queries)} queries")
         self.assertTrue(
             any(
                 "listings_marketinteresttag" in query["sql"].lower()
@@ -2572,10 +2574,10 @@ class OpportunityMatchingTests(TestCase):
 
         self.assertEqual(created, 1)  # many interests still deduplicate per member
         # Candidate loading, preference recheck, prior-count, insert and
-        # final-count are bounded SQL operations. Increasing the fixture must
-        # not add per-interest queries. The atomic block adds a savepoint pair
-        # inside Django's TestCase transaction.
-        self.assertLessEqual(len(queries), 8, [q["sql"] for q in queries])
+        # final-count and owner-lock are bounded SQL operations. Increasing the
+        # fixture must not add per-interest queries. The atomic block adds a
+        # savepoint pair inside Django's TestCase transaction.
+        self.assertLessEqual(len(queries), 9, [q["sql"] for q in queries])
 
     @override_settings(LIMEN_OPPORTUNITY_INTERESTS_PER_MEMBER=1)
     def test_interest_count_is_configurable_and_only_owner_can_manage_it(self):
@@ -2603,6 +2605,99 @@ class OpportunityMatchingTests(TestCase):
                 content_type="application/json",
             ).status_code,
             404,
+        )
+
+    def test_pausing_interest_prunes_only_undelivered_offer_notices(self):
+        OpportunityPreference.objects.update_or_create(
+            user=self.requester, defaults={"receive_offers": True}
+        )
+        interest = MarketInterest.objects.create(
+            owner=self.requester,
+            kind=Listing.Kind.GOODS,
+            category="food",
+            city=self.listing.city,
+        )
+        self.assertEqual(matching.notify_listing_interests(self.listing), 1)
+        delivered = OpportunityNotice.objects.get(
+            recipient=self.requester, listing=self.listing
+        )
+        delivered.delivered_at = timezone.now()
+        delivered.save(update_fields=["delivered_at"])
+
+        pending_listing = Listing.objects.create(
+            owner=self.supplier,
+            title="Otra oferta de harina",
+            category="food",
+            mode=Listing.Mode.PESOS,
+            price="900",
+            availability=Listing.Availability.NOW,
+            city=self.listing.city,
+        )
+        self.assertEqual(matching.notify_listing_interests(pending_listing), 1)
+
+        client = Client()
+        force_sign_in(client, self.requester)
+        response = client.patch(
+            f"/api/market/interests/{interest.pk}/active",
+            data=json.dumps({"is_active": False}),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                recipient=self.requester,
+                listing=self.listing,
+                delivered_at__isnull=False,
+            ).exists()
+        )
+        self.assertFalse(
+            OpportunityNotice.objects.filter(
+                recipient=self.requester,
+                listing=pending_listing,
+                delivered_at__isnull=True,
+            ).exists()
+        )
+
+    def test_pending_notice_remains_until_its_last_matching_interest_is_removed(self):
+        OpportunityPreference.objects.update_or_create(
+            user=self.requester, defaults={"receive_offers": True}
+        )
+        interests = [
+            MarketInterest.objects.create(
+                owner=self.requester,
+                kind=Listing.Kind.GOODS,
+                category="food",
+                city=self.listing.city,
+            )
+            for _ in range(2)
+        ]
+        self.assertEqual(matching.notify_listing_interests(self.listing), 1)
+        client = Client()
+        force_sign_in(client, self.requester)
+
+        paused = client.patch(
+            f"/api/market/interests/{interests[0].pk}/active",
+            data=json.dumps({"is_active": False}),
+            content_type="application/json",
+        )
+        self.assertEqual(paused.status_code, 200, paused.content)
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                recipient=self.requester,
+                listing=self.listing,
+                delivered_at__isnull=True,
+            ).exists()
+        )
+
+        deleted = client.delete(f"/api/market/interests/{interests[1].pk}")
+        self.assertEqual(deleted.status_code, 204, deleted.content)
+        self.assertFalse(
+            OpportunityNotice.objects.filter(
+                recipient=self.requester,
+                listing=self.listing,
+                delivered_at__isnull=True,
+            ).exists()
         )
 
     def test_matching_listing_circulates_need_to_requester(self):
@@ -3120,6 +3215,66 @@ class OpportunityCreationQuotaConcurrencyTests(TransactionTestCase):
             pending_notice_filter={"listing__isnull": False},
             fan_out=fan_out,
         )
+        self.assertFalse(
+            OpportunityNotice.objects.filter(
+                recipient=self.owner,
+                listing=listing,
+                delivered_at__isnull=True,
+            ).exists()
+        )
+
+    def test_pausing_interest_serializes_with_in_flight_offer_fanout(self):
+        OpportunityPreference.objects.create(user=self.owner, receive_offers=True)
+        interest = MarketInterest.objects.create(
+            owner=self.owner,
+            kind=Listing.Kind.GOODS,
+            category="food",
+            city="",
+        )
+        seller = User.objects.create_user(
+            "pause-race-seller", "pause-race-seller@example.test"
+        )
+        listing = Listing.objects.create(
+            owner=seller,
+            title="Oferta durante pausa",
+            category="food",
+            mode=Listing.Mode.PESOS,
+            price="100",
+            availability=Listing.Availability.NOW,
+        )
+        entered_lock = Event()
+        acquired_lock = Event()
+        lock_recipients = matching._lock_interest_recipients
+
+        def observe_interest_lock(candidate_owners):
+            entered_lock.set()
+            locked = lock_recipients(candidate_owners)
+            acquired_lock.set()
+            return locked
+
+        def fan_out():
+            close_old_connections()
+            try:
+                return matching.notify_listing_interests(listing)
+            finally:
+                close_old_connections()
+
+        with patch(
+            "listings.matching._lock_interest_recipients",
+            side_effect=observe_interest_lock,
+        ):
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                with transaction.atomic():
+                    User.objects.select_for_update().get(pk=self.owner.pk)
+                    MarketInterest.objects.filter(pk=interest.pk).update(
+                        is_active=False
+                    )
+                    fan_out_result = pool.submit(fan_out)
+                    self.assertTrue(entered_lock.wait(timeout=5))
+                    self.assertFalse(acquired_lock.wait(timeout=1))
+
+                self.assertEqual(fan_out_result.result(timeout=5), 0)
+
         self.assertFalse(
             OpportunityNotice.objects.filter(
                 recipient=self.owner,

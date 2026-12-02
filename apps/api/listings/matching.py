@@ -6,6 +6,8 @@ from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
+from accounts.models import User
+
 from .models import (
     Listing,
     ListingCategoryAssignment,
@@ -160,6 +162,16 @@ def _lock_preference_recipients(
         )
         .order_by("user_id")
         .values_list("user_id", flat=True)
+    )
+
+
+def _lock_interest_recipients(candidate_owners) -> set[int]:
+    """Lock matched owners before rechecking their mutable interests."""
+    return set(
+        User.objects.select_for_update()
+        .filter(pk__in=candidate_owners)
+        .order_by("pk")
+        .values_list("pk", flat=True)
     )
 
 
@@ -361,14 +373,74 @@ def _fits_interest(interest: MarketInterest, listing: Listing) -> bool:
     return True
 
 
+def prune_pending_offer_notices(owner_id: int) -> int:
+    """Discard queued offers no longer backed by an active member interest.
+
+    Delivered notices are history and are intentionally retained. A listing
+    that still matches another active interest keeps its single deduplicated
+    pending notice.
+    """
+    pending = OpportunityNotice.objects.filter(
+        recipient_id=owner_id,
+        listing__isnull=False,
+        delivered_at__isnull=True,
+    )
+    if not OpportunityPreference.objects.filter(
+        user_id=owner_id, receive_offers=True
+    ).exists():
+        return pending.delete()[0]
+
+    interests = list(
+        MarketInterest.objects.filter(owner_id=owner_id, is_active=True).order_by()
+    )
+    if not interests:
+        return pending.delete()[0]
+
+    stale_ids = []
+    deleted = 0
+    notices = pending.select_related("listing").prefetch_related(
+        "listing__categories"
+    )
+    for notice in notices.order_by("pk").iterator(chunk_size=500):
+        listing = notice.listing
+        still_matches = (
+            listing.is_published
+            and not listing.owner_paused
+            and listing.owner_id != owner_id
+            and any(_fits_interest(interest, listing) for interest in interests)
+        )
+        if still_matches:
+            continue
+        stale_ids.append(notice.pk)
+        if len(stale_ids) >= NOTICE_BATCH_SIZE:
+            deleted += OpportunityNotice.objects.filter(
+                pk__in=stale_ids, delivered_at__isnull=True
+            ).delete()[0]
+            stale_ids.clear()
+    if stale_ids:
+        deleted += OpportunityNotice.objects.filter(
+            pk__in=stale_ids, delivered_at__isnull=True
+        ).delete()[0]
+    return deleted
+
+
 @transaction.atomic
 def notify_listing_interests(listing: Listing) -> int:
     """Create pending notices for members who opted into matching new offers."""
     if not listing.is_published:
         return 0
+    # Interest edits lock the owner row before changing interests. Take those
+    # same locks before re-reading interests so a concurrent pause/delete is
+    # serialized with notice creation without reversing lock order.
+    candidate_owners = _interest_candidates(listing).values("owner_id")
+    locked_ids = _lock_interest_recipients(candidate_owners)
+    if not locked_ids:
+        return 0
     recipient_ids = {
         interest.owner_id
-        for interest in _interest_candidates(listing).iterator(chunk_size=500)
+        for interest in _interest_candidates(listing).filter(
+            owner_id__in=locked_ids
+        ).iterator(chunk_size=500)
         if _fits_interest(interest, listing)
     }
     if not recipient_ids:
