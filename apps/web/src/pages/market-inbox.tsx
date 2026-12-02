@@ -31,6 +31,7 @@ import {
   markBarterMessageRead,
   markListingMessageRead,
   sendBarterMessage,
+  sendGeneralMessage,
   sendListingMessage,
   UNREAD_MESSAGES_CHANGED_EVENT,
   type BarterEvent,
@@ -186,6 +187,7 @@ type ThreadActivity =
     }
 
 type ReplyContext =
+  | { id: "general"; kind: "general"; label: string }
   | {
       id: string
       kind: "listing"
@@ -492,11 +494,18 @@ function Inbox({ userId }: { userId: number }) {
   })
   const activities =
     items && exchanges ? threadActivities(items, exchanges) : null
-  const replyOptions: ReplyContext[] = []
+  const replyOptions: ReplyContext[] = [
+    {
+      id: "general",
+      kind: "general",
+      label: t("market.generalConversationOption"),
+    },
+  ]
   if (items) {
     const seenListings = new Set<number>()
     for (const message of [...items].reverse()) {
-      const listingId = message.listing_id ?? 0
+      if (message.listing_id === null) continue
+      const listingId = message.listing_id
       if (seenListings.has(listingId)) continue
       seenListings.add(listingId)
       replyOptions.push({
@@ -519,14 +528,20 @@ function Inbox({ userId }: { userId: number }) {
     }
   }
   const latestActivity = activities?.at(-1)
-  const defaultReplyId =
-    latestActivity?.kind === "listing"
-      ? `listing:${latestActivity.message.listing_id ?? 0}`
-      : latestActivity &&
-          (latestActivity.exchange.status === "pending" ||
-            latestActivity.exchange.status === "accepted")
-        ? `barter:${latestActivity.exchange.id}`
-        : replyOptions[0]?.id
+  let defaultReplyId = "general"
+  if (
+    latestActivity?.kind === "listing" &&
+    latestActivity.message.listing_id !== null
+  ) {
+    defaultReplyId = `listing:${latestActivity.message.listing_id}`
+  } else if (
+    latestActivity &&
+    latestActivity.kind !== "listing" &&
+    (latestActivity.exchange.status === "pending" ||
+      latestActivity.exchange.status === "accepted")
+  ) {
+    defaultReplyId = `barter:${latestActivity.exchange.id}`
+  }
   const replyContext =
     replyOptions.find((option) => option.id === replyContextId) ??
     replyOptions.find((option) => option.id === defaultReplyId) ??
@@ -745,6 +760,13 @@ function Inbox({ userId }: { userId: number }) {
                         ) ?? null
                     )
                     setConversations(await getMessageConversations())
+                  } else if (replyContext.kind === "general") {
+                    const sent = await sendGeneralMessage(
+                      selected.participant_id,
+                      text
+                    )
+                    setItems((current) => [...(current ?? []), sent])
+                    setConversations(await getMessageConversations())
                   } else {
                     const sent = await sendListingMessage(
                       replyContext.listingId,
@@ -780,30 +802,34 @@ function Inbox({ userId }: { userId: number }) {
               }}
             >
               <div className="min-w-0 flex-1 space-y-1">
-                {replyOptions.length > 1 ? (
-                  <select
-                    aria-label={t("market.replyContext")}
-                    className="max-w-full rounded-md border bg-background px-2 py-1 text-xs"
-                    value={replyContext?.id ?? ""}
-                    onChange={(event) => setReplyContextId(event.target.value)}
-                  >
-                    {replyOptions.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                ) : replyContext ? (
-                  <p className="m-0 truncate text-[11px] text-muted-foreground">
-                    {replyContext.label}
-                  </p>
-                ) : null}
+                <label
+                  className="block text-[11px] text-muted-foreground"
+                  htmlFor="reply-context-select"
+                >
+                  {t("market.replyContextLabel")}
+                </label>
+                <select
+                  aria-label={t("market.replyContext")}
+                  id="reply-context-select"
+                  className="max-w-full rounded-md border bg-background px-2 py-1 text-xs"
+                  value={replyContext?.id ?? ""}
+                  disabled={replyOptions.length === 1}
+                  onChange={(event) => setReplyContextId(event.target.value)}
+                >
+                  {replyOptions.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
                 <Textarea
                   aria-label={t("market.message")}
                   placeholder={
                     replyContext?.kind === "barter"
                       ? t("market.barterMessagePlaceholder")
-                      : t("market.replyPlaceholder")
+                      : replyContext?.kind === "general"
+                        ? t("market.message")
+                        : t("market.replyPlaceholder")
                   }
                   rows={1}
                   maxLength={1000}
@@ -1248,8 +1274,12 @@ function ChatBubble({
           <p
             className={`mb-1 flex items-center gap-1 text-[11px] font-medium ${mine ? "text-primary-foreground/80" : "text-primary"}`}
           >
-            <span aria-hidden="true">↳</span>
-            <span>{t("market.listingContext")} ·</span>
+            {item.listing_title ? (
+              <>
+                <span aria-hidden="true">↳</span>
+                <span>{t("market.listingContext")} ·</span>
+              </>
+            ) : null}
             {item.listing_id ? (
               <ListingDetailLink
                 className="underline decoration-current/50 underline-offset-2 hover:decoration-current"
@@ -1259,7 +1289,9 @@ function ChatBubble({
                 {item.listing_title}
               </ListingDetailLink>
             ) : (
-              <span>{item.listing_title}</span>
+              <span>
+                {item.listing_title || t("market.generalConversation")}
+              </span>
             )}
           </p>
         )}

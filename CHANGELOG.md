@@ -14,6 +14,12 @@ reads those before merging a release tag (see
 
 ### Added
 
+- In an existing Messages thread, members can send a general message without
+  linking it to a listing or barter. The composer labels the context selector
+  and offers an explicit “General conversation (no listing or barter)” option.
+  Its placeholder also switches from “reply” to “message” in the general
+  context. The API only permits this for an existing contact and still
+  enforces member blocks; no migration is required.
 - Fixed the desktop categories panel starting 60px below the map when docked
   left without a city selector.
 - On desktop, the map category panel docks to either side, minimizes to a thin

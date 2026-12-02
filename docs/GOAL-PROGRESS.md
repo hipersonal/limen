@@ -1403,3 +1403,26 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - No production changes, external service calls or pushes were made. Next:
   owner review of the unified conversation and unread badges at
   `https://merkado.datalab.ar/messages` before another UX increment.
+
+### 56. Send messages without a listing or barter context
+
+- Added a general conversation context to the Messages composer. The visible
+  label says “Este mensaje es sobre”; the option is explicit that it has no
+  listing or barter. General messages appear in the same thread with a
+  “Conversación general” marker. Existing listing and barter contexts remain
+  selectable and keep their current routing.
+- Added a private API endpoint for a general message to an existing contact.
+  It accepts contacts with listing-message or barter history, rejects new
+  recipients, inactive/self accounts and blocked members, and stores a null
+  listing reference. This needs no schema migration. API tests cover sending,
+  thread history, new-contact rejection and block enforcement.
+- Checks: API migration consistency and Django checks passed, and all 8
+  `MarketTests` passed. Web typecheck, ESLint and root-hosted build passed; the
+  existing MapLibre bundle-size warning remains. Staging deploy and browser
+  verification passed. Chromium verified the visible context label, the
+  general/listing options, and the general-message placeholder without sending
+  a staging message. The API and webroot backup is
+  `/srv/limen/backups/20261202T171219Z-general-message-context/`; the final
+  placeholder-only web update is backed up at
+  `/srv/limen/backups/20261202T171345Z-general-message-placeholder/`. No DB
+  migration or production change was needed.

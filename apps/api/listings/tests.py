@@ -31,6 +31,7 @@ from .models import (
     MarketInterestTag,
     MarketNeed,
     MarketNeedTag,
+    MemberBlock,
     MemberCapacity,
     MemberCapacityTag,
     OpportunityMessage,
@@ -1442,6 +1443,59 @@ class MarketTests(TestCase):
             ["Herramientas"],
         )
         self.assertFalse(older.json()["has_more"])
+
+    def test_existing_contact_can_send_a_message_without_listing_context(self):
+        buyer = Client()
+        force_sign_in(buyer, self.buyer)
+        initial = buyer.post(
+            self.url,
+            {"body": "¿Sigue disponible?"},
+            content_type="application/json",
+        )
+        self.assertEqual(initial.status_code, 201)
+
+        force_sign_in(self.client, self.seller)
+        path = f"/api/market/messages/conversations/{self.buyer.pk}"
+        sent = self.client.post(
+            path,
+            {"body": "Hola, ¿seguís vendiendo miel?"},
+            content_type="application/json",
+        )
+        self.assertEqual(sent.status_code, 201, sent.content)
+        self.assertIsNone(sent.json()["listing_id"])
+        self.assertEqual(sent.json()["listing_title"], "")
+        self.assertEqual(sent.json()["body"], "Hola, ¿seguís vendiendo miel?")
+
+        history = buyer.get(
+            f"/api/market/messages/conversations/{self.seller.pk}"
+        )
+        self.assertEqual(history.status_code, 200)
+        self.assertEqual(
+            [item["listing_id"] for item in history.json()["items"]],
+            [self.listing.pk, None],
+        )
+
+    def test_general_message_cannot_start_contact_or_bypass_a_block(self):
+        force_sign_in(self.client, self.buyer)
+        path = f"/api/market/messages/conversations/{self.other.pk}"
+        payload = {"body": "Hola"}
+        self.assertEqual(
+            self.client.post(path, payload, content_type="application/json").status_code,
+            404,
+        )
+
+        other_listing = Listing.objects.create(owner=self.other, title="Miel")
+        started = self.client.post(
+            f"/api/market/messages/{other_listing.pk}",
+            payload,
+            content_type="application/json",
+        )
+        self.assertEqual(started.status_code, 201)
+        MemberBlock.objects.create(blocker=self.buyer, blocked=self.other)
+        self.assertEqual(
+            self.client.post(path, payload, content_type="application/json").status_code,
+            404,
+        )
 
     def test_conversation_history_is_private_and_empty_for_unknown_contact(self):
         force_sign_in(self.client, self.buyer)

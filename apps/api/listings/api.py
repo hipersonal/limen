@@ -1950,6 +1950,51 @@ def message_conversation(
     }
 
 
+@market_router.post(
+    "/messages/conversations/{participant_id}",
+    auth=session_auth,
+    response={201: MessageOut, 400: ErrorOut, 404: ErrorOut},
+)
+def send_general_message(
+    request,
+    response: HttpResponse,
+    participant_id: int,
+    payload: MessageIn,
+):
+    """Send an unlinked message to a person already in the user's inbox."""
+    response["Cache-Control"] = "private, no-store"
+    body = payload.body.strip()
+    if not 1 <= len(body) <= 1000:
+        return 400, {"detail": "invalid_message"}
+
+    sender = request.auth
+    recipient = User.objects.filter(pk=participant_id, is_active=True).first()
+    if recipient is None or recipient.pk == sender.pk:
+        return 404, {"detail": "not_found"}
+    if _members_blocked_between(sender.pk, recipient.pk):
+        return 404, {"detail": "not_found"}
+
+    has_message_history = _messages_for(sender).filter(
+        Q(sender=sender, recipient=recipient)
+        | Q(sender=recipient, recipient=sender)
+    ).exists()
+    has_barter_history = BarterTransaction.objects.filter(
+        Q(requester=sender, listing_owner=recipient)
+        | Q(requester=recipient, listing_owner=sender)
+    ).exists()
+    if not has_message_history and not has_barter_history:
+        return 404, {"detail": "not_found"}
+
+    message = ListingMessage.objects.create(
+        listing=None,
+        listing_title="",
+        sender=sender,
+        recipient=recipient,
+        body=body,
+    )
+    return 201, _message_payload(message)
+
+
 @market_router.put(
     "/messages/{message_id}/read",
     auth=session_auth,

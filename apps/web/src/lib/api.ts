@@ -683,6 +683,13 @@ export function sendListingMessage(id: number, body: string, replyTo?: number) {
   })
 }
 
+export function sendGeneralMessage(participantId: number, body: string) {
+  return api<ListingMessage>(
+    `/market/messages/conversations/${participantId}`,
+    { method: "POST", body: { body } }
+  )
+}
+
 export function reportMessage(
   target: MessageReport["target_type"],
   id: number,
