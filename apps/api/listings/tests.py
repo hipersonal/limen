@@ -1304,6 +1304,95 @@ class OpportunityMatchingScaleTests(TestCase):
             f" recipients=150 sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
         )
 
+    def test_opportunity_inbox_lists_large_delivered_cohort(self):
+        recipient = User.objects.create_user(
+            "inbox-scale-recipient", "inbox-recipient@example.test"
+        )
+        need_owner = User.objects.create_user(
+            "inbox-scale-need-owner", "inbox-need-owner@example.test"
+        )
+        listing_owner = User.objects.create_user(
+            "inbox-scale-listing-owner", "inbox-listing-owner@example.test"
+        )
+        now = timezone.now()
+        needs = MarketNeed.objects.bulk_create(
+            [
+                MarketNeed(
+                    owner=need_owner,
+                    title=f"Scale need {index}",
+                    kind=MarketNeed.Kind.GOODS,
+                    category="food",
+                    city="",
+                    expires_at=now + timedelta(days=3),
+                )
+                for index in range(1500)
+            ],
+            batch_size=500,
+        )
+        listings = Listing.objects.bulk_create(
+            [
+                Listing(
+                    owner=listing_owner,
+                    title=f"Scale offer {index}",
+                    kind=Listing.Kind.GOODS,
+                    category="food",
+                    mode=Listing.Mode.PESOS,
+                    price="100",
+                    availability=Listing.Availability.NOW,
+                    city="",
+                )
+                for index in range(1500)
+            ],
+            batch_size=500,
+        )
+        delivered_at = now - timedelta(minutes=1)
+        OpportunityNotice.objects.bulk_create(
+            [
+                *(
+                    OpportunityNotice(
+                        recipient=recipient, need=need, delivered_at=delivered_at
+                    )
+                    for need in needs
+                ),
+                *(
+                    OpportunityNotice(
+                        recipient=recipient, listing=listing, delivered_at=delivered_at
+                    )
+                    for listing in listings
+                ),
+            ],
+            batch_size=500,
+        )
+
+        client = Client()
+        force_sign_in(client, recipient)
+        with CaptureQueriesContext(connection) as need_queries:
+            started = perf_counter()
+            need_response = client.get("/api/market/opportunities")
+            need_elapsed_ms = (perf_counter() - started) * 1_000
+        with CaptureQueriesContext(connection) as offer_queries:
+            started = perf_counter()
+            offer_response = client.get("/api/market/offers")
+            offer_elapsed_ms = (perf_counter() - started) * 1_000
+
+        self.assertEqual(need_response.status_code, 200, need_response.content)
+        self.assertEqual(offer_response.status_code, 200, offer_response.content)
+        self.assertEqual(len(need_response.json()), 100)
+        self.assertEqual(len(offer_response.json()), 100)
+        self.assertEqual(
+            OpportunityNotice.objects.filter(recipient=recipient).count(), 3000
+        )
+        self.assertLessEqual(len(need_queries), 20, [q["sql"] for q in need_queries])
+        self.assertLessEqual(len(offer_queries), 20, [q["sql"] for q in offer_queries])
+        print(
+            "PERF opportunity_inbox"
+            f" backend={connection.vendor} notices=3000"
+            f" need_page=100 need_queries={len(need_queries)}"
+            f" need_ms={need_elapsed_ms:.1f}"
+            f" offer_page=100 offer_queries={len(offer_queries)}"
+            f" offer_ms={offer_elapsed_ms:.1f}"
+        )
+
 
 class DeleteListingTests(TestCase):
     def setUp(self):

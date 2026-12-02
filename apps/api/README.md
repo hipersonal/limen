@@ -215,7 +215,9 @@ private interests and opt into notices for future offers; both preferences are
 off by default, and enabling them does not send historical matches. Notices are
 deduplicated per recipient/source. Disabling offer notices, pausing an interest
 or deleting an interest removes pending offers no longer backed by an active
-matching interest, while delivered history remains. Need notices expire with their request;
+matching interest, while delivered history remains. Offer-notice inbox queries
+preload listing categories and image metadata to avoid one query per offer.
+Need notices expire with their request;
 offer notices disappear when the listing is unpublished or deleted. All notices
 are queued in the internal inbox. The configurable
 `LIMEN_OPPORTUNITY_DAILY_LIMIT` (default 10) controls how many are delivered to

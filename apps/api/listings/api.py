@@ -1654,7 +1654,10 @@ def my_offer_notices(request, response: HttpResponse):
             listing__owner_paused=False,
         ),
         request.auth,
-    ).select_related("listing", "listing__owner")[:100]
+    ).select_related("listing", "listing__owner").prefetch_related(
+        Prefetch("listing__images", queryset=ListingImage.objects.defer("data")),
+        "listing__categories",
+    )[:100]
     output = []
     for notice in notices:
         listing = notice.listing

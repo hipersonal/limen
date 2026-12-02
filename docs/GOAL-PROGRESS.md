@@ -1871,13 +1871,13 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 
 ### 77. Reconcile skipped SQLite tests with PostgreSQL CI coverage
 
-- The 11 skips from the full SQLite API run are accounted for: 6 tests require
+- The 12 skips from the full SQLite API run are accounted for: 6 tests require
   PostgreSQL row locks (auth throttle, need/capacity creation quotas and three
-  opportunity opt-out races), and 5 scale tests require
+  opportunity opt-out races), and 6 scale tests require
   `LIMEN_RUN_PERFORMANCE_TESTS=1`.
 - `.github/workflows/ci.yml` configures PostgreSQL 16, runs the full API suite
   against it, then explicitly enables both scale-test classes. Thus the
-  workflow is configured to execute all 11 skipped tests. This checkout has
+  workflow is configured to execute all 12 skipped tests. This checkout has
   no local PostgreSQL or container runtime and no GitHub Actions run has yet
   verified that configuration; this is source-level coverage inspection, not
   a passing PostgreSQL result.
@@ -1965,3 +1965,24 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   chronological order and read state, and test a recipient with more than 100
   notices. It changes the **Oportunidades** interaction, so it should follow
   the owner's staging review of the current UI-inventory route.
+
+### 82. Remove per-offer queries from the opportunities inbox
+
+- Extended the isolated inbox scale fixture to create 1,500 need notices and
+  1,500 offer notices for one recipient. The current list APIs each expose
+  100 rows. Before the fix, building the offer response made 207 database
+  queries because `_payload` lazily loaded categories and image metadata for
+  each listing. The measured need response used 7 queries / 15.4 ms; after the
+  fix the offer response used 9 queries / 19.3 ms (SQLite in-memory).
+- Added prefetches for each listing's categories and image metadata; image
+  blobs stay deferred. The fixture now guards that both response query counts
+  remain bounded instead of growing with notice count. The full API suite
+  passed 367 tests with 12 skips. Django checks and migration consistency
+  passed; no migration or schema change.
+- Deployed only `listings/api.py` after backing up the previous file at
+  `/srv/limen/backups/20261202T214413Z-opportunity-inbox-prefetch/`; restarted
+  `limen-api.service` (active). HTTPS smoke checks returned 200 for `/`,
+  `/api/openapi.json` and public listing search; the private offers endpoint
+  returned the expected 401 without a session. Staging has no opportunity
+  notices, so runtime improvement is established by the isolated fixture,
+  not by live inbox records. No staging data was changed.

@@ -19,6 +19,8 @@ matching behavior.
 
 ### Added
 
+- Offer notices now preload listing categories and image metadata in batches,
+  removing per-offer database queries while building the inbox. No migration.
 - The sample-data UI inventory is now restricted to superusers at
   `/admin/ui-inventory`; the old `/kitchen-sink` path redirects there.
   Marketplace listing and seller routes continue to read database-backed API
