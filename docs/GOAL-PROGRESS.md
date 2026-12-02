@@ -1069,3 +1069,13 @@ unverified.
   offline slug fallback. Flutter/Dart are absent in this environment, so the
   test and analyzer could not be run here; this increment is not reported as
   runtime-verified. The web build and ESLint checks from section 37 still pass.
+
+### 39. Correct the API guide's category and tag-index contract
+
+- The API guide still described published tag aggregation as a JSON scan and
+  omitted that category filters/search/matching include secondary assignments.
+  Updated it to document the `ListingTag` projection, migration prerequisites,
+  ten-category limit, primary-slug compatibility, inactive-category edit
+  behavior and category-aware search semantics.
+- `git diff --check` passed. The API tests could not run in this environment
+  because Django is not installed; no schema or data changed.

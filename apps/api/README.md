@@ -178,13 +178,18 @@ Text queries split on whitespace and require every term to match one or more
 searchable fields; a term may match a different field from the others.
 Categories are stored in `ListingCategory`, seeded by migration with the
 existing web categories and any slugs already present in listings. Publication
-accepts only active categories. Deactivation preserves the slug on existing
-records, and owners may still edit a listing without changing its inactive
-category. The authenticated admin endpoint keeps configuration local to each
-instance, and refuses to save a catalogue with no active categories. Category
-tag aggregates are read from published listings' JSON tag fields; this narrow
-scan avoids transferring listing details but should be benchmarked as the
-catalogue grows.
+accepts up to ten active categories per listing. `Listing.category` remains the
+primary slug for older clients; `ListingCategoryAssignment` stores the complete
+set and migration `listings.0024_listing_categories` backfills existing primary
+slugs. Public search and deterministic matching include secondary assignments.
+Deactivation preserves assignments on existing records, and owners may still
+edit a listing without changing an inactive category. The authenticated admin
+endpoint keeps configuration local to each instance and refuses to save a
+catalogue with no active categories. Category tag aggregates read the indexed
+`ListingTag` projection and include every assigned category; the compatible
+`Listing.tags` JSON field remains the source of truth and model saves/editor
+updates keep the projection synchronized. Apply migration
+`listings.0021_listingtag` before deploying code that reads the projection.
 
 Opportunity matching is deterministic: type and category must match; when both
 sides supplied tags, at least one must overlap; city must match unless an offer
@@ -325,7 +330,10 @@ The API contract is `/api/openapi.json`. Two clients depend on it:
 Listings keep `category` as their primary category for compatibility and also
 return `categories`, the complete list of configured category slugs. Multipart
 publish/edit requests may send up to ten repeated `categories` fields. Older
-clients may omit that field; edits then preserve the saved assignments.
+clients may omit that field; edits then preserve the saved assignments. The
+public search `category` filter matches either the primary or a secondary
+assignment; text search also matches each assigned category's slug and
+localized configured name.
 
 ## Commands you will want
 
