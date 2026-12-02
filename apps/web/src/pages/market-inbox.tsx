@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom"
 import { ArrowLeft, Send } from "lucide-react"
 
 import { ListingResults } from "@/components/listing-results"
+import { ListingDetailLink } from "@/components/listing-detail-link"
 import { MessageReportForm } from "@/components/message-report-form"
 import { Button } from "@workspace/ui/components/button"
 import { Textarea } from "@workspace/ui/components/textarea"
@@ -136,6 +137,12 @@ function Favorites({ covered }: { covered: boolean }) {
 
 function Inbox({ userId }: { userId: number }) {
   const { t, locale } = useI18n()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [requestedContactId] = useState(() => {
+    const contact = Number(new URLSearchParams(location.search).get("contact"))
+    return Number.isSafeInteger(contact) && contact > 0 ? contact : null
+  })
   const [conversations, setConversations] = useState<MessageConversation[] | null>(null)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [items, setItems] = useState<ListingMessage[] | null>(null)
@@ -153,7 +160,13 @@ function Inbox({ userId }: { userId: number }) {
         if (current) {
           setConversations(data)
           setItems(null)
-          setSelectedId((selected) => selected ?? data[0]?.participant_id ?? null)
+          const requested = data.find(
+            (conversation) => conversation.participant_id === requestedContactId
+          )
+          setSelectedId(
+            (selected) =>
+              selected ?? requested?.participant_id ?? data[0]?.participant_id ?? null
+          )
         }
       },
       () => {
@@ -163,7 +176,7 @@ function Inbox({ userId }: { userId: number }) {
     return () => {
       current = false
     }
-  }, [])
+  }, [requestedContactId])
 
   const selected = conversations?.find((item) => item.participant_id === selectedId)
 
@@ -172,6 +185,32 @@ function Inbox({ userId }: { userId: number }) {
     setConversations((current) => current?.map((entry) => entry.participant_id === selectedId ? { ...entry, unread_count: Math.max(0, entry.unread_count - 1) } : entry) ?? null)
     window.dispatchEvent(new Event(UNREAD_MESSAGES_CHANGED_EVENT))
   }, [selectedId])
+
+  const selectConversation = useCallback((participantId: number) => {
+    if (selectedId === participantId) return
+    setItems(null)
+    setSelectedId(participantId)
+    const params = new URLSearchParams(location.search)
+    params.set("contact", String(participantId))
+    navigate(
+      { pathname: location.pathname, search: `?${params.toString()}` },
+      { replace: true, state: location.state },
+    )
+  }, [location, navigate, selectedId])
+
+  const backToContacts = useCallback(() => {
+    setItems(null)
+    setSelectedId(null)
+    const params = new URLSearchParams(location.search)
+    params.delete("contact")
+    navigate(
+      {
+        pathname: location.pathname,
+        search: params.size ? `?${params.toString()}` : "",
+      },
+      { replace: true, state: location.state },
+    )
+  }, [location, navigate])
 
   const loadThread = useCallback(async (participantId: number, beforeId?: number) => {
     const page = await getMessageConversation(participantId, beforeId)
@@ -213,11 +252,7 @@ function Inbox({ userId }: { userId: number }) {
         ) : conversations.map((conversation) => {
           const last = conversation.last_message
           return (
-            <button key={conversation.participant_id} type="button" onClick={() => {
-              if (selectedId === conversation.participant_id) return
-              setItems(null)
-              setSelectedId(conversation.participant_id)
-            }} className={`flex w-full gap-3 border-b p-3 text-left transition-colors hover:bg-muted/70 ${selectedId === conversation.participant_id ? "bg-muted" : ""}`} aria-current={selectedId === conversation.participant_id ? "true" : undefined}>
+            <button key={conversation.participant_id} type="button" onClick={() => selectConversation(conversation.participant_id)} className={`flex w-full gap-3 border-b p-3 text-left transition-colors hover:bg-muted/70 ${selectedId === conversation.participant_id ? "bg-muted" : ""}`} aria-current={selectedId === conversation.participant_id ? "true" : undefined}>
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary" aria-hidden="true">{conversation.participant.slice(0, 1).toLocaleUpperCase()}</span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-medium">{conversation.participant}</span><time className="shrink-0 text-xs text-muted-foreground">{date.format(new Date(last.created_at))}</time></span>
@@ -235,7 +270,7 @@ function Inbox({ userId }: { userId: number }) {
         ) : (
           <>
             <header className="flex shrink-0 items-center gap-3 border-b px-3 py-2.5 sm:px-4">
-              <Button type="button" variant="ghost" size="icon" className="sm:hidden" onClick={() => { setItems(null); setSelectedId(null) }} aria-label={t("market.backToContacts")} title={t("market.backToContacts")}><ArrowLeft className="size-4" /></Button>
+              <Button type="button" variant="ghost" size="icon" className="sm:hidden" onClick={backToContacts} aria-label={t("market.backToContacts")} title={t("market.backToContacts")}><ArrowLeft className="size-4" /></Button>
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary" aria-hidden="true">{selected.participant.slice(0, 1).toLocaleUpperCase()}</span>
               <div className="min-w-0"><h2 className="truncate text-sm font-semibold">{selected.participant}</h2><p className="truncate text-xs text-muted-foreground">{t("market.conversationAbout", { listing: selected.last_message.listing_title })}</p></div>
             </header>
@@ -282,6 +317,7 @@ function ChatBubble({
   previous?: ListingMessage
 }) {
   const { t } = useI18n()
+  const location = useLocation()
   const rowRef = useRef<HTMLDivElement>(null)
   const attempted = useRef(false)
 
@@ -332,9 +368,9 @@ function ChatBubble({
         <span aria-hidden="true">↳</span>
         <span>{t("market.listingContext")} ·</span>
         {item.listing_id ? (
-          <Link className="underline decoration-current/50 underline-offset-2 hover:decoration-current" to={`/listings/${item.listing_id}`}>
+          <ListingDetailLink className="underline decoration-current/50 underline-offset-2 hover:decoration-current" to={`/listings/${item.listing_id}`} state={{ listingOrigin: location }}>
             {item.listing_title}
-          </Link>
+          </ListingDetailLink>
         ) : <span>{item.listing_title}</span>}
       </p>}
       <p className="break-words whitespace-pre-wrap text-sm">{item.body}</p>

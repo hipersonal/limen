@@ -1243,3 +1243,15 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   Public `/`, its JS/CSS bundles, `/api/server` and OpenAPI returned HTTP 200;
   the served JS contains the corrected translations and inbox code. No API
   restart or database change was needed. Awaiting the owner's re-check.
+
+### 47. Return to the message thread from a listing
+
+- Message bubbles now open listing details with the current `/messages?contact=…`
+  location as their origin. Closing the detail returns to the same contact and
+  conversation; the inbox restores selection from the URL. This also preserves
+  the correct return destination across a page reload on the detail route.
+- Web typecheck, ESLint and root-hosted production build passed; the existing
+  large MapLibre chunk warning remains. Staging webroot was backed up to
+  `/srv/limen/backups/20261202-115652-messages-return-to-thread/`. The public
+  home, JS/CSS bundles and `/api/server` returned HTTP 200. This was a web-only
+  deploy; API and database were untouched. Awaiting the owner's verification.

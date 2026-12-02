@@ -14,6 +14,8 @@ reads those before merging a release tag (see
 
 ### Added
 
+- Opening a listing from a message bubble now records the active contact in the
+  messages URL. Closing the listing returns to that conversation.
 - Fixed the messages chat reply placeholder, made linked listing titles open
   their publication, and kept the selected thread visible when its contact is
   clicked again.
