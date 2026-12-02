@@ -797,21 +797,35 @@ reversible foundations continues meanwhile.
   it has not been applied to any instance. Flutter analysis and PostgreSQL CI
   remain unavailable locally.
 
+### 28. Aggregate category tags in the database
+
+- Replaced the published-listing scan and Python JSON decoding in the category
+  directory with a grouped database query over a normalized `ListingTag`
+  projection. The public taxonomy response and the existing `Listing.tags`
+  JSON field remain compatible; tags are still single-label strings rather
+  than a separately managed taxonomy.
+- Added an idempotent migration backfill for existing rows, unique per-listing
+  tag constraints, and synchronization on ordinary model saves. The listing
+  editor uses a bulk update, so it synchronizes this projection explicitly in
+  the same transaction. Invalid historical values and duplicate tag strings
+  are ignored by the projection; the source JSON is preserved.
+- Added tests for published-only tag aggregation, SQL grouping and bounded
+  query count with a 120-row fixture, duplicate values, model-save updates,
+  and the editor's bulk-update path. No production or staging database was
+  changed. Applying migration `listings.0021_listingtag` to a test/staging
+  instance is required before it serves the updated code.
+- Verification: all 321 API tests passed (318 run, 3 expected skips); Ruff,
+  formatting, migration consistency and Django checks passed. The focused
+  aggregation test confirms the endpoint uses one grouped query for tags and
+  remains within four total queries with 120 listings. This uses the isolated
+  SQLite test database; PostgreSQL performance and staging migration remain
+  unverified.
+
 ## Next concrete objective
 
-Integrate the new bearer API into Flutter using OS-backed credential storage,
-then implement mobile sign-in/sign-out and authenticated member actions. Run
-Flutter formatting/analyzer/tests for the publisher, feed filter and auth when
-the SDK is available. Capture the PostgreSQL benchmark, invitation quota,
-migration and concurrency results from CI; verify trusted-proxy attribution
-only with the actual configured staging proxy network, which must not be
-guessed. The client must use an OS-backed credential store rather than plain
-preferences.
-The current candidate is `flutter_secure_storage` 11.2.0: its [package
-documentation](https://pub.dev/packages/flutter_secure_storage) lists Android
-and iOS secure storage, while its web implementation requires HTTPS.
-Treat Flutter web as a separate token-persistence threat model; do not assume
-that browser storage is equivalent to a device keychain. It is not yet added
-because Flutter/Dart is absent here, so its dependency lock and platform builds
-cannot be resolved or verified. Recheck its version and requirements when the
-SDK is available.
+Implement the mobile authentication client using OS-backed storage if Flutter
+is available; otherwise continue the next independently verifiable backend
+scalability gap. Do not claim mobile parity until the Flutter client persists,
+sends, revokes and clears member credentials and its native platform checks
+run. PostgreSQL CI and deployment measurements remain separate verification
+gaps.

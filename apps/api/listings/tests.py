@@ -25,6 +25,7 @@ from .models import (
     ListingImage,
     ListingMessage,
     ListingReport,
+    ListingTag,
     MarketInterest,
     MarketNeed,
     MemberCapacity,
@@ -352,7 +353,11 @@ class ReadListingTests(TestCase):
         other = User.objects.create_user("other", "other@example.test")
         Listing.objects.create(owner=other, title="Other")
         url = f"/api/listings/{self.listing.pk}/edit"
-        body = form(title="Changed", photo_order=f"[-1,{self.image.pk}]")
+        body = form(
+            title="Changed",
+            tags=["fresh", "bread"],
+            photo_order=f"[-1,{self.image.pk}]",
+        )
         self.assertEqual(self.client.get("/api/market/my-listings").status_code, 401)
         force_sign_in(self.client, other)
         self.assertEqual(self.client.get(url).status_code, 404)
@@ -372,6 +377,15 @@ class ReadListingTests(TestCase):
         self.assertEqual(saved.status_code, 200, saved.content)
         record = saved.json()
         self.assertEqual(record["title"], "Changed")
+        self.assertEqual(record["tags"], ["fresh", "bread"])
+        self.assertEqual(
+            set(
+                ListingTag.objects.filter(listing=self.listing).values_list(
+                    "tag", flat=True
+                )
+            ),
+            {"fresh", "bread"},
+        )
         self.assertFalse(record["is_published"])
         self.assertEqual(len(record["images"]), 2)
         self.assertEqual(record["images"][1]["id"], self.image.pk)
@@ -942,6 +956,57 @@ class ListingCategoryTests(TestCase):
         self.assertEqual(categories["food"]["listing_count"], 2)
         self.assertEqual(categories["food"]["tags"], ["bread", "local"])
         self.assertNotIn("goods", categories)
+
+    def test_category_tags_are_aggregated_by_the_database(self):
+        owner = User.objects.create_user("seller", "seller@example.test")
+        listings = [
+            Listing(
+                owner=owner,
+                title=f"Listing {i}",
+                category="food",
+                tags=["bread", f"tag-{i % 4}"],
+            )
+            for i in range(120)
+        ]
+        Listing.objects.bulk_create(listings)
+        ListingTag.objects.bulk_create(
+            ListingTag(listing_id=listing.pk, tag=tag)
+            for listing in listings
+            for tag in listing.tags
+        )
+
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get("/api/market/categories")
+
+        self.assertEqual(response.status_code, 200)
+        food = next(item for item in response.json() if item["slug"] == "food")
+        self.assertEqual(food["listing_count"], 120)
+        self.assertEqual(food["tags"], ["bread", "tag-0", "tag-1", "tag-2", "tag-3"])
+        tag_queries = [
+            query["sql"]
+            for query in queries
+            if "listings_listingtag" in query["sql"].lower()
+        ]
+        self.assertEqual(len(tag_queries), 1)
+        self.assertIn("GROUP BY", tag_queries[0].upper())
+        self.assertLessEqual(len(queries), 4)
+
+    def test_tag_index_tracks_model_saves_and_ignores_duplicate_values(self):
+        owner = User.objects.create_user("seller", "seller@example.test")
+        listing = Listing.objects.create(
+            owner=owner,
+            title="Bread",
+            category="food",
+            tags=["bread", "bread", {"malformed": "value"}],
+        )
+        self.assertEqual(
+            list(listing.tag_index.values_list("tag", flat=True)), ["bread"]
+        )
+        listing.tags = ["local"]
+        listing.save(update_fields=["tags"])
+        self.assertEqual(
+            list(listing.tag_index.values_list("tag", flat=True)), ["local"]
+        )
 
     def test_superuser_can_update_taxonomy_and_deactivate_omitted_slugs(self):
         admin = User.objects.create_superuser(

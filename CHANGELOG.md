@@ -14,6 +14,10 @@ reads those before merging a release tag (see
 
 ### Added
 
+- Category tag totals now use a normalized relational index and database
+  aggregation instead of scanning published listing JSON. The JSON field and
+  API response stay compatible. Apply migration `listings.0021_listingtag`;
+  it backfills existing listing tags.
 - Added member reporting and audited, reversible moderation for private listing
   messages. Hiding a message removes it from participants' inboxes; the
   operator queue exposes only the reported message and minimal context. Apply

@@ -9,6 +9,7 @@ moves the bytes to object storage behind the same URLs.
 
 from django.conf import settings
 from django.db import models
+from django.db.models.signals import post_save
 
 
 class ListingCategory(models.Model):
@@ -87,6 +88,59 @@ class Listing(models.Model):
 
     def __str__(self) -> str:
         return self.title
+
+
+class ListingTag(models.Model):
+    """Relational index derived from Listing.tags for aggregation and lookup."""
+
+    listing = models.ForeignKey(
+        Listing, on_delete=models.CASCADE, related_name="tag_index"
+    )
+    tag = models.SlugField(max_length=30)
+
+    class Meta:
+        ordering = ["tag", "listing_id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["listing", "tag"], name="unique_listing_tag_index"
+            )
+        ]
+        indexes = [
+            models.Index(fields=["tag", "listing"], name="listingtag_tag_listing_idx")
+        ]
+
+    def __str__(self):
+        return f"{self.tag} on listing {self.listing_id}"
+
+
+def update_listing_tag_index(listing_id: int, tags: list[str]) -> None:
+    """Synchronize the query-optimized tag index with the public JSON values."""
+    desired = (
+        {tag for tag in tags if isinstance(tag, str) and 1 <= len(tag) <= 30}
+        if isinstance(tags, list)
+        else set()
+    )
+    existing = set(
+        ListingTag.objects.filter(listing_id=listing_id).values_list("tag", flat=True)
+    )
+    if removed := existing - desired:
+        ListingTag.objects.filter(listing_id=listing_id, tag__in=removed).delete()
+    if added := desired - existing:
+        ListingTag.objects.bulk_create(
+            ListingTag(listing_id=listing_id, tag=tag) for tag in added
+        )
+
+
+def _sync_listing_tag_index(sender, instance, created, update_fields=None, **kwargs):
+    if created or update_fields is None or "tags" in update_fields:
+        update_listing_tag_index(instance.pk, instance.tags or [])
+
+
+post_save.connect(
+    _sync_listing_tag_index,
+    sender=Listing,
+    dispatch_uid="sync_listing_tag_index",
+)
 
 
 class ListingImage(models.Model):

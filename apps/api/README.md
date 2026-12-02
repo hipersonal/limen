@@ -23,6 +23,13 @@ people changing it.
 Each app has the same shape: `models.py`, `schemas.py` (the API contract),
 `api.py` (a router), `tests*.py`, and `migrations/`.
 
+The category directory at `GET /api/market/categories` returns counts and
+distinct tags from published listings. Tag totals are grouped in SQL from the
+`ListingTag` projection; `Listing.tags` remains the compatible source field.
+The migration backfills existing listings and model saves/editor updates keep
+the projection synchronized. Apply pending migrations before serving code that
+queries this table.
+
 ## How a request is routed
 
 `config/urls.py` is the **composition root**. Each app exposes a `Router`, and

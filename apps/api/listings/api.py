@@ -8,7 +8,7 @@ sends the CSRF token like any other cookie-authenticated write.
 
 import json
 import math
-from collections import Counter, defaultdict
+from collections import defaultdict
 from datetime import timedelta
 
 from django.conf import settings
@@ -36,6 +36,7 @@ from .models import (
     ListingMessage,
     ListingReport,
     ListingReportReview,
+    ListingTag,
     MarketInterest,
     MarketNeed,
     MemberBlock,
@@ -45,6 +46,7 @@ from .models import (
     OpportunityMessage,
     OpportunityNotice,
     OpportunityPreference,
+    update_listing_tag_index,
 )
 from .privacy import ZONE_RADIUS_METERS, approximate_location
 from .schemas import (
@@ -340,14 +342,14 @@ def _category_payloads(*, include_inactive: bool) -> list[dict]:
         .annotate(total=Count("pk"))
         .values_list("category", "total")
     )
-    tag_counts: dict[str, Counter[str]] = defaultdict(Counter)
-    for slug, tags in (
-        Listing.objects.filter(is_published=True)
-        .values_list("category", "tags")
-        .iterator(chunk_size=1000)
+    tag_counts: dict[str, list[tuple[str, int]]] = defaultdict(list)
+    for category_slug, tag, total in (
+        ListingTag.objects.filter(listing__is_published=True)
+        .values("listing__category", "tag")
+        .annotate(total=Count("listing_id"))
+        .values_list("listing__category", "tag", "total")
     ):
-        if isinstance(tags, list):
-            tag_counts[slug].update(tag for tag in tags if isinstance(tag, str) and tag)
+        tag_counts[category_slug].append((tag, total))
     categories = ListingCategory.objects.all()
     if not include_inactive:
         categories = categories.filter(is_active=True)
@@ -363,7 +365,7 @@ def _category_payloads(*, include_inactive: bool) -> list[dict]:
             "tags": [
                 tag
                 for tag, _ in sorted(
-                    tag_counts[category.slug].items(),
+                    tag_counts[category.slug],
                     key=lambda entry: (-entry[1], entry[0]),
                 )
             ],
@@ -525,6 +527,7 @@ def edit_listing(
             # Update first to hold the write lock through the photo changes.
             if not owned.update(**fields):
                 return 404, {"detail": "not_found"}
+            update_listing_tag_index(listing_id, fields["tags"])
             original = ListingImage.objects.filter(listing_id=listing_id)
             retained = {value for value in order if value > 0}
             if not retained.issubset(original.values_list("pk", flat=True)):

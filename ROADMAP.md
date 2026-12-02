@@ -130,8 +130,10 @@ Ranked by what each step unblocks.
    extend PostgreSQL CI coverage to any remaining backend-specific paths. A
   repeatable 3,000-listing spatial-search benchmark now runs in that job.
 
-All homepage layouts use paginated server-side search and taxonomy tag
-aggregates; layouts can combine the server-backed map with other blocks.
+All homepage layouts use paginated server-side search and database-aggregated
+category tags backed by a normalized projection; layouts can combine the
+server-backed map with other blocks. Migration `listings.0021_listingtag`
+backfills that projection and keeps it synchronized on listing edits.
 Radius search narrows candidates with ordinary latitude/longitude columns,
 then computes distances against approximate public positions. Category
 configuration is stored in the instance database. The 3,000-row benchmark
