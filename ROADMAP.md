@@ -163,10 +163,10 @@ eligible. A local synthetic 3,000-row fixture reduced tagged candidates to 150
 with six SQL queries. PostgreSQL CI still needs to confirm this query plan.
 Offer-to-need notification fan-out uses bounded batches and filters blocks in
 SQL: the local 3,000-need fixture created 3,000 notices in 41 statements,
-versus up to 12,000 statements in the former per-need path. A rerun on
-2026-12-02 measured 42 statements / 257 ms on in-memory SQLite; the earlier
-run recorded 41 statements. Both runs exercise the bounded-batch path; neither
-establishes PostgreSQL latency.
+versus up to 12,000 statements in the former per-need path. A 2026-12-02 rerun
+after serializing notification opt-outs measured 44 statements / 262 ms on
+in-memory SQLite; earlier runs recorded 41–42 statements. These exercise the
+bounded-batch path but do not establish PostgreSQL latency.
 Opt-in direct-offer interests now have a separately backfilled tag projection;
 matching prunes 3,000 synthetic interests to 150 candidates across 150 members
 in four SQL queries. Both indexes keep the existing JSON API shape.

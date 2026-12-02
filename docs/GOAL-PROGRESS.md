@@ -40,7 +40,7 @@ production data was changed.
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | The 3,000-row baseline is SQLite only. No PostGIS dependency is justified by current evidence. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require active configured slugs. Listings support up to ten category assignments while retaining the primary slug for old clients. The web consumes the catalog API and displays all assigned category labels across discovery surfaces. Tags remain up to eight slug strings in JSON, with a normalized relational projection used for aggregation and matching. | PostgreSQL plans for multi-category joins remain unverified. A first-class, operator-managed tag taxonomy is absent; tags are still free-form validated slugs. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
-| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Need and capacity creation have configurable daily member limits. Future offer notices use the same capped in-app inbox. A 250-interest fixture asserts bounded query count. | No external/background channel, semantic matching or wall-clock/PostgreSQL benchmark. Matching is synchronous and database-local. |
+| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Need and capacity creation have configurable daily member limits. Future offer notices use the same capped in-app inbox. Fan-out synchronizes with preference changes to preserve opt-out. A 250-interest fixture asserts bounded query count. | No external/background channel, semantic matching or wall-clock/PostgreSQL benchmark. Matching is synchronous and database-local. |
 | Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Members can silence/un-silence other members to stop direct contact and push notices. Listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. | Appeals, member/profile reporting, waitlist, transaction reputation and trust levels are absent. Staging currently leaves `LIMEN_TRUSTED_PROXY_CIDRS` empty, so address limits share the local Gunicorn peer; the exact two-hop client-address policy needs configuration. PostgreSQL concurrency is not yet verified. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
@@ -1698,14 +1698,45 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 
 - Ran all five opt-in performance fixtures on Python 3.13.5, SQLite 3.46.1,
   using an in-memory test database. Search returned 24 of 3,000 listings in 4
-  SQL queries / 25.0 ms. Reverse need matching scanned 150 compatible rows
-  from 3,000 listings in 6 queries / 8.5 ms; capacity matching produced 150
-  recipient notices from 3,000 capacities in 6 queries / 15.8 ms. Offer
-  matching produced 3,000 notices from 3,000 needs in 42 statements / 257.4
-  ms. Direct-offer matching narrowed 3,000 interests to 150 recipients in 4
-  queries / 15.1 ms.
+  SQL queries / 25.1 ms. Reverse need matching scanned 150 compatible rows
+  from 3,000 listings in 9 queries / 9.1 ms; capacity matching produced 150
+  recipient notices from 3,000 capacities in 8 queries / 16.2 ms. Offer
+  matching produced 3,000 notices from 3,000 needs in 44 statements / 261.6
+  ms. Direct-offer matching narrowed 3,000 interests to 150 recipients in 7
+  queries / 16.5 ms. Compared with section 69's earlier run, the added query
+  work includes opt-in rechecks and transaction savepoints in Django's test
+  harness.
 - This confirms bounded database work for the tested 3,000-row fixtures and
   does not justify adding a background queue based on this local result. It is
   not evidence for PostgreSQL, concurrent workload, real staging latency or a
   larger catalog. No application code, dependencies, staging files or data
   changed.
+
+### 70. Serialize opportunity notification fan-out with opt-outs
+
+- Matching previously selected opt-in recipients, then wrote notices after a
+  separate preference update could disable notifications and delete pending
+  rows. In that race, the fan-out could recreate an undelivered notice after
+  opt-out. Offer and need fan-out now locks and rechecks the applicable
+  `OpportunityPreference` rows before inserting notices. Preference updates
+  take the same row lock before saving and deleting pending notices. Members
+  with an explicit matching capacity remain eligible through that separate
+  declaration even if they disable listing-based matching.
+- Added a PostgreSQL-only concurrency test that pauses an opt-out transaction
+  after it disables offers, then starts an in-flight fan-out on another
+  connection. It verifies the fan-out waits for the preference lock and then
+  creates no notice. Existing tests continue to cover sequential opt-out,
+  delivered-history retention, deduplication and tag-index matching.
+- Full API suite passed locally on in-memory SQLite (359 tests, 9 skipped);
+  the opt-out race test is skipped there because SQLite has no row-lock
+  semantics. All five scale fixtures passed again. Django checks, migration
+  consistency, Python compilation and `git diff --check` passed. Ruff is
+  unavailable. PostgreSQL CI has not run for this local commit.
+- No schema or dependency change. This backend fix has no screen change and
+  does not touch user records. Backed up the active API files at
+  `/srv/limen/backups/20261202T195732Z-opportunity-optout-race/`, deployed only
+  `listings/api.py` and `listings/matching.py`, and restarted `limen-api.service`
+  (active). The deployed-code Django check passed. Apache returned 200 for the
+  home page and API when addressed with the staging Host header; the public
+  HTTPS OpenAPI endpoint also returned 200. No database backup was needed
+  because there was no migration or data write. No remote was pushed.

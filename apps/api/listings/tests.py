@@ -3,13 +3,14 @@ import json
 import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
-from threading import Barrier
+from threading import Barrier, Event
 from time import perf_counter
 from unittest import skipUnless
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import close_old_connections, connection
+from django.db import close_old_connections, connection, transaction
 from django.test import Client, TestCase, TransactionTestCase, override_settings, tag
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
@@ -1091,7 +1092,7 @@ class OpportunityMatchingScaleTests(TestCase):
         self.assertEqual(
             OpportunityNotice.objects.filter(need=need, recipient=supplier).count(), 1
         )
-        self.assertLessEqual(len(queries), 6, [query["sql"] for query in queries])
+        self.assertLessEqual(len(queries), 9, [query["sql"] for query in queries])
         self.assertTrue(
             any("listings_listingtag" in query["sql"].lower() for query in queries),
             [query["sql"] for query in queries],
@@ -1160,7 +1161,7 @@ class OpportunityMatchingScaleTests(TestCase):
             .count(),
             150,
         )
-        self.assertLessEqual(len(queries), 7, f"observed {len(queries)} queries")
+        self.assertLessEqual(len(queries), 8, f"observed {len(queries)} queries")
         self.assertTrue(
             any(
                 "listings_membercapacitytag" in query["sql"].lower()
@@ -1287,7 +1288,7 @@ class OpportunityMatchingScaleTests(TestCase):
 
         self.assertEqual(created, 150)
         self.assertEqual(OpportunityNotice.objects.filter(listing=listing).count(), 150)
-        self.assertLessEqual(len(queries), 4, f"observed {len(queries)} queries")
+        self.assertLessEqual(len(queries), 7, f"observed {len(queries)} queries")
         self.assertTrue(
             any(
                 "listings_marketinteresttag" in query["sql"].lower()
@@ -2497,9 +2498,11 @@ class OpportunityMatchingTests(TestCase):
             created = matching.notify_listing_interests(self.listing)
 
         self.assertEqual(created, 1)  # many interests still deduplicate per member
-        # Candidate loading, prior-count, insert and final-count are bounded SQL
-        # operations. Increasing the fixture must not add per-interest queries.
-        self.assertLessEqual(len(queries), 5, [q["sql"] for q in queries])
+        # Candidate loading, preference recheck, prior-count, insert and
+        # final-count are bounded SQL operations. Increasing the fixture must
+        # not add per-interest queries. The atomic block adds a savepoint pair
+        # inside Django's TestCase transaction.
+        self.assertLessEqual(len(queries), 8, [q["sql"] for q in queries])
 
     @override_settings(LIMEN_OPPORTUNITY_INTERESTS_PER_MEMBER=1)
     def test_interest_count_is_configurable_and_only_owner_can_manage_it(self):
@@ -2971,6 +2974,77 @@ class OpportunityCreationQuotaConcurrencyTests(TransactionTestCase):
 
         self.assertCountEqual(statuses, [201, 429])
         self.assertEqual(MarketNeed.objects.filter(owner=self.owner).count(), 1)
+
+    def test_offer_opt_out_serializes_with_in_flight_notice_fanout(self):
+        OpportunityPreference.objects.create(
+            user=self.owner,
+            receive_offers=True,
+        )
+        MarketInterest.objects.create(
+            owner=self.owner,
+            kind=Listing.Kind.GOODS,
+            category="food",
+            city="",
+        )
+        seller = User.objects.create_user("parallel-seller", "seller-parallel@example.test")
+        listing = Listing.objects.create(
+            owner=seller,
+            title="Oferta concurrente",
+            category="food",
+            mode=Listing.Mode.PESOS,
+            price="100",
+            availability=Listing.Availability.NOW,
+        )
+        entered_lock = Event()
+        acquired_lock = Event()
+        lock_recipients = matching._lock_preference_recipients
+
+        def observe_preference_lock(user_ids, *, preference_field):
+            if preference_field == "receive_offers":
+                entered_lock.set()
+            recipients = lock_recipients(
+                user_ids, preference_field=preference_field
+            )
+            if preference_field == "receive_offers":
+                acquired_lock.set()
+            return recipients
+
+        def fan_out():
+            close_old_connections()
+            try:
+                return matching.notify_listing_interests(listing)
+            finally:
+                close_old_connections()
+
+        with patch(
+            "listings.matching._lock_preference_recipients",
+            side_effect=observe_preference_lock,
+        ):
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                with transaction.atomic():
+                    preference = OpportunityPreference.objects.select_for_update().get(
+                        user=self.owner
+                    )
+                    preference.receive_offers = False
+                    preference.save(update_fields=["receive_offers", "updated_at"])
+                    OpportunityNotice.objects.filter(
+                        recipient=self.owner,
+                        listing__isnull=False,
+                        delivered_at__isnull=True,
+                    ).delete()
+                    fan_out_result = pool.submit(fan_out)
+                    self.assertTrue(entered_lock.wait(timeout=5))
+                    self.assertFalse(acquired_lock.wait(timeout=1))
+
+                self.assertEqual(fan_out_result.result(timeout=5), 0)
+
+        self.assertFalse(
+            OpportunityNotice.objects.filter(
+                recipient=self.owner,
+                listing=listing,
+                delivered_at__isnull=True,
+            ).exists()
+        )
 
 
 class BarterTransactionTests(TestCase):

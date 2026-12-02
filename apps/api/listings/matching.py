@@ -2,6 +2,7 @@
 
 from math import asin, cos, radians, sin, sqrt
 
+from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
@@ -12,6 +13,7 @@ from .models import (
     MarketNeed,
     MemberBlock,
     MemberCapacity,
+    OpportunityPreference,
     OpportunityNotice,
 )
 from .privacy import approximate_location
@@ -133,6 +135,21 @@ def _need_candidates_for_tags(needs, tags: list[str]):
     return needs
 
 
+def _lock_preference_recipients(
+    user_ids: set[int], *, preference_field: str
+) -> set[int]:
+    """Serialize notice creation with a member's preference opt-out."""
+    return set(
+        OpportunityPreference.objects.select_for_update()
+        .filter(
+            user_id__in=user_ids,
+            **{preference_field: True},
+        )
+        .order_by("user_id")
+        .values_list("user_id", flat=True)
+    )
+
+
 def notify_need(need: MarketNeed) -> int:
     """Notify distinct suppliers when a member opens a need.
 
@@ -143,7 +160,8 @@ def notify_need(need: MarketNeed) -> int:
     if need.status != MarketNeed.Status.OPEN or need.expires_at <= timezone.now():
         return 0
 
-    providers: set[int] = set()
+    listing_providers: set[int] = set()
+    capacity_providers: set[int] = set()
     if need.kind == MarketNeed.Kind.GOODS:
         for owner_id, tags, lng, lat, mode in (
             _listing_candidates_for_need(need)
@@ -160,7 +178,7 @@ def notify_need(need: MarketNeed) -> int:
                 lng=lng,
                 lat=lat,
             ):
-                providers.add(owner_id)
+                listing_providers.add(owner_id)
 
     for owner_id, tags, lng, lat, reach_km, mode in (
         _capacity_candidates_for_need(need)
@@ -178,9 +196,13 @@ def notify_need(need: MarketNeed) -> int:
             lat=lat,
             reach_km=reach_km,
         ):
-            providers.add(owner_id)
+            capacity_providers.add(owner_id)
 
-    return _notify(need, providers)
+    return _notify(
+        need,
+        listing_providers | capacity_providers,
+        require_listing_opt_in=listing_providers - capacity_providers,
+    )
 
 
 def notify_listing(listing: Listing) -> int:
@@ -327,6 +349,7 @@ def _fits_interest(interest: MarketInterest, listing: Listing) -> bool:
     return True
 
 
+@transaction.atomic
 def notify_listing_interests(listing: Listing) -> int:
     """Create pending notices for members who opted into matching new offers."""
     if not listing.is_published:
@@ -336,6 +359,14 @@ def notify_listing_interests(listing: Listing) -> int:
         for interest in _interest_candidates(listing).iterator(chunk_size=500)
         if _fits_interest(interest, listing)
     }
+    if not recipient_ids:
+        return 0
+    # Preference changes take this same row lock. If opt-out wins the race,
+    # recheck after acquiring the lock; if this fan-out wins, opt-out waits and
+    # removes the newly created pending notices before it commits.
+    recipient_ids = _lock_preference_recipients(
+        recipient_ids, preference_field="receive_offers"
+    )
     if not recipient_ids:
         return 0
     before = OpportunityNotice.objects.filter(
@@ -377,9 +408,17 @@ def _interest_candidates(listing: Listing):
     )
 
 
+@transaction.atomic
 def notify_listing_supplier(listing: Listing) -> int:
     """Notify an opted-in listing owner about already-open matching needs."""
     if not listing.is_published:
+        return 0
+    if (
+        OpportunityPreference.objects.select_for_update()
+        .filter(user_id=listing.owner_id, receive_listing_matches=True)
+        .first()
+        is None
+    ):
         return 0
     categories = _listing_categories(listing)
     needs = MarketNeed.objects.filter(
@@ -452,7 +491,19 @@ def notify_capacity(capacity: MemberCapacity) -> int:
     )
 
 
-def _notify(need: MarketNeed, recipients: set[int]) -> int:
+@transaction.atomic
+def _notify(
+    need: MarketNeed,
+    recipients: set[int],
+    *,
+    require_listing_opt_in: set[int] | None = None,
+) -> int:
+    if require_listing_opt_in:
+        opted_in = _lock_preference_recipients(
+            require_listing_opt_in,
+            preference_field="receive_listing_matches",
+        )
+        recipients = (recipients - require_listing_opt_in) | opted_in
     recipients = _exclude_blocked_members(need.owner_id, recipients)
     if not recipients:
         return 0

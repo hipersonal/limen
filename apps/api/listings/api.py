@@ -1490,7 +1490,11 @@ def set_opportunity_preferences(
 ):
     response["Cache-Control"] = "private, no-store"
     User.objects.select_for_update().get(pk=request.auth.pk)
-    previous = OpportunityPreference.objects.filter(user=request.auth).first()
+    previous = (
+        OpportunityPreference.objects.select_for_update()
+        .filter(user=request.auth)
+        .first()
+    )
     old_listing_matches = bool(previous and previous.receive_listing_matches)
     old_offer_matches = bool(previous and previous.receive_offers)
     requested_offer_matches = (

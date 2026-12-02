@@ -55,6 +55,9 @@ matching behavior.
 - Turning off need-match notifications now cancels that member's undelivered
   need notices, matching the existing offer opt-out behavior while preserving
   notices already delivered to the member.
+- Matching now serializes offer and need notice fan-out with the recipient's
+  notification preference, so a concurrent opt-out cannot be overtaken by an
+  in-flight notification.
 - Fixed the desktop categories panel starting 60px below the map when docked
   left without a city selector.
 - On desktop, the map category panel docks to either side, minimizes to a thin

@@ -87,7 +87,9 @@ can deliver new published offers to members with private, explicit interests.
 Delivery is deterministic, deduplicated and capped per rolling day. Members
 control separate opt-ins. Notifications are synchronous and in-app; broad
 interest inference, background delivery, external channels and direct offer
-broadcasts beyond matching saved interests remain future work.
+broadcasts beyond matching saved interests remain future work. Fan-out locks
+and rechecks the member's preference so a concurrent opt-out cannot recreate
+an undelivered notice after the member switches it off.
 
 ## 5. Identity, trust and community
 
