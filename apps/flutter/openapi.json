@@ -2567,6 +2567,347 @@
         ]
       }
     },
+    "/api/market/barters": {
+      "get": {
+        "operationId": "listings_api_barters",
+        "summary": "Barters",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BarterTransactionOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/barter-listings": {
+      "get": {
+        "operationId": "listings_api_barter_listings",
+        "summary": "Barter Listings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BarterListingOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/barters/{target_listing_id}": {
+      "post": {
+        "operationId": "listings_api_create_barter",
+        "summary": "Create Barter",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target_listing_id",
+            "schema": {
+              "title": "Target Listing Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BarterTransactionOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BarterProposalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/barters/{exchange_id}/offers": {
+      "post": {
+        "operationId": "listings_api_barter_offer_action",
+        "summary": "Barter Offer Action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exchange_id",
+            "schema": {
+              "title": "Exchange Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BarterTransactionOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BarterActionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/barters/{exchange_id}/actions/{action}": {
+      "post": {
+        "operationId": "listings_api_barter_action",
+        "summary": "Barter Action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exchange_id",
+            "schema": {
+              "title": "Exchange Id",
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "action",
+            "schema": {
+              "title": "Action",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BarterTransactionOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/barters/{exchange_id}/messages": {
+      "post": {
+        "operationId": "listings_api_barter_message",
+        "summary": "Barter Message",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exchange_id",
+            "schema": {
+              "title": "Exchange Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BarterMessageOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BarterMessageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/server": {
       "get": {
         "operationId": "server_api_get_server_info",
@@ -5005,6 +5346,245 @@
           "created_at"
         ],
         "title": "MessageOut",
+        "type": "object"
+      },
+      "BarterMessageOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "sender_id": {
+            "title": "Sender Id",
+            "type": "integer"
+          },
+          "sender": {
+            "title": "Sender",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sender_id",
+          "sender",
+          "body",
+          "created_at"
+        ],
+        "title": "BarterMessageOut",
+        "type": "object"
+      },
+      "BarterOfferOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "proposed_by_id": {
+            "title": "Proposed By Id",
+            "type": "integer"
+          },
+          "proposed_by": {
+            "title": "Proposed By",
+            "type": "string"
+          },
+          "offered_listing_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offered Listing Id"
+          },
+          "offered_title": {
+            "title": "Offered Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "proposed_by_id",
+          "proposed_by",
+          "offered_listing_id",
+          "offered_title",
+          "status",
+          "created_at"
+        ],
+        "title": "BarterOfferOut",
+        "type": "object"
+      },
+      "BarterTransactionOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "target_listing_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Listing Id"
+          },
+          "target_title": {
+            "title": "Target Title",
+            "type": "string"
+          },
+          "requester_id": {
+            "title": "Requester Id",
+            "type": "integer"
+          },
+          "requester": {
+            "title": "Requester",
+            "type": "string"
+          },
+          "listing_owner_id": {
+            "title": "Listing Owner Id",
+            "type": "integer"
+          },
+          "listing_owner": {
+            "title": "Listing Owner",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "requester_confirmed": {
+            "title": "Requester Confirmed",
+            "type": "boolean"
+          },
+          "owner_confirmed": {
+            "title": "Owner Confirmed",
+            "type": "boolean"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/BarterOfferOut"
+            },
+            "title": "Offers",
+            "type": "array"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/BarterMessageOut"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "target_listing_id",
+          "target_title",
+          "requester_id",
+          "requester",
+          "listing_owner_id",
+          "listing_owner",
+          "status",
+          "requester_confirmed",
+          "owner_confirmed",
+          "offers",
+          "messages",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "BarterTransactionOut",
+        "type": "object"
+      },
+      "BarterListingOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "BarterListingOut",
+        "type": "object"
+      },
+      "BarterProposalIn": {
+        "properties": {
+          "offered_listing_id": {
+            "title": "Offered Listing Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "offered_listing_id"
+        ],
+        "title": "BarterProposalIn",
+        "type": "object"
+      },
+      "BarterActionIn": {
+        "properties": {
+          "offered_listing_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offered Listing Id"
+          }
+        },
+        "title": "BarterActionIn",
+        "type": "object"
+      },
+      "BarterMessageIn": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "BarterMessageIn",
         "type": "object"
       },
       "BrandColorsOut": {

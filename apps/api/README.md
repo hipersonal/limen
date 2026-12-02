@@ -79,6 +79,8 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `GET/POST /market/capacities` and `PATCH /market/capacities/{id}/active` | A member's private, explicit goods/service capacities and pause/reactivation controls. Active capacities receive compatible open needs. |
 | `GET /market/opportunities`, `PUT /market/opportunities/{id}/read` | A private, deduplicated in-app inbox. Delivery is capped per rolling 24 hours; additional notices stay queued. No external push channel is used. |
 | `GET/POST /market/needs/{id}/messages` | Private replies between a requester and a member matched to that need. Participants are checked on every read and write. |
+| `GET /market/barters`, `POST /market/barters/{listing_id}` | Private barter exchange inbox and creation of an offer using one of the member's published listings. |
+| `POST /market/barters/{id}/offers`, `/actions/{accept\|reject\|cancel\|confirm}`, `/messages` | Counteroffers, explicit state transitions, bilateral completion confirmation and participant-only negotiation messages. Every offer remains in exchange history. |
 | `GET/PUT /auth/me/map-origin/{city}` | Read or save the signed-in user's search center for a configured city. Reads return `{"point": null}` if unset and use `Cache-Control: private, no-store`. The API resolves ownership from the session. |
 | `GET /dashboard` | Operator-only real counts and recent published listings. |
 
@@ -133,7 +135,8 @@ creation and opportunity messages are limited by
 `LIMEN_OPPORTUNITY_NEEDS_PER_DAY` (default 10) and
 `LIMEN_OPPORTUNITY_MESSAGES_PER_HOUR` (default 20). These settings are
 deployment policy documented in `.env.example`; no external notification
-provider is called.
+provider is called. Barter negotiation messages use the independent
+`LIMEN_BARTER_MESSAGES_PER_HOUR` limit (default 20); zero disables sending.
 
 ## Adding an endpoint
 
@@ -153,7 +156,7 @@ provider is called.
 6. **Test it** ([Tests](#tests)).
 7. **Regenerate the clients** ([below](#keeping-the-clients-in-step)).
 8. **Changelog**: add a line to [`CHANGELOG.md`](../../CHANGELOG.md), with an
-   **Upgrade note** if a deployment has to act (a migration, a new variable).
+  **Upgrade note** if a deployment has to act (a migration, a new variable).
 
 ## Tests
 

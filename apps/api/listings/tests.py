@@ -12,6 +12,7 @@ from accounts.testing import force_sign_in
 
 from . import images, matching
 from .models import (
+    BarterTransaction,
     Listing,
     ListingCategory,
     ListingImage,
@@ -994,9 +995,7 @@ class OpportunityMatchingTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(reply.status_code, 201, reply.content)
-        thread = supplier_client.get(
-            f"/api/market/needs/{self.need.pk}/messages"
-        )
+        thread = supplier_client.get(f"/api/market/needs/{self.need.pk}/messages")
         self.assertEqual(thread.status_code, 200)
         self.assertEqual(len(thread.json()), 2)
 
@@ -1197,3 +1196,167 @@ class OpportunityMatchingTests(TestCase):
                 recipient=self.supplier, need=self.need
             ).exists()
         )
+
+
+class BarterTransactionTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(
+            "seller", "seller@example.test", "x", first_name="Seller"
+        )
+        self.requester = User.objects.create_user(
+            "buyer", "buyer@example.test", "x", first_name="Buyer"
+        )
+        self.other = User.objects.create_user("other", "other@example.test", "x")
+        self.target = Listing.objects.create(
+            owner=self.owner,
+            title="Bicycle",
+            category="home",
+            mode="trueque",
+            availability="now",
+            is_published=True,
+        )
+        self.offer = Listing.objects.create(
+            owner=self.requester,
+            title="Guitar",
+            category="home",
+            mode="both",
+            price="10",
+            availability="now",
+            is_published=True,
+        )
+        self.counter = Listing.objects.create(
+            owner=self.owner,
+            title="Books",
+            category="home",
+            mode="trueque",
+            availability="now",
+            is_published=True,
+        )
+        self.clients = {}
+        for user in (self.owner, self.requester, self.other):
+            client = Client(enforce_csrf_checks=True)
+            force_sign_in(client, user)
+            client.get("/api/auth/csrf")
+            self.clients[user.pk] = (client, client.cookies["csrftoken"].value)
+
+    def post(self, user, path, data=None):
+        client, token = self.clients[user.pk]
+        return client.post(
+            path,
+            data=json.dumps(data or {}),
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+
+    def test_counteroffer_is_audited_and_requires_bilateral_confirmation(self):
+        response = self.post(
+            self.requester,
+            f"/api/market/barters/{self.target.pk}",
+            {"offered_listing_id": self.offer.pk},
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        exchange_id = response.json()["id"]
+        response = self.post(
+            self.owner,
+            f"/api/market/barters/{exchange_id}/offers",
+            {"offered_listing_id": self.counter.pk},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        offers = response.json()["offers"]
+        self.assertEqual(
+            [offer["status"] for offer in offers], ["superseded", "pending"]
+        )
+        response = self.post(
+            self.requester, f"/api/market/barters/{exchange_id}/actions/accept"
+        )
+        self.assertEqual(response.json()["status"], "accepted")
+        response = self.post(
+            self.requester, f"/api/market/barters/{exchange_id}/actions/confirm"
+        )
+        self.assertEqual(response.json()["status"], "accepted")
+        self.assertTrue(response.json()["requester_confirmed"])
+        response = self.post(
+            self.owner, f"/api/market/barters/{exchange_id}/actions/confirm"
+        )
+        self.assertEqual(response.json()["status"], "completed")
+        self.assertEqual(
+            BarterTransaction.objects.get(pk=exchange_id).offers.count(), 2
+        )
+
+    def test_only_participants_act_and_cannot_offer_another_members_listing(self):
+        created = self.post(
+            self.requester,
+            f"/api/market/barters/{self.target.pk}",
+            {"offered_listing_id": self.offer.pk},
+        )
+        exchange_id = created.json()["id"]
+        self.assertEqual(
+            self.clients[self.other.pk][0].get("/api/market/barters").json(), []
+        )
+        response = self.post(
+            self.other, f"/api/market/barters/{exchange_id}/actions/cancel"
+        )
+        self.assertEqual(response.status_code, 404)
+        response = self.post(
+            self.owner,
+            f"/api/market/barters/{exchange_id}/offers",
+            {"offered_listing_id": self.offer.pk},
+        )
+        self.assertEqual(response.status_code, 400)
+        response = self.post(
+            self.other, f"/api/market/barters/{exchange_id}/messages", {"body": "hello"}
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_cash_only_target_and_own_listing_are_refused(self):
+        cash = Listing.objects.create(
+            owner=self.owner,
+            title="Cash",
+            category="home",
+            mode="pesos",
+            price=1,
+            availability="now",
+        )
+        self.assertEqual(
+            self.post(
+                self.requester,
+                f"/api/market/barters/{cash.pk}",
+                {"offered_listing_id": self.offer.pk},
+            ).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.post(
+                self.owner,
+                f"/api/market/barters/{self.target.pk}",
+                {"offered_listing_id": self.counter.pk},
+            ).status_code,
+            400,
+        )
+
+    def test_offer_picker_returns_only_the_members_published_listing_titles(self):
+        Listing.objects.create(
+            owner=self.requester,
+            title="Hidden",
+            category="home",
+            mode="trueque",
+            availability="now",
+            is_published=False,
+        )
+        response = self.clients[self.requester.pk][0].get("/api/market/barter-listings")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [{"id": self.offer.pk, "title": "Guitar"}])
+
+    @override_settings(LIMEN_BARTER_MESSAGES_PER_HOUR=1)
+    def test_barter_messages_have_a_configurable_hourly_limit(self):
+        created = self.post(
+            self.requester,
+            f"/api/market/barters/{self.target.pk}",
+            {"offered_listing_id": self.offer.pk},
+        )
+        exchange_id = created.json()["id"]
+        url = f"/api/market/barters/{exchange_id}/messages"
+        first = self.post(self.requester, url, {"body": "First message"})
+        second = self.post(self.requester, url, {"body": "Second message"})
+        self.assertEqual(first.status_code, 201, first.content)
+        self.assertEqual(second.status_code, 429)

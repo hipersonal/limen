@@ -50,6 +50,12 @@ reads those before merging a release tag (see
   listing owners must opt in before receiving matching needs; active capacities
   and published needs are explicit interest signals. Delivery, need creation,
   and opportunity messages have per-instance configurable limits.
+- Added structured barter exchanges with participant-only access, published
+  listing offers, durable counteroffer history, private conversation,
+  accept/reject/cancel actions and independent completion confirmations from
+  both members. The web adds a proposal dialog on barter-capable listings and
+  an Exchanges page linked from the account menu. No listing is automatically
+  hidden or reserved, and no money or reputation score is assigned.
 
 ### Upgrade notes
 
@@ -61,6 +67,10 @@ reads those before merging a release tag (see
   endpoints and updated clients. Add or retain the three `LIMEN_OPPORTUNITY_*`
   settings from `apps/api/.env.example`; their defaults are safe for a staging
   instance and can be changed per community.
+- Apply `listings.0010_bartertransaction_barteroffer_bartermessage_and_more`
+  before serving the structured barter flow. Set
+  `LIMEN_BARTER_MESSAGES_PER_HOUR` if the default 20/hour member limit should
+  differ. No external service is required.
 
 ### Changed
 

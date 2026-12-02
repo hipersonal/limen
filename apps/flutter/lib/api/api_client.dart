@@ -498,6 +498,65 @@ class LimenApiClient {
     return MessageOut.fromJson(response.data!);
   }
 
+  /// Barters
+  /// `GET /api/market/barters`
+  Future<List<BarterTransactionOut>> barters() async {
+    final response = await _dio.get<List<dynamic>>('/api/market/barters');
+    return response.data!.map((e) => BarterTransactionOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Barter Listings
+  /// `GET /api/market/barter-listings`
+  Future<List<BarterListingOut>> barterListings({
+    int? offset,
+  }) async {
+    final query = <String, dynamic>{
+      'offset': ?offset,
+    };
+    final response = await _dio.get<List<dynamic>>('/api/market/barter-listings', queryParameters: query);
+    return response.data!.map((e) => BarterListingOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Create Barter
+  /// `POST /api/market/barters/{target_listing_id}`
+  Future<BarterTransactionOut> createBarter({
+    required int targetListingId,
+    required BarterProposalIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/barters/$targetListingId', data: body.toJson());
+    return BarterTransactionOut.fromJson(response.data!);
+  }
+
+  /// Barter Offer Action
+  /// `POST /api/market/barters/{exchange_id}/offers`
+  Future<BarterTransactionOut> barterOfferAction({
+    required int exchangeId,
+    required BarterActionIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/barters/$exchangeId/offers', data: body.toJson());
+    return BarterTransactionOut.fromJson(response.data!);
+  }
+
+  /// Barter Action
+  /// `POST /api/market/barters/{exchange_id}/actions/{action}`
+  Future<BarterTransactionOut> barterAction({
+    required int exchangeId,
+    required String action,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/barters/$exchangeId/actions/$action');
+    return BarterTransactionOut.fromJson(response.data!);
+  }
+
+  /// Barter Message
+  /// `POST /api/market/barters/{exchange_id}/messages`
+  Future<BarterMessageOut> barterMessage({
+    required int exchangeId,
+    required BarterMessageIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/barters/$exchangeId/messages', data: body.toJson());
+    return BarterMessageOut.fromJson(response.data!);
+  }
+
   /// Get Server Info
   /// `GET /api/server`
   Future<ServerInfoOut> getServerInfo() async {

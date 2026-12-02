@@ -293,6 +293,43 @@ must include an end-to-end user flow before it is called complete.
   implemented. Turning listing opt-in off does not retract notices already
   queued while it was on.
 
+### 6. Implement structured barter negotiations
+
+- Added `BarterTransaction`, `BarterOffer` and `BarterMessage` with migration
+  `listings.0010_bartertransaction_barteroffer_bartermessage_and_more`. The
+  transaction retains listing titles if a listing is later deleted; each
+  counteroffer is a separate history record and supersedes only the pending
+  offer. A pending offer can be accepted or rejected by the other participant.
+- Either participant may cancel while the exchange is pending or accepted.
+  Once accepted, each member confirms independently; the exchange becomes
+  completed only after both confirmations. Endpoints check participant access,
+  ownership and publication status, reject cash-only target listings and lock
+  transaction state during updates. Messages are private and cannot be added
+  after rejection, cancellation or completion.
+- A private paginated `/market/barter-listings` endpoint returns only IDs and
+  titles from the signed-in member's published listings. The web's former
+  disabled “offer barter” action uses it to let a member choose any of their
+  listings without fetching photos. `/exchanges`, linked from desktop and
+  mobile account navigation, shows proposal history,
+  accept/reject/counteroffer controls, private messages,
+  cancellation and bilateral confirmation. English/Spanish strings and the
+  generated Flutter API contract were updated; Flutter screens still do not
+  consume these methods.
+- Deliberate product boundaries: completing a barter does not reserve or hide
+  either listing, transfer money, or award karma/reputation. Ratings remain
+  pending a defined policy and abuse controls. Conversation messages are
+  limited to 20/hour per member by default, configurable per instance.
+  Proposal notices are not sent; parties see proposals in the exchange inbox.
+  The API list is capped at the latest 100 exchanges.
+- Verification: all 272 API tests pass, including barter state transitions,
+  participant privacy, the full owner-only listing picker and configurable
+  message limits. Ruff, Django checks and migration consistency pass. Web
+  typecheck, ESLint and production build pass; UI suite passes all 24 tests.
+  The build retains its existing large MapLibre chunk warning. Generated
+  OpenAPI and Dart client contain 70 models and 71 operations. PostgreSQL and
+  Flutter/Dart runtime checks are unavailable. No staging/production data or
+  services were touched.
+
 ## Current blockers
 
 No technical blocker prevents work. Product policy is still needed before
@@ -302,7 +339,6 @@ reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Checkpoint the verified needs/capacities/opportunity loop locally. Next,
-implement a structured barter proposal lifecycle connected to the existing
-message and listing models, keeping each state transition auditable and
-bilaterally confirmed.
+Finish verification of the barter increment and checkpoint it locally. Next,
+evaluate abuse-resistant member reporting and a basic moderation queue, then
+continue mobile parity for the opportunity and barter flows.

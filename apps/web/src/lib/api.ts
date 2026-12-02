@@ -549,6 +549,90 @@ export function sendListingMessage(id: number, body: string, replyTo?: number) {
   })
 }
 
+export interface BarterOffer {
+  id: number
+  proposed_by_id: number
+  proposed_by: string
+  offered_listing_id: number | null
+  offered_title: string
+  status: "pending" | "accepted" | "rejected" | "superseded"
+  created_at: string
+}
+
+export interface BarterMessage {
+  id: number
+  sender_id: number
+  sender: string
+  body: string
+  created_at: string
+}
+
+export interface BarterTransaction {
+  id: number
+  target_listing_id: number | null
+  target_title: string
+  requester_id: number
+  requester: string
+  listing_owner_id: number
+  listing_owner: string
+  status: "pending" | "accepted" | "rejected" | "cancelled" | "completed"
+  requester_confirmed: boolean
+  owner_confirmed: boolean
+  offers: BarterOffer[]
+  messages: BarterMessage[]
+  created_at: string
+  updated_at: string
+}
+
+export interface BarterListingOption {
+  id: number
+  title: string
+}
+
+export async function getBarterListingOptions() {
+  const pageSize = 50
+  const listings: BarterListingOption[] = []
+  for (let offset = 0; ; offset += pageSize) {
+    const page = await api<BarterListingOption[]>(`/market/barter-listings?offset=${offset}`)
+    listings.push(...page)
+    if (page.length < pageSize) return listings
+  }
+}
+
+export function getBarterTransactions() {
+  return api<BarterTransaction[]>("/market/barters")
+}
+
+export function createBarter(targetId: number, offeredListingId: number) {
+  return api<BarterTransaction>(`/market/barters/${targetId}`, {
+    method: "POST",
+    body: { offered_listing_id: offeredListingId },
+  })
+}
+
+export function counterBarter(exchangeId: number, offeredListingId: number) {
+  return api<BarterTransaction>(`/market/barters/${exchangeId}/offers`, {
+    method: "POST",
+    body: { offered_listing_id: offeredListingId },
+  })
+}
+
+export function actOnBarter(
+  exchangeId: number,
+  action: "accept" | "reject" | "cancel" | "confirm"
+) {
+  return api<BarterTransaction>(`/market/barters/${exchangeId}/actions/${action}`, {
+    method: "POST",
+  })
+}
+
+export function sendBarterMessage(exchangeId: number, body: string) {
+  return api<BarterMessage>(`/market/barters/${exchangeId}/messages`, {
+    method: "POST",
+    body: { body },
+  })
+}
+
 export interface MarketNeed {
   id: number
   title: string

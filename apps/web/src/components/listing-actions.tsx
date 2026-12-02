@@ -10,10 +10,13 @@ import { EditListingLocation } from "@/components/edit-listing-location"
 import { useI18n } from "@/i18n"
 import { useAdminAuth } from "@/lib/admin-auth"
 import {
+  createBarter,
+  getBarterListingOptions,
   getFavorite,
   sendListingMessage,
   setFavorite,
   type ListingMessage,
+  type BarterListingOption,
   type PublishedListing,
 } from "@/lib/api"
 
@@ -96,6 +99,11 @@ function SignedInActions({
   const [saved, setSaved] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
+  const [ownListings, setOwnListings] = useState<BarterListingOption[] | null>(null)
+  const [selectedOffer, setSelectedOffer] = useState("")
+  const [barterBusy, setBarterBusy] = useState(false)
+  const [barterSent, setBarterSent] = useState(false)
+  const [barterOpen, setBarterOpen] = useState(false)
 
   useEffect(() => {
     let current = true
@@ -112,6 +120,19 @@ function SignedInActions({
     }
   }, [listing.id])
 
+  async function loadBarterListings() {
+    setBarterOpen(true)
+    if (ownListings !== null) return
+    setError(false)
+    try {
+      const items = await getBarterListingOptions()
+      setOwnListings(items.filter((item) => item.id !== listing.id))
+    } catch {
+      setOwnListings([])
+      setError(true)
+    }
+  }
+
   async function toggleFavorite() {
     if (saved === null || busy) return
     setBusy(true)
@@ -122,6 +143,21 @@ function SignedInActions({
       setError(true)
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function submitBarter(event: FormEvent) {
+    event.preventDefault()
+    if (!selectedOffer || barterBusy) return
+    setBarterBusy(true)
+    setError(false)
+    try {
+      await createBarter(listing.id, Number(selectedOffer))
+      setBarterSent(true)
+    } catch {
+      setError(true)
+    } finally {
+      setBarterBusy(false)
     }
   }
 
@@ -157,12 +193,41 @@ function SignedInActions({
             </DialogContent>
           </Dialog>
           {listing.mode !== "pesos" && (
-            <span title={t("market.barterComingSoon")}>
-              <Button type="button" variant="outline" disabled>
+            <Dialog open={barterOpen} onOpenChange={setBarterOpen}>
+              <DialogTrigger render={<Button variant="outline" onClick={() => void loadBarterListings()} /> }>
                 <Repeat aria-hidden="true" />
                 {t("market.offerBarterShort")}
-              </Button>
-            </span>
+              </DialogTrigger>
+              <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl">
+                <DialogTitle className="pe-10">{t("market.offerBarter")}</DialogTitle>
+                {barterSent ? (
+                  <p role="status">{t("market.barterSent")}</p>
+                ) : ownListings === null ? (
+                  <p role="status">{t("market.loading")}</p>
+                ) : ownListings.length === 0 ? (
+                  <p>{t("market.noBarterListings")}</p>
+                ) : (
+                  <form onSubmit={submitBarter} className="space-y-4">
+                    <label className="block space-y-1 text-sm">
+                      <span>{t("market.chooseBarterListing")}</span>
+                      <select
+                        className="w-full rounded-md border bg-background px-3 py-2"
+                        value={selectedOffer}
+                        onChange={(event) => setSelectedOffer(event.target.value)}
+                        required
+                      >
+                        <option value="">{t("market.chooseListingPlaceholder")}</option>
+                        {ownListings.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+                      </select>
+                    </label>
+                    <Button type="submit" disabled={!selectedOffer || barterBusy}>
+                      {t("market.sendBarterOffer")}
+                    </Button>
+                    {error && <p role="alert">{t("market.error")}</p>}
+                  </form>
+                )}
+              </DialogContent>
+            </Dialog>
           )}
         </>
       )}

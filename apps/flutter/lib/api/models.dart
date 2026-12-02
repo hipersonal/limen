@@ -1507,6 +1507,221 @@ class MessageOut {
       };
 }
 
+/// Generated from the `BarterMessageOut` OpenAPI schema.
+class BarterMessageOut {
+  const BarterMessageOut({
+    required this.id,
+    required this.senderId,
+    required this.sender,
+    required this.body,
+    required this.createdAt,
+  });
+
+  final int id;
+  final int senderId;
+  final String sender;
+  final String body;
+  final DateTime createdAt;
+
+  factory BarterMessageOut.fromJson(Map<String, dynamic> json) => BarterMessageOut(
+        id: json['id'] as int,
+        senderId: json['sender_id'] as int,
+        sender: json['sender'] as String,
+        body: json['body'] as String,
+        createdAt: DateTime.parse(json['created_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'sender_id': senderId,
+        'sender': sender,
+        'body': body,
+        'created_at': createdAt.toIso8601String(),
+      };
+}
+
+/// Generated from the `BarterOfferOut` OpenAPI schema.
+class BarterOfferOut {
+  const BarterOfferOut({
+    required this.id,
+    required this.proposedById,
+    required this.proposedBy,
+    this.offeredListingId,
+    required this.offeredTitle,
+    required this.status,
+    required this.createdAt,
+  });
+
+  final int id;
+  final int proposedById;
+  final String proposedBy;
+  final int? offeredListingId;
+  final String offeredTitle;
+  final String status;
+  final DateTime createdAt;
+
+  factory BarterOfferOut.fromJson(Map<String, dynamic> json) => BarterOfferOut(
+        id: json['id'] as int,
+        proposedById: json['proposed_by_id'] as int,
+        proposedBy: json['proposed_by'] as String,
+        offeredListingId: json['offered_listing_id'] == null ? null : json['offered_listing_id'] as int,
+        offeredTitle: json['offered_title'] as String,
+        status: json['status'] as String,
+        createdAt: DateTime.parse(json['created_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'proposed_by_id': proposedById,
+        'proposed_by': proposedBy,
+        if (offeredListingId != null) 'offered_listing_id': offeredListingId,
+        'offered_title': offeredTitle,
+        'status': status,
+        'created_at': createdAt.toIso8601String(),
+      };
+}
+
+/// Generated from the `BarterTransactionOut` OpenAPI schema.
+class BarterTransactionOut {
+  const BarterTransactionOut({
+    required this.id,
+    this.targetListingId,
+    required this.targetTitle,
+    required this.requesterId,
+    required this.requester,
+    required this.listingOwnerId,
+    required this.listingOwner,
+    required this.status,
+    required this.requesterConfirmed,
+    required this.ownerConfirmed,
+    required this.offers,
+    required this.messages,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final int id;
+  final int? targetListingId;
+  final String targetTitle;
+  final int requesterId;
+  final String requester;
+  final int listingOwnerId;
+  final String listingOwner;
+  final String status;
+  final bool requesterConfirmed;
+  final bool ownerConfirmed;
+  final List<BarterOfferOut> offers;
+  final List<BarterMessageOut> messages;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  factory BarterTransactionOut.fromJson(Map<String, dynamic> json) => BarterTransactionOut(
+        id: json['id'] as int,
+        targetListingId: json['target_listing_id'] == null ? null : json['target_listing_id'] as int,
+        targetTitle: json['target_title'] as String,
+        requesterId: json['requester_id'] as int,
+        requester: json['requester'] as String,
+        listingOwnerId: json['listing_owner_id'] as int,
+        listingOwner: json['listing_owner'] as String,
+        status: json['status'] as String,
+        requesterConfirmed: json['requester_confirmed'] as bool,
+        ownerConfirmed: json['owner_confirmed'] as bool,
+        offers: (json['offers'] as List<dynamic>).map((e) => BarterOfferOut.fromJson(e as Map<String, dynamic>)).toList(),
+        messages: (json['messages'] as List<dynamic>).map((e) => BarterMessageOut.fromJson(e as Map<String, dynamic>)).toList(),
+        createdAt: DateTime.parse(json['created_at'] as String),
+        updatedAt: DateTime.parse(json['updated_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        if (targetListingId != null) 'target_listing_id': targetListingId,
+        'target_title': targetTitle,
+        'requester_id': requesterId,
+        'requester': requester,
+        'listing_owner_id': listingOwnerId,
+        'listing_owner': listingOwner,
+        'status': status,
+        'requester_confirmed': requesterConfirmed,
+        'owner_confirmed': ownerConfirmed,
+        'offers': offers.map((e) => e.toJson()).toList(),
+        'messages': messages.map((e) => e.toJson()).toList(),
+        'created_at': createdAt.toIso8601String(),
+        'updated_at': updatedAt.toIso8601String(),
+      };
+}
+
+/// Generated from the `BarterListingOut` OpenAPI schema.
+class BarterListingOut {
+  const BarterListingOut({
+    required this.id,
+    required this.title,
+  });
+
+  final int id;
+  final String title;
+
+  factory BarterListingOut.fromJson(Map<String, dynamic> json) => BarterListingOut(
+        id: json['id'] as int,
+        title: json['title'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'title': title,
+      };
+}
+
+/// Generated from the `BarterProposalIn` OpenAPI schema.
+class BarterProposalIn {
+  const BarterProposalIn({
+    required this.offeredListingId,
+  });
+
+  final int offeredListingId;
+
+  factory BarterProposalIn.fromJson(Map<String, dynamic> json) => BarterProposalIn(
+        offeredListingId: json['offered_listing_id'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'offered_listing_id': offeredListingId,
+      };
+}
+
+/// Generated from the `BarterActionIn` OpenAPI schema.
+class BarterActionIn {
+  const BarterActionIn({
+    this.offeredListingId,
+  });
+
+  final int? offeredListingId;
+
+  factory BarterActionIn.fromJson(Map<String, dynamic> json) => BarterActionIn(
+        offeredListingId: json['offered_listing_id'] == null ? null : json['offered_listing_id'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        if (offeredListingId != null) 'offered_listing_id': offeredListingId,
+      };
+}
+
+/// Generated from the `BarterMessageIn` OpenAPI schema.
+class BarterMessageIn {
+  const BarterMessageIn({
+    required this.body,
+  });
+
+  final String body;
+
+  factory BarterMessageIn.fromJson(Map<String, dynamic> json) => BarterMessageIn(
+        body: json['body'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'body': body,
+      };
+}
+
 /// Generated from the `BrandColorsOut` OpenAPI schema.
 class BrandColorsOut {
   const BrandColorsOut({

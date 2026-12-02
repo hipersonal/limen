@@ -136,6 +136,58 @@ class MessageOut(Schema):
     created_at: datetime
 
 
+class BarterProposalIn(Schema):
+    offered_listing_id: int
+
+
+class BarterListingOut(Schema):
+    id: int
+    title: str
+
+
+class BarterActionIn(Schema):
+    offered_listing_id: int | None = None
+
+
+class BarterMessageIn(Schema):
+    body: str
+
+
+class BarterMessageOut(Schema):
+    id: int
+    sender_id: int
+    sender: str
+    body: str
+    created_at: datetime
+
+
+class BarterOfferOut(Schema):
+    id: int
+    proposed_by_id: int
+    proposed_by: str
+    offered_listing_id: int | None
+    offered_title: str
+    status: str
+    created_at: datetime
+
+
+class BarterTransactionOut(Schema):
+    id: int
+    target_listing_id: int | None
+    target_title: str
+    requester_id: int
+    requester: str
+    listing_owner_id: int
+    listing_owner: str
+    status: str
+    requester_confirmed: bool
+    owner_confirmed: bool
+    offers: list[BarterOfferOut]
+    messages: list[BarterMessageOut]
+    created_at: datetime
+    updated_at: datetime
+
+
 class MarketNeedIn(Schema):
     title: str
     description: str = ""

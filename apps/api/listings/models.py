@@ -148,6 +148,92 @@ class ListingMessage(models.Model):
         return f"Message {self.pk}"
 
 
+class BarterTransaction(models.Model):
+    """Private, auditable negotiation for exchanging two published listings."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending offer"
+        ACCEPTED = "accepted", "Accepted"
+        REJECTED = "rejected", "Rejected"
+        CANCELLED = "cancelled", "Cancelled"
+        COMPLETED = "completed", "Completed"
+
+    target_listing = models.ForeignKey(
+        Listing,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="barter_transactions",
+    )
+    target_title = models.CharField(max_length=60)
+    requester = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="barter_requests",
+    )
+    listing_owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="barter_received",
+    )
+    status = models.CharField(
+        max_length=12, choices=Status.choices, default=Status.PENDING
+    )
+    requester_confirmed_at = models.DateTimeField(null=True, blank=True)
+    owner_confirmed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at", "-pk"]
+        indexes = [
+            models.Index(fields=["requester", "status"]),
+            models.Index(fields=["listing_owner", "status"]),
+        ]
+
+    def __str__(self):
+        return f"Barter transaction {self.pk}: {self.target_title}"
+
+
+class BarterOffer(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        ACCEPTED = "accepted", "Accepted"
+        REJECTED = "rejected", "Rejected"
+        SUPERSEDED = "superseded", "Superseded"
+
+    transaction = models.ForeignKey(
+        BarterTransaction, on_delete=models.CASCADE, related_name="offers"
+    )
+    proposed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    offered_listing = models.ForeignKey(Listing, on_delete=models.SET_NULL, null=True)
+    offered_title = models.CharField(max_length=60)
+    status = models.CharField(
+        max_length=12, choices=Status.choices, default=Status.PENDING
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+
+    def __str__(self):
+        return f"Barter offer {self.pk}: {self.offered_title}"
+
+
+class BarterMessage(models.Model):
+    transaction = models.ForeignKey(
+        BarterTransaction, on_delete=models.CASCADE, related_name="messages"
+    )
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    body = models.CharField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+
+    def __str__(self):
+        return f"Barter message {self.pk}"
+
+
 class MarketNeed(models.Model):
     """A time-bounded request for a good or service from the local network."""
 

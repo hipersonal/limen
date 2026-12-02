@@ -25,6 +25,9 @@ from accounts.schemas import ErrorOut
 
 from . import images, matching, rules
 from .models import (
+    BarterMessage,
+    BarterOffer,
+    BarterTransaction,
     Favorite,
     Listing,
     ListingCategory,
@@ -38,6 +41,12 @@ from .models import (
 )
 from .privacy import ZONE_RADIUS_METERS, approximate_location
 from .schemas import (
+    BarterActionIn,
+    BarterListingOut,
+    BarterMessageIn,
+    BarterMessageOut,
+    BarterProposalIn,
+    BarterTransactionOut,
     FavoriteStateOut,
     ListingCategoryCatalogIn,
     ListingCategoryOut,
@@ -303,9 +312,11 @@ def _category_payloads(*, include_inactive: bool) -> list[dict]:
         .values_list("category", "total")
     )
     tag_counts: dict[str, Counter[str]] = defaultdict(Counter)
-    for slug, tags in Listing.objects.filter(is_published=True).values_list(
-        "category", "tags"
-    ).iterator(chunk_size=1000):
+    for slug, tags in (
+        Listing.objects.filter(is_published=True)
+        .values_list("category", "tags")
+        .iterator(chunk_size=1000)
+    ):
         if isinstance(tags, list):
             tag_counts[slug].update(tag for tag in tags if isinstance(tag, str) and tag)
     categories = ListingCategory.objects.all()
@@ -784,17 +795,18 @@ def create_need(request, payload: MarketNeedIn):
     if not 1 <= payload.expires_in_days <= 30:
         return 400, {"detail": "invalid_expiry"}
     try:
-        fields = _clean_opportunity_fields(
-            payload, kind_choices=MarketNeed.Kind.values
-        )
+        fields = _clean_opportunity_fields(payload, kind_choices=MarketNeed.Kind.values)
     except (ValueError, rules.ListingError) as exc:
         return 400, {"detail": str(exc)}
     with transaction.atomic():
         User.objects.select_for_update().get(pk=request.auth.pk)
-        if MarketNeed.objects.filter(
-            owner=request.auth,
-            created_at__gte=timezone.now() - timedelta(days=1),
-        ).count() >= settings.LIMEN_OPPORTUNITY_NEEDS_PER_DAY:
+        if (
+            MarketNeed.objects.filter(
+                owner=request.auth,
+                created_at__gte=timezone.now() - timedelta(days=1),
+            ).count()
+            >= settings.LIMEN_OPPORTUNITY_NEEDS_PER_DAY
+        ):
             return 429, {"detail": "opportunity_need_rate_limited"}
         need = MarketNeed.objects.create(
             owner=request.auth,
@@ -811,9 +823,11 @@ def create_need(request, payload: MarketNeedIn):
     response={200: MarketNeedOut, 404: ErrorOut},
 )
 def close_need(request, need_id: int):
-    need = MarketNeed.objects.filter(owner=request.auth, pk=need_id).select_related(
-        "owner"
-    ).first()
+    need = (
+        MarketNeed.objects.filter(owner=request.auth, pk=need_id)
+        .select_related("owner")
+        .first()
+    )
     if need is None:
         return 404, {"detail": "not_found"}
     need.status = MarketNeed.Status.CLOSED
@@ -821,9 +835,7 @@ def close_need(request, need_id: int):
     return 200, _need_payload(need, owner_location=True)
 
 
-@market_router.get(
-    "/capacities", auth=session_auth, response=list[MemberCapacityOut]
-)
+@market_router.get("/capacities", auth=session_auth, response=list[MemberCapacityOut])
 def my_capacities(request, response: HttpResponse):
     response["Cache-Control"] = "private, no-store"
     return [
@@ -855,12 +867,8 @@ def create_capacity(request, payload: MemberCapacityIn):
     auth=session_auth,
     response={200: MemberCapacityOut, 404: ErrorOut},
 )
-def set_capacity_active(
-    request, capacity_id: int, payload: MemberCapacityStatusIn
-):
-    capacity = MemberCapacity.objects.filter(
-        owner=request.auth, pk=capacity_id
-    ).first()
+def set_capacity_active(request, capacity_id: int, payload: MemberCapacityStatusIn):
+    capacity = MemberCapacity.objects.filter(owner=request.auth, pk=capacity_id).first()
     if capacity is None:
         return 404, {"detail": "not_found"}
     capacity.is_active = payload.is_active
@@ -898,7 +906,9 @@ def set_opportunity_preferences(
         user=request.auth,
         defaults={"receive_listing_matches": payload.receive_listing_matches},
     )
-    changed = created or preference.receive_listing_matches != payload.receive_listing_matches
+    changed = (
+        created or preference.receive_listing_matches != payload.receive_listing_matches
+    )
     if not created and changed:
         preference.receive_listing_matches = payload.receive_listing_matches
         preference.save(update_fields=["receive_listing_matches", "updated_at"])
@@ -923,9 +933,7 @@ def my_opportunities(request, response: HttpResponse):
         delivered_today = OpportunityNotice.objects.filter(
             recipient=request.auth, delivered_at__gte=window_start
         ).count()
-        remaining = max(
-            0, settings.LIMEN_OPPORTUNITY_DAILY_LIMIT - delivered_today
-        )
+        remaining = max(0, settings.LIMEN_OPPORTUNITY_DAILY_LIMIT - delivered_today)
         if remaining:
             pending_ids = list(
                 OpportunityNotice.objects.filter(
@@ -990,9 +998,11 @@ def mark_opportunity_read(request, notice_id: int):
 
 
 def _opportunity_messages_for(need: MarketNeed, user: User):
-    return OpportunityMessage.objects.filter(need=need).filter(
-        Q(sender=user) | Q(recipient=user)
-    ).select_related("sender", "recipient")
+    return (
+        OpportunityMessage.objects.filter(need=need)
+        .filter(Q(sender=user) | Q(recipient=user))
+        .select_related("sender", "recipient")
+    )
 
 
 def _opportunity_message_payload(message: OpportunityMessage) -> dict:
@@ -1008,9 +1018,10 @@ def _opportunity_message_payload(message: OpportunityMessage) -> dict:
 
 
 def _can_view_need(need: MarketNeed, user: User) -> bool:
-    return need.owner_id == user.pk or OpportunityNotice.objects.filter(
-        need=need, recipient=user
-    ).exists()
+    return (
+        need.owner_id == user.pk
+        or OpportunityNotice.objects.filter(need=need, recipient=user).exists()
+    )
 
 
 @market_router.get(
@@ -1043,9 +1054,11 @@ def send_opportunity_message(request, need_id: int, payload: MessageIn):
         return 404, {"detail": "not_found"}
 
     if payload.reply_to is not None:
-        previous = _opportunity_messages_for(need, request.auth).filter(
-            pk=payload.reply_to
-        ).first()
+        previous = (
+            _opportunity_messages_for(need, request.auth)
+            .filter(pk=payload.reply_to)
+            .first()
+        )
         if previous is None:
             return 404, {"detail": "not_found"}
         recipient = (
@@ -1069,10 +1082,13 @@ def send_opportunity_message(request, need_id: int, payload: MessageIn):
         return 400, {"detail": "invalid_recipient"}
     with transaction.atomic():
         User.objects.select_for_update().get(pk=request.auth.pk)
-        if OpportunityMessage.objects.filter(
-            sender=request.auth,
-            created_at__gte=timezone.now() - timedelta(hours=1),
-        ).count() >= settings.LIMEN_OPPORTUNITY_MESSAGES_PER_HOUR:
+        if (
+            OpportunityMessage.objects.filter(
+                sender=request.auth,
+                created_at__gte=timezone.now() - timedelta(hours=1),
+            ).count()
+            >= settings.LIMEN_OPPORTUNITY_MESSAGES_PER_HOUR
+        ):
             return 429, {"detail": "opportunity_message_rate_limited"}
         message = OpportunityMessage.objects.create(
             need=need,
@@ -1157,3 +1173,243 @@ def send_message(request, listing_id: int, payload: MessageIn):
         body=body,
     )
     return 201, _message_payload(message)
+
+
+def _barter_payload(exchange):
+    return {
+        "id": exchange.pk,
+        "target_listing_id": exchange.target_listing_id,
+        "target_title": exchange.target_title,
+        "requester_id": exchange.requester_id,
+        "requester": _public_name(exchange.requester),
+        "listing_owner_id": exchange.listing_owner_id,
+        "listing_owner": _public_name(exchange.listing_owner),
+        "status": exchange.status,
+        "requester_confirmed": exchange.requester_confirmed_at is not None,
+        "owner_confirmed": exchange.owner_confirmed_at is not None,
+        "offers": [
+            {
+                "id": offer.pk,
+                "proposed_by_id": offer.proposed_by_id,
+                "proposed_by": _public_name(offer.proposed_by),
+                "offered_listing_id": offer.offered_listing_id,
+                "offered_title": offer.offered_title,
+                "status": offer.status,
+                "created_at": offer.created_at,
+            }
+            for offer in exchange.offers.select_related("proposed_by").all()
+        ],
+        "messages": [
+            {
+                "id": message.pk,
+                "sender_id": message.sender_id,
+                "sender": _public_name(message.sender),
+                "body": message.body,
+                "created_at": message.created_at,
+            }
+            for message in exchange.messages.select_related("sender").all()
+        ],
+        "created_at": exchange.created_at,
+        "updated_at": exchange.updated_at,
+    }
+
+
+def _barter_for_user(exchange_id, user, *, lock=False):
+    exchanges = (
+        BarterTransaction.objects.filter(pk=exchange_id)
+        .filter(Q(requester=user) | Q(listing_owner=user))
+        .select_related("requester", "listing_owner", "target_listing")
+    )
+    if lock:
+        exchanges = exchanges.select_for_update()
+    return exchanges.first()
+
+
+@market_router.get("/barters", auth=session_auth, response=list[BarterTransactionOut])
+def barters(request):
+    exchanges = (
+        BarterTransaction.objects.filter(
+            Q(requester=request.auth) | Q(listing_owner=request.auth)
+        )
+        .select_related("requester", "listing_owner", "target_listing")
+        .prefetch_related("offers__proposed_by", "messages__sender")[:100]
+    )
+    return [_barter_payload(exchange) for exchange in exchanges]
+
+
+@market_router.get(
+    "/barter-listings", auth=session_auth, response=list[BarterListingOut]
+)
+def barter_listings(request, offset: int = Query(0, ge=0)):
+    return list(
+        Listing.objects.filter(owner=request.auth, is_published=True)
+        .order_by("-created_at", "-pk")
+        .values("id", "title")[offset : offset + PAGE_SIZE_MAX]
+    )
+
+
+@market_router.post(
+    "/barters/{target_listing_id}",
+    auth=session_auth,
+    response={201: BarterTransactionOut, 400: ErrorOut, 404: ErrorOut},
+)
+@transaction.atomic
+def create_barter(request, target_listing_id: int, payload: BarterProposalIn):
+    target = (
+        Listing.objects.filter(pk=target_listing_id, is_published=True)
+        .select_related("owner")
+        .first()
+    )
+    offered = Listing.objects.filter(
+        pk=payload.offered_listing_id, owner=request.auth, is_published=True
+    ).first()
+    if target is None or offered is None:
+        return 404, {"detail": "not_found"}
+    if target.owner_id == request.auth.pk or target.mode == Listing.Mode.PESOS:
+        return 400, {"detail": "invalid_barter"}
+    exchange = BarterTransaction.objects.create(
+        target_listing=target,
+        target_title=target.title,
+        requester=request.auth,
+        listing_owner=target.owner,
+    )
+    BarterOffer.objects.create(
+        transaction=exchange,
+        proposed_by=request.auth,
+        offered_listing=offered,
+        offered_title=offered.title,
+    )
+    return 201, _barter_payload(exchange)
+
+
+@market_router.post(
+    "/barters/{exchange_id}/offers",
+    auth=session_auth,
+    response={200: BarterTransactionOut, 400: ErrorOut, 404: ErrorOut},
+)
+@transaction.atomic
+def barter_offer_action(request, exchange_id: int, payload: BarterActionIn):
+    exchange = _barter_for_user(exchange_id, request.auth, lock=True)
+    if exchange is None:
+        return 404, {"detail": "not_found"}
+    if (
+        payload.offered_listing_id is None
+        or exchange.status != BarterTransaction.Status.PENDING
+    ):
+        return 400, {"detail": "invalid_barter_state"}
+    current = exchange.offers.filter(status=BarterOffer.Status.PENDING).last()
+    if current is None or current.proposed_by_id == request.auth.pk:
+        return 400, {"detail": "invalid_barter_state"}
+    offered = Listing.objects.filter(
+        pk=payload.offered_listing_id, owner=request.auth, is_published=True
+    ).first()
+    if offered is None or offered.pk == exchange.target_listing_id:
+        return 400, {"detail": "invalid_listing"}
+    current.status = BarterOffer.Status.SUPERSEDED
+    current.save(update_fields=["status"])
+    BarterOffer.objects.create(
+        transaction=exchange,
+        proposed_by=request.auth,
+        offered_listing=offered,
+        offered_title=offered.title,
+    )
+    exchange.updated_at = timezone.now()
+    exchange.save(update_fields=["updated_at"])
+    return _barter_payload(_barter_for_user(exchange_id, request.auth))
+
+
+@market_router.post(
+    "/barters/{exchange_id}/actions/{action}",
+    auth=session_auth,
+    response={200: BarterTransactionOut, 400: ErrorOut, 404: ErrorOut},
+)
+@transaction.atomic
+def barter_action(request, exchange_id: int, action: str):
+    exchange = _barter_for_user(exchange_id, request.auth, lock=True)
+    if exchange is None:
+        return 404, {"detail": "not_found"}
+    current = exchange.offers.filter(status=BarterOffer.Status.PENDING).last()
+    if action in {"accept", "reject"}:
+        if (
+            exchange.status != BarterTransaction.Status.PENDING
+            or current is None
+            or current.proposed_by_id == request.auth.pk
+        ):
+            return 400, {"detail": "invalid_barter_state"}
+        current.status = (
+            BarterOffer.Status.ACCEPTED
+            if action == "accept"
+            else BarterOffer.Status.REJECTED
+        )
+        current.save(update_fields=["status"])
+        exchange.status = (
+            BarterTransaction.Status.ACCEPTED
+            if action == "accept"
+            else BarterTransaction.Status.REJECTED
+        )
+    elif action == "cancel":
+        if exchange.status not in {
+            BarterTransaction.Status.PENDING,
+            BarterTransaction.Status.ACCEPTED,
+        }:
+            return 400, {"detail": "invalid_barter_state"}
+        exchange.status = BarterTransaction.Status.CANCELLED
+    elif action == "confirm":
+        if exchange.status != BarterTransaction.Status.ACCEPTED:
+            return 400, {"detail": "invalid_barter_state"}
+        field = (
+            "requester_confirmed_at"
+            if exchange.requester_id == request.auth.pk
+            else "owner_confirmed_at"
+        )
+        if getattr(exchange, field) is None:
+            setattr(exchange, field, timezone.now())
+        if exchange.requester_confirmed_at and exchange.owner_confirmed_at:
+            exchange.status = BarterTransaction.Status.COMPLETED
+    else:
+        return 400, {"detail": "invalid_action"}
+    exchange.save()
+    return _barter_payload(_barter_for_user(exchange_id, request.auth))
+
+
+@market_router.post(
+    "/barters/{exchange_id}/messages",
+    auth=session_auth,
+    response={201: BarterMessageOut, 400: ErrorOut, 404: ErrorOut, 429: ErrorOut},
+)
+@transaction.atomic
+def barter_message(request, exchange_id: int, payload: BarterMessageIn):
+    exchange = _barter_for_user(exchange_id, request.auth, lock=True)
+    body = payload.body.strip()
+    if exchange is None:
+        return 404, {"detail": "not_found"}
+    if (
+        not body
+        or len(body) > 1000
+        or exchange.status
+        in {
+            BarterTransaction.Status.REJECTED,
+            BarterTransaction.Status.CANCELLED,
+            BarterTransaction.Status.COMPLETED,
+        }
+    ):
+        return 400, {"detail": "invalid_message"}
+    User.objects.select_for_update().get(pk=request.auth.pk)
+    if (
+        BarterMessage.objects.filter(
+            sender=request.auth,
+            created_at__gte=timezone.now() - timedelta(hours=1),
+        ).count()
+        >= settings.LIMEN_BARTER_MESSAGES_PER_HOUR
+    ):
+        return 429, {"detail": "barter_message_rate_limited"}
+    message = BarterMessage.objects.create(
+        transaction=exchange, sender=request.auth, body=body
+    )
+    return 201, {
+        "id": message.pk,
+        "sender_id": message.sender_id,
+        "sender": _public_name(message.sender),
+        "body": message.body,
+        "created_at": message.created_at,
+    }

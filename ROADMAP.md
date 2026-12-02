@@ -50,8 +50,10 @@ feed through the API, and composed layouts can use the map search endpoints.
 The Flutter app does not have marketplace parity. The web/API now support
 private needs and capacities, deterministic matching, a rate-limited internal
 opportunities inbox and private replies. Members opt into matching existing
-listings; no external push channel is configured. Structured barter, public
-email sign-up, and an operator moderation queue remain unimplemented. The
+listings; no external push channel is configured. Structured barter proposals,
+counteroffers, private negotiation and bilateral completion confirmation are
+implemented on the web and API. Ratings, reservation/withdrawal, public email
+sign-up, and an operator moderation queue remain unimplemented. The
 [staging handover](docs/STAGING-HANDOVER-2026-12-01.md) records the current
 behavior and limits. The [product vision](docs/PRODUCT-VISION.md) records the
 remaining concepts, including broader direct offers, community trust, karma,
@@ -72,9 +74,11 @@ Ranked by what each step unblocks.
    against approximate public-grid positions in Python.
 3. **Token authentication and CORS.** Bearer tokens beside the operator sessions,
    and cross-origin headers for browsers. *Unblocks all three Flutter targets.*
-4. **Barter, withdrawal and media.** Let members offer one of their own
-   listings as barter, complete the owner withdrawal flow, and consider a
-   pluggable storage backend for photos (currently stored in the database).
+4. **Barter follow-through and media.** Implement member ratings only after
+   defining abuse controls and criteria; complete the owner withdrawal flow;
+   and consider a pluggable storage backend for photos (currently stored in
+   the database). The web/API already support proposal, counteroffer, private
+   conversation, explicit states and bilateral completion confirmation.
 5. **Consumer sign-up with an emailed one-time code.** Needs an email backend
    setting.
 6. **Moderation queue.** A report queue for the operator console. The
