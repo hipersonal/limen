@@ -2366,3 +2366,17 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   build. Backup: `/srv/limen/backups/20261203T000000Z-messages-scrollbar-spacing/`.
   No database or API changes were made. Owner should review `/messages` on
   desktop and mobile before another UX increment.
+
+### 104. Revalidate the API baseline after staging updates
+
+- On the current clone, Django system checks passed, migration consistency
+  reported no changes, and the full API suite passed: 380 tests, 13 skipped.
+  The tests ran against their isolated temporary database; no staging data was
+  read or changed. Django emitted the known warning that the clone has no
+  `apps/api/staticfiles/` directory.
+- PostgreSQL CI remains unverified from this environment: neither a local
+  PostgreSQL client/server nor Docker is available, and no dependency was
+  installed. The next product-facing work remains paused for the owner's
+  review of the Messages spacing. A backend foundation for read state on
+  opportunity conversations is identified, but it affects unread badges and
+  should be planned after that review.
