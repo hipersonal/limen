@@ -309,6 +309,9 @@ class _Interests extends ConsumerWidget {
     final l = L.of(context);
     final data = ref.watch(onboardingProvider);
     final notifier = ref.read(onboardingProvider.notifier);
+    final locale = Localizations.localeOf(context).languageCode;
+    final categories =
+        ref.watch(listingCategoriesProvider).asData?.value ?? const [];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -322,9 +325,9 @@ class _Interests extends ConsumerWidget {
           spacing: LimenSpacing.s2,
           runSpacing: LimenSpacing.s2,
           children: [
-            for (final category in kSelectableCategories)
+            for (final category in categories.where((c) => c.slug != 'all'))
               LimenChip(
-                label: category.label(l),
+                label: category.label(l, locale),
                 leading: Text(category.emoji),
                 tone: LimenChipTone.pesos,
                 selected: data.interests.contains(category.slug),

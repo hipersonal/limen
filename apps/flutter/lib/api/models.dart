@@ -870,6 +870,101 @@ class ListingDensityPointOut {
       };
 }
 
+/// Generated from the `ListingCategoryOut` OpenAPI schema.
+class ListingCategoryOut {
+  const ListingCategoryOut({
+    required this.slug,
+    required this.nameEs,
+    required this.nameEn,
+    required this.icon,
+    required this.position,
+    required this.isActive,
+    required this.listingCount,
+  });
+
+  final String slug;
+  final String nameEs;
+  final String nameEn;
+  final String icon;
+  final int position;
+  final bool isActive;
+  final int listingCount;
+
+  factory ListingCategoryOut.fromJson(Map<String, dynamic> json) => ListingCategoryOut(
+        slug: json['slug'] as String,
+        nameEs: json['name_es'] as String,
+        nameEn: json['name_en'] as String,
+        icon: json['icon'] as String,
+        position: json['position'] as int,
+        isActive: json['is_active'] as bool,
+        listingCount: json['listing_count'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'slug': slug,
+        'name_es': nameEs,
+        'name_en': nameEn,
+        'icon': icon,
+        'position': position,
+        'is_active': isActive,
+        'listing_count': listingCount,
+      };
+}
+
+/// Generated from the `ListingCategoryCatalogIn` OpenAPI schema.
+class ListingCategoryCatalogIn {
+  const ListingCategoryCatalogIn({
+    required this.categories,
+  });
+
+  final List<ListingCategoryIn> categories;
+
+  factory ListingCategoryCatalogIn.fromJson(Map<String, dynamic> json) => ListingCategoryCatalogIn(
+        categories: (json['categories'] as List<dynamic>).map((e) => ListingCategoryIn.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'categories': categories.map((e) => e.toJson()).toList(),
+      };
+}
+
+/// Generated from the `ListingCategoryIn` OpenAPI schema.
+class ListingCategoryIn {
+  const ListingCategoryIn({
+    required this.slug,
+    required this.nameEs,
+    required this.nameEn,
+    required this.icon,
+    required this.position,
+    this.isActive,
+  });
+
+  final String slug;
+  final String nameEs;
+  final String nameEn;
+  final String icon;
+  final int position;
+  final bool? isActive;
+
+  factory ListingCategoryIn.fromJson(Map<String, dynamic> json) => ListingCategoryIn(
+        slug: json['slug'] as String,
+        nameEs: json['name_es'] as String,
+        nameEn: json['name_en'] as String,
+        icon: json['icon'] as String,
+        position: json['position'] as int,
+        isActive: json['is_active'] == null ? null : json['is_active'] as bool,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'slug': slug,
+        'name_es': nameEs,
+        'name_en': nameEn,
+        'icon': icon,
+        'position': position,
+        if (isActive != null) 'is_active': isActive,
+      };
+}
+
 /// Generated from the `SellerOut` OpenAPI schema.
 class SellerOut {
   const SellerOut({

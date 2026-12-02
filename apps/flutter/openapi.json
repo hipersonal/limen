@@ -1597,6 +1597,113 @@
         ]
       }
     },
+    "/api/market/categories": {
+      "get": {
+        "operationId": "listings_api_listing_categories",
+        "summary": "Listing Categories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ListingCategoryOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Public categories and real published-listing counts.",
+        "tags": [
+          "market"
+        ]
+      }
+    },
+    "/api/market/categories/admin": {
+      "get": {
+        "operationId": "listings_api_admin_listing_categories",
+        "summary": "Admin Listing Categories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ListingCategoryOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "listings_api_update_listing_categories",
+        "summary": "Update Listing Categories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ListingCategoryOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListingCategoryCatalogIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      }
+    },
     "/api/market/sellers/{seller}": {
       "get": {
         "operationId": "listings_api_seller_profile",
@@ -3569,6 +3676,115 @@
           "count"
         ],
         "title": "ListingDensityPointOut",
+        "type": "object"
+      },
+      "ListingCategoryOut": {
+        "properties": {
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "name_es": {
+            "title": "Name Es",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "icon": {
+            "title": "Icon",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "listing_count": {
+            "title": "Listing Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slug",
+          "name_es",
+          "name_en",
+          "icon",
+          "position",
+          "is_active",
+          "listing_count"
+        ],
+        "title": "ListingCategoryOut",
+        "type": "object"
+      },
+      "ListingCategoryCatalogIn": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/ListingCategoryIn"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Categories",
+            "type": "array"
+          }
+        },
+        "required": [
+          "categories"
+        ],
+        "title": "ListingCategoryCatalogIn",
+        "type": "object"
+      },
+      "ListingCategoryIn": {
+        "properties": {
+          "slug": {
+            "maxLength": 40,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Slug",
+            "type": "string"
+          },
+          "name_es": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name Es",
+            "type": "string"
+          },
+          "name_en": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name En",
+            "type": "string"
+          },
+          "icon": {
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Icon",
+            "type": "string"
+          },
+          "position": {
+            "maximum": 255,
+            "minimum": 0,
+            "title": "Position",
+            "type": "integer"
+          },
+          "is_active": {
+            "default": true,
+            "title": "Is Active",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "slug",
+          "name_es",
+          "name_en",
+          "icon",
+          "position"
+        ],
+        "title": "ListingCategoryIn",
         "type": "object"
       },
       "SellerOut": {

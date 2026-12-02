@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/categories.dart';
@@ -8,12 +9,11 @@ import '../../router.dart';
 import '../../theme/tokens.dart';
 import '../../ui/ui.dart';
 
-/// The categories the drawer offers as shortcuts, in the order the design
-/// puts them — not the taxonomy's own order, and not all of it.
-///
-/// Matched by slug against [kCategories] so the two cannot drift: a slug that
-/// leaves the taxonomy drops out of this list rather than rendering a blank
-/// row. The same list, in the same order, as `SHORTCUT_SLUGS` in
+/// The category slugs the drawer offers as shortcuts, in the order the design
+/// puts them — not the taxonomy's own order, and not all of it. They are
+/// matched against the connected instance's catalogue, so removed slugs simply
+/// disappear instead of rendering blank rows. This order mirrors
+/// `SHORTCUT_SLUGS` in
 /// apps/web/src/components/user-nav-drawer.tsx.
 const _shortcutSlugs = ['services', 'food', 'goods', 'home', 'jobs'];
 
@@ -29,23 +29,23 @@ const _shortcutSlugs = ['services', 'food', 'goods', 'home', 'jobs'];
 /// contents are written to be easy to delete — a flat list of rows, no
 /// routing logic, nothing a server-driven version would need to keep.
 ///
-/// Rows are emoji rather than icons because the taxonomy fixture carries
-/// emoji and nothing else ([CategoryConfig.emoji]), which is also what the
-/// categories block on the home screen renders. LMN-50 lists the shared icon
-/// allowlist the two clients would need as an open question; inventing a
-/// Flutter-only icon map here would be one more thing for it to undo.
-class AppNavDrawer extends StatelessWidget {
+/// Rows use the category icon string supplied by the connected instance; the
+/// same icon field is used by the home category block and publishing flow.
+class AppNavDrawer extends ConsumerWidget {
   const AppNavDrawer({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = L.of(context);
     final colors = LimenComponentColors.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final locale = Localizations.localeOf(context).languageCode;
+    final categories =
+        ref.watch(listingCategoriesProvider).asData?.value ?? const [];
 
     final shortcuts = [
       for (final slug in _shortcutSlugs)
-        ...kCategories.where((category) => category.slug == slug),
+        ...categories.where((category) => category.slug == slug),
     ];
 
     return Drawer(
@@ -114,7 +114,7 @@ class AppNavDrawer extends StatelessWidget {
                   for (final category in shortcuts)
                     _DrawerRow(
                       leading: Text(category.emoji),
-                      label: category.label(l),
+                      label: category.label(l, locale),
                     ),
                   _DrawerRow(
                     leading: const Icon(Icons.more_horiz),

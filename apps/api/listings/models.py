@@ -11,6 +11,24 @@ from django.conf import settings
 from django.db import models
 
 
+class ListingCategory(models.Model):
+    """Per-instance public taxonomy; inactive slugs remain for old listings."""
+
+    slug = models.SlugField(max_length=40, unique=True)
+    name_es = models.CharField(max_length=80)
+    name_en = models.CharField(max_length=80)
+    icon = models.CharField(max_length=16, default="📦")
+    position = models.PositiveSmallIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["position", "pk"]
+        verbose_name_plural = "listing categories"
+
+    def __str__(self) -> str:
+        return self.slug
+
+
 class Listing(models.Model):
     class Mode(models.TextChoices):
         PESOS = "pesos", "Cash"
@@ -28,8 +46,8 @@ class Listing(models.Model):
         related_name="listings",
     )
     title = models.CharField(max_length=60)
-    # A slug from the category catalog clients show. The catalog is client
-    # data for now, so the server checks the shape, not membership.
+    # A slug from ListingCategory. Kept as a string so deactivating a category
+    # never destroys or invalidates existing listing history.
     category = models.SlugField(max_length=40)
     tags = models.JSONField(default=list, blank=True)
     mode = models.CharField(max_length=8, choices=Mode.choices)

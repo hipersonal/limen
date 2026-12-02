@@ -6,6 +6,7 @@ import {
   MoreVertical,
   Palette,
   PencilRuler,
+  Tags,
   Users,
 } from "lucide-react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
@@ -139,6 +140,18 @@ export function AdminSidebar() {
                 >
                   <MapPin />
                   <span>{t("admin.nav.locality")}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  id="admin-sidebar-nav-categories"
+                  render={<Link to="/admin/categories" />}
+                  isActive={location.pathname === "/admin/categories"}
+                  tooltip={t("admin.nav.categories")}
+                  className="relative data-active:before:absolute data-active:before:inset-y-1 data-active:before:start-0 data-active:before:w-0.5 data-active:before:rounded-full data-active:before:bg-primary"
+                >
+                  <Tags />
+                  <span>{t("admin.nav.categories")}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>

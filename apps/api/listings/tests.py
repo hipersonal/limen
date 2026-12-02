@@ -1,4 +1,5 @@
 import io
+import json
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -8,7 +9,7 @@ from PIL import Image
 from accounts.testing import force_sign_in
 
 from . import images
-from .models import Listing, ListingImage
+from .models import Listing, ListingCategory, ListingImage
 from .privacy import ZONE_RADIUS_METERS, approximate_location
 
 User = get_user_model()
@@ -178,6 +179,17 @@ class CreateListingTests(TestCase):
                 self.assertEqual(response.json(), {"detail": code})
         self.assertEqual(Listing.objects.count(), 0)
 
+    def test_unknown_well_formed_category_is_refused(self):
+        response = self.post(form(category="unconfigured-category"))
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), {"detail": "invalid_category"})
+
+    def test_inactive_category_cannot_be_used_for_a_new_listing(self):
+        ListingCategory.objects.filter(slug="food").update(is_active=False)
+        response = self.post(form(category="food"))
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), {"detail": "invalid_category"})
+
     def test_a_bad_photo_publishes_nothing(self):
         bad = SimpleUploadedFile("x.svg", b"<svg/>", "image/svg+xml")
         response = self.post(photos=[photo(), bad])
@@ -308,6 +320,16 @@ class ReadListingTests(TestCase):
         self.assertEqual(
             Client().get(f"/api/listings/{self.listing.pk}").status_code, 404
         )
+
+    def test_owner_can_edit_legacy_listing_after_its_category_is_deactivated(self):
+        ListingCategory.objects.filter(slug="food").update(is_active=False)
+        force_sign_in(self.client, self.ana)
+        response = self.client.post(
+            f"/api/listings/{self.listing.pk}/edit",
+            form(title="Updated bread", photo_order=f"[{self.image.pk}]"),
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["category"], "food")
 
     def test_invalid_saved_photo_does_not_change_listing(self):
         force_sign_in(self.client, self.ana)
@@ -688,3 +710,116 @@ class MarketTests(TestCase):
             201,
         )
         self.assertEqual(len(buyer.get("/api/market/messages").json()), 2)
+
+
+class ListingCategoryTests(TestCase):
+    def test_public_taxonomy_has_real_published_counts(self):
+        owner = User.objects.create_user("seller", "seller@example.test")
+        Listing.objects.create(owner=owner, title="Visible", category="food")
+        Listing.objects.create(
+            owner=owner, title="Hidden", category="food", is_published=False
+        )
+        ListingCategory.objects.filter(slug="goods").update(is_active=False)
+
+        response = self.client.get("/api/market/categories")
+        self.assertEqual(response.status_code, 200)
+        categories = {item["slug"]: item for item in response.json()}
+        self.assertEqual(categories["food"]["listing_count"], 1)
+        self.assertNotIn("goods", categories)
+
+    def test_superuser_can_update_taxonomy_and_deactivate_omitted_slugs(self):
+        admin = User.objects.create_superuser(
+            "admin", "admin@example.test", password="secret"
+        )
+        force_sign_in(self.client, admin)
+        payload = {
+            "categories": [
+                {
+                    "slug": "food",
+                    "name_es": "Alimentos",
+                    "name_en": "Food",
+                    "icon": "🍎",
+                    "position": 0,
+                    "is_active": True,
+                },
+                {
+                    "slug": "local-services",
+                    "name_es": "Servicios locales",
+                    "name_en": "Local services",
+                    "icon": "🧰",
+                    "position": 1,
+                    "is_active": True,
+                },
+            ]
+        }
+        response = self.client.put(
+            "/api/market/categories/admin",
+            data=json.dumps(payload),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        categories = {item["slug"]: item for item in response.json()}
+        self.assertTrue(categories["food"]["is_active"])
+        self.assertFalse(categories["goods"]["is_active"])
+        self.assertEqual(categories["local-services"]["name_es"], "Servicios locales")
+
+    def test_members_cannot_manage_taxonomy_and_duplicate_slugs_are_rejected(self):
+        member = User.objects.create_user("member", "member@example.test")
+        force_sign_in(self.client, member)
+        self.assertEqual(
+            self.client.get("/api/market/categories/admin").status_code, 401
+        )
+
+        admin = User.objects.create_superuser(
+            "admin", "admin@example.test", password="secret"
+        )
+        force_sign_in(self.client, admin)
+        category = {
+            "slug": "food",
+            "name_es": "Comida",
+            "name_en": "Food",
+            "icon": "🍕",
+            "position": 0,
+            "is_active": True,
+        }
+        response = self.client.put(
+            "/api/market/categories/admin",
+            data=json.dumps({"categories": [category, category]}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), {"detail": "duplicate_category"})
+        response = self.client.put(
+            "/api/market/categories/admin",
+            data=json.dumps(
+                {
+                    "categories": [
+                        {**category, "slug": "all"},
+                    ]
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), {"detail": "reserved_category"})
+
+    def test_taxonomy_must_keep_at_least_one_active_category(self):
+        admin = User.objects.create_superuser(
+            "admin", "admin@example.test", password="secret"
+        )
+        force_sign_in(self.client, admin)
+        category = {
+            "slug": "food",
+            "name_es": "Comida",
+            "name_en": "Food",
+            "icon": "🍕",
+            "position": 0,
+            "is_active": False,
+        }
+        response = self.client.put(
+            "/api/market/categories/admin",
+            data=json.dumps({"categories": [category]}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json(), {"detail": "active_category_required"})

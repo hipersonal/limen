@@ -9,7 +9,7 @@ from decimal import Decimal, InvalidOperation
 
 from server.cities import catalog
 
-from .models import Listing
+from .models import Listing, ListingCategory
 from .schemas import ListingIn
 
 TITLE_MAX = 60
@@ -26,7 +26,7 @@ class ListingError(ValueError):
     """Carries the API's error code (``detail``) as its message."""
 
 
-def clean(payload: ListingIn) -> dict:
+def clean(payload: ListingIn, *, allow_inactive_category: bool = False) -> dict:
     """The model fields for a valid listing, or ListingError with the reason."""
     title = payload.title.strip()
     if not title:
@@ -35,7 +35,15 @@ def clean(payload: ListingIn) -> dict:
         raise ListingError("title_too_long")
 
     category = payload.category.strip()
-    if not category or len(category) > 40 or not _SLUG.match(category):
+    category_exists = ListingCategory.objects.filter(
+        slug=category, is_active=True
+    ).exists()
+    if (
+        not category
+        or len(category) > 40
+        or not _SLUG.match(category)
+        or (not category_exists and not allow_inactive_category)
+    ):
         raise ListingError("invalid_category")
 
     tags: list[str] = []

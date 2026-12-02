@@ -39,8 +39,9 @@ before you start.
 
 ## What does not exist yet
 
-The web marketplace is usable for staging. Categories still come from a web
-catalog. The API offers paginated text, mode and radius search and aggregate
+The web marketplace is usable for staging. Categories are now persisted per
+instance and editable by an operator; the API reports real published counts.
+The API also offers paginated text, mode and radius search and aggregate
 heatmap points. The map-only layout and its Explorer use those endpoints;
 layouts with other catalogue blocks still download the full feed. The Flutter
 app does not have marketplace parity.
@@ -61,8 +62,8 @@ Ranked by what each step unblocks.
    Decide how native sessions and invitation or email sign-up should work.
    *Blocks authenticated Flutter features.*
 2. **Finish the listings read side.** Remove full-feed downloads from the
-   remaining web layouts, add configurable categories, and bring Flutter feeds
-   and detail screens in step with the API.
+   remaining web layouts and bring Flutter feeds and detail screens in step
+   with the API.
    Current radius search narrows candidates in SQL and calculates exact
    public-grid distance in Python.
 3. **Token authentication and CORS.** Bearer tokens beside the operator sessions,
@@ -80,8 +81,9 @@ Ranked by what each step unblocks.
 The map-only layout uses server-side search and heatmap aggregation. Other
 layouts still fetch the city/category feed in pages. Radius search narrows
 candidates with ordinary latitude/longitude columns, then computes distances
-against approximate public positions. Consider PostGIS only if measured needs
-require more geometry support.
+against approximate public positions. Category configuration is stored in the
+instance database. Consider PostGIS only if measured needs require more
+geometry support.
 
 ## Open questions
 

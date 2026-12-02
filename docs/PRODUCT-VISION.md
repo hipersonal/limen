@@ -114,9 +114,9 @@ Listings may belong to multiple categories and have visible tags. Internal
 and discovery without displaying every classification to members.
 
 Artificial intelligence could later interpret offers and requests semantically
-and improve matching without relying only on rigid categories. The current web
-client uses a frontend category catalogue and text filtering; shadow tags and
-semantic matching are not implemented.
+and improve matching without relying only on rigid categories. The web category
+catalogue is now stored per instance and text search runs in the API. Multiple
+category assignments, shadow tags and semantic matching are not implemented.
 
 ## 8. WhatsApp integration
 

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom"
 
 import { cn } from "@workspace/ui/lib/utils"
 
-import type { Category } from "@/data/categories"
+import { categoryLabel, type Category } from "@/data/categories"
 import { useI18n } from "@/i18n"
 
 interface CategoryDirectoryProps {
@@ -21,7 +21,7 @@ export function CategoryDirectory({
   categories,
   className,
 }: CategoryDirectoryProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   return (
     <div id={id} className={cn("flex flex-col gap-4", className)}>
       {categories.map((category) => (
@@ -38,7 +38,7 @@ export function CategoryDirectory({
             to={category.href}
             className="font-bold text-primary underline underline-offset-2"
           >
-            {t(category.labelKey)}
+            {categoryLabel(category, locale, t)}
           </Link>
           <span className="text-muted-foreground">: </span>
           {category.tags?.map((tag, index) => (

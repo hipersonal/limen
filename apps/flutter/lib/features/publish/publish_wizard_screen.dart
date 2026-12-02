@@ -232,7 +232,7 @@ class _StepWhat extends ConsumerWidget {
   }
 }
 
-class _CategoryPicker extends StatelessWidget {
+class _CategoryPicker extends ConsumerWidget {
   const _CategoryPicker({
     required this.label,
     required this.selected,
@@ -244,9 +244,11 @@ class _CategoryPicker extends StatelessWidget {
   final ValueChanged<String> onSelect;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = L.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final locale = Localizations.localeOf(context).languageCode;
+    final catalog = ref.watch(listingCategoriesProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: LimenSpacing.s2,
@@ -255,19 +257,23 @@ class _CategoryPicker extends StatelessWidget {
           label,
           style: LimenType.labelMedium.copyWith(color: scheme.onSurfaceVariant),
         ),
-        Wrap(
-          spacing: LimenSpacing.s2,
-          runSpacing: LimenSpacing.s2,
-          children: [
-            for (final category in kSelectableCategories)
-              LimenChip(
-                label: category.label(l),
-                leading: Text(category.emoji),
-                selected: selected == category.slug,
-                tone: LimenChipTone.pesos,
-                onTap: () => onSelect(category.slug),
-              ),
-          ],
+        catalog.when(
+          data: (categories) => Wrap(
+            spacing: LimenSpacing.s2,
+            runSpacing: LimenSpacing.s2,
+            children: [
+              for (final category in categories.where((c) => c.slug != 'all'))
+                LimenChip(
+                  label: category.label(l, locale),
+                  leading: Text(category.emoji),
+                  selected: selected == category.slug,
+                  tone: LimenChipTone.pesos,
+                  onTap: () => onSelect(category.slug),
+                ),
+            ],
+          ),
+          loading: () => const LinearProgressIndicator(),
+          error: (error, stackTrace) => Text(l.publishErrorGeneric),
         ),
       ],
     );
@@ -465,17 +471,17 @@ class _StepWhere extends ConsumerWidget {
 /// Built from the same [LimenCard] and [LimenChip] the feed uses, so the
 /// preview cannot drift from the real card — which is the entire point of
 /// showing one.
-class _PreviewCard extends StatelessWidget {
+class _PreviewCard extends ConsumerWidget {
   const _PreviewCard({required this.draft});
 
   final PublishDraft draft;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = L.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final category = kSelectableCategories
-        .where((c) => c.slug == draft.categorySlug)
+    final category = ref.watch(listingCategoriesProvider).asData?.value
+        ?.where((c) => c.slug == draft.categorySlug)
         .firstOrNull;
 
     return LimenCard(

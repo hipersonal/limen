@@ -1,6 +1,6 @@
 import { cn } from "@workspace/ui/lib/utils"
 
-import type { Category } from "@/data/categories"
+import { categoryLabel, type Category } from "@/data/categories"
 import { useI18n } from "@/i18n"
 
 /**
@@ -18,13 +18,14 @@ function CategoryCard({
   active: boolean
   onSelect: (slug: string) => void
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const label = categoryLabel(category, locale, t)
   return (
     <button
       id={id}
       type="button"
       aria-pressed={active}
-      title={t(category.labelKey)}
+      title={label}
       onClick={() => onSelect(category.slug)}
       className={cn(
         "flex flex-col items-center gap-2 rounded-[var(--radius-lg)] p-3 text-center transition-colors",
@@ -41,7 +42,7 @@ function CategoryCard({
         {category.emoji}
       </span>
       <span className="text-[length:var(--typography-label-small-size)] leading-[var(--typography-label-small-line-height)] font-semibold tracking-[var(--type-tracking-wider)] text-foreground uppercase">
-        {t(category.labelKey)}
+        {label}
       </span>
     </button>
   )

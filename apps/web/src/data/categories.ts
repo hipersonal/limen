@@ -1,12 +1,7 @@
 /**
- * Temporary category taxonomy for the home page (Figma "div - categories-grid"
- * and "div - categories-listing").
- *
- * The shape is intentionally DB-ready: every category and tag carries a stable
- * `slug` and an `href` placeholder, so moving this to a backend later is a
- * data-source swap, not a component rewrite. Grid labels resolve through i18n
- * (`category.*`); the directory tags are demo placeholders kept as plain
- * strings until real sub-categories exist.
+ * Shared category view model. Active marketplace categories now come from the
+ * instance API; static entries below remain only as a neutral loading fallback
+ * and for the design-system inventory page.
  */
 
 export interface CategoryTag {
@@ -19,16 +14,26 @@ export interface CategoryTag {
 }
 
 export interface Category {
-  /** Stable identifier — DB-ready. */
   slug: string
-  /** i18n key under `category.*` for the display label. */
-  labelKey: string
-  /** Emoji stands in for the Figma icon illustration; store an icon ref in DB later. */
+  labelKey?: string
+  nameEs?: string
+  nameEn?: string
   emoji: string
   /** Placeholder link target (e.g. `/c/food`) — ready to become a real route. */
   href: string
   /** Directory sub-tags rendered by CategoryDirectory (demo data). */
   tags?: CategoryTag[]
+}
+
+export function categoryLabel(
+  category: Category,
+  locale: string,
+  t: (key: string) => string
+) {
+  if (category.labelKey) return t(category.labelKey)
+  return locale.toLowerCase().startsWith("es")
+    ? (category.nameEs ?? category.slug)
+    : (category.nameEn ?? category.nameEs ?? category.slug)
 }
 
 const tags = (slugs: string[]): CategoryTag[] =>

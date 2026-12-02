@@ -63,6 +63,8 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `GET /listings` | Backward-compatible public published feed. Filter by `city` and `category`, and use `limit` (maximum 50) and `offset`. Returns a bare list. |
 | `GET /market/listings` | Public search with `city`, `category`, `query`, `mode`, optional `lat`/`lng`/`radius_km`, `sort`, `limit` and `offset`. Returns `items`, `total`, and stable next-page metadata. Page size is at most 200 and radius at most 50 km. Radius matches use the same approximate grid centers exposed publicly. |
 | `GET /market/listing-density` | Public city/category/text-filtered heatmap points aggregated into the same approximate grid cells used in listing responses. Returns a count per public cell without individual listing records or exact coordinates. |
+| `GET /market/categories` | Active instance categories with real published-listing counts. |
+| `GET/PUT /market/categories/admin` | Superuser category catalogue, including inactive entries. Saving replaces active state and ordering; omitted slugs become inactive. |
 | `GET /listings/{id}` and `GET /listings/{id}/images/{image_id}` | Public detail and versioned photos for published records. |
 | `POST /listings` | Authenticated creation with multipart fields and up to six photos. |
 | `GET /listings/{id}/edit`, `POST /listings/{id}/edit` | Owner-only edit data and update. The multipart `photo_order` is a JSON array of existing positive image IDs and negative, one-based upload positions. Updates are atomic. |
@@ -100,6 +102,12 @@ rounding, then sends only cell centers and counts to the client. Benchmark this
 aggregation on large catalogues before introducing background precomputation.
 Text queries split on whitespace and require every term to match one or more
 searchable fields; a term may match a different field from the others.
+Categories are stored in `ListingCategory`, seeded by migration with the
+existing web categories and any slugs already present in listings. Publication
+accepts only active categories. Deactivation preserves the slug on existing
+records, and owners may still edit a listing without changing its inactive
+category. The authenticated admin endpoint keeps configuration local to each
+instance, and refuses to save a catalogue with no active categories.
 
 ## Adding an endpoint
 

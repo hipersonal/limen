@@ -35,6 +35,16 @@ reads those before merging a release tag (see
   and aggregated heatmap data instead of downloading the full city catalogue.
   Explorer refinement requires every typed term to match somewhere in a
   listing, consistent with the former client-side behavior.
+- Categories are persisted per instance, editable in the operator console,
+  and used by the web and Flutter publication and browse flows. Published
+  counts come from the database; deactivated categories stay attached to older
+  listings.
+
+### Upgrade notes
+
+- Apply the new `listings.0004_listingcategory` migration before serving the
+  updated clients. It seeds the existing categories and preserves any other
+  category slugs already used by listings.
 
 ### Changed
 

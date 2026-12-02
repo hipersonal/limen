@@ -334,6 +334,33 @@ export interface ListingDensityPoint {
   count: number
 }
 
+export interface ListingCategory {
+  slug: string
+  name_es: string
+  name_en: string
+  icon: string
+  position: number
+  is_active: boolean
+  listing_count: number
+}
+
+export type ListingCategoryInput = Omit<ListingCategory, "listing_count">
+
+export function getListingCategories() {
+  return api<ListingCategory[]>("/market/categories")
+}
+
+export function getAdminListingCategories() {
+  return api<ListingCategory[]>("/market/categories/admin")
+}
+
+export function saveListingCategories(categories: ListingCategoryInput[]) {
+  return api<ListingCategory[]>("/market/categories/admin", {
+    method: "PUT",
+    body: { categories },
+  })
+}
+
 export async function searchPublishedListingPage(
   params: ListingSearchParams
 ) {

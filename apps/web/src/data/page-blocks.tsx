@@ -44,7 +44,7 @@ import { MapCategoriesPanel } from "@/components/categories/map-categories-panel
 import { ListingResults } from "@/components/listing-results"
 import { listingAreas } from "@/components/limen-map/listing-areas"
 import { ListingCard, type ListingCardSize } from "@/components/listing-card"
-import { CATALOG_CATEGORIES, POSTABLE_CATEGORIES } from "@/data/categories"
+import { categoryLabel, type Category } from "@/data/categories"
 import type { CityConfig } from "@/data/cities"
 import { nearbyMapLimit, type MapPoint, type NearbyRadius } from "@/data/nearby-listings"
 import type { ListingConfig } from "@/data/listings"
@@ -76,6 +76,8 @@ export interface HomeBlockContext {
   }
   t: (key: string, params?: Record<string, unknown>) => string
   city: CityConfig | null
+  categories: Category[]
+  locale: string
   /** The server's TileJSON; null keeps the default tile host. */
   tileUrl: string | null
   cityListings: ListingConfig[]
@@ -217,21 +219,23 @@ function explorerListings(ctx: HomeBlockContext) {
 }
 
 function renderListingTagDirectory(ctx: HomeBlockContext) {
-  const directory = POSTABLE_CATEGORIES.flatMap(({ slug, labelKey }) => {
+  const directory = ctx.categories.flatMap((category) => {
+    if (category.slug === "all") return []
     const tags = new Set(
-      ctx.cityListings
-        .filter((listing) => listing.category === slug)
+      ctx.cityListings.filter((listing) => listing.category === category.slug)
         .flatMap((listing) => listing.published?.tags ?? [])
     )
-    return tags.size ? [{ slug, labelKey, tags: [...tags] }] : []
+    return tags.size ? [{ category, tags: [...tags] }] : []
   })
 
   if (directory.length === 0) return null
   return (
     <ul id="category-directory" className="m-0 space-y-2 p-0 text-sm">
-      {directory.map(({ slug, labelKey, tags }) => (
-        <li key={slug}>
-          <span className="font-semibold">{ctx.t(labelKey)}</span>
+      {directory.map(({ category, tags }) => (
+        <li key={category.slug}>
+          <span className="font-semibold">
+            {categoryLabel(category, ctx.locale, ctx.t)}
+          </span>
           {": "}
           {tags.join(" · ")}
         </li>
@@ -297,6 +301,7 @@ export const HOME_BLOCKS: BlockDef[] = [
               <MapCategoriesPanel
                 category={ctx.category}
                 setCategory={ctx.setCategory}
+                categories={ctx.categories}
               />
             )}
 
@@ -347,7 +352,7 @@ export const HOME_BLOCKS: BlockDef[] = [
 
         <CategoryGrid
           id="category-grid"
-          categories={CATALOG_CATEGORIES}
+          categories={ctx.categories}
           value={ctx.category}
           onValueChange={ctx.setCategory}
         />

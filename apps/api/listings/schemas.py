@@ -6,7 +6,7 @@ apps/flutter/lib/api (generated from /api/openapi.json).
 
 from datetime import datetime
 
-from ninja import Schema
+from ninja import Field, Schema
 
 
 class ListingIn(Schema):
@@ -84,6 +84,29 @@ class ListingDensityPointOut(Schema):
 
 class ListingDensityOut(Schema):
     items: list[ListingDensityPointOut]
+
+
+class ListingCategoryOut(Schema):
+    slug: str
+    name_es: str
+    name_en: str
+    icon: str
+    position: int
+    is_active: bool
+    listing_count: int
+
+
+class ListingCategoryIn(Schema):
+    slug: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=40)
+    name_es: str = Field(min_length=1, max_length=80)
+    name_en: str = Field(min_length=1, max_length=80)
+    icon: str = Field(min_length=1, max_length=16)
+    position: int = Field(ge=0, le=255)
+    is_active: bool = True
+
+
+class ListingCategoryCatalogIn(Schema):
+    categories: list[ListingCategoryIn] = Field(min_length=1, max_length=50)
 
 
 class SellerOut(Schema):

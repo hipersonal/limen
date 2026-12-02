@@ -28,6 +28,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../theme/tokens.dart';
 
@@ -190,15 +191,17 @@ class _CitySwitcherBlock extends StatelessWidget {
 ///   pills  — one horizontal scrolling row; keeps the map largest
 ///   cards  — a wrapping grid of icon cards
 ///   tiles  — tonal tiles with the label beneath the glyph
-class _CategoriesBlock extends StatelessWidget {
+class _CategoriesBlock extends ConsumerWidget {
   const _CategoriesBlock({required this.treatment});
 
   final String treatment;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = L.of(context);
-    final categories = kCategories.toList();
+    final categories =
+        ref.watch(listingCategoriesProvider).asData?.value ?? [kAllCategory];
+    final locale = Localizations.localeOf(context).languageCode;
 
     return switch (treatment) {
       'cards' => Wrap(
@@ -206,7 +209,7 @@ class _CategoriesBlock extends StatelessWidget {
         runSpacing: LimenSpacing.s2,
         children: [
           for (final c in categories)
-            LimenChip(label: c.label(l), leading: Text(c.emoji)),
+            LimenChip(label: c.label(l, locale), leading: Text(c.emoji)),
         ],
       ),
       'tiles' => GridView.count(
@@ -217,7 +220,7 @@ class _CategoriesBlock extends StatelessWidget {
         crossAxisSpacing: LimenSpacing.s2,
         children: [
           for (final c in categories)
-            _CategoryTile(emoji: c.emoji, label: c.label(l)),
+            _CategoryTile(emoji: c.emoji, label: c.label(l, locale)),
         ],
       ),
       // `pills` is the default: a single scrolling row leaves the most map
@@ -229,7 +232,7 @@ class _CategoriesBlock extends StatelessWidget {
           itemCount: categories.length,
           separatorBuilder: (_, _) => SizedBox(width: LimenSpacing.s2),
           itemBuilder: (context, i) => LimenChip(
-            label: categories[i].label(l),
+            label: categories[i].label(l, locale),
             leading: Text(categories[i].emoji),
           ),
         ),

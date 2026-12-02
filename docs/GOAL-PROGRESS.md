@@ -38,7 +38,7 @@ production data was changed.
 | Goods listings | Create, edit, publish/hide, photos, tags, city and approximate location work through the API and web. | Model is a single `Listing`; service/request/capability types are not represented. |
 | Search and scale | Legacy `GET /api/listings` filters city/category and accepts `limit`/`offset` (max 50); a new paginated search and aggregate heatmap API exist. | The map-only layout and Explorer use the new APIs. Other layouts still load the full catalogue; total-result performance is unmeasured. |
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map search supports distance and approximate zones. | Radius matching runs in the browser after full feed download. Performance at large catalogues is unmeasured. No PostGIS dependency is justified yet. |
-| Categories and tags | Category is a validated slug; tags are up to eight slug strings in a JSON field. | The category catalogue is hard-coded in web code. Server only validates slug shape, so unknown categories can enter through direct API calls. JSON tags are not a normalized or indexed taxonomy. |
+| Categories and tags | Categories are stored per instance, operator-editable, and listing writes require an active configured slug. Existing category slugs are preserved by the migration. | The web now consumes the public category API. Tags remain up to eight slug strings in JSON; multi-category assignment and a normalized tag taxonomy are still absent. |
 | Money and barter | Listings allow cash, barter or both; price and descriptive barter text are stored. Private messages and replies work. | No offer/counter-offer state, offered listing, bilateral confirmation, transaction history or ratings. A message reply is not a durable conversation/transaction model. |
 | Direct/reverse push | No demand, capability, matching or notification model exists. | Depends on demand/capability records, configurable opt-in, deterministic matching, delivery history, deduplication and rate/frequency policies. No external push provider is needed for an initial in-app inbox. |
 | Community and trust | Operator-managed, single-use invitation tokens are hashed, expire and are revocable. Seller profiles and private favorites exist. | No member invitation relationships/quotas, reports, moderation workflow, transaction reputation or trust levels. Login, registration and TOTP attempts have no shared rate limit; TOTP count is per pre-auth session. |
@@ -73,9 +73,12 @@ must include an end-to-end user flow before it is called complete.
    Keep the legacy list API for older clients. Remaining work: remove full-feed
    reads from non-map-only layouts where possible, then add query-count and
    reproducible scale checks before claiming catalogue scalability.
-3. **Persistent category taxonomy.** Add an operator-manageable category
-   catalogue and validated listing relationships, with a safe transition for
-   existing category slugs and client support. Preserve deployment autonomy.
+3. **Persistent category taxonomy.** Implemented in the current worktree as a
+   per-instance catalogue with operator controls, safe inactive state for
+   existing listing slugs and web category filters. Multi-category listing
+   relationships remain future domain work; this increment deliberately keeps
+   the existing single-slug contract. Full verification and checkpoint are
+   pending.
 4. **Demand and capacity, then reverse/direct circulation.** Model goods and
    service needs and declared capacities, add deterministic explainable
    matching, and deliver an opt-in in-app opportunity inbox with expiry,
@@ -186,6 +189,38 @@ must include an end-to-end user flow before it is called complete.
   installed. No database migration was needed for this integration. PostgreSQL
   behavior and performance at catalog scale remain unverified.
 
+### 3. Persist the instance category taxonomy
+
+- Added `ListingCategory` and migration `listings.0004_listingcategory`.
+  It seeds the current nine public categories and creates safe active entries
+  for any other non-reserved category slugs already used by listings. Existing
+  listing rows retain their string slugs; no category relationship is dropped.
+- Added public `GET /api/market/categories` with configured labels, icons,
+  order, active state and real published-listing counts. Protected admin GET
+  and PUT endpoints allow the superuser to add, rename, order, activate and
+  deactivate categories. `all` and `trueque` are reserved identifiers.
+- New listing creation accepts only active configured slugs. Existing owners
+  can still edit a listing without changing a now-inactive category. Inactive
+  taxonomy rows are retained so old listing data stays interpretable.
+- Added `/admin/categories` for the catalogue editor. The web home grid, map
+  category panel and publishing form read the active API catalogue. Flutter's
+  home block, onboarding interests, drawer shortcuts and publish picker now
+  read the same API provider; its static category fixture was removed. The
+  old web list remains only for design-inventory examples and the special
+  “all” filter.
+- Added API coverage for real counts, visibility, superuser authorization,
+  duplicates, reserved slugs, unknown/inactive write rejection and editing a
+  legacy listing. The admin API prevents deactivating every category. A fresh
+  full API run passed all 253 tests; Ruff, Django
+  checks and migration checks passed. Web typecheck and lint passed; the
+  production build passed with the known large MapLibre chunk warning. The UI
+  design-system suite passed all 24 tests. OpenAPI/Dart generation now has 53
+  models and 53 operations. The Flutter data-flow integration is implemented,
+  but Flutter analysis/tests could not run because neither Flutter nor Dart is
+  installed. PostgreSQL verification is also unavailable here.
+- No production or staging database was migrated. Deployments must apply
+  `listings.0004_listingcategory` before serving these clients.
+
 ## Current blockers
 
 No technical blocker prevents work. Product policy is still needed before
@@ -195,8 +230,8 @@ behavior. Work on independent, reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Finish verification and documentation for the map-only migration. Then remove
-remaining full-feed downloads from layouts that still use catalogue blocks,
-preserving their directory behavior with bounded/search-backed reads. Add
-focused client coverage before moving on to persistent categories and
-demand/capability matching.
+Commit the verified category taxonomy increment locally. Then migrate the
+remaining non-map-only homepage blocks away from full-catalog downloads while
+preserving real tag-directory and feed behavior. Follow with demand/capability
+records and deterministic opportunity matching, the next product differentiator
+that can be implemented without choosing external notification policy.

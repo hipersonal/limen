@@ -14,9 +14,9 @@ import {
   type Distance,
   type HomeBlockContext,
 } from "@/data/page-blocks"
-import { POSTABLE_CATEGORIES } from "@/data/categories"
 import { useCities, type CityId } from "@/data/cities"
 import { fromPublishedListing, type ListingConfig } from "@/data/listings"
+import { useCategoryCatalog } from "@/data/use-category-catalog"
 import {
   nearbyListings,
   nearbyMapLimit,
@@ -72,7 +72,8 @@ function PageBlock({
 }
 
 export function HomePage() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const categoryCatalog = useCategoryCatalog()
   const [distance, setDistance] = React.useState<Distance>("d5")
   const [category, setCategoryValue] = React.useState("all")
   const { cities, defaultCity, tileUrl, source: citiesSource } = useCities()
@@ -104,7 +105,7 @@ export function HomePage() {
   const mapOnly = visibleBlocks.length === 1 && visibleBlocks[0].id === "map"
   const cityId = city?.id ?? ""
   const mapOrigin = useMapSearchOrigin(cityId)
-  const categoryFilter = POSTABLE_CATEGORIES.some(({ slug }) => slug === category)
+  const categoryFilter = categoryCatalog.postable.some(({ slug }) => slug === category)
     ? category
     : ""
   const searchOrigin = mapOrigin.origin ?? city?.center
@@ -352,6 +353,8 @@ export function HomePage() {
   const ctx: HomeBlockContext = {
     t,
     city: city ?? null,
+    categories: categoryCatalog.categories,
+    locale,
     tileUrl,
     cityListings,
     nearby,
@@ -398,6 +401,12 @@ export function HomePage() {
       )}
     >
       <SiteHeader showSearch={headerSearchVisible} searchQuery={searchQuery} onSearchQueryChange={setSearchQuery} />
+
+      {categoryCatalog.failed && (
+        <p role="alert" className="mx-auto mt-3 w-full max-w-6xl px-4 text-sm text-destructive">
+          {t("market.error")}
+        </p>
+      )}
 
       {showFallbackNotice && !mapOnly && (
         <Alert

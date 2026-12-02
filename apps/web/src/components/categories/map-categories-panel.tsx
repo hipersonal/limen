@@ -10,7 +10,7 @@ import { ChevronDown, GripHorizontal, MoveDiagonal2 } from "lucide-react"
 import { Button } from "@workspace/ui/components/button"
 
 import { CategoryGrid } from "@/components/categories/category-grid"
-import { CATALOG_CATEGORIES } from "@/data/categories"
+import { CATEGORIES, categoryLabel, type Category } from "@/data/categories"
 import { useI18n } from "@/i18n"
 
 const POSITION_KEY = "limen.map.categories.horizontalPosition"
@@ -41,11 +41,14 @@ function storeNumber(key: string, value: number) {
 export function MapCategoriesPanel({
   category,
   setCategory,
+  categories,
 }: {
   category: string
   setCategory: (category: string) => void
+  categories: Category[]
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const selectedCategory = categories.find(({ slug }) => slug === category)
   const [position, setPosition] = useState(() =>
     clamp(readNumber(POSITION_KEY, 0))
   )
@@ -214,7 +217,7 @@ export function MapCategoriesPanel({
               {t("home.categoriesHeading")}
               {category !== "all" && (
                 <span className="font-medium text-primary group-open:hidden">
-                  {" · "}{t(CATALOG_CATEGORIES.find(({ slug }) => slug === category)?.labelKey ?? "category.all")}
+                  {" · "}{categoryLabel(selectedCategory ?? CATEGORIES[0], locale, t)}
                 </span>
               )}
             </span>
@@ -226,7 +229,7 @@ export function MapCategoriesPanel({
           <CategoryGrid
             id="home-map-category-grid"
             cardIdPrefix="map-category-card"
-            categories={CATALOG_CATEGORIES}
+            categories={categories}
             value={category}
             onValueChange={setCategory}
           />

@@ -10,20 +10,22 @@ import json
 import math
 
 from django.db import transaction
-from django.db.models import F, Prefetch, Q
+from django.db.models import Count, F, Prefetch, Q
 from django.http import HttpResponse
 from django.urls import reverse
 from ninja import File, Form, Query, Router, UploadedFile
 
-from accounts.auth import session_auth
+from accounts.auth import session_auth, superuser_auth
 from accounts.models import User
 from accounts.schemas import ErrorOut
 
 from . import images, rules
-from .models import Favorite, Listing, ListingImage, ListingMessage
+from .models import Favorite, Listing, ListingCategory, ListingImage, ListingMessage
 from .privacy import ZONE_RADIUS_METERS, approximate_location
 from .schemas import (
     FavoriteStateOut,
+    ListingCategoryCatalogIn,
+    ListingCategoryOut,
     ListingDensityOut,
     ListingEditIn,
     ListingIn,
@@ -268,6 +270,80 @@ def listing_density(
     }
 
 
+def _category_payloads(*, include_inactive: bool) -> list[dict]:
+    counts = dict(
+        Listing.objects.filter(is_published=True)
+        .values("category")
+        .annotate(total=Count("pk"))
+        .values_list("category", "total")
+    )
+    categories = ListingCategory.objects.all()
+    if not include_inactive:
+        categories = categories.filter(is_active=True)
+    return [
+        {
+            "slug": category.slug,
+            "name_es": category.name_es,
+            "name_en": category.name_en,
+            "icon": category.icon,
+            "position": category.position,
+            "is_active": category.is_active,
+            "listing_count": counts.get(category.slug, 0),
+        }
+        for category in categories
+    ]
+
+
+@market_router.get("/categories", response=list[ListingCategoryOut])
+def listing_categories(request):
+    """Public categories and real published-listing counts."""
+    return _category_payloads(include_inactive=False)
+
+
+@market_router.get(
+    "/categories/admin", auth=superuser_auth, response=list[ListingCategoryOut]
+)
+def admin_listing_categories(request):
+    return _category_payloads(include_inactive=True)
+
+
+@market_router.put(
+    "/categories/admin",
+    auth=superuser_auth,
+    response={200: list[ListingCategoryOut], 400: ErrorOut},
+)
+def update_listing_categories(request, payload: ListingCategoryCatalogIn):
+    slugs = [category.slug for category in payload.categories]
+    if {"all", "trueque"}.intersection(slugs):
+        return 400, {"detail": "reserved_category"}
+    if len(slugs) != len(set(slugs)):
+        return 400, {"detail": "duplicate_category"}
+    if not any(category.is_active for category in payload.categories):
+        return 400, {"detail": "active_category_required"}
+    if any(
+        not category.name_es.strip()
+        or not category.name_en.strip()
+        or not category.icon.strip()
+        for category in payload.categories
+    ):
+        return 400, {"detail": "invalid_category"}
+
+    with transaction.atomic():
+        for category in payload.categories:
+            ListingCategory.objects.update_or_create(
+                slug=category.slug,
+                defaults={
+                    "name_es": category.name_es.strip(),
+                    "name_en": category.name_en.strip(),
+                    "icon": category.icon,
+                    "position": category.position,
+                    "is_active": category.is_active,
+                },
+            )
+        ListingCategory.objects.exclude(slug__in=slugs).update(is_active=False)
+    return _category_payloads(include_inactive=True)
+
+
 @router.post(
     "",
     auth=session_auth,
@@ -336,7 +412,8 @@ def edit_listing(
     photos: File[list[UploadedFile]] = None,
 ):
     owned = Listing.objects.filter(pk=listing_id, owner=request.auth)
-    if not owned.exists():
+    current_category = owned.values_list("category", flat=True).first()
+    if current_category is None:
         return 404, {"detail": "not_found"}
     files = photos or []
     try:
@@ -356,7 +433,9 @@ def edit_listing(
     ):
         return 400, {"detail": "invalid_photo_order"}
     try:
-        fields = rules.clean(payload)
+        fields = rules.clean(
+            payload, allow_inactive_category=payload.category == current_category
+        )
         processed = [images.process(file.read()) for file in files]
         with transaction.atomic():
             # Update first to hold the write lock through the photo changes.

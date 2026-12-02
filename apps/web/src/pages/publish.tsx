@@ -32,8 +32,8 @@ import {
 import { ListingLocationField } from "@/components/listing-location-field"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
-import { POSTABLE_CATEGORIES } from "@/data/categories"
 import { useCities } from "@/data/cities"
+import { useCategoryCatalog } from "@/data/use-category-catalog"
 import { useI18n } from "@/i18n"
 import {
   ApiError,
@@ -192,6 +192,7 @@ function PublishForm({
   existing?: PublishedListing
 }) {
   const { t, locale } = useI18n()
+  const categoryCatalog = useCategoryCatalog()
   const { cities, defaultCity, tileUrl, source: citiesSource } = useCities()
 
   const [step, setStep] = React.useState(0)
@@ -238,7 +239,24 @@ function PublishForm({
       ? draft.city || defaultCity
       : defaultCity
   const point = draft.city && draft.city !== city ? null : (draft.point ?? null)
-  const category = POSTABLE_CATEGORIES.find(
+  const formCategories = React.useMemo(() => {
+    if (
+      !existing ||
+      categoryCatalog.postable.some(({ slug }) => slug === existing.category)
+    )
+      return categoryCatalog.postable
+    return [
+      ...categoryCatalog.postable,
+      {
+        slug: existing.category,
+        nameEs: existing.category,
+        nameEn: existing.category,
+        emoji: "📦",
+        href: `/c/${existing.category}`,
+      },
+    ]
+  }, [existing, categoryCatalog.postable])
+  const category = formCategories.find(
     (entry) => entry.slug === draft.category
   )
 
@@ -365,6 +383,11 @@ function PublishForm({
 
   return (
     <>
+      {categoryCatalog.failed && (
+        <Alert variant="destructive">
+          <AlertDescription>{t("market.error")}</AlertDescription>
+        </Alert>
+      )}
       <header className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
           <h1 className="m-0 font-heading text-[length:var(--typography-heading-large-size)] leading-[var(--typography-heading-large-line-height)] font-semibold">
@@ -462,14 +485,16 @@ function PublishForm({
                     }))
                   }}
                 >
-                  {POSTABLE_CATEGORIES.map((entry) => (
+                  {formCategories.map((entry) => (
                     <ToggleGroupItem
                       key={entry.slug}
                       value={entry.slug}
                       className={CHOICE_PRESSED}
                     >
                       <span aria-hidden="true">{entry.emoji}</span>
-                      {t(entry.labelKey)}
+                      {locale.toLowerCase().startsWith("es")
+                        ? (entry.nameEs ?? entry.labelKey ?? entry.slug)
+                        : (entry.nameEn ?? entry.nameEs ?? entry.labelKey ?? entry.slug)}
                     </ToggleGroupItem>
                   ))}
                 </ToggleGroup>

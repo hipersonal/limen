@@ -301,6 +301,29 @@ class LimenApiClient {
     return ListingDensityOut.fromJson(response.data!);
   }
 
+  /// Listing Categories
+  /// `GET /api/market/categories`
+  Future<List<ListingCategoryOut>> listingCategories() async {
+    final response = await _dio.get<List<dynamic>>('/api/market/categories');
+    return response.data!.map((e) => ListingCategoryOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Admin Listing Categories
+  /// `GET /api/market/categories/admin`
+  Future<List<ListingCategoryOut>> adminListingCategories() async {
+    final response = await _dio.get<List<dynamic>>('/api/market/categories/admin');
+    return response.data!.map((e) => ListingCategoryOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Update Listing Categories
+  /// `PUT /api/market/categories/admin`
+  Future<List<ListingCategoryOut>> updateListingCategories({
+    required ListingCategoryCatalogIn body,
+  }) async {
+    final response = await _dio.put<List<dynamic>>('/api/market/categories/admin', data: body.toJson());
+    return response.data!.map((e) => ListingCategoryOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
   /// Seller Profile
   /// `GET /api/market/sellers/{seller}`
   Future<SellerOut> sellerProfile({
