@@ -2421,3 +2421,19 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   it should return the existing “image too large” validation without reading
   the entire file into application memory. Normal image uploads retain the
   same flow.
+
+### 107. Audit aggregate multipart request limits
+
+- The active CT108 Apache vhost has no `LimitRequestBody` directive. Django's
+  default upload handling can spill large multipart files to temporary disk;
+  the per-image 10 MB check runs only after Django has parsed the request.
+  Apache's `RequestReadTimeout body=10,minrate=500` limits slow clients but is
+  not a total byte cap. CT100's external proxy limit was not inspected.
+- The image change bounds application-memory reads in the view, but does not
+  bound total request bytes or temporary-disk consumption before the view
+  executes. A route-specific aggregate cap for listing create/edit needs to
+  preserve multipart overhead and six photos of up to 10 MB each (about 60 MB
+  of image data). No Apache/runtime configuration was changed because staging
+  configuration requires separate owner authorization.
+- Any config change must also be checked against CT100's own request limit and
+  the locality endpoint's distinct 512 MB upload allowance.
