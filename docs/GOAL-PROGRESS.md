@@ -1928,3 +1928,19 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   paths and the new JS/CSS assets. No API restart or database change. The HTTP
   smoke check confirms route serving; an interactive browser check of the
   login/authorization redirect remains pending.
+
+### 80. Audit Django database portability before PostgreSQL execution
+
+- Reviewed all 36 migration files and searched application code for raw SQL,
+  backend-specific ORM lookups, PostgreSQL-only field/index types, and vendor
+  branching. No `RunSQL`, `RawSQL`, JSON-operator lookup, PostGIS field, or
+  PostgreSQL-only index is used by the Django application. Schema and data
+  migrations use Django model operations and the active schema-editor alias.
+- The only SQLite-specific runtime code found is `server/tiles.py`, which
+  reads and creates MBTiles tile packages as SQLite files; it is separate
+  from the configured Django database. This is intentional and does not
+  prevent the application database from using PostgreSQL.
+- This source audit does not prove PostgreSQL migration execution or query
+  performance. PostgreSQL 16 CI remains the authoritative runtime check; no
+  local server/container is available, and CI has not been triggered for the
+  fork review branch.
