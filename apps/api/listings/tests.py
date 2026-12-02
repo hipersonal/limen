@@ -479,6 +479,29 @@ class ReadListingTests(TestCase):
         )
         self.client = Client()
 
+    def test_owner_can_pause_and_reactivate_without_changing_moderation_state(self):
+        url = f"/api/listings/{self.listing.pk}/availability"
+        self.assertEqual(self.client.patch(url, data='{"paused":true}', content_type="application/json").status_code, 401)
+        other = User.objects.create_user("other", "other@example.test")
+        force_sign_in(self.client, other)
+        self.assertEqual(self.client.patch(url, data='{"paused":true}', content_type="application/json").status_code, 404)
+
+        force_sign_in(self.client, self.ana)
+        paused = self.client.patch(url, data='{"paused":true}', content_type="application/json")
+        self.assertEqual(paused.status_code, 200, paused.content)
+        self.assertTrue(paused.json()["owner_paused"])
+        self.assertTrue(paused.json()["is_published"])
+        self.assertEqual(self.client.get("/api/market/my-listings").json()[0]["id"], self.listing.pk)
+        self.assertEqual(self.client.get(f"/api/listings/{self.listing.pk}").status_code, 404)
+        self.assertEqual(self.client.get("/api/market/listings").json()["total"], 0)
+
+        Listing.objects.filter(pk=self.listing.pk).update(is_published=False)
+        resumed = self.client.patch(url, data='{"paused":false}', content_type="application/json")
+        self.assertEqual(resumed.status_code, 200)
+        self.assertFalse(resumed.json()["owner_paused"])
+        self.assertFalse(resumed.json()["is_published"])
+        self.assertEqual(self.client.get(f"/api/listings/{self.listing.pk}").status_code, 404)
+
     def test_old_editor_preserves_saved_categories_and_new_editor_can_replace_them(
         self,
     ):

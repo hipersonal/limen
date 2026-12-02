@@ -58,6 +58,7 @@ from .schemas import (
     BarterProposalIn,
     BarterTransactionOut,
     FavoriteStateOut,
+    ListingAvailabilityIn,
     ListingCategoryCatalogIn,
     ListingCategoryOut,
     ListingDensityOut,
@@ -152,10 +153,11 @@ def _payload(listing: Listing, *, owner_location: bool = False) -> dict:
         "author": _public_name(owner),
         "author_id": owner.pk,
         "is_published": listing.is_published,
+        "owner_paused": listing.owner_paused,
         "images": [
             {
                 "id": image.pk,
-                "url": _image_url(image, listing.is_published),
+                "url": _image_url(image, listing.is_published and not listing.owner_paused),
                 "width": image.width,
                 "height": image.height,
             }
@@ -174,7 +176,9 @@ def _listing_details(queryset):
 
 def _visible():
     """Published listings with owner and photo metadata, without photo bytes."""
-    return _listing_details(Listing.objects.filter(is_published=True))
+    return _listing_details(
+        Listing.objects.filter(is_published=True, owner_paused=False)
+    )
 
 
 @router.get("", response=list[ListingOut])
@@ -350,13 +354,15 @@ def listing_density(
 
 def _category_payloads(*, include_inactive: bool) -> list[dict]:
     assignment_counts = dict(
-        ListingCategoryAssignment.objects.filter(listing__is_published=True)
+        ListingCategoryAssignment.objects.filter(
+            listing__is_published=True, listing__owner_paused=False
+        )
         .values("category__slug")
         .annotate(total=Count("listing_id", distinct=True))
         .values_list("category__slug", "total")
     )
     unassigned_primary_counts = dict(
-        Listing.objects.filter(is_published=True)
+        Listing.objects.filter(is_published=True, owner_paused=False)
         .annotate(
             has_primary=Exists(
                 ListingCategoryAssignment.objects.filter(
@@ -371,14 +377,18 @@ def _category_payloads(*, include_inactive: bool) -> list[dict]:
     )
     tag_counts: dict[str, list[tuple[str, int]]] = defaultdict(list)
     for category_slug, tag, total in (
-        ListingTag.objects.filter(listing__is_published=True)
+        ListingTag.objects.filter(
+            listing__is_published=True, listing__owner_paused=False
+        )
         .values("listing__category", "tag")
         .annotate(total=Count("listing_id"))
         .values_list("listing__category", "tag", "total")
     ):
         tag_counts[category_slug].append((tag, total))
     for category_slug, tag, total in (
-        ListingTag.objects.filter(listing__is_published=True)
+        ListingTag.objects.filter(
+            listing__is_published=True, listing__owner_paused=False
+        )
         .exclude(listing__category_assignments__category__slug=F("listing__category"))
         .values("listing__category_assignments__category__slug", "tag")
         .annotate(total=Count("listing_id"))
@@ -657,7 +667,10 @@ def update_listing_location(request, listing_id: int, payload: ListingLocationIn
 )
 def get_listing_image(request, listing_id: int, image_id: int):
     image = ListingImage.objects.filter(
-        pk=image_id, listing_id=listing_id, listing__is_published=True
+        pk=image_id,
+        listing_id=listing_id,
+        listing__is_published=True,
+        listing__owner_paused=False,
     ).first()
     if image is None:
         return 404, {"detail": "not_found"}
@@ -711,6 +724,24 @@ def delete_listing(request, listing_id: int):
     return 204, None
 
 
+@router.patch(
+    "/{listing_id}/availability",
+    auth=session_auth,
+    response={200: ListingOut, 404: ErrorOut},
+)
+def set_listing_paused(request, listing_id: int, payload: ListingAvailabilityIn):
+    """Let only the owner pause or reactivate, independent of moderation."""
+    paused = payload.paused
+    listing = _listing_details(
+        Listing.objects.filter(pk=listing_id, owner=request.auth)
+    ).first()
+    if listing is None:
+        return 404, {"detail": "not_found"}
+    Listing.objects.filter(pk=listing.pk).update(owner_paused=paused)
+    listing.owner_paused = paused
+    return 200, _payload(listing, owner_location=True)
+
+
 def _public_name(user):
     return user.get_full_name() or user.username
 
@@ -719,7 +750,10 @@ def _public_name(user):
 def seller_profile(request, seller: str):
     sellers = (
         User.objects.filter(is_active=True)
-        .filter(Q(groups__name="Sellers") | Q(listings__is_published=True))
+        .filter(
+            Q(groups__name="Sellers")
+            | Q(listings__is_published=True, listings__owner_paused=False)
+        )
         .distinct()
     )
     lookup = (
@@ -765,7 +799,10 @@ def favorites(request):
 def favorite_state(request, listing_id: int):
     return {
         "saved": Favorite.objects.filter(
-            user=request.auth, listing_id=listing_id, listing__is_published=True
+            user=request.auth,
+            listing_id=listing_id,
+            listing__is_published=True,
+            listing__owner_paused=False,
         ).exists()
     }
 
@@ -779,7 +816,7 @@ def save_favorite(request, listing_id: int):
     with transaction.atomic():
         listing = (
             Listing.objects.select_for_update()
-            .filter(pk=listing_id, is_published=True)
+            .filter(pk=listing_id, is_published=True, owner_paused=False)
             .first()
         )
         if listing is None:
@@ -1399,7 +1436,9 @@ def set_opportunity_preferences(
         )
     if preference.receive_listing_matches and not old_listing_matches:
         listings = (
-            Listing.objects.filter(owner=request.auth, is_published=True)
+            Listing.objects.filter(
+                owner=request.auth, is_published=True, owner_paused=False
+            )
             .prefetch_related("categories")
             .order_by("pk")
         )
@@ -1480,6 +1519,7 @@ def _deliver_pending_notices(user, *, source: str, now):
             else:
                 pending = pending.filter(
                     listing__is_published=True,
+                    listing__owner_paused=False,
                     recipient__opportunity_preferences__receive_offers=True,
                 )
             pending = _exclude_blocked_notice_pairs(pending, user)
@@ -1504,6 +1544,7 @@ def my_offer_notices(request, response: HttpResponse):
             listing__isnull=False,
             delivered_at__isnull=False,
             listing__is_published=True,
+            listing__owner_paused=False,
         ),
         request.auth,
     ).select_related("listing", "listing__owner")[:100]
@@ -1716,7 +1757,7 @@ def send_message(request, listing_id: int, payload: MessageIn):
     else:
         listing = (
             Listing.objects.select_related("owner")
-            .filter(pk=listing_id, is_published=True)
+            .filter(pk=listing_id, is_published=True, owner_paused=False)
             .first()
         )
         if listing is None:
@@ -1924,7 +1965,9 @@ def barters(request, response: HttpResponse):
 )
 def barter_listings(request, offset: int = Query(0, ge=0)):
     return list(
-        Listing.objects.filter(owner=request.auth, is_published=True)
+        Listing.objects.filter(
+            owner=request.auth, is_published=True, owner_paused=False
+        )
         .order_by("-created_at", "-pk")
         .values("id", "title")[offset : offset + PAGE_SIZE_MAX]
     )
@@ -1938,12 +1981,17 @@ def barter_listings(request, offset: int = Query(0, ge=0)):
 @transaction.atomic
 def create_barter(request, target_listing_id: int, payload: BarterProposalIn):
     target = (
-        Listing.objects.filter(pk=target_listing_id, is_published=True)
+        Listing.objects.filter(
+            pk=target_listing_id, is_published=True, owner_paused=False
+        )
         .select_related("owner")
         .first()
     )
     offered = Listing.objects.filter(
-        pk=payload.offered_listing_id, owner=request.auth, is_published=True
+        pk=payload.offered_listing_id,
+        owner=request.auth,
+        is_published=True,
+        owner_paused=False,
     ).first()
     if target is None or offered is None:
         return 404, {"detail": "not_found"}
@@ -1994,7 +2042,10 @@ def barter_offer_action(request, exchange_id: int, payload: BarterActionIn):
     if current is None or current.proposed_by_id == request.auth.pk:
         return 400, {"detail": "invalid_barter_state"}
     offered = Listing.objects.filter(
-        pk=payload.offered_listing_id, owner=request.auth, is_published=True
+        pk=payload.offered_listing_id,
+        owner=request.auth,
+        is_published=True,
+        owner_paused=False,
     ).first()
     if offered is None or offered.pk == exchange.target_listing_id:
         return 400, {"detail": "invalid_listing"}
@@ -2172,7 +2223,7 @@ def _report_payload(report):
 @transaction.atomic
 def create_listing_report(request, listing_id: int, payload: ListingReportIn):
     listing = (
-        Listing.objects.filter(pk=listing_id, is_published=True)
+        Listing.objects.filter(pk=listing_id, is_published=True, owner_paused=False)
         .select_related("owner")
         .first()
     )

@@ -8,7 +8,11 @@ import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { useI18n } from "@/i18n"
 import { useAdminAuth } from "@/lib/admin-auth"
-import { getMyListings, type PublishedListing } from "@/lib/api"
+import {
+  getMyListings,
+  setListingPaused,
+  type PublishedListing,
+} from "@/lib/api"
 
 const PAGE_SIZE = 50
 
@@ -50,6 +54,8 @@ function MyListingPages() {
     offset: number
     items?: PublishedListing[]
   } | null>(null)
+  const [busy, setBusy] = useState<number | null>(null)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let current = true
@@ -88,9 +94,11 @@ function MyListingPages() {
             )}
             <div className="min-w-0 flex-1">
               <p className="font-semibold break-words">{item.title}</p>
-              {!item.is_published && (
+              {item.owner_paused ? (
+                <Badge variant="outline">{t("market.listingPaused")}</Badge>
+              ) : !item.is_published ? (
                 <Badge variant="outline">{t("market.listingHidden")}</Badge>
-              )}
+              ) : null}
             </div>
             {item.is_published && (
               <Button
@@ -108,6 +116,37 @@ function MyListingPages() {
             >
               {t("webListing.editTitle")}
             </Button>
+            {item.is_published && (
+              <Button
+                variant="outline"
+                disabled={busy === item.id}
+                onClick={() => {
+                  setBusy(item.id)
+                  setFailed(false)
+                  setListingPaused(item.id, !item.owner_paused)
+                    .then(
+                      (updated) =>
+                        setResult(
+                          (current) =>
+                            current && {
+                              ...current,
+                              items: current.items?.map((entry) =>
+                                entry.id === updated.id ? updated : entry
+                              ),
+                            }
+                        ),
+                      () => setFailed(true)
+                    )
+                    .finally(() => setBusy(null))
+                }}
+              >
+                {t(
+                  item.owner_paused
+                    ? "market.reactivateListing"
+                    : "market.pauseListing"
+                )}
+              </Button>
+            )}
           </li>
         ))}
       </ul>
@@ -129,6 +168,7 @@ function MyListingPages() {
           </Button>
         </div>
       )}
+      {failed && <p role="alert">{t("market.error")}</p>}
     </>
   )
 }

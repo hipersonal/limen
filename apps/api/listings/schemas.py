@@ -46,6 +46,10 @@ class ListingLocationIn(Schema):
     lat: float | None
 
 
+class ListingAvailabilityIn(Schema):
+    paused: bool
+
+
 class ListingImageOut(Schema):
     id: int
     url: str
@@ -73,6 +77,7 @@ class ListingOut(Schema):
     author: str
     author_id: int
     is_published: bool
+    owner_paused: bool = False
     images: list[ListingImageOut]
     created_at: datetime
 

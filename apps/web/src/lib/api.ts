@@ -337,6 +337,7 @@ export interface PublishedListing {
   author: string
   author_id: number
   is_published: boolean
+  owner_paused: boolean
   images: PublishedListingImage[]
   created_at: string
 }
@@ -523,6 +524,13 @@ export function publishListing(input: ListingInput, photos: Blob[]) {
 
 export function getMyListings(offset: number) {
   return api<PublishedListing[]>(`/market/my-listings?offset=${offset}`)
+}
+
+export function setListingPaused(id: number, paused: boolean) {
+  return api<PublishedListing>(`/listings/${id}/availability`, {
+    method: "PATCH",
+    body: { paused },
+  })
 }
 
 export function getOwnedListing(id: string) {

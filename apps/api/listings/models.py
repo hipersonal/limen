@@ -73,6 +73,8 @@ class Listing(models.Model):
     lat = models.FloatField(null=True, blank=True)
     # Lets an operator hide a listing without deleting the owner's data.
     is_published = models.BooleanField(default=True)
+    # Owner-controlled availability is separate from moderation state.
+    owner_paused = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

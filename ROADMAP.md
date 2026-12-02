@@ -128,8 +128,9 @@ available.
 3. **Native session completion and browser-origin policy.** The bearer API
    groundwork is in place. Add exact-origin CORS only if a browser client is
    actually deployed cross-origin; native Flutter does not require CORS.
-4. **Barter follow-through and media.** Implement member ratings only after
-   defining abuse controls and criteria; complete the owner withdrawal flow;
+4. **Barter follow-through and media.** Owner pause/reactivation is now
+   available from My listings and remains separate from moderation hides.
+   Implement member ratings only after defining abuse controls and criteria;
    and consider a pluggable storage backend for photos (currently stored in
    the database). The web/API already support proposal, counteroffer, private
    conversation, explicit states, bilateral completion confirmation and an

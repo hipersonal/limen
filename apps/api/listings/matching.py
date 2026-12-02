@@ -74,6 +74,7 @@ def _listing_candidates_for_need(need: MarketNeed):
     listings = (
         Listing.objects.filter(
             is_published=True,
+            owner_paused=False,
             city=need.city,
             owner__opportunity_preferences__receive_listing_matches=True,
         )

@@ -127,10 +127,11 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `POST /listings` | Authenticated creation with multipart fields and up to six photos. Service listings may include a 240-character `service_details` note for arrangement, schedule or delivery context; it is empty on goods and remains optional for older clients. |
 | `GET /listings/{id}/edit`, `POST /listings/{id}/edit` | Owner-only edit data and update. The multipart `photo_order` is a JSON array of existing positive image IDs and negative, one-based upload positions. Updates are atomic. |
 | `PATCH /listings/{id}/location` | Update just the location of an owned, published listing. |
+| `PATCH /listings/{id}/availability` | Owner-only reversible pause/reactivation (`{"paused": true|false}`); owner pause is independent of moderation hide state. |
 | `GET /listings/{id}/owned-images/{image_id}` | Owner-only photos, including hidden listings. |
 | `DELETE /listings/{id}` | Delete a listing as its owner or a superuser. |
 | `GET /market/sellers/{seller}` | Public seller profile and up to 50 published listings. |
-| `GET /market/my-listings` | The session user's listings, including hidden records, with offset pagination. |
+| `GET /market/my-listings` | The session user's listings, including hidden and owner-paused records, with offset pagination. |
 | `GET /market/favorites` and `GET/PUT/DELETE /market/favorites/{id}` | Private favorites list, saved state, add and remove. The list returns up to 100 items. |
 | `GET /market/blocks`, `GET/PUT/DELETE /market/blocks/{member_id}` | Members can privately list, silence or un-silence another active member. A silence is mutual for direct messages, new barter requests and opportunity notices; existing listings and history remain. |
 | `GET /market/messages` and `POST /market/messages/{listing_id}` | The authenticated participant's inbox, up to 100 messages, and message or reply submission. |

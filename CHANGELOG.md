@@ -14,6 +14,10 @@ reads those before merging a release tag (see
 
 ### Added
 
+- Owners can pause and reactivate their own listings from **My listings**.
+  Owner pause is stored separately from operator moderation, removes listings
+  from public search, category counts, matching and barter, and can be undone
+  without overriding a moderation hide. Apply `listings.0025_listing_owner_paused`.
 - Listings can belong to multiple configured categories. The original
   `category` remains the primary slug for older clients; `categories` is now
   returned by listing APIs and accepted as repeated multipart fields when

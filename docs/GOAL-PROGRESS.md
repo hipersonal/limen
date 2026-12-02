@@ -1104,7 +1104,30 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   `/`, `/listings/8`, and both new bundles. Public-domain smoke checks returned
   `200` from `/api/server`, paginated search (3,000 results total), and the
   category catalog (9 active categories whose counts sum to 3,000).
-- The public URL now serves this checkpoint. Visual review in the owner's
-  browser remains pending; stop here for product feedback before changing
-  behavior again. Flutter/Dart work remains paused. No production deploy or
-  push to `origin` occurred.
+- The public URL now serves this checkpoint. The owner reviewed the visible
+  novelties and approved continuing with one product increment at a time.
+  Flutter/Dart work remains paused. No production deploy or push to `origin`
+  occurred.
+
+### 41. Owner-controlled pause and reactivation for listings
+
+- Added a dedicated `owner_paused` state and migration, separate from the
+  operator's `is_published` moderation state. The owner can pause/reactivate
+  from **Mis publicaciones**; only active, published listings remain in public
+  search, category/tag counts, listing images, barter and direct/reverse
+  matching. Reactivation never changes a moderation hide.
+- Added owner-only `PATCH /api/listings/{id}/availability`, an explicit status
+  badge and localized actions in the web UI, plus API coverage for permission,
+  public hiding and moderation-state preservation.
+- Verification: the complete API suite passed (340 tests, 6 expected skips),
+  Django reported no model/migration drift, and web ESLint plus the production
+  build passed. The build retains the existing MapLibre chunk-size warning.
+- Staging deployment: backed up DB, API source and web root under
+  `/srv/limen/backups/20261202-132842-owner-pause/`; the database backup passed
+  `PRAGMA quick_check`. Applied `listings.0025_listing_owner_paused`, ran
+  `check`, migration drift check and `collectstatic`, restarted `limen-api`,
+  then published the hashed web assets before replacing `index.html`.
+  Local-vhost and public-domain smoke checks returned HTTP 200 for the home
+  page and `/api/server`. Browser review of **Mis publicaciones** is now the
+  next checkpoint. Flutter remains paused; no production deploy or push to
+  `origin` occurred.
