@@ -95,6 +95,7 @@ const EMPTY: ListingInput = {
   description: "",
   availability: "today",
   pickup: "",
+  service_details: "",
   city: "",
 }
 
@@ -209,6 +210,7 @@ function PublishForm({
           description: existing.description,
           availability: existing.availability,
           pickup: existing.pickup,
+          service_details: existing.service_details,
           city: existing.city,
           point:
             existing.lng !== null && existing.lat !== null
@@ -291,7 +293,7 @@ function PublishForm({
 
   const place = [
     cities.find((entry) => entry.id === city)?.name,
-    draft.pickup.trim(),
+    (draft.kind === "services" ? draft.service_details : draft.pickup).trim(),
   ]
     .filter(Boolean)
     .join(" · ")
@@ -705,19 +707,50 @@ function PublishForm({
               />
 
               <Field>
-                <FieldLabel htmlFor="publish-pickup">
-                  {t("publish.where.pickup")}
+                <FieldLabel
+                  htmlFor={
+                    draft.kind === "services"
+                      ? "publish-service-details"
+                      : "publish-pickup"
+                  }
+                >
+                  {t(
+                    draft.kind === "services"
+                      ? "publish.where.serviceDetails"
+                      : "publish.where.pickup",
+                  )}
                 </FieldLabel>
                 <Input
-                  id="publish-pickup"
-                  value={draft.pickup}
-                  maxLength={120}
-                  placeholder={t("publish.where.pickupHint")}
+                  id={
+                    draft.kind === "services"
+                      ? "publish-service-details"
+                      : "publish-pickup"
+                  }
+                  value={
+                    draft.kind === "services"
+                      ? draft.service_details
+                      : draft.pickup
+                  }
+                  maxLength={draft.kind === "services" ? 240 : 120}
+                  placeholder={t(
+                    draft.kind === "services"
+                      ? "publish.where.serviceDetailsHint"
+                      : "publish.where.pickupHint",
+                  )}
                   autoComplete="off"
-                  onChange={(event) => set("pickup", event.target.value)}
+                  onChange={(event) =>
+                    set(
+                      draft.kind === "services" ? "service_details" : "pickup",
+                      event.target.value,
+                    )
+                  }
                 />
                 <FieldDescription>
-                  {t("publish.where.privacy")}
+                  {t(
+                    draft.kind === "services"
+                      ? "publish.where.servicePrivacy"
+                      : "publish.where.privacy",
+                  )}
                 </FieldDescription>
               </Field>
             </FieldGroup>

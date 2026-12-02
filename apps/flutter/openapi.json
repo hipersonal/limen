@@ -894,6 +894,11 @@
                     "title": "Pickup",
                     "type": "string"
                   },
+                  "service_details": {
+                    "default": "",
+                    "title": "Service Details",
+                    "type": "string"
+                  },
                   "city": {
                     "default": "",
                     "title": "City",
@@ -1093,6 +1098,17 @@
                     "default": "",
                     "title": "Pickup",
                     "type": "string"
+                  },
+                  "service_details": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Service Details"
                   },
                   "city": {
                     "default": "",
@@ -4721,6 +4737,11 @@
             "title": "Pickup",
             "type": "string"
           },
+          "service_details": {
+            "default": "",
+            "title": "Service Details",
+            "type": "string"
+          },
           "city": {
             "title": "City",
             "type": "string"
@@ -4853,6 +4874,11 @@
             "title": "Pickup",
             "type": "string"
           },
+          "service_details": {
+            "default": "",
+            "title": "Service Details",
+            "type": "string"
+          },
           "city": {
             "default": "",
             "title": "City",
@@ -4935,6 +4961,17 @@
             "default": "",
             "title": "Pickup",
             "type": "string"
+          },
+          "service_details": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Details"
           },
           "city": {
             "default": "",

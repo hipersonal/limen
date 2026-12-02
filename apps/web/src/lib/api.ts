@@ -291,6 +291,7 @@ export interface PublishedListing {
   description: string
   availability: ListingAvailability
   pickup: string
+  service_details: string
   city: string
   lng: number | null
   lat: number | null
@@ -445,6 +446,7 @@ export interface ListingInput {
   description: string
   availability: ListingAvailability
   pickup: string
+  service_details: string
   city: string
   point?: ListingCoordinates | null
 }
@@ -460,6 +462,7 @@ function listingForm(input: ListingInput, photos: Blob[]) {
   body.set("description", input.description)
   body.set("availability", input.availability)
   body.set("pickup", input.pickup)
+  body.set("service_details", input.service_details)
   body.set("city", input.city)
   if (input.point) {
     body.set("lng", String(input.point.lng))

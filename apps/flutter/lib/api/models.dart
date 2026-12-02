@@ -580,6 +580,7 @@ class ListingOut {
     required this.description,
     required this.availability,
     required this.pickup,
+    this.serviceDetails,
     required this.city,
     this.lng,
     this.lat,
@@ -601,6 +602,7 @@ class ListingOut {
   final String description;
   final String availability;
   final String pickup;
+  final String? serviceDetails;
   final String city;
   final double? lng;
   final double? lat;
@@ -622,6 +624,7 @@ class ListingOut {
         description: json['description'] as String,
         availability: json['availability'] as String,
         pickup: json['pickup'] as String,
+        serviceDetails: json['service_details'] == null ? null : json['service_details'] as String,
         city: json['city'] as String,
         lng: json['lng'] == null ? null : json['lng'] as double,
         lat: json['lat'] == null ? null : json['lat'] as double,
@@ -644,6 +647,7 @@ class ListingOut {
         'description': description,
         'availability': availability,
         'pickup': pickup,
+        if (serviceDetails != null) 'service_details': serviceDetails,
         'city': city,
         if (lng != null) 'lng': lng,
         if (lat != null) 'lat': lat,
@@ -668,6 +672,7 @@ class ListingIn {
     this.description,
     required this.availability,
     this.pickup,
+    this.serviceDetails,
     this.city,
     this.lng,
     this.lat,
@@ -682,6 +687,7 @@ class ListingIn {
   final String? description;
   final String availability;
   final String? pickup;
+  final String? serviceDetails;
   final String? city;
   final double? lng;
   final double? lat;
@@ -696,6 +702,7 @@ class ListingIn {
         description: json['description'] == null ? null : json['description'] as String,
         availability: json['availability'] as String,
         pickup: json['pickup'] == null ? null : json['pickup'] as String,
+        serviceDetails: json['service_details'] == null ? null : json['service_details'] as String,
         city: json['city'] == null ? null : json['city'] as String,
         lng: json['lng'] == null ? null : json['lng'] as double,
         lat: json['lat'] == null ? null : json['lat'] as double,
@@ -711,6 +718,7 @@ class ListingIn {
         if (description != null) 'description': description,
         'availability': availability,
         if (pickup != null) 'pickup': pickup,
+        if (serviceDetails != null) 'service_details': serviceDetails,
         if (city != null) 'city': city,
         if (lng != null) 'lng': lng,
         if (lat != null) 'lat': lat,
@@ -729,6 +737,7 @@ class ListingEditIn {
     this.description,
     required this.availability,
     this.pickup,
+    this.serviceDetails,
     this.city,
     this.lng,
     this.lat,
@@ -744,6 +753,7 @@ class ListingEditIn {
   final String? description;
   final String availability;
   final String? pickup;
+  final String? serviceDetails;
   final String? city;
   final double? lng;
   final double? lat;
@@ -759,6 +769,7 @@ class ListingEditIn {
         description: json['description'] == null ? null : json['description'] as String,
         availability: json['availability'] as String,
         pickup: json['pickup'] == null ? null : json['pickup'] as String,
+        serviceDetails: json['service_details'] == null ? null : json['service_details'] as String,
         city: json['city'] == null ? null : json['city'] as String,
         lng: json['lng'] == null ? null : json['lng'] as double,
         lat: json['lat'] == null ? null : json['lat'] as double,
@@ -775,6 +786,7 @@ class ListingEditIn {
         if (description != null) 'description': description,
         'availability': availability,
         if (pickup != null) 'pickup': pickup,
+        if (serviceDetails != null) 'service_details': serviceDetails,
         if (city != null) 'city': city,
         if (lng != null) 'lng': lng,
         if (lat != null) 'lat': lat,

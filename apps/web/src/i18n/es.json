@@ -875,6 +875,9 @@
       "preview": "Así se va a ver",
       "city": "Ciudad",
       "pickupHint": "Lun a sáb · 8 a 13 h",
+      "serviceDetails": "Modalidad y disponibilidad del servicio",
+      "serviceDetailsHint": "A domicilio · Mar a sáb · Consultar horarios",
+      "servicePrivacy": "Mostramos esta nota junto a la zona aproximada, nunca tu dirección exacta.",
       "privacy": "Tus vecinos ven la ciudad y tu nota de retiro, nunca tu dirección."
     },
     "submitting": "Publicando…",
@@ -920,6 +923,7 @@
       "invalid_availability": "Elegí cuándo está disponible.",
       "description_too_long": "La descripción es demasiado larga.",
       "pickup_too_long": "La nota de retiro es demasiado larga.",
+      "service_details_too_long": "Los detalles del servicio son demasiado largos.",
       "unknown_city": "Este servidor no cubre esa ciudad.",
       "invalid_location": "La ubicación no es válida.",
       "too_many_images": "Demasiadas fotos.",

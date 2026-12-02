@@ -61,6 +61,7 @@ class Listing(models.Model):
     description = models.CharField(max_length=400, blank=True)
     availability = models.CharField(max_length=8, choices=Availability.choices)
     pickup = models.CharField(max_length=120, blank=True)
+    service_details = models.CharField(max_length=240, blank=True)
     # A slug from the server's city catalog, or blank.
     city = models.CharField(max_length=40, blank=True)
     # An approximate point (the area, never the address). Both or neither.

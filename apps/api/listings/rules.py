@@ -15,6 +15,7 @@ from .schemas import ListingIn
 TITLE_MAX = 60
 DESCRIPTION_MAX = 400
 PICKUP_MAX = 120
+SERVICE_DETAILS_MAX = 240
 TAG_MAX = 30
 TAGS_MAX = 8
 PRICE_MAX = Decimal("9999999999.99")
@@ -74,6 +75,11 @@ def clean(payload: ListingIn, *, allow_inactive_category: bool = False) -> dict:
     pickup = payload.pickup.strip()
     if len(pickup) > PICKUP_MAX:
         raise ListingError("pickup_too_long")
+    service_details = payload.service_details.strip()
+    if len(service_details) > SERVICE_DETAILS_MAX:
+        raise ListingError("service_details_too_long")
+    if payload.kind != Listing.Kind.SERVICES:
+        service_details = ""
 
     city, lng, lat = clean_location(payload.city, payload.lng, payload.lat)
 
@@ -87,6 +93,7 @@ def clean(payload: ListingIn, *, allow_inactive_category: bool = False) -> dict:
         "description": description,
         "availability": payload.availability,
         "pickup": pickup,
+        "service_details": service_details,
         "city": city,
         "lng": lng,
         "lat": lat,

@@ -26,6 +26,7 @@ class ListingIn(Schema):
     description: str = ""
     availability: str  # "now" | "today" | "week"
     pickup: str = ""
+    service_details: str = ""
     city: str = ""
     lng: float | None = None
     lat: float | None = None
@@ -33,6 +34,8 @@ class ListingIn(Schema):
 
 class ListingEditIn(ListingIn):
     photo_order: str
+    # Omission by an older editor means "keep the saved value".
+    service_details: str | None = None
 
 
 class ListingLocationIn(Schema):
@@ -59,6 +62,7 @@ class ListingOut(Schema):
     description: str
     availability: str
     pickup: str
+    service_details: str = ""
     city: str
     lng: float | None
     lat: float | None

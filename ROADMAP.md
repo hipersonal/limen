@@ -28,9 +28,11 @@ before you start.
   private/member actions remain unavailable.
 - **Publishing a listing**: a signed-in user posts a listing with up to six
   photos from `/publish` on the web, classifies it as a good or service, and
-  uses a crop step and live preview. The
+  can add free-form arrangement/schedule details to service offers, and uses a
+  crop step and live preview. The
   server validates it, re-encodes the photos (dropping their GPS tags) and
-  stores them. The Flutter wizard does the same, but the app cannot sign in yet.
+  stores them. The Flutter wizard can publish goods and photos, but it has no
+  service-kind selection or member sign-in yet.
 - **Web marketplace**: regular members sign in with a password, browse real
   listings and seller profiles, edit their own listings, save favorites and
   send private messages. The operator dashboard reads database counts and

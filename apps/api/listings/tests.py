@@ -4,7 +4,9 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.test import Client, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from PIL import Image
 
@@ -160,15 +162,36 @@ class CreateListingTests(TestCase):
         )
 
     def test_publishes_a_service_and_preserves_the_legacy_goods_default(self):
-        response = self.post(form(kind="services", category="services"))
+        response = self.post(
+            form(
+                kind="services",
+                category="services",
+                service_details="A domicilio, martes a sábados con turno previo.",
+            )
+        )
 
         self.assertEqual(response.status_code, 201, response.content)
         self.assertEqual(response.json()["kind"], "services")
+        self.assertEqual(
+            response.json()["service_details"],
+            "A domicilio, martes a sábados con turno previo.",
+        )
         self.assertEqual(Listing.objects.get().kind, Listing.Kind.SERVICES)
 
         legacy = self.post(form(title="A product"))
         self.assertEqual(legacy.status_code, 201, legacy.content)
         self.assertEqual(legacy.json()["kind"], "goods")
+
+        legacy_edit = self.client.post(
+            f"/api/listings/{response.json()['id']}/edit",
+            {**form(kind="services", category="services"), "photo_order": "[]"},
+            HTTP_X_CSRFTOKEN=self.token,
+        )
+        self.assertEqual(legacy_edit.status_code, 200, legacy_edit.content)
+        self.assertEqual(
+            legacy_edit.json()["service_details"],
+            "A domicilio, martes a sábados con turno previo.",
+        )
 
     def test_a_listing_may_have_no_photos(self):
         response = self.post()
@@ -194,6 +217,9 @@ class CreateListingTests(TestCase):
             "invalid_availability": form(availability="never"),
             "description_too_long": form(description="x" * 401),
             "pickup_too_long": form(pickup="x" * 121),
+            "service_details_too_long": form(
+                kind="services", service_details="x" * 241
+            ),
             "unknown_city": form(city="atlantis"),
             "invalid_location": form(lng="10"),
         }
@@ -1147,6 +1173,29 @@ class OpportunityMatchingTests(TestCase):
         self.listing.lng = original_lng
         self.listing.save(update_fields=["lng"])
         self.assertEqual(matching.notify_listing_interests(self.listing), 1)
+
+    def test_offer_matching_query_count_stays_bounded_with_many_interests(self):
+        """A representative fixture guards against one query per subscriber."""
+        OpportunityPreference.objects.create(user=self.requester, receive_offers=True)
+        MarketInterest.objects.bulk_create(
+            [
+                MarketInterest(
+                    owner=self.requester,
+                    kind=Listing.Kind.GOODS,
+                    category="food",
+                    city=self.listing.city,
+                )
+                for _ in range(250)
+            ]
+        )
+
+        with CaptureQueriesContext(connection) as queries:
+            created = matching.notify_listing_interests(self.listing)
+
+        self.assertEqual(created, 1)  # many interests still deduplicate per member
+        # Candidate loading, prior-count, insert and final-count are bounded SQL
+        # operations. Increasing the fixture must not add per-interest queries.
+        self.assertLessEqual(len(queries), 4, [q["sql"] for q in queries])
 
     @override_settings(LIMEN_OPPORTUNITY_INTERESTS_PER_MEMBER=1)
     def test_interest_count_is_configurable_and_only_owner_can_manage_it(self):

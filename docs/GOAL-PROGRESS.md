@@ -35,17 +35,17 @@ production data was changed.
 
 | Area | Verified state | Gap, dependency or risk |
 | --- | --- | --- |
-| Goods and service listings | Create/edit, hide, photos, tags, city and approximate location work through the API and web; server-side search pages the public feed. Listing kind (`goods`/`services`) is explicit and searchable. | Service-specific fulfillment fields (format, duration, qualifications) are not modeled yet. |
+| Goods and service listings | Create/edit, hide, photos, tags, city and approximate location work through the API and web; server-side search pages the public feed. Listing kind (`goods`/`services`) is explicit and searchable. Service offers also carry an optional free-form arrangement/schedule note. | Structured service mode, duration, qualifications and coverage are not modeled. Flutter cannot publish service-kind listings yet. |
 | Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. | Category tag aggregation scans published tag JSON; query-count and large-catalog performance are unmeasured. |
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | Performance at large catalogues is unmeasured. No PostGIS dependency is justified yet. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require an active configured slug. Existing category slugs are preserved by the migration. | The web now consumes the public category API. Tags remain up to eight slug strings in JSON; multi-category assignment and a normalized tag taxonomy are still absent. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
-| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Future offer notices use the same capped in-app inbox. | No external/background channel, semantic matching or match-performance benchmark. Matching is synchronous and database-local. |
+| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/tag/city/approximate-radius matching; opt-in listing matching; deduplicated notices and private need replies. Future offer notices use the same capped in-app inbox. A 250-interest fixture asserts bounded query count. | No external/background channel, semantic matching or wall-clock/PostgreSQL benchmark. Matching is synchronous and database-local. |
 | Community and trust | Operator-managed, single-use invitation tokens are hashed, expire and are revocable. Seller profiles, favorites, member listing reports and superuser hide/dismiss/restore moderation with audit history exist. | No member invitation relationships/quotas, appeals, message moderation, transaction reputation or trust levels. Login, registration and TOTP attempts have no shared rate limit; TOTP count is per pre-auth session. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
-| Semantic discovery | Text matching is substring search in the browser. | No multiple persisted categories, visible/shadow-tag model, semantic matching provider interface or local-model integration. Basic exchange must remain independent of AI. |
+| Semantic discovery | Text matching and refinement run in the API; visible tags support deterministic matching. | No multiple persisted categories, private shadow-tag model, semantic matching provider interface or local-model integration. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map and a publishing wizard. | No member sign-in, favorites, messages, structured exchange, internal notifications or parity feed. No WhatsApp integration. |
-| Operations and quality | Django tests and UI tests run in CI. Migrations are checked. SQLite is the local/default test database; Psycopg is installed. | No PostgreSQL CI job, performance fixture/benchmark, query budget for search, metrics or shared login throttling. Media bytes in the DB are simple and portable, but increase backup and database costs. |
+| Operations and quality | Django tests and UI tests run in CI. Migrations are checked. A matching query-count fixture covers 250 candidate interests. SQLite is the local/default test database; Psycopg is installed. | No PostgreSQL CI job, wall-clock performance benchmark, query budget for search, metrics or shared login throttling. Media bytes in the DB are simple and portable, but increase backup and database costs. |
 
 ### Baseline note
 
@@ -473,6 +473,30 @@ must include an end-to-end user flow before it is called complete.
   preference and that matching uses visible listing tags, not shadow tags.
 - Documentation-only update; no runtime behavior changed.
 
+### 13. Service fulfillment notes and matching query fixture
+
+- Added optional `Listing.service_details` (240 characters), stored and exposed
+  through listing responses. It is accepted only for service offers; goods
+  always return an empty value. Older create clients may omit it. Older edit
+  clients that omit the field preserve the saved value.
+- The web publisher labels the field for service arrangement/availability,
+  includes it in the preview, edit form and listing detail; the Flutter public
+  detail displays it. The Flutter publishing wizard still has no service-kind
+  selection, so it cannot author this field yet.
+- Migration: `listings.0015_listing_service_details`, additive with an empty
+  default. It has not been applied to a real instance.
+- Added a deterministic matching fixture with 250 compatible interest rows
+  across one member. It asserts one deduplicated notice and at most four SQL
+  queries, guarding against per-interest query growth. This is a query-count
+  regression check, not a wall-clock benchmark; PostgreSQL measurements remain
+  necessary before choosing indexes or an external matching service.
+- Verification: all 287 API tests pass, including legacy edit preservation and
+  the 250-interest bounded-query fixture. Ruff, formatter, migration
+  consistency and Django checks pass. Web typecheck, lint and production build
+  pass. OpenAPI/Dart client regenerated (80 operations). Flutter SDK is
+  unavailable for analyzer/runtime verification; PostgreSQL performance and
+  migration execution remain unverified.
+
 ## Current blockers
 
 No technical blocker prevents work. Product policy is still needed before
@@ -482,6 +506,7 @@ reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Assess and implement configurable service-offer fulfillment details and
-reproducible matching performance fixtures. Native session design remains the dependency for mobile
-favorites, messaging, opportunities and barter.
+Review authentication abuse controls and PostgreSQL compatibility next, then
+measure matching on PostgreSQL before changing query strategy. Native session
+design remains the dependency for mobile favorites, messaging, opportunities
+and barter; service publication also needs mobile kind selection.

@@ -76,6 +76,8 @@ reads those before merging a release tag (see
   when new matching listings are published. Matching uses type, category,
   tags, city and approximate location. Notices share the daily delivery cap,
   are deduplicated, and are queued in the existing opportunities inbox.
+- Service listings can include an optional arrangement and availability note;
+  goods continue to use the existing pickup note.
 
 ### Upgrade notes
 
@@ -101,6 +103,9 @@ reads those before merging a release tag (see
 - Apply `listings.0014_market_interests_and_offer_notices` before enabling offer
   interests. Add `LIMEN_OPPORTUNITY_INTERESTS_PER_MEMBER` (default 20) from the
   updated API environment example; member offer notifications remain opt-in.
+- Apply `listings.0015_listing_service_details` before serving the service
+  arrangement field. Existing listings receive an empty value; older clients
+  can continue to create listings and edits that omit this optional field.
 
 ### Changed
 

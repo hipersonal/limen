@@ -66,7 +66,7 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `GET /market/categories` | Active instance categories with real published-listing counts and tags ranked by the number of published listings carrying each tag. Hidden listings do not contribute. |
 | `GET/PUT /market/categories/admin` | Superuser category catalogue, including inactive entries. Saving replaces active state and ordering; omitted slugs become inactive. |
 | `GET /listings/{id}` and `GET /listings/{id}/images/{image_id}` | Public detail and versioned photos for published records. |
-| `POST /listings` | Authenticated creation with multipart fields and up to six photos. |
+| `POST /listings` | Authenticated creation with multipart fields and up to six photos. Service listings may include a 240-character `service_details` note for arrangement, schedule or delivery context; it is empty on goods and remains optional for older clients. |
 | `GET /listings/{id}/edit`, `POST /listings/{id}/edit` | Owner-only edit data and update. The multipart `photo_order` is a JSON array of existing positive image IDs and negative, one-based upload positions. Updates are atomic. |
 | `PATCH /listings/{id}/location` | Update just the location of an owned, published listing. |
 | `GET /listings/{id}/owned-images/{image_id}` | Owner-only photos, including hidden listings. |

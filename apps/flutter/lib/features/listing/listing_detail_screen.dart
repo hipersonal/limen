@@ -60,6 +60,7 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     final scheme = Theme.of(context).colorScheme;
     final server = ref.watch(activeServerProvider);
     final listing = _listing;
+    final serviceDetails = listing?.serviceDetails?.trim() ?? '';
 
     return Scaffold(
       appBar: AppBar(
@@ -143,7 +144,10 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                         spacing: LimenSpacing.s2,
                         children: [
                           Text('${l.publishWhereCity}: ${listing.city}', style: LimenType.headingSmall),
-                          if (listing.pickup.isNotEmpty)
+                          if (listing.kind == 'services' &&
+                              serviceDetails.isNotEmpty)
+                            Text(serviceDetails, style: LimenType.bodySmall)
+                          else if (listing.pickup.isNotEmpty)
                             Text('${l.publishWherePickup}: ${listing.pickup}', style: LimenType.bodySmall),
                           Text(
                             '${l.publishWhereAvailability}: ${switch (listing.availability) {

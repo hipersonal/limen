@@ -875,6 +875,9 @@
       "preview": "How it will look",
       "city": "City",
       "pickupHint": "Mon to Sat · 8am to 1pm",
+      "serviceDetails": "Service arrangement and availability",
+      "serviceDetailsHint": "At your place · Tue to Sat · Ask about times",
+      "servicePrivacy": "This note appears with your approximate area, never your exact address.",
       "privacy": "Neighbours see the city and your pickup note, never your address."
     },
     "submitting": "Publishing…",
@@ -920,6 +923,7 @@
       "invalid_availability": "Choose when it's available.",
       "description_too_long": "The description is too long.",
       "pickup_too_long": "The pickup note is too long.",
+      "service_details_too_long": "The service details are too long.",
       "unknown_city": "This server doesn't cover that city.",
       "invalid_location": "The location isn't valid.",
       "too_many_images": "Too many photos.",

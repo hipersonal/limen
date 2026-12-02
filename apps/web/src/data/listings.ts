@@ -213,7 +213,10 @@ export function listingText(
       title: published.title,
       author: published.author,
       body: published.description,
-      meta: published.pickup,
+      meta:
+        published.kind === "services"
+          ? published.service_details || published.pickup
+          : published.pickup,
       price:
         published.price === null
           ? t("exchange.trueque")

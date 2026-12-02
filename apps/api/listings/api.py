@@ -126,6 +126,7 @@ def _payload(listing: Listing, *, owner_location: bool = False) -> dict:
         "description": listing.description,
         "availability": listing.availability,
         "pickup": listing.pickup,
+        "service_details": listing.service_details,
         "city": listing.city,
         "lng": lng,
         "lat": lat,
@@ -480,9 +481,10 @@ def edit_listing(
     photos: File[list[UploadedFile]] = None,
 ):
     owned = Listing.objects.filter(pk=listing_id, owner=request.auth)
-    current_category = owned.values_list("category", flat=True).first()
-    if current_category is None:
+    current = owned.values("category", "service_details").first()
+    if current is None:
         return 404, {"detail": "not_found"}
+    current_category = current["category"]
     files = photos or []
     try:
         order = json.loads(payload.photo_order)
@@ -501,6 +503,10 @@ def edit_listing(
     ):
         return 400, {"detail": "invalid_photo_order"}
     try:
+        if payload.service_details is None:
+            payload = payload.model_copy(
+                update={"service_details": current["service_details"]}
+            )
         fields = rules.clean(
             payload, allow_inactive_category=payload.category == current_category
         )
