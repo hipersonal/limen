@@ -112,6 +112,13 @@ LIMEN_TRUSTED_PROXY_CIDRS = _env_list("LIMEN_TRUSTED_PROXY_CIDRS", "")
 LIMEN_MOBILE_TOKEN_TTL_DAYS = int(os.environ.get("LIMEN_MOBILE_TOKEN_TTL_DAYS", "30"))
 if not 1 <= LIMEN_MOBILE_TOKEN_TTL_DAYS <= 90:
     raise ImproperlyConfigured("LIMEN_MOBILE_TOKEN_TTL_DAYS must be between 1 and 90")
+LIMEN_ACTIVE_MOBILE_TOKENS_PER_MEMBER = int(
+    os.environ.get("LIMEN_ACTIVE_MOBILE_TOKENS_PER_MEMBER", "10")
+)
+if not 1 <= LIMEN_ACTIVE_MOBILE_TOKENS_PER_MEMBER <= 50:
+    raise ImproperlyConfigured(
+        "LIMEN_ACTIVE_MOBILE_TOKENS_PER_MEMBER must be between 1 and 50"
+    )
 LIMEN_MEMBER_INVITES_PER_30_DAYS = int(
     os.environ.get("LIMEN_MEMBER_INVITES_PER_30_DAYS", "3")
 )

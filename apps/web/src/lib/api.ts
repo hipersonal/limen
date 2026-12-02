@@ -99,6 +99,22 @@ export interface MemberInvitePage {
   limit: number
 }
 
+export interface MobileTokenSummary {
+  id: number
+  created_at: string
+  expires_at: string
+  last_used_at: string | null
+  is_current: boolean | null
+}
+
+export function getMyMobileTokens() {
+  return api<{ items: MobileTokenSummary[] }>("/auth/me/tokens")
+}
+
+export function revokeMyMobileToken(id: number) {
+  return api<void>(`/auth/me/tokens/${id}`, { method: "DELETE" })
+}
+
 export function getMyInvites() {
   return api<MemberInvitePage>("/auth/me/invites")
 }

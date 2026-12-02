@@ -681,6 +681,25 @@ reversible foundations continues meanwhile.
   test database; it was not applied to an instance. Flutter analysis and
   PostgreSQL CI remain unverified here.
 
+### 23. Let members manage lost mobile sessions
+
+- Added a private active-session inventory and owner-scoped revocation API.
+  The raw bearer secret is never returned; timestamps and whether the caller's
+  bearer matches the session are the only session details exposed.
+- Added an account page linked from the avatar menu and navigation drawer.
+  Members can revoke tokens from a web session or another active bearer token,
+  so a lost device does not need to be available to sign it out.
+- Capped simultaneous active mobile tokens per member (default 10, configurable
+  from 1–50). Issuance serializes the cap check on the member row. When at the
+  cap, a member can revoke an old session before obtaining a new one. Session
+  rows continue to be pruned after the 30-day audit retention period.
+- No migration or dependency was needed. Full API suite passed (313 discovered,
+  310 run, 3 expected skips); Ruff, formatting, migration consistency and
+  Django checks passed. Web lint and build passed; Vite retains its known large
+  MapLibre bundle warning. OpenAPI and generated Dart API client were refreshed.
+  Flutter still does not persist or send tokens, and Flutter analysis is not
+  available in this environment.
+
 ## Next concrete objective
 
 Integrate the new bearer API into Flutter using OS-backed credential storage,

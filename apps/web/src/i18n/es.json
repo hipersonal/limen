@@ -211,6 +211,20 @@
         "revoked": "Revocada"
       }
     },
+    "mobileSessions": {
+      "title": "Sesiones de la app",
+      "description": "Revisá los accesos móviles de tu cuenta y revocá los que ya no uses o no reconozcas.",
+      "current": "Este acceso",
+      "device": "Acceso móvil",
+      "created": "Creado el {date}",
+      "lastUsed": "Último uso: {date}",
+      "notUsed": "todavía no usado",
+      "expires": "Vence el {date}",
+      "revoke": "Revocar acceso",
+      "empty": "No hay sesiones móviles activas.",
+      "loadError": "No se pudieron cargar las sesiones móviles.",
+      "error": "No se pudo completar la operación. Actualizá la página e intentá de nuevo."
+    },
     "reportSent": "Reporte enviado para revisión.",
     "reportReason": "¿Qué querés reportar?",
     "reportDetails": "Contanos brevemente qué pasó (opcional)",

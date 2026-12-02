@@ -64,6 +64,13 @@ origin allowlist before cross-origin access is enabled.
 Schedule `uv run python manage.py cleanup_mobile_tokens` daily; revoked or
 expired rows are retained for 30 days before pruning.
 
+Members can list active mobile sessions at `GET /auth/me/tokens` and revoke an
+owned session with `DELETE /auth/me/tokens/{id}` from a web session or another
+mobile session. The API never returns a token secret in this list. A member may
+have up to ten active tokens by default; configure
+`LIMEN_ACTIVE_MOBILE_TOKENS_PER_MEMBER` (1–50) per instance. At the limit, the
+member can revoke an old session and sign in again.
+
 Members can view, create and revoke their own invitations through
 `GET/POST /auth/me/invites` and `DELETE /auth/me/invites/{id}`. The default is
 three invitations per member in a rolling 30-day window, including invitations

@@ -94,9 +94,11 @@ Ranked by what each step unblocks.
 1. **Finish native authentication.** The API now issues revocable, expiring
    bearer tokens to regular members and accepts them on member endpoints;
    privileged accounts remain behind web TOTP. Integrate login/logout and an
-   OS-backed credential store in Flutter, then unlock favorites, messages,
-   needs, offers and barter. Flutter Web requires a separate browser-storage
-   and CORS threat model. *Blocks authenticated Flutter features.*
+   OS-backed credential store in Flutter. Members can now list/revoke lost
+   mobile sessions and the instance caps simultaneous tokens. Then unlock
+   favorites, messages, needs, offers and barter. Flutter Web requires a
+   separate browser-storage and CORS threat model. *Blocks authenticated
+   Flutter features.*
 2. **Finish the listings read side.** Homepage layouts use paginated server
    search and Flutter now uses that API for its feed and public detail. Add
    map result markers and remaining read-side facets after mobile

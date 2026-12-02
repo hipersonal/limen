@@ -37,6 +37,7 @@ from .schemas import (
     MapOriginOut,
     MapOriginPoint,
     MemberInviteListOut,
+    MobileTokenListOut,
     MobileTokenOut,
     RegisterIn,
     RegisterValidateOut,
@@ -169,6 +170,7 @@ def auth_login(request, payload: LoginIn, response: HttpResponse):
     "/auth/token",
     response={200: MobileTokenOut, 401: ErrorOut, 403: ErrorOut, 429: ErrorOut},
 )
+@transaction.atomic
 def auth_mobile_token(request, payload: LoginIn, response: HttpResponse):
     response["Cache-Control"] = "no-store"
     response["Pragma"] = "no-cache"
@@ -179,6 +181,13 @@ def auth_mobile_token(request, payload: LoginIn, response: HttpResponse):
         return error
     if user.is_staff or user.is_superuser or security.requires_mfa(user):
         return 403, {"detail": "mobile_auth_unavailable_for_operator_accounts"}
+
+    User.objects.select_for_update().get(pk=user.pk)
+    active_tokens = MobileAccessToken.objects.filter(
+        user=user, revoked_at__isnull=True, expires_at__gt=timezone.now()
+    ).count()
+    if active_tokens >= settings.LIMEN_ACTIVE_MOBILE_TOKENS_PER_MEMBER:
+        return 429, {"detail": "mobile_token_limit_reached"}
 
     raw_token = secrets.token_urlsafe(48)
     lifetime = int(getattr(settings, "LIMEN_MOBILE_TOKEN_TTL_DAYS", 30))
@@ -200,6 +209,46 @@ def auth_mobile_token(request, payload: LoginIn, response: HttpResponse):
 def auth_mobile_token_logout(request):
     request.mobile_access_token.revoked_at = timezone.now()
     request.mobile_access_token.save(update_fields=["revoked_at"])
+    return 204, None
+
+
+@api.get("/auth/me/tokens", auth=session_auth, response=MobileTokenListOut)
+def list_mobile_tokens(request, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
+    current = getattr(request, "mobile_access_token", None)
+    items = MobileAccessToken.objects.filter(
+        user=request.auth,
+        revoked_at__isnull=True,
+        expires_at__gt=timezone.now(),
+    ).order_by("-created_at", "-pk")[:100]
+    return {
+        "items": [
+            {
+                "id": token.pk,
+                "created_at": token.created_at,
+                "expires_at": token.expires_at,
+                "last_used_at": token.last_used_at,
+                "is_current": token.pk == current.pk if current else None,
+            }
+            for token in items
+        ]
+    }
+
+
+@api.delete(
+    "/auth/me/tokens/{token_id}",
+    auth=session_auth,
+    response={204: None, 404: ErrorOut},
+)
+def revoke_mobile_token(request, token_id: int):
+    updated = MobileAccessToken.objects.filter(
+        pk=token_id,
+        user=request.auth,
+        revoked_at__isnull=True,
+        expires_at__gt=timezone.now(),
+    ).update(revoked_at=timezone.now())
+    if not updated:
+        return 404, {"detail": "not_found"}
     return 204, None
 
 

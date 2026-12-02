@@ -45,6 +45,21 @@ class LimenApiClient {
     await _dio.post<void>('/api/auth/token/logout');
   }
 
+  /// List Mobile Tokens
+  /// `GET /api/auth/me/tokens`
+  Future<MobileTokenListOut> listMobileTokens() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/auth/me/tokens');
+    return MobileTokenListOut.fromJson(response.data!);
+  }
+
+  /// Revoke Mobile Token
+  /// `DELETE /api/auth/me/tokens/{token_id}`
+  Future<void> revokeMobileToken({
+    required int tokenId,
+  }) async {
+    await _dio.delete<void>('/api/auth/me/tokens/$tokenId');
+  }
+
   /// Totp Verify
   /// `POST /api/auth/totp/verify`
   Future<SessionOut> totpVerify({

@@ -58,6 +58,18 @@ class MobileTokenOut(Schema):
     user: UserOut
 
 
+class MobileTokenSummaryOut(Schema):
+    id: int
+    created_at: datetime
+    expires_at: datetime
+    last_used_at: datetime | None
+    is_current: bool | None
+
+
+class MobileTokenListOut(Schema):
+    items: list[MobileTokenSummaryOut]
+
+
 class SessionOut(Schema):
     user: UserOut
 

@@ -106,6 +106,9 @@ reads those before merging a release tag (see
   offers, acceptance, rejection, cancellation and each completion confirmation.
   The participant UI displays state changes with timestamps; no rating or
   reputation value is assigned.
+- Members can review and revoke active mobile sessions from their account.
+  Session issuance is capped at a configurable ten active tokens per member by
+  default, making lost-device recovery possible without storing token secrets.
 
 ### Upgrade notes
 
@@ -145,6 +148,8 @@ reads those before merging a release tag (see
 - Set `LIMEN_MEMBER_INVITES_PER_30_DAYS` to configure the member-issued invite
   quota (default 3, allowed range 0–50; zero disables member invitations). No
   migration or external mail provider is required.
+- `LIMEN_ACTIVE_MOBILE_TOKENS_PER_MEMBER` configures simultaneous member token
+  sessions (default 10, allowed range 1–50). No migration is required.
 - Apply `listings.0016_barterevent` to store attributed exchange lifecycle
   events. Existing offers, messages and current transaction states are not
   rewritten; event attribution begins with actions performed after migration.

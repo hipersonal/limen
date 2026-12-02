@@ -676,6 +676,102 @@ class MobileTokenTests(AccountsTestCase):
         )
         self.assertEqual(self.client.get("/api/auth/me", **headers).status_code, 401)
 
+    def test_members_can_list_and_revoke_their_active_device_tokens(self):
+        current = self.issue_token().json()["access_token"]
+        other = self.issue_token().json()["access_token"]
+        current_headers = {"HTTP_AUTHORIZATION": f"Bearer {current}"}
+        current_credential = (
+            MobileAccessToken.objects.filter(user=self.member).order_by("pk").first()
+        )
+        other_credential = (
+            MobileAccessToken.objects.filter(user=self.member)
+            .exclude(pk=current_credential.pk)
+            .get()
+        )
+
+        response = self.client.get("/api/auth/me/tokens", **current_headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+        items = response.json()["items"]
+        self.assertEqual(len(items), 2)
+        self.assertFalse(items[0]["is_current"])
+        self.assertTrue(items[1]["is_current"])
+        self.assertNotIn(current, response.content.decode())
+        self.assertNotIn(other, response.content.decode())
+
+        revoked = self.client.delete(
+            f"/api/auth/me/tokens/{other_credential.pk}", **current_headers
+        )
+        self.assertEqual(revoked.status_code, 204)
+        self.assertEqual(
+            self.client.get(
+                "/api/auth/me", HTTP_AUTHORIZATION=f"Bearer {other}"
+            ).status_code,
+            401,
+        )
+        self.assertEqual(
+            len(
+                self.client.get("/api/auth/me/tokens", **current_headers).json()[
+                    "items"
+                ]
+            ),
+            1,
+        )
+
+    def test_a_member_cannot_revoke_another_members_token(self):
+        current = self.issue_token().json()["access_token"]
+        other = make_user("other-mobile@example.com", enrolled=False)
+        other_token = self.issue_token(other).json()["access_token"]
+        other_credential = MobileAccessToken.objects.get(user=other)
+        response = self.client.delete(
+            f"/api/auth/me/tokens/{other_credential.pk}",
+            HTTP_AUTHORIZATION=f"Bearer {current}",
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(
+            self.client.get(
+                "/api/auth/me", HTTP_AUTHORIZATION=f"Bearer {other_token}"
+            ).status_code,
+            200,
+        )
+
+    def test_web_session_can_revoke_a_lost_mobile_token(self):
+        token = self.issue_token().json()["access_token"]
+        credential = MobileAccessToken.objects.get(user=self.member)
+        web_client = Client(enforce_csrf_checks=True)
+        force_sign_in(web_client, self.member)
+        csrf = web_client.get("/api/auth/csrf")
+        self.assertEqual(
+            web_client.delete(
+                f"/api/auth/me/tokens/{credential.pk}",
+                HTTP_X_CSRFTOKEN=csrf.cookies["csrftoken"].value,
+            ).status_code,
+            204,
+        )
+        self.assertEqual(
+            Client()
+            .get("/api/auth/me", HTTP_AUTHORIZATION=f"Bearer {token}")
+            .status_code,
+            401,
+        )
+
+    @override_settings(LIMEN_ACTIVE_MOBILE_TOKENS_PER_MEMBER=1)
+    def test_configured_active_session_limit_can_be_recovered_by_revoking_a_token(self):
+        first = self.issue_token()
+        self.assertEqual(first.status_code, 200)
+        blocked = self.issue_token()
+        self.assertEqual(blocked.status_code, 429)
+        self.assertEqual(blocked.json()["detail"], "mobile_token_limit_reached")
+        token_id = MobileAccessToken.objects.get(user=self.member).pk
+        self.assertEqual(
+            self.client.delete(
+                f"/api/auth/me/tokens/{token_id}",
+                HTTP_AUTHORIZATION=f"Bearer {first.json()['access_token']}",
+            ).status_code,
+            204,
+        )
+        self.assertEqual(self.issue_token().status_code, 200)
+
     def test_invalid_expired_and_revoked_tokens_are_refused(self):
         self.assertEqual(
             self.client.get(

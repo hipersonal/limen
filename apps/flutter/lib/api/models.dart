@@ -133,6 +133,56 @@ class MobileTokenOut {
       };
 }
 
+/// Generated from the `MobileTokenListOut` OpenAPI schema.
+class MobileTokenListOut {
+  const MobileTokenListOut({
+    required this.items,
+  });
+
+  final List<MobileTokenSummaryOut> items;
+
+  factory MobileTokenListOut.fromJson(Map<String, dynamic> json) => MobileTokenListOut(
+        items: (json['items'] as List<dynamic>).map((e) => MobileTokenSummaryOut.fromJson(e as Map<String, dynamic>)).toList(),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+      };
+}
+
+/// Generated from the `MobileTokenSummaryOut` OpenAPI schema.
+class MobileTokenSummaryOut {
+  const MobileTokenSummaryOut({
+    required this.id,
+    required this.createdAt,
+    required this.expiresAt,
+    this.lastUsedAt,
+    this.isCurrent,
+  });
+
+  final int id;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+  final DateTime? lastUsedAt;
+  final bool? isCurrent;
+
+  factory MobileTokenSummaryOut.fromJson(Map<String, dynamic> json) => MobileTokenSummaryOut(
+        id: json['id'] as int,
+        createdAt: DateTime.parse(json['created_at'] as String),
+        expiresAt: DateTime.parse(json['expires_at'] as String),
+        lastUsedAt: json['last_used_at'] == null ? null : DateTime.parse(json['last_used_at'] as String),
+        isCurrent: json['is_current'] == null ? null : json['is_current'] as bool,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'created_at': createdAt.toIso8601String(),
+        'expires_at': expiresAt.toIso8601String(),
+        if (lastUsedAt != null) 'last_used_at': lastUsedAt?.toIso8601String(),
+        if (isCurrent != null) 'is_current': isCurrent,
+      };
+}
+
 /// Generated from the `SessionOut` OpenAPI schema.
 class SessionOut {
   const SessionOut({
