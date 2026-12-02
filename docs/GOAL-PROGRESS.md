@@ -1986,3 +1986,19 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   returned the expected 401 without a session. Staging has no opportunity
   notices, so runtime improvement is established by the isolated fixture,
   not by live inbox records. No staging data was changed.
+
+### 83. Recheck the API suite and record the staging filesystem blocker
+
+- Re-ran the complete Django API suite from the current review branch: all
+  367 tests passed, with 12 skips. The skips are the existing PostgreSQL
+  locking and opt-in performance cases. Django's system check passed; its only
+  warning was the absent local `staticfiles/` directory. The focused listings
+  suite also passed (137 tests, 11 skips).
+- The owner requested expansion after increasing the CT disk. The execution
+  environment still reports `/` as 10.7 GiB with 1.4 GiB available, mounted
+  read-only. Although `findmnt` names the root logical volume, `/dev/mapper`
+  and the block device are not exposed here, so neither `resize2fs` nor a
+  volume expansion can be safely run from this sandbox. No filesystem, app
+  data, or backups were changed. The CT volume/filesystem expansion remains an
+  operational task for the Proxmox host (or a writable CT administration
+  session).
