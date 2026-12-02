@@ -590,3 +590,11 @@ from CI; verify trusted-proxy attribution only with the actual configured
 staging proxy network, which must not be guessed. Native session design remains
 the dependency for mobile favorites, messaging, opportunities and barter; the
 client must use an OS-backed credential store rather than plain preferences.
+The current candidate is `flutter_secure_storage` 11.2.0: its [package
+documentation](https://pub.dev/packages/flutter_secure_storage) lists Android
+and iOS secure storage, while its web implementation requires HTTPS.
+Treat Flutter web as a separate token-persistence threat model; do not assume
+that browser storage is equivalent to a device keychain. It is not yet added
+because Flutter/Dart is absent here, so its dependency lock and platform builds
+cannot be resolved or verified. Recheck its version and requirements when the
+SDK is available.
