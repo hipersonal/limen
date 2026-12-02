@@ -1,13 +1,15 @@
 import io
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from threading import Barrier
 from time import perf_counter
 from unittest import skipUnless
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db import connection
+from django.db import close_old_connections, connection
 from django.test import Client, TestCase, TransactionTestCase, override_settings, tag
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
@@ -2906,6 +2908,51 @@ class OpportunityMatchingTests(TestCase):
                 recipient=self.supplier, need=self.need
             ).exists()
         )
+
+
+@override_settings(LIMEN_OPPORTUNITY_CAPACITIES_PER_DAY=1)
+@skipUnless(
+    connection.vendor == "postgresql",
+    "row-lock concurrency is PostgreSQL-specific",
+)
+class OpportunityCapacityConcurrencyTests(TransactionTestCase):
+    def test_parallel_capacity_creates_cannot_exceed_member_quota(self):
+        owner = User.objects.create_user("parallel-capacity", "parallel@example.test")
+        authenticated = Client()
+        force_sign_in(authenticated, owner)
+        session_key = authenticated.cookies["sessionid"].value
+        barrier = Barrier(2)
+        payload = {
+            "title": "Carpintería disponible",
+            "kind": "services",
+            "category": "services",
+            "is_active": False,
+        }
+
+        def create_capacity(title):
+            close_old_connections()
+            try:
+                client = Client()
+                client.cookies["sessionid"] = session_key
+                barrier.wait(timeout=5)
+                return client.post(
+                    "/api/market/capacities",
+                    data=json.dumps({**payload, "title": title}),
+                    content_type="application/json",
+                ).status_code
+            finally:
+                close_old_connections()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            statuses = list(
+                pool.map(
+                    create_capacity,
+                    ("Oferta simultánea A", "Oferta simultánea B"),
+                )
+            )
+
+        self.assertCountEqual(statuses, [201, 429])
+        self.assertEqual(MemberCapacity.objects.filter(owner=owner).count(), 1)
 
 
 class BarterTransactionTests(TestCase):

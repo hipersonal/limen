@@ -29,6 +29,8 @@ matching behavior.
   limit (`LIMEN_OPPORTUNITY_CAPACITIES_PER_DAY`, default 10), matching the
   existing need-creation protection against unbounded matching fan-out. Set it
   to 0 to disable capacity creation.
+- PostgreSQL CI now has a concurrency regression test ensuring simultaneous
+  capacity requests cannot exceed the per-member daily limit.
 - In an existing Messages thread, members can send a general message without
   linking it to a listing or barter. The composer labels the context selector
   and offers an explicit “General conversation (no listing or barter)” option.
