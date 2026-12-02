@@ -235,6 +235,109 @@
         ]
       }
     },
+    "/api/auth/me/map-origin/{city}": {
+      "get": {
+        "operationId": "accounts_api_get_map_origin",
+        "summary": "Get Map Origin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "city",
+            "schema": {
+              "title": "City",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapOriginOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "accounts_api_save_map_origin",
+        "summary": "Save Map Origin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "city",
+            "schema": {
+              "title": "City",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapOriginPoint"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/dashboard": {
+      "get": {
+        "operationId": "accounts_api_dashboard",
+        "summary": "Dashboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "MfaSuperuserAuth": []
+          }
+        ]
+      }
+    },
     "/api/users": {
       "get": {
         "operationId": "accounts_api_list_users",
@@ -840,6 +943,206 @@
         ]
       }
     },
+    "/api/listings/{listing_id}/edit": {
+      "get": {
+        "operationId": "listings_api_get_owned_listing",
+        "summary": "Get Owned Listing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "schema": {
+              "title": "Listing Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "listings"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "listings_api_edit_listing",
+        "summary": "Edit Listing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "schema": {
+              "title": "Listing Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "listings"
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "title": "MultiPartBodyParams",
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "title": "Title",
+                    "type": "string"
+                  },
+                  "category": {
+                    "title": "Category",
+                    "type": "string"
+                  },
+                  "tags": {
+                    "default": [],
+                    "items": {
+                      "type": "string"
+                    },
+                    "title": "Tags",
+                    "type": "array"
+                  },
+                  "mode": {
+                    "title": "Mode",
+                    "type": "string"
+                  },
+                  "price": {
+                    "default": "",
+                    "title": "Price",
+                    "type": "string"
+                  },
+                  "description": {
+                    "default": "",
+                    "title": "Description",
+                    "type": "string"
+                  },
+                  "availability": {
+                    "title": "Availability",
+                    "type": "string"
+                  },
+                  "pickup": {
+                    "default": "",
+                    "title": "Pickup",
+                    "type": "string"
+                  },
+                  "city": {
+                    "default": "",
+                    "title": "City",
+                    "type": "string"
+                  },
+                  "lng": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Lng"
+                  },
+                  "lat": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Lat"
+                  },
+                  "photo_order": {
+                    "title": "Photo Order",
+                    "type": "string"
+                  },
+                  "photos": {
+                    "items": {
+                      "format": "binary",
+                      "type": "string"
+                    },
+                    "title": "Photos",
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "title",
+                  "category",
+                  "mode",
+                  "availability",
+                  "photo_order"
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/listings/{listing_id}": {
       "get": {
         "operationId": "listings_api_get_listing",
@@ -921,6 +1224,73 @@
         ]
       }
     },
+    "/api/listings/{listing_id}/location": {
+      "patch": {
+        "operationId": "listings_api_update_listing_location",
+        "summary": "Update Listing Location",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "schema": {
+              "title": "Listing Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "listings"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListingLocationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
     "/api/listings/{listing_id}/images/{image_id}": {
       "get": {
         "operationId": "listings_api_get_listing_image",
@@ -959,6 +1329,538 @@
         },
         "tags": [
           "listings"
+        ]
+      }
+    },
+    "/api/listings/{listing_id}/owned-images/{image_id}": {
+      "get": {
+        "operationId": "listings_api_get_owned_listing_image",
+        "summary": "Get Owned Listing Image",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "schema": {
+              "title": "Listing Id",
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "image_id",
+            "schema": {
+              "title": "Image Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "listings"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/listings": {
+      "get": {
+        "operationId": "listings_api_search_listings",
+        "summary": "Search Listings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "city",
+            "schema": {
+              "default": "",
+              "title": "City",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "default": "",
+              "title": "Category",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "query",
+            "schema": {
+              "default": "",
+              "title": "Query",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "schema": {
+              "default": "",
+              "title": "Mode",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "lat",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lat"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "lng",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lng"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "radius_km",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Radius Km"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "default": "newest",
+              "title": "Sort",
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 24,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingPageOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Search public listings with database filters and bounded page output.\n\nThe original ``GET /listings`` response remains unchanged for older and\ngenerated clients. Radius calculations use the public approximate point.",
+        "tags": [
+          "market"
+        ]
+      }
+    },
+    "/api/market/sellers/{seller}": {
+      "get": {
+        "operationId": "listings_api_seller_profile",
+        "summary": "Seller Profile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "seller",
+            "schema": {
+              "title": "Seller",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ]
+      }
+    },
+    "/api/market/my-listings": {
+      "get": {
+        "operationId": "listings_api_my_listings",
+        "summary": "My Listings",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ListingOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/favorites": {
+      "get": {
+        "operationId": "listings_api_favorites",
+        "summary": "Favorites",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ListingOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/favorites/{listing_id}": {
+      "get": {
+        "operationId": "listings_api_favorite_state",
+        "summary": "Favorite State",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "schema": {
+              "title": "Listing Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteStateOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "listings_api_save_favorite",
+        "summary": "Save Favorite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "schema": {
+              "title": "Listing Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteStateOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "listings_api_delete_favorite",
+        "summary": "Delete Favorite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "schema": {
+              "title": "Listing Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteStateOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/messages": {
+      "get": {
+        "operationId": "listings_api_messages",
+        "summary": "Messages",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MessageOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/messages/{listing_id}": {
+      "post": {
+        "operationId": "listings_api_send_message",
+        "summary": "Send Message",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "listing_id",
+            "schema": {
+              "title": "Listing Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          }
         ]
       }
     },
@@ -1606,55 +2508,22 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "status"
         ],
         "title": "LoginOut",
-        "type": "object"
-      },
-      "ErrorOut": {
-        "properties": {
-          "detail": {
-            "title": "Detail",
-            "type": "string"
-          }
-        },
-        "required": [
-          "detail"
-        ],
-        "title": "ErrorOut",
-        "type": "object"
-      },
-      "LoginIn": {
-        "properties": {
-          "identifier": {
-            "title": "Identifier",
-            "type": "string"
-          },
-          "password": {
-            "title": "Password",
-            "type": "string"
-          }
-        },
-        "required": [
-          "identifier",
-          "password"
-        ],
-        "title": "LoginIn",
-        "type": "object"
-      },
-      "SessionOut": {
-        "properties": {
-          "user": {
-            "$ref": "#/components/schemas/UserOut"
-          }
-        },
-        "required": [
-          "user"
-        ],
-        "title": "SessionOut",
         "type": "object"
       },
       "UserOut": {
@@ -1701,6 +2570,49 @@
         "title": "UserOut",
         "type": "object"
       },
+      "ErrorOut": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorOut",
+        "type": "object"
+      },
+      "LoginIn": {
+        "properties": {
+          "identifier": {
+            "title": "Identifier",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "identifier",
+          "password"
+        ],
+        "title": "LoginIn",
+        "type": "object"
+      },
+      "SessionOut": {
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserOut"
+          }
+        },
+        "required": [
+          "user"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
       "TotpVerifyIn": {
         "properties": {
           "code": {
@@ -1735,6 +2647,107 @@
           "qr_svg"
         ],
         "title": "TotpSetupOut",
+        "type": "object"
+      },
+      "MapOriginOut": {
+        "properties": {
+          "point": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MapOriginPoint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "point"
+        ],
+        "title": "MapOriginOut",
+        "type": "object"
+      },
+      "MapOriginPoint": {
+        "properties": {
+          "lng": {
+            "maximum": 180,
+            "minimum": -180,
+            "title": "Lng",
+            "type": "number"
+          },
+          "lat": {
+            "maximum": 85.051129,
+            "minimum": -85.051129,
+            "title": "Lat",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lng",
+          "lat"
+        ],
+        "title": "MapOriginPoint",
+        "type": "object"
+      },
+      "DashboardListingOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "created_at"
+        ],
+        "title": "DashboardListingOut",
+        "type": "object"
+      },
+      "DashboardOut": {
+        "properties": {
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          },
+          "listings": {
+            "title": "Listings",
+            "type": "integer"
+          },
+          "services": {
+            "title": "Services",
+            "type": "integer"
+          },
+          "invitations": {
+            "title": "Invitations",
+            "type": "integer"
+          },
+          "recent_listings": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardListingOut"
+            },
+            "title": "Recent Listings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "users",
+          "listings",
+          "services",
+          "invitations",
+          "recent_listings"
+        ],
+        "title": "DashboardOut",
         "type": "object"
       },
       "UserListOut": {
@@ -2155,9 +3168,28 @@
             ],
             "title": "Lat"
           },
+          "location_radius_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Radius M"
+          },
           "author": {
             "title": "Author",
             "type": "string"
+          },
+          "author_id": {
+            "title": "Author Id",
+            "type": "integer"
+          },
+          "is_published": {
+            "title": "Is Published",
+            "type": "boolean"
           },
           "images": {
             "items": {
@@ -2186,6 +3218,8 @@
           "lng",
           "lat",
           "author",
+          "author_id",
+          "is_published",
           "images",
           "created_at"
         ],
@@ -2269,6 +3303,288 @@
           "availability"
         ],
         "title": "ListingIn",
+        "type": "object"
+      },
+      "ListingEditIn": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "tags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "price": {
+            "default": "",
+            "title": "Price",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "availability": {
+            "title": "Availability",
+            "type": "string"
+          },
+          "pickup": {
+            "default": "",
+            "title": "Pickup",
+            "type": "string"
+          },
+          "city": {
+            "default": "",
+            "title": "City",
+            "type": "string"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "photo_order": {
+            "title": "Photo Order",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "category",
+          "mode",
+          "availability",
+          "photo_order"
+        ],
+        "title": "ListingEditIn",
+        "type": "object"
+      },
+      "ListingLocationIn": {
+        "properties": {
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          }
+        },
+        "required": [
+          "city",
+          "lng",
+          "lat"
+        ],
+        "title": "ListingLocationIn",
+        "type": "object"
+      },
+      "ListingPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ListingOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "next_offset"
+        ],
+        "title": "ListingPageOut",
+        "type": "object"
+      },
+      "SellerOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "listings": {
+            "items": {
+              "$ref": "#/components/schemas/ListingOut"
+            },
+            "title": "Listings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "listings"
+        ],
+        "title": "SellerOut",
+        "type": "object"
+      },
+      "FavoriteStateOut": {
+        "properties": {
+          "saved": {
+            "title": "Saved",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "saved"
+        ],
+        "title": "FavoriteStateOut",
+        "type": "object"
+      },
+      "MessageOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "listing_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listing Id"
+          },
+          "listing_title": {
+            "title": "Listing Title",
+            "type": "string"
+          },
+          "sender_id": {
+            "title": "Sender Id",
+            "type": "integer"
+          },
+          "sender": {
+            "title": "Sender",
+            "type": "string"
+          },
+          "recipient": {
+            "title": "Recipient",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "listing_id",
+          "listing_title",
+          "sender_id",
+          "sender",
+          "recipient",
+          "body",
+          "created_at"
+        ],
+        "title": "MessageOut",
+        "type": "object"
+      },
+      "MessageIn": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "reply_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply To"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "MessageIn",
         "type": "object"
       },
       "BrandColorsOut": {

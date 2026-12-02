@@ -8,10 +8,8 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@workspace/ui/components/toggle-group"
-import {
-  ListingPagination,
-  useListingPagination,
-} from "@/components/listing-pagination"
+import { ListingPagination } from "@/components/listing-pagination"
+import { useListingPagination } from "@/hooks/use-listing-pagination"
 import { ListingCard } from "@/components/listing-card"
 import { listingText, type ListingConfig } from "@/data/listings"
 import { useI18n } from "@/i18n"

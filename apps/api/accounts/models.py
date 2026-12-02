@@ -1,7 +1,6 @@
 import uuid
 
 from django.conf import settings
-from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils import timezone
@@ -27,8 +26,13 @@ class MapSearchOrigin(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["user", "city"], name="unique_map_origin_user_city"),
+            models.UniqueConstraint(
+                fields=["user", "city"], name="unique_map_origin_user_city"
+            ),
         ]
+
+    def __str__(self):
+        return f"Search center for user {self.user_id} in {self.city}"
 
 
 class Invite(models.Model):

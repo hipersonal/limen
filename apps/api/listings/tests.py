@@ -346,6 +346,144 @@ class ReadListingTests(TestCase):
         response = self.client.get("/api/listings?category=goods")
         self.assertEqual([row["title"] for row in response.json()], ["Chair"])
 
+    def test_search_filters_text_and_returns_stable_page_metadata(self):
+        newer = Listing.objects.create(
+            owner=self.ana,
+            title="Bread basket",
+            category="goods",
+            tags=["bread", "handmade"],
+            mode="trueque",
+            availability="now",
+            city="example",
+        )
+        older = Listing.objects.create(
+            owner=self.ana,
+            title="Sourdough starter",
+            category="food",
+            description="Bread for the week",
+            mode="both",
+            price="12",
+            availability="today",
+            city="example",
+        )
+
+        first = self.client.get(
+            "/api/market/listings?city=example&query=bread&limit=1&offset=0"
+        ).json()
+        second = self.client.get(
+            "/api/market/listings?city=example&query=bread&limit=1&offset=1"
+        ).json()
+
+        self.assertEqual(first["total"], 2)
+        self.assertEqual(first["offset"], 0)
+        self.assertEqual(first["next_offset"], 1)
+        self.assertEqual([item["id"] for item in first["items"]], [older.pk])
+        self.assertEqual(second["next_offset"], None)
+        self.assertEqual([item["id"] for item in second["items"]], [newer.pk])
+
+    def test_mode_filters_include_listings_that_accept_both_modes(self):
+        barter = Listing.objects.create(
+            owner=self.ana,
+            title="Barter only",
+            category="goods",
+            mode="trueque",
+            availability="now",
+        )
+        both = Listing.objects.create(
+            owner=self.ana,
+            title="Cash or barter",
+            category="goods",
+            mode="both",
+            price="10",
+            availability="now",
+        )
+        cash = Listing.objects.create(
+            owner=self.ana,
+            title="Cash only",
+            category="goods",
+            mode="pesos",
+            price="10",
+            availability="now",
+        )
+
+        barter_results = self.client.get("/api/market/listings?mode=trueque").json()[
+            "items"
+        ]
+        cash_results = self.client.get("/api/market/listings?mode=pesos").json()[
+            "items"
+        ]
+
+        self.assertEqual({item["id"] for item in barter_results}, {barter.pk, both.pk})
+        self.assertEqual(
+            {item["id"] for item in cash_results},
+            {self.listing.pk, cash.pk, both.pk},
+        )
+
+    def test_radius_search_pages_nearest_public_areas(self):
+        near = Listing.objects.create(
+            owner=self.ana,
+            title="Near one",
+            category="food",
+            mode="pesos",
+            price="1",
+            availability="now",
+            city="example",
+            lng=-57.55,
+            lat=-38.0,
+        )
+        also_near = Listing.objects.create(
+            owner=self.ana,
+            title="Near two",
+            category="food",
+            mode="pesos",
+            price="1",
+            availability="now",
+            city="example",
+            lng=-57.55,
+            lat=-38.0,
+        )
+        far = Listing.objects.create(
+            owner=self.ana,
+            title="Outside radius",
+            category="food",
+            mode="pesos",
+            price="1",
+            availability="now",
+            city="example",
+            lng=-57.55,
+            lat=-38.03,
+        )
+        base = "/api/market/listings?city=example&lat=-38&lng=-57.55&radius_km=1&sort=nearest&limit=1"
+
+        first = self.client.get(base).json()
+        second = self.client.get(base + "&offset=1").json()
+
+        self.assertEqual(first["total"], 2)
+        self.assertEqual(first["items"][0]["id"], near.pk)
+        self.assertEqual(second["items"][0]["id"], also_near.pk)
+        self.assertEqual(second["next_offset"], None)
+        self.assertNotIn(
+            far.pk, [item["id"] for item in first["items"] + second["items"]]
+        )
+        self.assertEqual(
+            (first["items"][0]["lng"], first["items"][0]["lat"]),
+            approximate_location(near.lng, near.lat),
+        )
+
+    def test_search_rejects_incomplete_or_unbounded_filters(self):
+        self.assertEqual(
+            self.client.get("/api/market/listings?lat=-38").json(),
+            {"detail": "invalid_search_location"},
+        )
+        self.assertEqual(
+            self.client.get("/api/market/listings?lat=-38&lng=-57&radius_km=51").json(),
+            {"detail": "invalid_search_radius"},
+        )
+        self.assertEqual(
+            self.client.get("/api/market/listings?sort=nearest").json(),
+            {"detail": "location_required_for_sort"},
+        )
+
     def test_the_feed_does_not_load_photo_bytes(self):
         with self.assertNumQueries(2):
             self.client.get("/api/listings")

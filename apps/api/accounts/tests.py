@@ -20,7 +20,7 @@ from django.utils import timezone
 from listings.models import Listing
 
 from . import security
-from .models import Invite, User
+from .models import Invite, MapSearchOrigin, User
 from .testing import force_sign_in
 
 PASSWORD = "correct horse battery staple"
@@ -114,6 +114,54 @@ class AccountsTestCase(TestCase):
             }
         )
         return raw, invite
+
+
+class MapSearchOriginTests(AccountsTestCase):
+    def setUp(self):
+        super().setUp()
+        self.member = make_user("map-member@example.com", enrolled=False)
+        self.assertEqual(
+            self.password_step(self.member).json()["status"], "authenticated"
+        )
+
+    def test_a_member_can_save_and_read_their_search_center(self):
+        response = self.client.put(
+            "/api/auth/me/map-origin/example",
+            data=json.dumps({"lng": 12.5, "lat": -40.25}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(MapSearchOrigin.objects.count(), 1)
+
+        response = self.client.get("/api/auth/me/map-origin/example")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"point": {"lng": 12.5, "lat": -40.25}})
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+
+    def test_a_member_cannot_read_another_members_search_center(self):
+        MapSearchOrigin.objects.create(
+            user=self.admin, city="example", lng=12.5, lat=-40.25
+        )
+
+        response = self.client.get("/api/auth/me/map-origin/example")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"point": None})
+
+    def test_unknown_cities_and_out_of_range_points_are_rejected(self):
+        unknown_city = self.client.put(
+            "/api/auth/me/map-origin/atlantis",
+            data=json.dumps({"lng": 12.5, "lat": -40.25}),
+            content_type="application/json",
+        )
+        out_of_range = self.client.put(
+            "/api/auth/me/map-origin/example",
+            data=json.dumps({"lng": 181, "lat": -40.25}),
+            content_type="application/json",
+        )
+        self.assertEqual(unknown_city.status_code, 400)
+        self.assertEqual(unknown_city.json(), {"detail": "unknown_city"})
+        self.assertEqual(out_of_range.status_code, 422)
+        self.assertEqual(MapSearchOrigin.objects.count(), 0)
 
 
 # ---- first factor ------------------------------------------------------------

@@ -68,6 +68,31 @@ class LimenApiClient {
     return SessionOut.fromJson(response.data!);
   }
 
+  /// Get Map Origin
+  /// `GET /api/auth/me/map-origin/{city}`
+  Future<MapOriginOut> getMapOrigin({
+    required String city,
+  }) async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/auth/me/map-origin/$city');
+    return MapOriginOut.fromJson(response.data!);
+  }
+
+  /// Save Map Origin
+  /// `PUT /api/auth/me/map-origin/{city}`
+  Future<void> saveMapOrigin({
+    required String city,
+    required MapOriginPoint body,
+  }) async {
+    await _dio.put<void>('/api/auth/me/map-origin/$city', data: body.toJson());
+  }
+
+  /// Dashboard
+  /// `GET /api/dashboard`
+  Future<DashboardOut> dashboard() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/dashboard');
+    return DashboardOut.fromJson(response.data!);
+  }
+
   /// List Users
   /// `GET /api/users`
   Future<UserListOut> listUsers() async {
@@ -176,6 +201,15 @@ class LimenApiClient {
     return response.data!.map((e) => ListingOut.fromJson(e as Map<String, dynamic>)).toList();
   }
 
+  /// Get Owned Listing
+  /// `GET /api/listings/{listing_id}/edit`
+  Future<ListingOut> getOwnedListing({
+    required int listingId,
+  }) async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/listings/$listingId/edit');
+    return ListingOut.fromJson(response.data!);
+  }
+
   /// Get Listing
   /// `GET /api/listings/{listing_id}`
   Future<ListingOut> getListing({
@@ -193,6 +227,16 @@ class LimenApiClient {
     await _dio.delete<void>('/api/listings/$listingId');
   }
 
+  /// Update Listing Location
+  /// `PATCH /api/listings/{listing_id}/location`
+  Future<ListingOut> updateListingLocation({
+    required int listingId,
+    required ListingLocationIn body,
+  }) async {
+    final response = await _dio.patch<Map<String, dynamic>>('/api/listings/$listingId/location', data: body.toJson());
+    return ListingOut.fromJson(response.data!);
+  }
+
   /// Get Listing Image
   /// `GET /api/listings/{listing_id}/images/{image_id}`
   Future<void> getListingImage({
@@ -200,6 +244,117 @@ class LimenApiClient {
     required int imageId,
   }) async {
     await _dio.get<void>('/api/listings/$listingId/images/$imageId');
+  }
+
+  /// Get Owned Listing Image
+  /// `GET /api/listings/{listing_id}/owned-images/{image_id}`
+  Future<void> getOwnedListingImage({
+    required int listingId,
+    required int imageId,
+  }) async {
+    await _dio.get<void>('/api/listings/$listingId/owned-images/$imageId');
+  }
+
+  /// Search Listings
+  /// `GET /api/market/listings`
+  Future<ListingPageOut> searchListings({
+    String? city,
+    String? category,
+    String? query,
+    String? mode,
+    double? lat,
+    double? lng,
+    double? radiusKm,
+    String? sort,
+    int? limit,
+    int? offset,
+  }) async {
+    final query = <String, dynamic>{
+      'city': ?city,
+      'category': ?category,
+      'query': ?query,
+      'mode': ?mode,
+      'lat': ?lat,
+      'lng': ?lng,
+      'radius_km': ?radiusKm,
+      'sort': ?sort,
+      'limit': ?limit,
+      'offset': ?offset,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/listings', queryParameters: query);
+    return ListingPageOut.fromJson(response.data!);
+  }
+
+  /// Seller Profile
+  /// `GET /api/market/sellers/{seller}`
+  Future<SellerOut> sellerProfile({
+    required String seller,
+  }) async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/sellers/$seller');
+    return SellerOut.fromJson(response.data!);
+  }
+
+  /// My Listings
+  /// `GET /api/market/my-listings`
+  Future<List<ListingOut>> myListings({
+    int? offset,
+  }) async {
+    final query = <String, dynamic>{
+      'offset': ?offset,
+    };
+    final response = await _dio.get<List<dynamic>>('/api/market/my-listings', queryParameters: query);
+    return response.data!.map((e) => ListingOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Favorites
+  /// `GET /api/market/favorites`
+  Future<List<ListingOut>> favorites() async {
+    final response = await _dio.get<List<dynamic>>('/api/market/favorites');
+    return response.data!.map((e) => ListingOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Favorite State
+  /// `GET /api/market/favorites/{listing_id}`
+  Future<FavoriteStateOut> favoriteState({
+    required int listingId,
+  }) async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/favorites/$listingId');
+    return FavoriteStateOut.fromJson(response.data!);
+  }
+
+  /// Save Favorite
+  /// `PUT /api/market/favorites/{listing_id}`
+  Future<FavoriteStateOut> saveFavorite({
+    required int listingId,
+  }) async {
+    final response = await _dio.put<Map<String, dynamic>>('/api/market/favorites/$listingId');
+    return FavoriteStateOut.fromJson(response.data!);
+  }
+
+  /// Delete Favorite
+  /// `DELETE /api/market/favorites/{listing_id}`
+  Future<FavoriteStateOut> deleteFavorite({
+    required int listingId,
+  }) async {
+    final response = await _dio.delete<Map<String, dynamic>>('/api/market/favorites/$listingId');
+    return FavoriteStateOut.fromJson(response.data!);
+  }
+
+  /// Messages
+  /// `GET /api/market/messages`
+  Future<List<MessageOut>> messages() async {
+    final response = await _dio.get<List<dynamic>>('/api/market/messages');
+    return response.data!.map((e) => MessageOut.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Send Message
+  /// `POST /api/market/messages/{listing_id}`
+  Future<MessageOut> sendMessage({
+    required int listingId,
+    required MessageIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/messages/$listingId', data: body.toJson());
+    return MessageOut.fromJson(response.data!);
   }
 
   /// Get Server Info

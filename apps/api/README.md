@@ -60,7 +60,8 @@ Return a short snake_case code a client can switch on, not a sentence.
 
 | Endpoint under `/api` | Contract |
 | --- | --- |
-| `GET /listings` | Public published feed. Filter by `city` and `category`, and use `limit` (maximum 50) and `offset`. The web app retrieves successive pages and applies text and distance filtering in the browser. |
+| `GET /listings` | Backward-compatible public published feed. Filter by `city` and `category`, and use `limit` (maximum 50) and `offset`. Returns a bare list. |
+| `GET /market/listings` | Public search with `city`, `category`, `query`, `mode`, optional `lat`/`lng`/`radius_km`, `sort`, `limit` and `offset`. Returns `items`, `total`, and stable next-page metadata. Page size is at most 50 and radius at most 50 km. Radius matches use the same approximate grid centers exposed publicly. |
 | `GET /listings/{id}` and `GET /listings/{id}/images/{image_id}` | Public detail and versioned photos for published records. |
 | `POST /listings` | Authenticated creation with multipart fields and up to six photos. |
 | `GET /listings/{id}/edit`, `POST /listings/{id}/edit` | Owner-only edit data and update. The multipart `photo_order` is a JSON array of existing positive image IDs and negative, one-based upload positions. Updates are atomic. |
@@ -81,6 +82,15 @@ available for the owner through the private editing API, with `no-store` on
 the read paths. The map search center is a separate preference and is never
 included in public listing or seller responses. Photos are re-encoded to JPEG
 and metadata is stripped before storage.
+
+`GET /market/listings` first applies city, category, text and exchange-mode
+filters in the database. Geographic queries narrow candidates with the city
+and coordinate index, then calculate exact distance against the public grid
+center in Python so SQLite and PostgreSQL return the same privacy-preserving
+results. The response page is bounded, but a dense 50 km search can still
+require evaluating many bounding-box candidates; measure that path before
+raising radius limits or adding database-specific geo infrastructure. The web
+client has not yet migrated from its existing full-feed behavior.
 
 ## Adding an endpoint
 
@@ -140,8 +150,9 @@ a pull request whose models changed without a migration. Beyond that:
 - **Data migrations must be idempotent** and must not import the application's
   models or helpers. Use the historical models from `apps.get_model(...)`, so the
   migration keeps working after the code it was written against has changed.
-- **Work on both SQLite and PostgreSQL.** Development defaults to SQLite and
-  deployments are expected to use PostgreSQL (`DATABASE_URL`).
+- **Work on both SQLite and PostgreSQL.** Development and tests default to
+  SQLite; Psycopg is available for deployments that choose PostgreSQL
+  (`DATABASE_URL`). PostgreSQL CI coverage is still pending.
 
 ## Configuration
 

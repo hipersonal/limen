@@ -1,8 +1,7 @@
-"""
-Limen admin API — Django settings (prototype phase).
+"""Limen API settings. Development defaults to SQLite; PostgreSQL is optional.
 
-The long-lived anchor is PostgreSQL + PostGIS; dev defaults to SQLite. Set DATABASE_URL=postgis://… when the GeoDjango phase
-lands — everything else is already env-driven.
+Geographic search currently uses portable latitude/longitude columns and does
+not require GeoDjango or PostGIS.
 """
 
 import ipaddress

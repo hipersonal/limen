@@ -7,6 +7,7 @@ sends the CSRF token like any other cookie-authenticated write.
 """
 
 import json
+import math
 
 from django.db import transaction
 from django.db.models import F, Prefetch, Q
@@ -27,10 +28,12 @@ from .schemas import (
     ListingIn,
     ListingLocationIn,
     ListingOut,
+    ListingPageOut,
     MessageIn,
     MessageOut,
     SellerOut,
 )
+from .search import apply_text_filter, within_public_radius
 
 router = Router(tags=["listings"])
 market_router = Router(tags=["market"])
@@ -39,6 +42,8 @@ market_router = Router(tags=["market"])
 # nosniff make that the only thing a browser will do with it.
 IMAGE_CSP = "default-src 'none'; sandbox"
 PAGE_SIZE_MAX = 50
+SEARCH_RADIUS_MAX_KM = 50
+SEARCH_TEXT_MAX = 100
 
 
 def _image_url(image: ListingImage, published: bool) -> str:
@@ -116,6 +121,110 @@ def list_listings(
     if category:
         queryset = queryset.filter(category=category)
     return [_payload(listing) for listing in queryset[offset : offset + limit]]
+
+
+@market_router.get(
+    "/listings",
+    response={200: ListingPageOut, 400: ErrorOut},
+)
+def search_listings(
+    request,
+    city: str = Query(""),
+    category: str = Query(""),
+    query: str = Query(""),
+    mode: str = Query(""),
+    lat: float | None = Query(None),
+    lng: float | None = Query(None),
+    radius_km: float | None = Query(None),
+    sort: str = Query("newest"),
+    limit: int = Query(24, ge=1, le=PAGE_SIZE_MAX),
+    offset: int = Query(0, ge=0),
+):
+    """Search public listings with database filters and bounded page output.
+
+    The original ``GET /listings`` response remains unchanged for older and
+    generated clients. Radius calculations use the public approximate point.
+    """
+    query = query.strip()
+    if len(query) > SEARCH_TEXT_MAX:
+        return 400, {"detail": "search_text_too_long"}
+    if len(city) > 40 or len(category) > 40:
+        return 400, {"detail": "invalid_filter"}
+    if mode and mode not in {
+        Listing.Mode.PESOS,
+        Listing.Mode.TRUEQUE,
+        Listing.Mode.BOTH,
+    }:
+        return 400, {"detail": "invalid_mode"}
+    if sort not in {"newest", "oldest", "price_asc", "price_desc", "nearest"}:
+        return 400, {"detail": "invalid_sort"}
+
+    has_location = any(value is not None for value in (lat, lng, radius_km))
+    if has_location and not all(value is not None for value in (lat, lng, radius_km)):
+        return 400, {"detail": "invalid_search_location"}
+    if has_location and (
+        not math.isfinite(lat)
+        or not math.isfinite(lng)
+        or not math.isfinite(radius_km)
+        or not -180 <= lng <= 180
+        or not -90 <= lat <= 90
+    ):
+        return 400, {"detail": "invalid_search_location"}
+    if has_location and not 0.1 <= radius_km <= SEARCH_RADIUS_MAX_KM:
+        return 400, {"detail": "invalid_search_radius"}
+    if sort == "nearest" and not has_location:
+        return 400, {"detail": "location_required_for_sort"}
+
+    queryset = _visible()
+    if city:
+        queryset = queryset.filter(city=city)
+    if category:
+        queryset = queryset.filter(category=category)
+    queryset = apply_text_filter(queryset, query)
+    if mode == Listing.Mode.PESOS:
+        queryset = queryset.filter(mode__in=[Listing.Mode.PESOS, Listing.Mode.BOTH])
+    elif mode == Listing.Mode.TRUEQUE:
+        queryset = queryset.filter(mode__in=[Listing.Mode.TRUEQUE, Listing.Mode.BOTH])
+    elif mode == Listing.Mode.BOTH:
+        queryset = queryset.filter(mode=Listing.Mode.BOTH)
+
+    ordering = {
+        "newest": ("-created_at", "-pk"),
+        "oldest": ("created_at", "pk"),
+        "price_asc": (F("price").asc(nulls_last=True), "pk"),
+        "price_desc": (F("price").desc(nulls_last=True), "pk"),
+    }
+    if has_location:
+        nearby_ids, _ = within_public_radius(
+            queryset, lat=lat, lng=lng, radius_km=radius_km
+        )
+        total = len(nearby_ids)
+        if sort != "nearest":
+            nearby_ids = list(
+                queryset.filter(pk__in=nearby_ids)
+                .order_by(*ordering[sort])
+                .values_list("pk", flat=True)
+            )
+        page_ids = nearby_ids[offset : offset + limit]
+    else:
+        total = queryset.count()
+        page_ids = list(
+            queryset.order_by(*ordering[sort]).values_list("pk", flat=True)[
+                offset : offset + limit
+            ]
+        )
+
+    page = queryset.filter(pk__in=page_ids)
+    by_id = {listing.pk: listing for listing in page}
+    items = [_payload(by_id[listing_id]) for listing_id in page_ids]
+    next_offset = offset + limit if offset + limit < total else None
+    return {
+        "items": items,
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "next_offset": next_offset,
+    }
 
 
 @router.post(

@@ -40,9 +40,10 @@ before you start.
 ## What does not exist yet
 
 The web marketplace is usable for staging. Categories still come from a web
-catalog, text and distance filtering run in the client, and the Flutter app
-does not have marketplace parity. There is no structured barter proposal,
-public email sign-up, or operator moderation queue. The
+catalog. The API now offers paginated text, mode and radius search, but the web
+still downloads its full feed and filters in the client. The Flutter app does
+not have marketplace parity. There is no structured barter proposal, public
+email sign-up, or operator moderation queue. The
 [staging handover](docs/STAGING-HANDOVER-2026-12-01.md) records the current
 behavior and limits. The [product vision](docs/PRODUCT-VISION.md) records the
 longer-term concepts, including request broadcasts, community trust, karma,
@@ -57,9 +58,10 @@ Ranked by what each step unblocks.
    sessions for members and requires an authenticator-app code for operators.
    Decide how native sessions and invitation or email sign-up should work.
    *Blocks authenticated Flutter features.*
-2. **Scale the listings read side.** Add configurable categories if needed,
-   move text and geographic queries server-side, and bring Flutter feeds and
-   detail screens in step with the API.
+2. **Finish the listings read side.** Move the web map and Explorer to the
+   paginated API search, add configurable categories, and bring Flutter feeds
+   and detail screens in step with the API. Current radius search narrows
+   candidates in SQL and calculates exact public-grid distance in Python.
 3. **Token authentication and CORS.** Bearer tokens beside the operator sessions,
    and cross-origin headers for browsers. *Unblocks all three Flutter targets.*
 4. **Barter, withdrawal and media.** Let members offer one of their own

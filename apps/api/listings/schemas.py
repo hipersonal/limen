@@ -68,6 +68,14 @@ class ListingOut(Schema):
     created_at: datetime
 
 
+class ListingPageOut(Schema):
+    items: list[ListingOut]
+    total: int
+    limit: int
+    offset: int
+    next_offset: int | None
+
+
 class SellerOut(Schema):
     id: int
     name: str

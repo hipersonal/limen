@@ -15,10 +15,8 @@ import {
 import type { GeoJSONSource, ImageSource } from "maplibre-gl"
 import maplibregl from "@/lib/maplibre"
 
-import {
-  ListingPagination,
-  useListingPagination,
-} from "@/components/listing-pagination"
+import { ListingPagination } from "@/components/listing-pagination"
+import { useListingPagination } from "@/hooks/use-listing-pagination"
 import { ListingResultRow } from "@/components/listing-results"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
@@ -158,6 +156,9 @@ export function LimenMap({
     React.useState<PermissionState | null>(null)
   const [locationError, setLocationError] = React.useState(false)
   const locationRequest = React.useRef(0)
+  const invalidateLocationRequests = React.useCallback(() => {
+    locationRequest.current++
+  }, [])
   const mapLimit = nearbyMapLimit(radius)
   const areas = React.useMemo(
     () => listingAreas(nearby.slice(0, mapLimit).map(({ listing }) => listing)),
@@ -309,11 +310,7 @@ export function LimenMap({
     })
   }, [origin, radius, mapReady, heatmap])
 
-  React.useEffect(() => {
-    return () => {
-      locationRequest.current++
-    }
-  }, [city.id])
+  React.useEffect(() => invalidateLocationRequests, [city.id, invalidateLocationRequests])
 
   React.useEffect(() => {
     if (!navigator.geolocation) return
@@ -324,7 +321,6 @@ export function LimenMap({
     }
 
     if (!navigator.permissions?.query) {
-      setLocationPermission("prompt")
       return
     }
     navigator.permissions.query({ name: "geolocation" }).then(

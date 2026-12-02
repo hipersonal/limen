@@ -148,7 +148,9 @@ export function HomePage() {
   )
 
   const [floatingSearch, setFloatingSearch] = React.useState<HTMLDivElement | null>(null)
-  const [headerSearchVisible, setHeaderSearchVisible] = React.useState(false)
+  const [headerSearchOutOfView, setHeaderSearchOutOfView] =
+    React.useState(false)
+  const headerSearchVisible = Boolean(floatingSearch) && headerSearchOutOfView
 
   // Section order and per-section options come from the published layout;
   // this page still owns every piece of state those sections share.
@@ -158,17 +160,11 @@ export function HomePage() {
   const mapOnly = visibleBlocks.length === 1 && visibleBlocks[0].id === "map"
 
   React.useEffect(() => {
-    if (!floatingSearch) {
-      // The map block can be hidden or dropped from the layout. Without this
-      // reset the header search would stay stuck open from a previous
-      // composition, standing in for a bar that no longer exists.
-      setHeaderSearchVisible(false)
-      return
-    }
+    if (!floatingSearch) return
     // Once the floating search bar scrolls out of view, show its stand-in
     // in the header — and hide it again as soon as the real one is back.
     const observer = new IntersectionObserver(
-      ([entry]) => setHeaderSearchVisible(!entry.isIntersecting),
+      ([entry]) => setHeaderSearchOutOfView(!entry.isIntersecting),
       { threshold: 0 }
     )
     observer.observe(floatingSearch)

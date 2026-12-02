@@ -49,6 +49,13 @@ class Listing(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(
+                fields=["city", "category", "is_published", "-created_at"],
+                name="listing_feed_created_idx",
+            ),
+            models.Index(fields=["city", "lat", "lng"], name="listing_city_geo_idx"),
+        ]
 
     def __str__(self) -> str:
         return self.title

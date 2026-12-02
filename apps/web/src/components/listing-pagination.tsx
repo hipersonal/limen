@@ -1,30 +1,7 @@
-import { useState } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { Button } from "@workspace/ui/components/button"
 import { useI18n } from "@/i18n"
-
-export function useListingPagination<T>(
-  items: readonly T[],
-  initialSize: number
-) {
-  const [pageSize, setPageSize] = useState(initialSize)
-  const [requestedPage, setPage] = useState(1)
-  const pageCount = Math.max(1, Math.ceil(items.length / pageSize))
-  const page = Math.min(requestedPage, pageCount)
-
-  return {
-    items: items.slice((page - 1) * pageSize, page * pageSize),
-    page,
-    pageCount,
-    pageSize,
-    setPage,
-    changeSize(size: number) {
-      setPageSize(size)
-      setPage(1)
-    },
-  }
-}
 
 export function ListingPagination({
   page,

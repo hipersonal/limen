@@ -25,6 +25,10 @@ reads those before merging a release tag (see
 - The Explorer and Favorites share photos, list and card formats, in-place
   refinement, sorting and selectable pagination. Map popups support their own
   pagination and open the selected group in the Explorer.
+- A backward-compatible `GET /api/market/listings` endpoint provides typed,
+  paginated text, mode, city, category, sort and approximate-radius search.
+  Feed and geographic indexes support the first server-side query path, and
+  the generated OpenAPI snapshot and Dart client now include the endpoint.
 
 ### Changed
 
@@ -50,6 +54,8 @@ reads those before merging a release tag (see
 - Run Django migrations before serving the updated web build.
   `accounts.0002_mapsearchorigin` adds private search-center preferences, and
   `listings.0002_listingmessage_favorite` adds favorites and messages.
+  `listings.0003_listing_listing_feed_created_idx_and_more` adds feed and
+  geographic indexes for the new search endpoint.
 - Use Node 22.13+ and install dependencies with the committed lockfiles.
   Copy all Vite assets, including the MapLibre worker, with the web build.
 - To use the full-body map, publish the **Map only** preset in the layout
