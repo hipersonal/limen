@@ -127,9 +127,11 @@ void main() {
       final form = adapter.seen!.data as FormData;
       final fields = {for (final f in form.fields) f.key: f.value};
       expect(fields['title'], 'Pan');
+      expect(fields['kind'], 'goods');
       expect(fields['category'], 'food');
       expect(fields['mode'], 'pesos');
       expect(fields['availability'], 'today');
+      expect(fields['service_details'], '');
       expect(fields['city'], 'example');
       expect(form.fields.where((f) => f.key == 'tags').map((f) => f.value), [
         'bread',
@@ -140,6 +142,22 @@ void main() {
         'photo-2.jpg',
       ]);
       expect(adapter.seen!.path, '/api/listings');
+    });
+
+    test('sends service kind and arrangement details', () async {
+      final adapter = _Canned(201, {'id': 1});
+      await _repo(adapter).publish(
+        _draft().copyWith(
+          kind: ListingKind.services,
+          serviceDetails: 'At-home repairs by appointment',
+        ),
+        city: 'example',
+      );
+      final fields = {
+        for (final f in (adapter.seen!.data as FormData).fields) f.key: f.value,
+      };
+      expect(fields['kind'], 'services');
+      expect(fields['service_details'], 'At-home repairs by appointment');
     });
 
     test('401 and 403 mean there is no account to publish with', () async {

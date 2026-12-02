@@ -646,6 +646,14 @@
     "description": "publish.close"
   },
   "publishWhatTitle": "¿Qué publicás?",
+  "publishWhatGoods": "Producto",
+  "@publishWhatGoods": {
+    "description": "publish.what.goods"
+  },
+  "publishWhatServices": "Servicio",
+  "@publishWhatServices": {
+    "description": "publish.what.services"
+  },
   "@publishWhatTitle": {
     "description": "publish.what.title"
   },
@@ -850,6 +858,14 @@
     "description": "publish.where.week"
   },
   "publishWherePickup": "Retiro",
+  "publishWhereServiceDetails": "Modalidad y disponibilidad del servicio",
+  "@publishWhereServiceDetails": {
+    "description": "publish.where.serviceDetails"
+  },
+  "publishWhereServiceDetailsHint": "A domicilio · Mar a sáb · Consultar horarios",
+  "@publishWhereServiceDetailsHint": {
+    "description": "publish.where.serviceDetailsHint"
+  },
   "@publishWherePickup": {
     "description": "publish.where.pickup"
   },
@@ -982,6 +998,10 @@
     "description": "publish.error.title_too_long"
   },
   "publishErrorInvalidCategory": "Elegí una categoría.",
+  "publishErrorInvalidListingKind": "Elegí productos o servicios.",
+  "@publishErrorInvalidListingKind": {
+    "description": "publish.error.invalid_listing_kind"
+  },
   "@publishErrorInvalidCategory": {
     "description": "publish.error.invalid_category"
   },

@@ -507,6 +507,12 @@ class LEs extends L {
   String get publishWhatTitle => '¿Qué publicás?';
 
   @override
+  String get publishWhatGoods => 'Producto';
+
+  @override
+  String get publishWhatServices => 'Servicio';
+
+  @override
   String get publishWhatSubtitle =>
       'Una foto clara y un título corto alcanzan.';
 
@@ -648,6 +654,13 @@ class LEs extends L {
   String get publishWherePickup => 'Retiro';
 
   @override
+  String get publishWhereServiceDetails => 'Detalles del servicio';
+
+  @override
+  String get publishWhereServiceDetailsHint =>
+      'Disponibilidad, modalidad o experiencia';
+
+  @override
   String get publishWherePickupValue => 'Lun a sáb · 8 a 13 h';
 
   @override
@@ -748,6 +761,9 @@ class LEs extends L {
 
   @override
   String get publishErrorInvalidCategory => 'Elegí una categoría.';
+
+  @override
+  String get publishErrorInvalidListingKind => 'Elegí productos o servicios.';
 
   @override
   String get publishErrorInvalidTag => 'Una de las etiquetas no es válida.';

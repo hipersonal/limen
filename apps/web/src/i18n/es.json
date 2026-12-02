@@ -915,6 +915,7 @@
       "title_required": "Agregá un título.",
       "title_too_long": "El título es demasiado largo.",
       "invalid_category": "Elegí una categoría.",
+      "invalid_listing_kind": "Elegí productos o servicios.",
       "invalid_tag": "Una de las etiquetas no es válida.",
       "too_many_tags": "Demasiadas etiquetas.",
       "invalid_mode": "Elegí cómo lo intercambiás.",

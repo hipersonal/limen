@@ -80,6 +80,8 @@ reads those before merging a release tag (see
   goods continue to use the existing pickup note.
 - Failed sign-in, registration/invite-validation and operator TOTP attempts
   now use configurable, database-backed per-account/address rate limits.
+- The Flutter publisher now lets members choose products or services and add
+  service arrangement details, using the existing listing API fields.
 - A PostgreSQL 16 CI job applies migrations and runs the API suite, including
   a row-lock concurrency test that is skipped on SQLite.
 
@@ -124,6 +126,9 @@ reads those before merging a release tag (see
   Explorer screen, including the search, pagination and scroll state.
 - MapLibre GL 6 uses a separately emitted worker. Updated Node, TypeScript,
   token tooling and lockfiles, added Psycopg, and expanded UI/Flutter CI.
+- Listing groups on the map now show their privacy area as a soft radial fade,
+  without an outline. Numeric result markers remain the separate interaction
+  for opening the listings in that area.
 
 ### Fixed
 

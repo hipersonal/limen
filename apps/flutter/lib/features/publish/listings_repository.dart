@@ -61,6 +61,7 @@ class ListingsRepository {
         form.fields.add(MapEntry(name, value));
 
     field('title', draft.title.trim());
+    field('kind', draft.kind.name);
     field('category', draft.categorySlug ?? '');
     for (final tag in draft.tags) {
       field('tags', tag);
@@ -70,6 +71,7 @@ class ListingsRepository {
     field('description', draft.description.trim());
     field('availability', draft.availability.name);
     field('pickup', draft.pickup.trim());
+    field('service_details', draft.serviceDetails.trim());
     field('city', city);
     for (var i = 0; i < draft.photos.length; i++) {
       form.files.add(

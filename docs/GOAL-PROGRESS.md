@@ -521,6 +521,33 @@ must include an end-to-end user flow before it is called complete.
   reports expected local-development warnings for DEBUG, secret key and TLS
   flags; this is not evidence of deployment readiness.
 
+### 15. Make listing privacy areas visible on the map
+
+- Clarified the visual target: this concerns the soft area that represents a
+  listing's approximate public location, not the numeric result counters.
+- The existing radial image already fades to transparency and has no outline;
+  it was only drawn for a group after selection. The map now draws that same
+  privacy halo for nearby listing groups by default. Numeric counters remain
+  separate and continue opening the matching listings.
+- No API, stored location or privacy radius changed. The map still uses the
+  server-provided approximate coordinates and radius.
+- Verification: web TypeScript production build and ESLint pass. Vite retains
+  the known large MapLibre bundle warning. No browser visual regression test is
+  configured for this component.
+
+### 16. Add service listings to the Flutter publisher
+
+- The Flutter draft now has a goods/services kind (defaults to goods for
+  compatibility) and an optional 240-character service arrangement note.
+- The publisher selects the kind, shows the appropriate pickup or service
+  details field, previews the service note, and submits `kind` plus
+  `service_details` through the existing multipart endpoint. English and
+  Spanish copy is in the web dictionaries and Flutter localization snapshots.
+- Added a repository test for the multipart fields. Flutter/Dart is not
+  installed in this environment, so the mobile analyzer and test suite have
+  not run. API compatibility follows existing optional form fields; no
+  backend migration is needed.
+
 ## Current blockers
 
 No technical blocker prevents work. Product policy is still needed before
@@ -530,8 +557,9 @@ reversible foundations continues meanwhile.
 
 ## Next concrete objective
 
-Run the PostgreSQL CI job and concurrency test on the fork, then configure the
-actual trusted proxy CIDR in staging and verify visitor-address limiting
-end-to-end. Next measure matching on PostgreSQL before changing query strategy.
-Native session design remains the dependency for mobile favorites, messaging,
-opportunities and barter; service publication also needs mobile kind selection.
+Run Flutter formatting/analyzer/tests for the publisher when the SDK is
+available, then add a server-backed goods/services filter to the Flutter feed.
+PostgreSQL CI/concurrency and real trusted-proxy verification remain pending;
+no staging configuration may be guessed or changed. Native session design
+remains the dependency for mobile favorites, messaging, opportunities and
+barter.

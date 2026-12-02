@@ -406,7 +406,10 @@ export function LimenMap({
   React.useEffect(() => {
     const map = mapRef.current
     if (!map) return
-    const data = listingAreaFeatures(active?.areas ?? [])
+    // Draw the privacy area for every visible listing group, not only after a
+    // count marker is selected. The image fades to transparent at its edge and
+    // carries no exact pickup point or hard boundary.
+    const data = listingAreaFeatures(areas.values())
     const [[west, south], [east, north]] = boundsAround(origin, radius)
     const range: [MapPoint, MapPoint, MapPoint, MapPoint] = [
       [west, north],
@@ -564,7 +567,7 @@ export function LimenMap({
     return () => {
       map.off("style.load", onStyleLoad)
     }
-  }, [active, heatAreas, heatmap, origin, radius, mapReady])
+  }, [areas, heatAreas, heatmap, origin, radius, mapReady])
 
   React.useEffect(() => {
     const map = mapRef.current

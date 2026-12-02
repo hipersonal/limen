@@ -176,6 +176,7 @@ class PublishWizardScreen extends ConsumerWidget {
     'title_required' => l.publishErrorTitleRequired,
     'title_too_long' => l.publishErrorTitleTooLong,
     'invalid_category' => l.publishErrorInvalidCategory,
+    'invalid_listing_kind' => l.publishErrorInvalidListingKind,
     'invalid_tag' => l.publishErrorInvalidTag,
     'too_many_tags' => l.publishErrorTooManyTags,
     'invalid_mode' => l.publishErrorInvalidMode,
@@ -214,6 +215,20 @@ class _StepWhat extends ConsumerWidget {
         LimenSectionHeader(
           title: l.publishWhatTitle,
           subtitle: l.publishWhatSubtitle,
+        ),
+        LimenSegmented<ListingKind>(
+          value: draft.kind,
+          onChanged: notifier.kind,
+          options: [
+            LimenSegmentedOption(
+              value: ListingKind.goods,
+              label: l.publishWhatGoods,
+            ),
+            LimenSegmentedOption(
+              value: ListingKind.services,
+              label: l.publishWhatServices,
+            ),
+          ],
         ),
         const PublishPhotoStrip(),
         LimenField(
@@ -442,11 +457,20 @@ class _StepWhere extends ConsumerWidget {
           ],
         ),
 
-        LimenField(
-          label: l.publishWherePickup,
-          hint: l.publishWherePickupValue,
-          onChanged: notifier.pickup,
-        ),
+        if (draft.kind == ListingKind.goods)
+          LimenField(
+            label: l.publishWherePickup,
+            hint: l.publishWherePickupValue,
+            onChanged: notifier.pickup,
+          )
+        else
+          LimenField(
+            label: l.publishWhereServiceDetails,
+            hint: l.publishWhereServiceDetailsHint,
+            maxLength: PublishDraft.serviceDetailsMax,
+            maxLines: 3,
+            onChanged: notifier.serviceDetails,
+          ),
 
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -528,6 +552,16 @@ class _PreviewCard extends ConsumerWidget {
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
+                if (draft.kind == ListingKind.services &&
+                    draft.serviceDetails.trim().isNotEmpty)
+                  Text(
+                    draft.serviceDetails.trim(),
+                    style: LimenType.bodySmall.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 Wrap(
                   spacing: LimenSpacing.s2,
                   runSpacing: LimenSpacing.s1,

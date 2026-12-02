@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// already uses, plus the "both" case the wizard's step 2 offers.
 enum ExchangeMode { pesos, trueque, both }
 
+/// Listing kinds supported by the API.
+enum ListingKind { goods, services }
+
 /// When the item can be collected.
 enum Availability { now, today, week }
 
@@ -16,6 +19,7 @@ enum Availability { now, today, week }
 class PublishDraft {
   const PublishDraft({
     this.title = '',
+    this.kind = ListingKind.goods,
     this.categorySlug,
     this.tags = const {},
     this.mode = ExchangeMode.pesos,
@@ -23,10 +27,12 @@ class PublishDraft {
     this.description = '',
     this.availability = Availability.today,
     this.pickup = '',
+    this.serviceDetails = '',
     this.photos = const [],
   });
 
   final String title;
+  final ListingKind kind;
   final String? categorySlug;
   final Set<String> tags;
   final ExchangeMode mode;
@@ -34,6 +40,7 @@ class PublishDraft {
   final String description;
   final Availability availability;
   final String pickup;
+  final String serviceDetails;
 
   /// Cropped photos, JPEG or PNG bytes, in display order; the first is the
   /// cover.
@@ -45,6 +52,7 @@ class PublishDraft {
   /// Longest a title may be, matching the counter in the design (`18 / 60`).
   static const titleMax = 60;
   static const descriptionMax = 400;
+  static const serviceDetailsMax = 240;
 
   bool get acceptsTrueque =>
       mode == ExchangeMode.trueque || mode == ExchangeMode.both;
@@ -61,6 +69,7 @@ class PublishDraft {
 
   PublishDraft copyWith({
     String? title,
+    ListingKind? kind,
     String? categorySlug,
     Set<String>? tags,
     ExchangeMode? mode,
@@ -68,9 +77,11 @@ class PublishDraft {
     String? description,
     Availability? availability,
     String? pickup,
+    String? serviceDetails,
     List<Uint8List>? photos,
   }) => PublishDraft(
     title: title ?? this.title,
+    kind: kind ?? this.kind,
     categorySlug: categorySlug ?? this.categorySlug,
     tags: tags ?? this.tags,
     mode: mode ?? this.mode,
@@ -78,6 +89,7 @@ class PublishDraft {
     description: description ?? this.description,
     availability: availability ?? this.availability,
     pickup: pickup ?? this.pickup,
+    serviceDetails: serviceDetails ?? this.serviceDetails,
     photos: photos ?? this.photos,
   );
 }
@@ -87,6 +99,7 @@ class PublishDraftNotifier extends Notifier<PublishDraft> {
   PublishDraft build() => const PublishDraft();
 
   void title(String value) => state = state.copyWith(title: value);
+  void kind(ListingKind value) => state = state.copyWith(kind: value);
   void category(String slug) => state = state.copyWith(categorySlug: slug);
   void mode(ExchangeMode value) => state = state.copyWith(mode: value);
   void price(String value) => state = state.copyWith(price: value);
@@ -94,6 +107,8 @@ class PublishDraftNotifier extends Notifier<PublishDraft> {
   void availability(Availability value) =>
       state = state.copyWith(availability: value);
   void pickup(String value) => state = state.copyWith(pickup: value);
+  void serviceDetails(String value) =>
+      state = state.copyWith(serviceDetails: value);
 
   void addPhoto(Uint8List bytes) {
     if (state.photos.length >= PublishDraft.photosMax) return;

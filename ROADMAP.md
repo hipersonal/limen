@@ -33,8 +33,8 @@ before you start.
   can add free-form arrangement/schedule details to service offers, and uses a
   crop step and live preview. The
   server validates it, re-encodes the photos (dropping their GPS tags) and
-  stores them. The Flutter wizard can publish goods and photos, but it has no
-  service-kind selection or member sign-in yet.
+  stores them. The Flutter wizard can publish goods or services with photos
+  and optional arrangement details; member sign-in is still unavailable.
 - **Web marketplace**: regular members sign in with a password, browse real
   listings and seller profiles, edit their own listings, save favorites and
   send private messages. The operator dashboard reads database counts and

@@ -507,6 +507,12 @@ class LEn extends L {
   String get publishWhatTitle => 'What are you posting?';
 
   @override
+  String get publishWhatGoods => 'Product';
+
+  @override
+  String get publishWhatServices => 'Service';
+
+  @override
   String get publishWhatSubtitle =>
       'A clear photo and a short title are enough.';
 
@@ -648,6 +654,14 @@ class LEn extends L {
   String get publishWherePickup => 'Pickup';
 
   @override
+  String get publishWhereServiceDetails =>
+      'Service arrangement and availability';
+
+  @override
+  String get publishWhereServiceDetailsHint =>
+      'Availability, arrangements or qualifications';
+
+  @override
   String get publishWherePickupValue => 'Mon to Sat · 8am to 1pm';
 
   @override
@@ -749,6 +763,9 @@ class LEn extends L {
 
   @override
   String get publishErrorInvalidCategory => 'Choose a category.';
+
+  @override
+  String get publishErrorInvalidListingKind => 'Choose goods or services.';
 
   @override
   String get publishErrorInvalidTag => 'One of the tags isn\'t valid.';

@@ -915,6 +915,7 @@
       "title_required": "Add a title.",
       "title_too_long": "The title is too long.",
       "invalid_category": "Choose a category.",
+      "invalid_listing_kind": "Choose goods or services.",
       "invalid_tag": "One of the tags isn't valid.",
       "too_many_tags": "Too many tags.",
       "invalid_mode": "Choose how you're trading it.",

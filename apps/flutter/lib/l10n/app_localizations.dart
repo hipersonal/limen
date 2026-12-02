@@ -1021,6 +1021,10 @@ abstract class L {
   /// **'¿Qué publicás?'**
   String get publishWhatTitle;
 
+  String get publishWhatGoods;
+
+  String get publishWhatServices;
+
   /// publish.what.subtitle
   ///
   /// In es, this message translates to:
@@ -1273,6 +1277,10 @@ abstract class L {
   /// **'Retiro'**
   String get publishWherePickup;
 
+  String get publishWhereServiceDetails;
+
+  String get publishWhereServiceDetailsHint;
+
   /// publish.where.pickupValue
   ///
   /// In es, this message translates to:
@@ -1470,6 +1478,8 @@ abstract class L {
   /// In es, this message translates to:
   /// **'Elegí una categoría.'**
   String get publishErrorInvalidCategory;
+
+  String get publishErrorInvalidListingKind;
 
   /// publish.error.invalid_tag
   ///
