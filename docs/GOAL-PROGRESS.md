@@ -3460,3 +3460,11 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   suites, plus web typecheck, build, UI tests and lint. The workflow conclusion
   remains red on the unset `LIMEN_DENYLIST` and the previously failing,
   owner-paused Flutter analysis.
+- Repeated a process-isolated comparison using the parent revision's actual
+  processor and the deployed processor against generated transparent PNGs
+  (6000×4000 pixels). Peak RSS was 421,076 KiB before and 242,392 KiB after
+  for RGBA input (42% lower); for palette PNG it was 280,208 KiB before and
+  265,808 KiB after (5% lower). Both produced identical 1600×1067 JPEGs
+  (10,334 bytes). These synthetic single-process measurements include Python
+  and Pillow baseline memory; they demonstrate lower peak RSS for these two
+  fixtures, not a production concurrency or latency guarantee.
