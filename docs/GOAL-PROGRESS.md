@@ -45,7 +45,7 @@ production data was changed.
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map, a publishing wizard, public paginated browsing and detail. Its feed and detail now resolve all assigned category labels from the instance catalog, with slug fallback. OpenAPI exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
-| Operations and quality | Django and UI checks run in CI; migrations are checked. The latest CI run (`47022735690`) passed the API suite on Python 3.12/3.14 and PostgreSQL 16, including category-index filtering, plus web/design. The complete local SQLite API suite passes 396 tests (13 skipped). | The neutrality job needs the repository's `LIMEN_DENYLIST` variable. Flutter analysis currently reports 24 issues; Flutter work is paused by owner request. Synthetic CI timings are not real deployment latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Staging currently stores about 56.7 MB of photo blobs in a 64.1 MB SQLite database; larger/real catalogs still need monitoring. |
+| Operations and quality | CI run `47030016899` passed the 398-test API suite (14 skipped) on Python 3.12, Python 3.14 and PostgreSQL 16, plus web/design checks. Migration checks passed. | The overall CI run remains red because Neutrality requires the missing `LIMEN_DENYLIST` variable and Flutter analysis reports existing issues; Flutter work is paused by owner request. Synthetic CI timings are not staging latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Staging currently stores about 56.7 MB of photo blobs in a 64.1 MB SQLite database; larger/real catalogs still need monitoring. |
 
 ### Baseline note
 
@@ -3034,3 +3034,19 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   variable, and Flutter analysis failed on existing findings while Flutter
   work remains paused. No runtime code, staging, database or deployment
   changed.
+
+### 131. Investigate inconsistent inbox benchmark timings
+
+- Reviewing the PostgreSQL measurements in CI run `47030016899` found a
+  discrepancy: the 50-contact page over 30,000 barter transactions measured
+  101.5 ms, while the same page over 3,000 transactions measured 4,120.6 ms;
+  both reported six SQL queries. Earlier runs were 24.5 ms at 3,000 and
+  81.3 ms at 30,000. These synthetic timings are inconsistent and do not
+  establish a staging issue, but should not be presented as a reliable scaling
+  baseline without investigation.
+- Extended the opt-in PostgreSQL benchmark to print `EXPLAIN ANALYZE` and
+  buffer details for the bounded barter aggregation query, so a repeat run can
+  show whether query planning or database noise explains the outlier. This
+  changes only diagnostic test output; no production code, staging files, data or
+  services changed. Django is unavailable in the clone, so the diagnostic will
+  be verified by CI before it is treated as usable.

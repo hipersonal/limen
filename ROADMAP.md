@@ -61,12 +61,19 @@ before you start.
   internal inbox and reply privately. Needs, capacities and saved interests
   distinguish cash, barter or either, and matching respects overlap. New needs
   match compatible published goods/service listings and explicit capacities.
-  Matching has a reproducible 3,000-listing fan-out benchmark; PostgreSQL
-  results remain pending. Both opportunity-notice endpoints now accept
-  `offset`/`limit` pages of up to 100 while preserving the existing list
-  response by default. The web inbox progressively loads pages from both
-  streams and merges them chronologically. Need discussions are available in
-  the shared `/messages` inbox with
+  Matching has reproducible 3,000-record PostgreSQL benchmarks: compatible
+  need matching took 25 ms / 9 queries, capacity matching 32 ms / 8 queries,
+  and offer fan-out to 3,000 needs took 396 ms / 29 queries in CI run
+  `47030016899`. The same run measured a 50-contact message page over 30,000
+  barter transactions at 101.5 ms / 6 queries, but its 3,000-transaction
+  fixture took 4,120.6 ms / 6 queries. That reversed-size result conflicts
+  with earlier runs and needs a repeat/plan inspection before treating these
+  inbox timings as a stable baseline; a follow-up PostgreSQL run now prints the
+  aggregation plan and buffer use for diagnosis. Both opportunity-notice
+  endpoints now accept `offset`/`limit` pages of up to 100 while preserving the
+  existing list response by default. The web inbox progressively loads pages
+  from both streams and merge them chronologically. Need discussions are
+  available in the shared `/messages` inbox with
   recipient read state and unread counts; opportunity notice cards remain an
   entry point for matching and first contact. No external push channel is used.
 - **Community invitations**: members can issue a configured number of
