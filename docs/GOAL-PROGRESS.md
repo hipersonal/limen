@@ -45,7 +45,7 @@ production data was changed.
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map, a publishing wizard, public paginated browsing and detail. Its feed and detail now resolve all assigned category labels from the instance catalog, with slug fallback. OpenAPI exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
-| Operations and quality | CI run `47211736797` passed API tests on Python 3.12/3.14 and PostgreSQL 16, PostgreSQL benchmarks and web/design checks. Public staging redirects HTTP to HTTPS, returns one-year HSTS, and applies `nosniff` and frame denial to static and API responses. A read-only 2026-12-03 audit verified SQLite integrity and measured the real staging catalog/storage. | The overall CI run remains red because this instance repo has not configured the Neutrality job's `LIMEN_DENYLIST` or `LIMEN_INSTANCE=true` variable, and Flutter analysis reports pre-existing issues; Flutter work is paused by owner request. Do not bypass the Neutrality guard in source or change GitHub variables without owner authorization. `manage.py check --deploy` reports W008 because HTTPS redirect is handled at CT100, and W005/W021 because HSTS does not include subdomains or preload. Those broader HSTS policies remain off pending domain-wide operator decisions. Synthetic CI timings are not staging latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Monitor database/media growth as the catalog expands. |
+| Operations and quality | CI run `47215110253` passed API tests on Python 3.12/3.14, PostgreSQL 16 (including all benchmarks), and web/design checks. Public staging redirects HTTP to HTTPS, returns one-year HSTS, and applies `nosniff` and frame denial to static and API responses. A read-only 2026-12-03 audit verified SQLite integrity and measured the real staging catalog/storage. | The overall CI run remains red because this instance repo has not configured the Neutrality job's `LIMEN_DENYLIST` or `LIMEN_INSTANCE=true` variable, and Flutter analysis reports 24 existing issues; Flutter work is paused by owner request. Do not bypass the Neutrality guard in source or change GitHub variables without owner authorization. `manage.py check --deploy` reports W008 because HTTPS redirect is handled at CT100, and W005/W021 because HSTS does not include subdomains or preload. Those broader HSTS policies remain off pending domain-wide operator decisions. Synthetic CI timings are not staging latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Monitor database/media growth as the catalog expands. |
 
 ### Baseline note
 
@@ -4086,3 +4086,20 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   passed. No app, staging or database changes were made.
 - **Next goal step:** continue against the live gap matrix; keep the current UI
   review checkpoint intact.
+
+### 175. Verify the review branch CI after service and upload coverage
+
+- CI run `47215110253` on `a793fa554011787ea45e5750bca5b3a04fb62c34` passed
+  both Python-version API jobs, PostgreSQL 16 migrations/tests and all four
+  PostgreSQL benchmarks, plus web typecheck, build, design-token, UI-flow and
+  lint checks. This verifies the six-image boundary and repeat-service history
+  tests against PostgreSQL as well as SQLite.
+- The overall run is red for two existing gates: Neutrality has an empty
+  `LIMEN_DENYLIST`, and the paused Flutter analyzer reports 24 issues, including
+  stale API client references and malformed category-badge tests. No Flutter
+  files or GitHub settings were changed. The browser check is still unavailable
+  locally (`chromium`, Playwright and Puppeteer are absent); the admin visual
+  review checkpoint from section 170 remains open.
+- Verification/documentation only; no source, staging app, data or deployment
+  changed. **Next goal step:** continue non-UI work that does not require a
+  community policy decision while preserving the owner review checkpoint.
