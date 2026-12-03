@@ -19,8 +19,14 @@ import {
 import { Button } from "@workspace/ui/components/button"
 
 import { ListingActions } from "@/components/listing-actions"
-import { SiteFooter } from "@/components/site-footer"
-import { SiteHeader } from "@/components/site-header"
+import {
+  MemberPageContent,
+  MemberPageDescription,
+  MemberPageFrame,
+  MemberPageNotice,
+  MemberPageRetry,
+  MemberPageTitle,
+} from "@/components/member-page"
 import "@/components/listing-media.css"
 import {
   fromPublishedListing,
@@ -83,19 +89,18 @@ export function ListingDetailPage({
     if (result?.slug !== slug || result.attempt !== attempt || result.error) {
       const error = result?.slug === slug && result.attempt === attempt ? result.error : undefined
       return (
-        <>
-          <SiteHeader />
-          <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-4 p-6">
-            <p className="m-0" role={error ? "alert" : "status"}>
+        <MemberPageFrame>
+          <MemberPageContent className="max-w-3xl justify-center">
+            <MemberPageNotice kind={error ? "error" : "loading"}>
               {error ? t(`webListing.${error}Error`) : t("webListing.loading")}
-            </p>
+            </MemberPageNotice>
             {error && (
               <div className="flex flex-wrap gap-2">
                 {error !== "missing" && (
-                  <Button type="button" onClick={() => setAttempt((value) => value + 1)}>
+                  <MemberPageRetry onClick={() => setAttempt((value) => value + 1)}>
                     <RefreshCw aria-hidden="true" />
                     {t("webListing.retry")}
-                  </Button>
+                  </MemberPageRetry>
                 )}
                 <Button type="button" variant="outline" onClick={returnToOrigin}>
                   <ArrowLeft aria-hidden="true" />
@@ -114,9 +119,8 @@ export function ListingDetailPage({
                 )}
               </div>
             )}
-          </main>
-          <SiteFooter />
-        </>
+          </MemberPageContent>
+        </MemberPageFrame>
       )
     }
     return result.listing ? (
@@ -157,17 +161,15 @@ function ListingDetail({
   } = listing
 
   return (
-    <div
+    <MemberPageFrame
       id="listing-detail-page"
       data-listing={slug}
-      className="flex h-dvh flex-col overflow-hidden bg-background font-sans text-[length:var(--typography-body-medium-size)] leading-[var(--typography-body-medium-line-height)] tracking-[var(--typography-body-medium-tracking)] text-foreground antialiased"
+      viewport
     >
       {/* the listing's title is the page's subject, so the brand is not this page's h1. */}
-      <SiteHeader pageOwnsHeading />
-
-      <main
+      <MemberPageContent
         id="listing-detail-main"
-        className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col p-3 sm:p-5"
+        className="min-h-0 p-3 sm:p-5 md:py-5"
       >
         <Card
           id="listing-detail-card"
@@ -212,15 +214,12 @@ function ListingDetail({
                   <X aria-hidden="true" />
                 </Button>
               </div>
-              <h1
+              <MemberPageTitle
                 id="listing-detail-title"
-                className="m-0 font-heading text-xl leading-tight font-bold sm:text-2xl"
-              >
-                {title}
-              </h1>
-              <p
+              >{title}</MemberPageTitle>
+              <MemberPageDescription
                 id="listing-detail-author"
-                className="m-0 text-xs leading-tight font-semibold text-primary"
+                className="text-sm font-semibold text-primary"
               >
                 {listing.published ? (
                   <Link
@@ -233,7 +232,7 @@ function ListingDetail({
                 ) : (
                   t("listing.postedBy", { name: author })
                 )}
-              </p>
+              </MemberPageDescription>
               <ListingCategoryBadges
                 slugs={listing.published?.categories ?? [listing.category]}
                 catalog={categoryCatalog.categories}
@@ -287,9 +286,7 @@ function ListingDetail({
             </CardFooter>
           </div>
         </Card>
-      </main>
-
-      <SiteFooter />
-    </div>
+      </MemberPageContent>
+    </MemberPageFrame>
   )
 }

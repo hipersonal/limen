@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Grid2X2, Images, List, Map as MapIcon, Search } from "lucide-react"
+import { Grid2X2, Images, List, Map as MapIcon, RefreshCw, Search } from "lucide-react"
 import { ListingDetailLink } from "@/components/listing-detail-link"
 import { ListingCategoryBadges } from "@/components/categories/listing-category-badges"
 
@@ -12,6 +12,7 @@ import {
 import { ListingPagination } from "@/components/listing-pagination"
 import { useListingPagination } from "@/hooks/use-listing-pagination"
 import { ListingCard } from "@/components/listing-card"
+import { MemberPageNotice, MemberPageTitle } from "@/components/member-page"
 import {
   fromPublishedListing,
   listingText,
@@ -177,6 +178,7 @@ export function ListingResults({
   const [query, setQuery] = useState("")
   const [serverPage, setServerPage] = useState(1)
   const [serverPageSize, setServerPageSize] = useState(10)
+  const [serverRetry, setServerRetry] = useState(0)
   const [kindFilter, setKindFilter] = useState<ListingKind | "all">("all")
   const [serverResult, setServerResult] = useState<{
     key: string
@@ -280,7 +282,9 @@ export function ListingResults({
     serverPage,
     serverPageSize,
   ])
-  const serverKey = serverParams ? JSON.stringify(serverParams) : ""
+  const serverKey = serverParams
+    ? `${JSON.stringify(serverParams)}:${serverRetry}`
+    : ""
 
   useEffect(() => {
     if (!serverParams) return
@@ -365,20 +369,26 @@ export function ListingResults({
             </Button>
           )}
           {title ? (
-            <h1 className="text-sm font-semibold">{title}</h1>
+            favoriteSearch ? (
+              <MemberPageTitle className="text-xl sm:text-2xl">{title}</MemberPageTitle>
+            ) : (
+              <h1 className="text-sm font-semibold">{title}</h1>
+            )
           ) : (
             <h2 className="text-sm font-semibold">
               {t("listingResults.title")}
             </h2>
           )}
-          <span aria-live="polite" className="text-sm text-muted-foreground">
-            {t(
-              scopedToArea ? "webListing.areaListings" : "listingResults.count",
-              {
-                count: isServerPaginated ? visibleTotal : results.length,
-              }
-            )}
-          </span>
+          {!serverLoading && !serverFailed && (
+            <span aria-live="polite" className="text-sm text-muted-foreground">
+              {t(
+                scopedToArea ? "webListing.areaListings" : "listingResults.count",
+                {
+                  count: isServerPaginated ? visibleTotal : results.length,
+                }
+              )}
+            </span>
+          )}
         </div>
         <div className="relative col-span-2 row-start-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1">
           <Search
@@ -464,17 +474,27 @@ export function ListingResults({
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5"
       >
         {serverLoading ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {t("market.loading")}
-          </p>
+          <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
         ) : serverFailed ? (
-          <p role="alert" className="text-sm text-destructive">
+          <MemberPageNotice
+            kind="error"
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setServerRetry((value) => value + 1)}
+              >
+                <RefreshCw aria-hidden="true" />
+                {t("webListing.retry")}
+              </Button>
+            }
+          >
             {t("market.error")}
-          </p>
+          </MemberPageNotice>
         ) : !visibleTotal ? (
-          <p role="status" className="text-sm text-muted-foreground">
+          <MemberPageNotice kind="empty">
             {(!listings.length && emptyMessage) || t("listingResults.empty")}
-          </p>
+          </MemberPageNotice>
         ) : format === "list" ? (
           <ul className="w-full divide-y">
             {visibleResults.map((listing) => (

@@ -3732,3 +3732,26 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   missing `__str__` method on `ListingTransactionEvent`; both are corrected.
   The unrelated neutrality check cannot run because the repository variable
   `LIMEN_DENYLIST` is empty in Actions. No GitHub settings were changed.
+
+### 158. Shared visual foundation, tranche 1
+
+- Introduced reusable member-page frame, content width/spacing, heading,
+  description and loading/empty/error notice components. They use the shared
+  UI package buttons/cards and design tokens, while preserving each screen's
+  composition and Merkado header/footer.
+- Applied the foundation to Favorites, publication detail and Opportunities.
+  Favorites and detail retain their viewport layout and return behavior;
+  Opportunities keeps its existing sections and independent retry behavior.
+  Favorites now hides the result count while loading or after a failed request,
+  and its error notice has an explicit retry action.
+- Verification: web typecheck, lint, UI package tests (24 passed) and
+  production build passed; `git diff --check` passed. Build output retains the
+  existing large MapLibre chunk warning. Published the build to CT108 and
+  confirmed HTTP 200 for `/favorites`, `/listings/8`, `/opportunities`, the
+  fingerprinted JS bundle and CSS.
+- Browser inspection at 390×844 and 1366×900, light/dark themes, keyboard
+  navigation and before/after screenshots could not be performed because this
+  CT has no browser or browser automation runtime. These remain explicit QA
+  gaps; the owner should review the live first tranche before tranche 2 starts.
+- No business logic, API, database or Flutter files were changed. No migration
+  or database write was made.

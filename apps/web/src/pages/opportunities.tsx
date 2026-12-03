@@ -2,13 +2,19 @@ import * as React from "react"
 import { Link, useLocation } from "react-router-dom"
 
 import { Button } from "@workspace/ui/components/button"
+import { Card } from "@workspace/ui/components/card"
 import { Input } from "@workspace/ui/components/input"
 import { Textarea } from "@workspace/ui/components/textarea"
 
-import { SiteFooter } from "@/components/site-footer"
 import { MessageReportForm } from "@/components/message-report-form"
 import { ListingDetailLink } from "@/components/listing-detail-link"
-import { SiteHeader } from "@/components/site-header"
+import {
+  MemberPageContent,
+  MemberPageDescription,
+  MemberPageFrame,
+  MemberPageNotice,
+  MemberPageTitle,
+} from "@/components/member-page"
 import { useCities } from "@/data/cities"
 import { useCategoryCatalog } from "@/data/use-category-catalog"
 import { useI18n } from "@/i18n"
@@ -107,14 +113,26 @@ export function OpportunitiesPage() {
     setLoading(false)
   }, [loadResource, user])
 
-  const sectionFailure = (resource: Resource) => failedResources.includes(resource) ? (
-    <div className="flex flex-wrap items-center gap-2 text-sm text-destructive" role="alert">
-      <span>{t("opportunities.sectionLoadError")}</span>
-      <Button size="sm" variant="outline" onClick={() => void loadResource(resource)} disabled={loadingResources.includes(resource)}>
-        {loadingResources.includes(resource) ? t("market.loading") : t("opportunities.retrySection")}
-      </Button>
-    </div>
-  ) : null
+  const sectionFailure = (resource: Resource) =>
+    failedResources.includes(resource) ? (
+      <MemberPageNotice
+        kind="error"
+        action={
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void loadResource(resource)}
+            disabled={loadingResources.includes(resource)}
+          >
+            {loadingResources.includes(resource)
+              ? t("market.loading")
+              : t("opportunities.retrySection")}
+          </Button>
+        }
+      >
+        {t("opportunities.sectionLoadError")}
+      </MemberPageNotice>
+    ) : null
 
   const loadMoreOpportunities = React.useCallback(async () => {
     if (loadingMoreOpportunities || (nextNeedOffset === null && nextOfferOffset === null)) return
@@ -156,18 +174,19 @@ export function OpportunitiesPage() {
   ]
 
   return (
-    <div className="flex min-h-svh flex-col">
-      <SiteHeader pageOwnsHeading />
-      <main className="mx-auto w-full max-w-6xl flex-1 space-y-5 p-4 sm:p-6">
+    <MemberPageFrame>
+      <MemberPageContent>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="m-0 font-heading text-3xl font-bold">{t("opportunities.title")}</h1>
-            <p className="mb-0 text-sm text-muted-foreground">{t("opportunities.subtitle")}</p>
+            <MemberPageTitle>{t("opportunities.title")}</MemberPageTitle>
+            <MemberPageDescription>{t("opportunities.subtitle")}</MemberPageDescription>
           </div>
           <Button variant="outline" render={<Link to="/" />}>{t("nav.home")}</Button>
         </div>
 
-        {state.status === "loading" && <p role="status">{t("market.loading")}</p>}
+        {state.status === "loading" && (
+          <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
+        )}
         {state.status === "anonymous" && (
           <p><Link className="text-primary underline" to="/admin/login">{t("market.signIn")}</Link></p>
         )}
@@ -190,8 +209,12 @@ export function OpportunitiesPage() {
                 </Button>
               ))}
             </div>
-            {failed && <p role="alert" className="text-sm text-destructive">{t("market.error")}</p>}
-            {loading && <p role="status" className="text-sm text-muted-foreground">{t("market.loading")}</p>}
+            {failed && (
+              <MemberPageNotice kind="error">{t("market.error")}</MemberPageNotice>
+            )}
+            {loading && (
+              <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
+            )}
 
             <label className="flex items-start gap-2 rounded-md border bg-card p-3 text-sm">
               <input
@@ -311,7 +334,9 @@ export function OpportunitiesPage() {
             {view === "inbox" && (
               <section className="space-y-3" role="tabpanel" aria-labelledby="opportunities-tab-inbox">
                 {sectionFailure("inbox")}
-                {!loading && opportunities?.length === 0 && <p>{t("opportunities.emptyInbox")}</p>}
+                {!loading && opportunities?.length === 0 && (
+                  <MemberPageNotice kind="empty">{t("opportunities.emptyInbox")}</MemberPageNotice>
+                )}
                 {opportunities?.map((notice) => (
                   <OpportunityCard
                     key={notice.id}
@@ -346,9 +371,11 @@ export function OpportunitiesPage() {
                 <div className="space-y-3">
                   <h2 className="m-0 text-lg font-semibold">{t("opportunities.myNeeds")}</h2>
                   {sectionFailure("needs")}
-                  {!loading && needs?.length === 0 && <p>{t("opportunities.emptyNeeds")}</p>}
+                  {!loading && needs?.length === 0 && (
+                    <MemberPageNotice kind="empty">{t("opportunities.emptyNeeds")}</MemberPageNotice>
+                  )}
                   {needs?.map((need) => (
-                    <article key={need.id} className="space-y-2 rounded-md border bg-card p-4">
+                    <Card key={need.id} size="sm" role="article" className="gap-2 shadow-sm">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <h3 className="m-0 font-semibold">{need.title}</h3>
@@ -358,7 +385,7 @@ export function OpportunitiesPage() {
                       </div>
                       {need.description && <p className="mb-0 text-sm">{need.description}</p>}
                       <p className="mb-0 text-xs text-muted-foreground">{t("opportunities.expires", { date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(need.expires_at)) })}</p>
-                    </article>
+                    </Card>
                   ))}
                 </div>
                 <NeedForm
@@ -376,9 +403,11 @@ export function OpportunitiesPage() {
                 <div className="space-y-3">
                   <h2 className="m-0 text-lg font-semibold">{t("opportunities.myCapacities")}</h2>
                   {sectionFailure("capacities")}
-                  {!loading && capacities?.length === 0 && <p>{t("opportunities.emptyCapacities")}</p>}
+                  {!loading && capacities?.length === 0 && (
+                    <MemberPageNotice kind="empty">{t("opportunities.emptyCapacities")}</MemberPageNotice>
+                  )}
                   {capacities?.map((capacity) => (
-                    <article key={capacity.id} className="flex items-start justify-between gap-3 rounded-md border bg-card p-4">
+                    <Card key={capacity.id} size="sm" role="article" className="flex-row items-start justify-between gap-3 shadow-sm">
                       <div>
                         <h3 className="m-0 font-semibold">{capacity.title}</h3>
                         <p className="m-0 text-sm text-muted-foreground">{capacity.kind === "goods" ? t("opportunities.goods") : t("opportunities.services")} · {capacity.category} · {t(`opportunities.mode${capacity.mode === "pesos" ? "Pesos" : capacity.mode === "trueque" ? "Trueque" : "Both"}`)} · {capacity.city || t("opportunities.anywhereInCity")}</p>
@@ -387,7 +416,7 @@ export function OpportunitiesPage() {
                       <Button size="sm" variant="outline" onClick={() => void setMemberCapacityActive(capacity.id, !capacity.is_active).then(refresh).catch(() => setFailed(true))}>
                         {t(capacity.is_active ? "opportunities.pause" : "opportunities.activate")}
                       </Button>
-                    </article>
+                    </Card>
                   ))}
                 </div>
                 <CapacityForm
@@ -405,9 +434,11 @@ export function OpportunitiesPage() {
                 <div className="space-y-3">
                   <h2 className="m-0 text-lg font-semibold">{t("opportunities.myInterests")}</h2>
                   {sectionFailure("interests")}
-                  {!loading && interests?.length === 0 && <p>{t("opportunities.emptyInterests")}</p>}
+                  {!loading && interests?.length === 0 && (
+                    <MemberPageNotice kind="empty">{t("opportunities.emptyInterests")}</MemberPageNotice>
+                  )}
                   {interests?.map((interest) => (
-                    <article key={interest.id} className="flex items-start justify-between gap-3 rounded-md border bg-card p-4">
+                    <Card key={interest.id} size="sm" role="article" className="flex-row items-start justify-between gap-3 shadow-sm">
                       <div>
                         <h3 className="m-0 font-semibold">{(locale === "en" ? categories.find((item) => item.slug === interest.category)?.nameEn : categories.find((item) => item.slug === interest.category)?.nameEs) ?? interest.category} · {interest.kind === "goods" ? t("opportunities.goods") : t("opportunities.services")}</h3>
                         <p className="m-0 text-sm text-muted-foreground">{t(`opportunities.mode${interest.mode === "pesos" ? "Pesos" : interest.mode === "trueque" ? "Trueque" : "Both"}`)} · {interest.city || t("opportunities.anywhereInCity")} · {interest.radius_km} km{interest.tags.length ? ` · ${interest.tags.join(", ")}` : ""}</p>
@@ -420,7 +451,7 @@ export function OpportunitiesPage() {
                           {t("opportunities.removeInterest")}
                         </Button>
                       </div>
-                    </article>
+                    </Card>
                   ))}
                 </div>
                 <InterestForm
@@ -434,9 +465,8 @@ export function OpportunitiesPage() {
             )}
           </>
         )}
-      </main>
-      <SiteFooter />
-    </div>
+      </MemberPageContent>
+    </MemberPageFrame>
   )
 }
 
@@ -495,7 +525,7 @@ function InterestForm(props: {
   const selectClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="h-fit space-y-4 rounded-md border bg-card p-4">
+    <form onSubmit={(event) => void submit(event)} className="h-fit space-y-4 rounded-[var(--component-card-radius)] border border-border bg-card p-4 text-card-foreground shadow-sm">
       <h2 className="m-0 text-lg font-semibold">{t("opportunities.addInterest")}</h2>
       <p className="m-0 text-sm text-muted-foreground">{t("opportunities.interestPrivacy")}</p>
       {error && <p className="m-0 text-sm text-destructive" role="alert">{t("market.error")}</p>}
@@ -632,7 +662,7 @@ function OpportunityFields({
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="h-fit space-y-4 rounded-md border bg-card p-4">
+    <form onSubmit={(event) => void submit(event)} className="h-fit space-y-4 rounded-[var(--component-card-radius)] border border-border bg-card p-4 text-card-foreground shadow-sm">
       <h2 className="m-0 text-lg font-semibold">{submitLabel}</h2>
       {error && <p className="m-0 text-sm text-destructive" role="alert">{t("market.error")}</p>}
       <label className={labelClass}>
@@ -803,7 +833,7 @@ function OpportunityCard({
   }
 
   return (
-    <article className="space-y-3 rounded-md border bg-card p-4">
+    <article className="space-y-3 rounded-[var(--component-card-radius)] border border-border bg-card p-4 text-card-foreground shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="m-0 font-semibold">{notice.title}</h2>

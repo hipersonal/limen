@@ -10,6 +10,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom"
 import { ArrowLeft, Send } from "lucide-react"
 
 import { ListingResults } from "@/components/listing-results"
+import { MemberPageContent, MemberPageFrame, MemberPageNotice } from "@/components/member-page"
 import { ListingDetailLink } from "@/components/listing-detail-link"
 import { MessageReportForm } from "@/components/message-report-form"
 import { Button } from "@workspace/ui/components/button"
@@ -59,34 +60,34 @@ export function MarketInboxPage({ kind }: { kind: "favorites" | "messages" }) {
 
   const isFavorites = kind === "favorites"
 
-  return (
-    <div
-      className={
-        isFavorites || kind === "messages"
-          ? "flex h-dvh flex-col overflow-hidden"
-          : "flex min-h-svh flex-col"
-      }
-    >
-      <SiteHeader pageOwnsHeading />
-      <main
-        className={
-          isFavorites || kind === "messages"
-            ? "flex min-h-0 w-full flex-1 flex-col gap-2"
-            : "mx-auto w-full max-w-6xl flex-1 space-y-5 p-6"
-        }
-      >
-        {kind !== "messages" &&
-          (!isFavorites || state.status !== "authenticated") && (
-            <h1
-              className={
-                isFavorites || kind === "messages"
-                  ? "px-3 pt-3 text-sm font-semibold sm:px-5"
-                  : "font-heading text-3xl font-bold"
-              }
-            >
-              {t(`nav.${kind}`)}
-            </h1>
+  if (isFavorites) {
+    return (
+      <MemberPageFrame viewport>
+        <MemberPageContent className="min-h-0 max-w-screen-2xl gap-0 px-4 py-3 sm:px-6">
+          {state.status === "loading" && (
+            <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
           )}
+          {state.status === "anonymous" && (
+            <div className="flex flex-1 items-center justify-center">
+              <Link
+                to="/admin/login"
+                state={{ from: location }}
+                className="text-primary underline underline-offset-4"
+              >
+                {t("market.signIn")}
+              </Link>
+            </div>
+          )}
+          {state.status === "authenticated" && <Favorites key={state.user.id} />}
+        </MemberPageContent>
+      </MemberPageFrame>
+    )
+  }
+
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden bg-background font-sans text-foreground antialiased">
+      <SiteHeader pageOwnsHeading />
+      <main className="flex min-h-0 w-full flex-1 flex-col gap-2">
         {state.status === "loading" && (
           <p role="status">{t("market.loading")}</p>
         )}
@@ -99,12 +100,9 @@ export function MarketInboxPage({ kind }: { kind: "favorites" | "messages" }) {
             {t("market.signIn")}
           </Link>
         )}
-        {state.status === "authenticated" &&
-          (isFavorites ? (
-            <Favorites key={state.user.id} />
-          ) : (
-            <Inbox key={state.user.id} userId={state.user.id} />
-          ))}
+        {state.status === "authenticated" && (
+          <Inbox key={state.user.id} userId={state.user.id} />
+        )}
       </main>
       <SiteFooter />
     </div>
