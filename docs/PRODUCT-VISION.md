@@ -19,6 +19,20 @@ possibility of expanding to other territories.
 Original premise: **«El verdadero libre mercado es el popular»** ("The true
 free market is the popular one").
 
+### Usability and inclusive design
+
+Usability, ergonomics and minimalism are product-wide design requirements.
+Merkado should work for people with different levels of digital experience,
+including people who do not consider themselves technically skilled. Each
+screen should make it easy to understand where someone is, what they can do,
+what just happened and how to continue or return. Prefer everyday language,
+consistent and visible actions, decisions grouped by task, and secondary
+options revealed when they are needed. Keep interaction effort low without
+removing necessary instructions, privacy information, status feedback or ways
+to recover from errors. The [UX/UI standard](ux-ui/UX-UI-STANDARD.md) defines
+the practical interface and accessibility criteria for applying these
+principles.
+
 ## 2. Listings and geolocation
 
 Members should be able to publish:
