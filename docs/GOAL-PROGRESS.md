@@ -3224,6 +3224,16 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   badge files are unchanged from the parent of this increment. Flutter
   feature work remains paused; this increment only synchronized its generated
   API contract.
+- Added an opt-in performance fixture for 3,000 opted-in saved map origins and
+  measured the full offer fan-out, including creation of 3,000 notices. CI run
+  `47051188884` passed Python 3.12/3.14, PostgreSQL 16, and web/design checks.
+  The benchmark measured SQLite at 235.9 ms / 32 SQL queries and PostgreSQL at
+  283.0 ms / 8 queries. PostgreSQL's candidate plan used the existing city
+  index and indexed preference/block lookups; candidate selection itself took
+  about 13 ms. This does not justify adding a new index. At the time of the
+  read-only staging check there was one saved map center and no listing offer
+  notices, too little live volume to infer production-scale behavior. The
+  benchmark is test-only and was not deployed.
 - Deployed to CT108 after backing up the database, prior API files and webroot
   at `/srv/limen/backups/20261203T0622Z-community-offers/`. Migration
   `listings.0030_opportunitynotice_is_community_offer_and_more` is applied and
