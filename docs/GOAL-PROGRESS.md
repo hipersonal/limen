@@ -4008,3 +4008,9 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   200 for `/admin`, `/admin/categories` and the new JS/CSS assets; the live JS
   hash matches the local build. No API, database, member data or Flutter files
   changed.
+- CI run `47211736797` passed Web/design-system, API Python 3.12/3.14 and
+  PostgreSQL 16. The overall run remains red for the existing Neutrality
+  configuration check and the owner's paused Flutter analysis.
+- **Next checkpoint:** owner visual review of `/admin` and `/admin/categories`
+  at desktop and mobile widths. Hold further UI changes until that review; the
+  local environment has no browser for rendered screenshots or keyboard QA.
