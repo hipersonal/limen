@@ -111,39 +111,88 @@ Reciprocal ratings remain unimplemented. Verified transaction events can
 inform future Karma, but its issuance and benefits remain separate product
 decisions.
 
-## 4. Direct and reverse push
+## 4. Push: active circulation, not a second marketplace
 
-Merkado aims to actively mobilize its community, beyond waiting for a member to
-search a catalogue.
+**Owner clarification (2026-12-03): normative product direction.** The current
+Oportunidades implementation has drifted from the original push concept.
+This section supersedes conflicting UX or workflow assumptions in the roadmap,
+handover and historical progress log. Those records describe past work, not
+requirements to preserve a complex interface.
 
-### Reverse push: ask the network
+A listing waits for someone to find it; a push seeks its recipient. A direct
+push is an intentional offer to the network, delivered proactively only to
+eligible members according to their declared interests and preferences. It is
+not another searchable catalogue, nor merely an automatic notification for
+every ordinary listing. A member may reuse an existing listing when offering
+something, without being required to duplicate it or publish a listing first.
 
-A member could state a need, for example, "I need 50 tea sandwiches for
-Saturday." Merkado would identify people with related listings in a relevant
-geographic area and notify them. It could eventually include members who have
-declared relevant capabilities even if they have no active listing.
+### Member experience
 
-### Direct push: offer to the network
+- In Cuenta/Perfil, members configure what offers they are open to receiving.
+  Interests are persistent inbound filters, not a separate marketplace or
+  collection of requests to manage. Use understandable categories, geography
+  and exchange preferences where appropriate; make opting out easy.
+- A member can explicitly choose to send an offer to the network (e.g.
+  "Ofrecer a la comunidad"). The system handles audience selection; the sender
+  does not select recipients or need to understand matching internals.
+- Recipients receive relevant offers proactively in a simple in-app inbox or
+  notification surface. They can inspect, ignore/dismiss or respond; responding
+  should reuse existing private messaging where appropriate.
+- Do not require four primary submenus such as Mis intereses, Mis oportunidades,
+  Recibidos and Ofrecidos. Keep preferences in the profile, received offers in
+  one obvious surface, and sent history secondary if useful. Exact navigation
+  and wording may be refined through staging usability review.
+- Example: a member offers a washing machine to the network; only eligible
+  members whose preferences admit that offer receive it. An ordinary catalogue
+  publication alone must not silently become a direct push.
 
-A member could actively circulate an offer as well as leave it in the
-catalogue, for example, "I have a second washing machine to sell or trade."
-The offer could reach community members who are not searching at that moment
-but may be interested or know someone who is.
+### Reverse push
 
-Both mechanisms should respect notification preferences, geographic reach and
-frequency limits to avoid overwhelming people. The current in-app mechanism
-matches new needs to opted-in members' existing listings and capacities, and
-can deliver new published offers to members with private, explicit interests.
-Members can also opt into broader community offers, choose a 1–50 km reach,
-and receive new listings near map centers they saved for a city without
-creating a matching interest. Both offer paths honor member blocks and share a
-rolling daily delivery cap; matching is deterministic, deduplicated and
-synchronous in the app. Members control separate opt-ins, and notices retain
-whether an active interest, community preference or both caused the match.
-Exact member map centers remain private. Category-specific community reach,
-background delivery, external channels and semantic matching remain future
-work. Fan-out locks and rechecks preferences so a concurrent opt-out cannot
-recreate an undelivered notice after the member switches it off.
+The original vision also includes asking the network for a need (e.g. 50 tea
+sandwiches for Saturday), matching relevant providers. Preserve existing data
+and useful backend capabilities, but do not make reverse push a prerequisite
+for the direct-offer experience or expand its UX in this correction. Its final
+member-facing workflow remains subject to separate owner review.
+
+### Delivery and future monetization
+
+Matching, deduplication, geographic reach, blocks, opt-outs, frequency limits,
+privacy and authorization belong in the backend. Reuse existing tested
+mechanisms where compatible; audit automatic listing fan-out and reconcile it
+with explicit sender intent. Do not expose recipient interests or exact
+locations to senders. A future paid/promoted push may have broader reach than
+ordinary interest filters; this is a future product possibility, not permission
+to implement billing, bypass consent or weaken blocks, privacy or abuse limits.
+The precise promotional consent and delivery policy remains undecided.
+
+### Implementation mandate for Codex
+
+Treat this as an active product correction authorized by the owner, including
+the UI changes needed for this feature despite the earlier general visual
+review hold. Audit the existing Oportunidades UI, models, endpoints, matching,
+notifications and tests against this contract. Reconcile ROADMAP and UX/UI
+documentation; preserve compatible code and existing member data, using safe
+migrations or compatibility paths if needed. Do not delete records or reset
+staging. Keep unrelated features and paused Flutter work unchanged.
+
+Implement the smallest coherent end-to-end experience, using shared design
+tokens and accessible responsive components. Test explicit sending, matching
+and nonmatching recipients, opt-outs, blocks, duplicate prevention, caps,
+privacy, dismissal and response; verify ordinary publication does not trigger
+an unsolicited direct push. Preserve marketplace, messaging and barter
+regressions. Test on SQLite and PostgreSQL where available.
+
+Deploy the corrected web/API to staging (CT108) with backup and rollback
+procedure, not production. Verify the deployed flow with distinct test users,
+including one matching and one nonmatching recipient, and mobile/desktop
+rendering if browser access is available. Record actual results, limitations,
+changed routes, migrations and deployment in GOAL-PROGRESS.md. If browser
+verification is unavailable, state it explicitly and leave a concrete owner
+review checklist. Do not declare completion solely from API tests.
+
+Acceptance criterion: a first-time member can understand in everyday language
+how to receive relevant offers, send an offer to the network, and respond to
+one, without learning the internal opportunity/matching taxonomy.
 
 ## 5. Identity, trust and community
 
