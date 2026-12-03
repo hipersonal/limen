@@ -2883,7 +2883,14 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   stored token. It passed ten consecutive runs. The full SQLite API suite
   passed 395 tests, with 13 skipped; Django system checks and migration drift
   checks passed. `git diff --check` passed. Ruff and CI have not yet been run.
-- This increment is not committed or deployed yet. Next: run lint and CI on the
-  `merkado` review branch, then back up and deploy the affected API files to
-  CT108, smoke-check staging, and record the deployed hashes. The trusted-proxy
-  CIDR confirmation remains pending.
+- Ruff was not installed in the local service environment. CI run `47019674103`
+  passed API Python 3.12/3.14, PostgreSQL 16 and web/design; the known
+  Neutrality and paused Flutter jobs failed for their documented prerequisites.
+  Commit `e274a97` is on the `merkado` review branch; `origin` was not changed.
+- Deployed `accounts/api.py` and `accounts/throttling.py` to CT108 after backing
+  up the previous versions under
+  `/srv/limen/backups/20261203T023000Z-mobile-token-concurrency/`. Deployed
+  hashes match the tested clone, `limen-api` restarted successfully, and both
+  local Apache (with the Merkado host) and public `/api/server` smoke checks
+  returned HTTP 200. No migration, staging data or proxy setting changed.
+- Trusted-proxy CIDR confirmation remains pending.
