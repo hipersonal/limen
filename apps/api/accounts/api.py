@@ -579,16 +579,29 @@ def register(request, payload: RegisterIn, response: HttpResponse):
     except ValidationError as exc:
         return _registration_error(request, response, "; ".join(exc.messages))
 
+    claimed_at = timezone.now()
     with transaction.atomic():
+        claimed = Invite.objects.filter(
+            pk=invite.pk,
+            used_at__isnull=True,
+            revoked_at__isnull=True,
+            expires_at__gt=claimed_at,
+        ).update(used_at=claimed_at)
+        if not claimed:
+            current = Invite.objects.filter(pk=invite.pk).first()
+            return _registration_error(
+                request,
+                response,
+                current.status if current is not None else "invalid_token",
+            )
         user = User.objects.create_user(
             username=email,
             email=email,
             password=payload.password,
             first_name=payload.name.strip(),
         )
-        invite.used_at = timezone.now()
         invite.used_by = user
-        invite.save(update_fields=["used_at", "used_by"])
+        invite.save(update_fields=["used_by"])
 
     security.complete_password_login(request, user)
     return 200, {"status": "authenticated", "user": user}

@@ -1328,6 +1328,56 @@ class MemberInviteTests(AccountsTestCase):
         self.assertEqual(disabled.json()["detail"], "member_invites_disabled")
 
 
+@override_settings(LIMEN_REGISTRATION_FAILURES_PER_ADDRESS=100)
+@skipUnless(
+    connection.vendor == "postgresql", "row-lock concurrency is PostgreSQL-specific"
+)
+class InviteRedemptionConcurrencyTests(TransactionTestCase):
+    def setUp(self):
+        self.inviter = make_user("invite-concurrency@example.test", enrolled=False)
+        self.raw_token, token_hash = security.new_invite_token()
+        self.invite = Invite.objects.create(
+            email="",
+            token_hash=token_hash,
+            created_by=self.inviter,
+            expires_at=timezone.now() + security.INVITE_TTL,
+        )
+
+    def test_one_invite_token_cannot_register_two_accounts_concurrently(self):
+        emails = ("invite-first@example.test", "invite-second@example.test")
+        barrier = Barrier(len(emails))
+
+        def redeem(email):
+            close_old_connections()
+            try:
+                client = Client()
+                barrier.wait(timeout=5)
+                response = client.post(
+                    "/api/register",
+                    data=json.dumps(
+                        {
+                            "token": self.raw_token,
+                            "name": "Invited member",
+                            "email": email,
+                            "password": PASSWORD,
+                        }
+                    ),
+                    content_type="application/json",
+                )
+                return response.status_code
+            finally:
+                close_old_connections()
+
+        with ThreadPoolExecutor(max_workers=len(emails)) as pool:
+            statuses = list(pool.map(redeem, emails))
+
+        self.assertCountEqual(statuses, [200, 400])
+        self.assertEqual(User.objects.filter(email__in=emails).count(), 1)
+        self.invite.refresh_from_db()
+        self.assertIsNotNone(self.invite.used_at)
+        self.assertIn(self.invite.used_by.email, emails)
+
+
 # ---- registration ------------------------------------------------------------
 
 

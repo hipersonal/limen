@@ -41,6 +41,9 @@ messages as already read so they do not create false unread counts.
 - The rolling daily opportunity-notice cap now selects needs and offers from
   one chronological queue, so a steady stream of needs cannot starve opted-in
   offer notices.
+- Invite-gated registration now claims a single-use invite with a conditional
+  database update inside the account-creation transaction, preventing two
+  concurrent registrations from redeeming the same token.
 - Private need messages now expose recipient read state and have an
   idempotent, recipient-only acknowledgement endpoint. Existing messages are
   backfilled as read; the web inbox behavior is unchanged in this increment.

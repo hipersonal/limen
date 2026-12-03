@@ -96,6 +96,9 @@ already used or revoked; set `LIMEN_MEMBER_INVITES_PER_30_DAYS=0` to disable
 this feature (allowed range: 0–50). Invite relationships are recorded through
 the existing `Invite.created_by` and `Invite.used_by` fields. Links expire
 after seven days, and the instance does not send invitation email.
+Registration claims an invite with a conditional update in the same database
+transaction that creates the member, so concurrent requests cannot redeem one
+single-use token twice.
 
 **Never use ninja's `django_auth`.** It accepts any authenticated Django
 session. The classes in `accounts/auth.py` require a verified password session
