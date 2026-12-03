@@ -3943,8 +3943,10 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   SQLite, including mixed-kind ordering/pagination and participant privacy.
   Web typecheck, ESLint and production build passed; the existing large
   MapLibre chunk warning remains. The web unit suite passed all 17 tests.
-  Ruff is not installed in the local staging virtualenv, so Python style
-  verification remains pending CI. No migration was required.
+  CI run `47207815558` passed Python 3.12, Python 3.14, PostgreSQL 16 (system
+  checks, migrations, API tests and benchmarks) and Web/design-system jobs.
+  The overall run is red only for the fork's unset `LIMEN_DENYLIST` and the
+  paused Flutter analysis job. No migration was required.
 - Deployed the two API modules and root-based static build to CT108. The prior
   active API files and web index are backed up at
   `/srv/limen/backups/my-transactions-20261203/`; API and index hashes match
