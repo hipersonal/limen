@@ -4042,3 +4042,18 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - **Next goal step:** preserve the visual-review checkpoint in section 170;
   meanwhile continue independent backend work only where it does not change
   the just-deployed UI or require unstated product policy.
+
+### 172. Cover the six-photo publishing boundary
+
+- The upload path already capped each listing at six photos and rejected a
+  seventh, but its API tests did not prove that a request at the supported
+  maximum succeeds. Added an integration regression test that publishes six
+  valid photos and checks all six are returned and stored in display order.
+- Verification: the focused test passed; the full `listings` Django suite
+  passed (187 tests, 17 expected skips), and Django system checks reported no
+  issues. Ruff was unavailable in the staging virtualenv, so lint was not
+  claimed. Tests used an isolated temporary SQLite database; staging files,
+  database and application behavior were not changed, so no deployment was
+  needed.
+- **Next goal step:** continue independent backend and reliability work while
+  keeping the deployed UI checkpoint in section 170 available for owner review.

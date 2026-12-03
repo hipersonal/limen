@@ -480,6 +480,20 @@ class CreateListingTests(TestCase):
             list(listing.images.values_list("position", flat=True)), [0, 1]
         )
 
+    def test_accepts_the_maximum_number_of_photos_in_display_order(self):
+        colors = ("red", "orange", "yellow", "green", "blue", "purple")
+        response = self.post(
+            photos=[photo(color=color) for color in colors]
+        )
+
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(len(response.json()["images"]), images.MAX_IMAGES)
+        listing = Listing.objects.get()
+        self.assertEqual(
+            list(listing.images.values_list("position", flat=True)),
+            list(range(images.MAX_IMAGES)),
+        )
+
     def test_total_file_limit_rejects_multipart_before_creating_a_listing(self):
         with patch("listings.upload_limits.MAX_LISTING_FILE_BYTES", 8):
             response = self.post(photos=[photo()])
