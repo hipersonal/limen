@@ -3533,4 +3533,9 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Fork CI run 100 passed API formatting, lint, Python 3.12/3.14 tests,
   PostgreSQL 16 tests and benchmarks, and web/design checks for the preceding
   member-opportunity pagination increment. It does not verify this barter
-  change. The CI run triggered by this increment is pending.
+  change. CI run 102's PostgreSQL 16 tests/benchmarks and web/design checks
+  passed. The Python 3.12/3.14 jobs stopped at lint on an import-order issue;
+  that import was corrected, synchronized to staging and its focused test
+  passed locally. The Neutrality job still lacks the fork's `LIMEN_DENYLIST`
+  setting, while the paused Flutter analysis has pre-existing failures. A new
+  CI run for the correction awaits permission to checkpoint it to the fork.
