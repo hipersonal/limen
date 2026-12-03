@@ -20,6 +20,25 @@ def within_public_radius(queryset, *, lat: float, lng: float, radius_km: float):
     not become a side channel for the owner's saved coordinates. The box is
     expanded by one public-zone radius to account for grid snapping.
     """
+    candidates = _public_radius_candidates(
+        queryset, lat=lat, lng=lng, radius_km=radius_km
+    )
+
+    distances: dict[int, float] = {}
+    for listing_id, exact_lng, exact_lat in candidates.values_list("pk", "lng", "lat"):
+        public_lng, public_lat = approximate_location(exact_lng, exact_lat)
+        distance = _distance_km(lat, lng, public_lat, public_lng)
+        if distance <= radius_km:
+            distances[listing_id] = distance
+
+    ordered_ids = sorted(
+        distances, key=lambda listing_id: (distances[listing_id], listing_id)
+    )
+    return ordered_ids, distances
+
+
+def _public_radius_candidates(queryset, *, lat: float, lng: float, radius_km: float):
+    """Narrow rows to the indexed box that can intersect a public radius."""
     expanded_radius = radius_km + GRID_MARGIN_KM
     lat_delta = expanded_radius / 110.574
     south = max(-90, lat - lat_delta)
@@ -48,17 +67,7 @@ def within_public_radius(queryset, *, lat: float, lng: float, radius_km: float):
             else:
                 candidates = candidates.filter(lng__gte=west, lng__lte=east)
 
-    distances: dict[int, float] = {}
-    for listing_id, exact_lng, exact_lat in candidates.values_list("pk", "lng", "lat"):
-        public_lng, public_lat = approximate_location(exact_lng, exact_lat)
-        distance = _distance_km(lat, lng, public_lat, public_lng)
-        if distance <= radius_km:
-            distances[listing_id] = distance
-
-    ordered_ids = sorted(
-        distances, key=lambda listing_id: (distances[listing_id], listing_id)
-    )
-    return ordered_ids, distances
+    return candidates
 
 
 def _distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:

@@ -12,6 +12,7 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.db import close_old_connections, connection, transaction
+from django.db.models import Q
 from django.test import Client, TestCase, TransactionTestCase, override_settings, tag
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
@@ -45,6 +46,7 @@ from .models import (
     OpportunityPreference,
 )
 from .privacy import ZONE_RADIUS_METERS, approximate_location
+from .search import _public_radius_candidates
 
 User = get_user_model()
 
@@ -1145,6 +1147,24 @@ class ListingSearchScaleTests(TestCase):
             for column in range(60)
         ]
         Listing.objects.bulk_create(listings, batch_size=500)
+        Listing.objects.bulk_create(
+            [
+                Listing(
+                    owner=owner,
+                    title=f"Far listing {index}",
+                    category="pets",
+                    kind=Listing.Kind.GOODS,
+                    mode=Listing.Mode.PESOS,
+                    price="100",
+                    availability=Listing.Availability.NOW,
+                    city="example",
+                    lng=-57.55,
+                    lat=-37.0 + index * 0.000001,
+                )
+                for index in range(27_000)
+            ],
+            batch_size=1_000,
+        )
         category_id = ListingCategory.objects.get(slug="pets").pk
         ListingCategoryAssignment.objects.bulk_create(
             ListingCategoryAssignment(listing_id=listing_id, category_id=category_id)
@@ -1168,9 +1188,32 @@ class ListingSearchScaleTests(TestCase):
         self.assertEqual(len(page["items"]), 24)
         self.assertEqual(page["next_offset"], 24)
         self.assertLessEqual(len(queries), 5, [query["sql"] for query in queries])
+        if connection.vendor == "postgresql":
+            candidate_query = (
+                Listing.objects.filter(
+                    is_published=True,
+                    owner_paused=False,
+                    city="example",
+                    kind=Listing.Kind.GOODS,
+                )
+                .filter(Q(category="pets") | Q(categories__slug="pets"))
+                .distinct()
+            )
+            candidates = _public_radius_candidates(
+                candidate_query, lat=-38, lng=-57.55, radius_km=5
+            )
+            self.assertEqual(candidates.count(), 3_000)
+            print(
+                "PLAN listing_geo_candidates\n"
+                + candidates.values_list("pk", "lng", "lat").explain(
+                    analyze=True, buffers=True
+                )
+            )
+        else:
+            print("PLAN listing_geo_candidates unavailable on SQLite")
         print(
             "PERF listing_nearest_search"
-            f" backend={connection.vendor} candidates=3000 page=24"
+            f" backend={connection.vendor} listings=30000 nearby=3000 page=24"
             f" sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
         )
 
