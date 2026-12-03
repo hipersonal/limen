@@ -29,6 +29,8 @@ messages as already read so they do not create false unread counts.
   served by the staging Apache origin now receive the same HSTS policy.
 
 ### Fixed
+- Reduced only the right-side gutter beside the message thread scrollbar; chat
+  bubble padding remains unchanged.
 - Category filters in the legacy feed, Explorer and map density endpoints now
   match indexed assignment IDs instead of joining every candidate listing to
   category rows. Primary-slug fallback and secondary-category results remain

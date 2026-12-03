@@ -3078,3 +3078,19 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   3,000 records in 616 cells and returned in 22.5–56.4 ms (23.0 ms median).
   This public measurement includes network/proxy time. The current work shows
   no need for a database-side aggregation change at these catalog sizes.
+
+### 133. Reduce the message thread's right-side scrollbar gutter
+
+- Changed only the thread scroll container's right padding from 8 px to 0 px,
+  bringing right-aligned message bubbles closer to the scrollbar. Bubble
+  interiors remain at `px-3 py-2`.
+- Web production build (TypeScript + Vite) and ESLint pass. This UI change is
+  deployed for review at `/messages`. The first local build used Vite's default
+  `/demo/` base, so asset-path verification caught it before the deployment was
+  considered complete; rebuilding with `VITE_BASE=/` produced root-based assets.
+  The public page returned HTTP 200, and its JavaScript and CSS asset hashes
+  match the staging webroot. Apache's local `/messages` route also returned
+  HTTP 200. Backup: `/srv/limen/backups/20261203T044255Z-messages-scroll-gutter/`.
+  No service restart or database change was needed. The concurrent
+  invite-registration test's isolated CI rerun passed, and the same test passed
+  again in full CI run `47033008078`.
