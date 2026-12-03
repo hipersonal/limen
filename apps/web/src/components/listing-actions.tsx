@@ -86,7 +86,7 @@ export function ListingActions({ listing }: { listing: PublishedListing }) {
   if (userId === null) {
     return (
       <Link
-        to="/admin/login"
+        to="/login"
         state={{ from: location }}
         className="text-primary underline"
       >

@@ -1,5 +1,5 @@
 import * as React from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, type To } from "react-router-dom"
 
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -24,7 +24,11 @@ import { useI18n } from "@/i18n"
  * invitees both land here (the backend treats both as a pre-auth session).
  * QR is server-rendered SVG; the secret is shown for manual entry.
  */
-export function TotpEnrollment() {
+export function TotpEnrollment({
+  returnTo,
+}: {
+  returnTo?: { to: To; state?: unknown }
+} = {}) {
   const { t } = useI18n()
   const { setUser } = useAdminAuth()
   const navigate = useNavigate()
@@ -59,7 +63,10 @@ export function TotpEnrollment() {
         { method: "POST", body: { code: value } }
       )
       setUser(user)
-      navigate("/admin", { replace: true })
+      navigate(returnTo?.to ?? "/admin", {
+        replace: true,
+        state: returnTo?.state,
+      })
     } catch (err) {
       setCode("")
       setError(

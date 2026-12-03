@@ -3840,13 +3840,22 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   accepted exchange exists. Stable listing lock order and a PostgreSQL-only
   race test prevent two accepted agreements from consuming the same one-time
   listing.
-- Verification so far: 15 barter API tests pass on in-memory SQLite;
-  `makemigrations --check --dry-run`, Web lint, root-based Web build and
-  `git diff --check` pass. The Web build retains the existing large MapLibre
-  chunk warning. PostgreSQL CI, staging backup/migration, restart and live
-  smoke checks remain pending; staging data has not been changed yet.
-- Next: push this checkpoint only to `merkado`; require the PostgreSQL test job
-  to pass before backing up and migrating the staging SQLite database.
+- Verification: 15 barter API tests pass on in-memory SQLite;
+  `makemigrations --check --dry-run`, Web lint and production build pass. CI
+  run `47196792892` passed API Python 3.12/3.14, PostgreSQL 16 (checks,
+  migrations, tests and benchmarks) and Web/design-system jobs. The overall run
+  remains red for the fork's unset `LIMEN_DENYLIST` and the owner's paused
+  Flutter job. The Web build retains the existing large MapLibre chunk warning.
+- Staging uses SQLite. Before migration, a consistent backup was saved at
+  `/srv/limen/backups/barter-reservation-20261203T203419Z/db.sqlite3`; its
+  integrity check passed. Migration `0032` is applied, `manage.py check` has
+  no issues, and `limen-api` is active. Deployed API/model/migration hashes
+  match this source. No listing rows were changed by deployment.
+- The member Messages web flow and localized conflict message are included in
+  the current static build and verified through HTTPS asset hashes in the
+  following UX-002 increment. The owner still needs to review an actual barter
+  acceptance/cancellation/completion in Messages; no browser runner is
+  available on CT108. HTTP smoke is not interaction QA.
 
 ### 164. Make plain-language usability a concrete design acceptance check
 
@@ -3861,3 +3870,25 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   privacy, status and recovery paths.
 - Documentation-only change; no app behavior, data, API, database or Flutter
   files changed. `git diff --check` passed.
+
+### 165. Separate member sign-in from operator access (UX-002)
+
+- Added `/login` for members and changed member actions and guards to use it.
+  It returns to an internal origin with query, fragment and navigation state
+  preserved, while rejecting external and operator destinations.
+- Member login distinguishes invalid credentials (401), temporary rate limit
+  (429), server failure (5xx) and other errors. Operator entry remains at
+  `/admin/login`; staff/superuser second-factor setup or verification continues
+  there, including when initiated from the member form. Added a clear route
+  back from the operator page to member sign-in.
+- Web lint and production build pass. Published only the static web build to
+  CT108 after backing up its prior index at
+  `/srv/limen/backups/member-login-final-20261203T175347/www-before/index.html`.
+  HTTPS returned 200 for `/`, `/login`, `/admin/login`, `/favorites`,
+  `/messages`, `/publish` and `/opportunities`; the index-referenced JS/CSS
+  hashes match the local build, and `/api/server` returned 200. No API,
+  database, staging user or Flutter changes were made.
+- Browser interaction, 390×844/1366×900 rendering, theme variants, keyboard
+  flow and direct verification of 401/429/503 handling remain unverified. This
+  CT has no browser runtime; an HTTP smoke check does not establish visual or
+  end-to-end acceptance. Owner review is next.

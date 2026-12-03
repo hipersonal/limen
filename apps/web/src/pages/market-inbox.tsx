@@ -69,7 +69,7 @@ export function MarketInboxPage({ kind }: { kind: "favorites" | "messages" }) {
           {state.status === "anonymous" && (
             <div className="flex flex-1 items-center justify-center">
               <Link
-                to="/admin/login"
+                to="/login"
                 state={{ from: location }}
                 className="text-primary underline underline-offset-4"
               >
@@ -91,7 +91,7 @@ export function MarketInboxPage({ kind }: { kind: "favorites" | "messages" }) {
         )}
         {state.status === "anonymous" && (
           <Link
-            to="/admin/login"
+            to="/login"
             state={{ from: location }}
             className="text-primary underline"
           >

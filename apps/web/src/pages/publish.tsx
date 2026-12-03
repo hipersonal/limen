@@ -123,8 +123,8 @@ export function PublishPage() {
   const location = useLocation()
 
   if (session.status === "anonymous") {
-    // Signing in is the admin surface's flow; it returns here afterwards.
-    return <Navigate to="/admin/login" replace state={{ from: location }} />
+    // Member sign-in returns to this route after the session is created.
+    return <Navigate to="/login" replace state={{ from: location }} />
   }
 
   return (

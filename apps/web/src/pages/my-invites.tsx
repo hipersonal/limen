@@ -29,7 +29,7 @@ export default function MyInvitesPage() {
   const location = useLocation()
 
   if (state.status === "anonymous") {
-    return <Navigate to="/admin/login" replace state={{ from: location }} />
+    return <Navigate to="/login" replace state={{ from: location }} />
   }
 
   return (

@@ -109,7 +109,7 @@ export function AccountMenu() {
             </>
           ) : (
             <DropdownMenuItem
-              render={<Link to="/admin/login" state={{ from: location }} />}
+              render={<Link to="/login" state={{ from: location }} />}
             >
               <LogIn aria-hidden="true" />
               {t("market.signIn")}

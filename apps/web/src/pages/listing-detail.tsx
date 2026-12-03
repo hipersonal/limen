@@ -110,7 +110,7 @@ export function ListingDetailPage({
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={() => navigate("/admin/login", {
+                    onClick={() => navigate("/login", {
                       state: { from: { pathname: location.pathname } },
                     })}
                   >

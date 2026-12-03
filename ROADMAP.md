@@ -55,7 +55,9 @@ before you start.
   page of 50 at both 3,000 transactions / 24.5 ms and 30,000 / 81.3 ms. These
   are synthetic figures; the database still aggregates each member's barter
   history, so larger histories need further measurement. The operator
-  dashboard reads database counts and recent listings.
+  dashboard reads database counts and recent listings. Member sign-in has its
+  own `/login` route and returns to the page that requested it; operator
+  sign-in and second-factor verification remain under `/admin/login`.
 - **Needs and capacities**: members can request goods/services, declare what
   they can provide, receive deterministic opt-in matches in a rate-limited
   internal inbox and reply privately. Needs, capacities and saved interests

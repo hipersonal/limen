@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Navigate, useLocation, useNavigate } from "react-router-dom"
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom"
 
 import { Button } from "@workspace/ui/components/button"
 import {
@@ -29,16 +29,47 @@ import { useI18n } from "@/i18n"
 
 type Step = "password" | "totp" | "enroll"
 
+interface LoginLocationState {
+  from?: { pathname?: string; search?: string; hash?: string; state?: unknown }
+  identifier?: string
+  accessStep?: "mfa_required" | "mfa_setup_required"
+}
+
+function safeReturnTo(from: LoginLocationState["from"]) {
+  if (!from || typeof from.pathname !== "string") return undefined
+  if (
+    !from.pathname.startsWith("/") ||
+    from.pathname.startsWith("//") ||
+    from.pathname.includes("\\")
+  ) {
+    return undefined
+  }
+  return {
+    to: {
+      pathname: from.pathname,
+      search: typeof from.search === "string" ? from.search : "",
+      hash: typeof from.hash === "string" ? from.hash : "",
+    },
+    state: from.state,
+  }
+}
+
 export function AdminLoginPage() {
   const { t } = useI18n()
   const { state, setUser } = useAdminAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const from = (location.state as { from?: { pathname: string } } | null)?.from
-    ?.pathname
+  const loginState = (location.state as LoginLocationState | null) ?? null
+  const from = safeReturnTo(loginState?.from)
 
-  const [step, setStep] = React.useState<Step>("password")
-  const [identifier, setIdentifier] = React.useState("")
+  const [step, setStep] = React.useState<Step>(() =>
+    loginState?.accessStep === "mfa_required"
+      ? "totp"
+      : loginState?.accessStep === "mfa_setup_required"
+        ? "enroll"
+        : "password"
+  )
+  const [identifier, setIdentifier] = React.useState(loginState?.identifier ?? "")
   const [password, setPassword] = React.useState("")
   const [code, setCode] = React.useState("")
   const [error, setError] = React.useState<string | null>(null)
@@ -47,7 +78,8 @@ export function AdminLoginPage() {
   if (state.status === "authenticated") {
     return (
       <Navigate
-        to={from ?? (state.user.is_superuser ? "/admin" : "/publish")}
+        to={from?.to ?? (state.user.is_superuser ? "/admin" : "/publish")}
+        state={from?.state}
         replace
       />
     )
@@ -65,7 +97,10 @@ export function AdminLoginPage() {
       })
       if (result.status === "authenticated") {
         setUser(result.user)
-        navigate(from ?? "/publish", { replace: true })
+        navigate(from?.to ?? "/publish", {
+          replace: true,
+          state: from?.state,
+        })
       } else {
         setStep(result.status === "mfa_required" ? "totp" : "enroll")
       }
@@ -90,8 +125,9 @@ export function AdminLoginPage() {
         body: { code: value },
       })
       setUser(user)
-      navigate(from ?? (user.is_superuser ? "/admin" : "/publish"), {
+      navigate(from?.to ?? (user.is_superuser ? "/admin" : "/publish"), {
         replace: true,
+        state: from?.state,
       })
     } catch (err) {
       setCode("")
@@ -126,6 +162,14 @@ export function AdminLoginPage() {
           </CardDescription>
         </CardHeader>
         <CardContent id="login-card-content">
+          {loginState?.accessStep && (
+            <p
+              role="status"
+              className="mb-4 rounded-md border bg-muted/50 px-3 py-2 text-sm text-muted-foreground"
+            >
+              {t("admin.login.memberOperatorStep")}
+            </p>
+          )}
           {step === "password" && (
             <form id="login-password-form" onSubmit={submitPassword}>
               <FieldGroup id="login-password-field-group">
@@ -213,7 +257,17 @@ export function AdminLoginPage() {
             </FieldGroup>
           )}
 
-          {step === "enroll" && <TotpEnrollment />}
+          {step === "enroll" && <TotpEnrollment returnTo={from} />}
+          <p className="mt-5 text-sm text-muted-foreground">
+            {t("admin.login.memberPrompt")} {" "}
+            <Link
+              to="/login"
+              state={from ? { from: { ...from.to, state: from.state } } : undefined}
+              className="font-medium text-primary underline underline-offset-4"
+            >
+              {t("admin.login.memberLink")}
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </div>

@@ -510,6 +510,26 @@
     "itemsFound": "Encontramos {name} cerca tuyo",
     "empty": "Todavía no hay nada por acá"
   },
+  "memberLogin": {
+    "title": "Ingresá a Merkado",
+    "description": "Usá el email o nombre de usuario y la contraseña de tu cuenta.",
+    "identifier": "Email o nombre de usuario",
+    "password": "Contraseña",
+    "submit": "Ingresá",
+    "submitting": "Ingresando…",
+    "invalidCredentials": "El email o nombre de usuario y la contraseña no coinciden.",
+    "rateLimited": "Por seguridad, esperá un momento antes de volver a intentar.",
+    "unavailable": "No pudimos conectarnos. Reintentá en un momento.",
+    "tryAgain": "No pudimos iniciar sesión. Revisá los datos e intentá de nuevo.",
+    "operatorPrompt": "¿Administrás Merkado?",
+    "operatorLink": "Ingresá al panel de administración",
+    "back": "Volver",
+    "backHome": "Volver a explorar",
+    "backFavorites": "Volver a Favoritos",
+    "backMessages": "Volver a Mensajes",
+    "backPublish": "Volver a Publicar",
+    "backOpportunities": "Volver a Oportunidades"
+  },
   "admin": {
     "messageReports": {
       "title": "Reportes de mensajes",
@@ -533,7 +553,10 @@
       "invalidCredentials": "Email/usuario o contraseña inválidos.",
       "invalidCode": "Ese código no coincide. Probá de nuevo.",
       "expired": "Tu ventana de ingreso expiró — empezá de nuevo.",
-      "unreachable": "No se puede conectar con el servidor. ¿Está corriendo la API?"
+      "unreachable": "No se puede conectar con el servidor. ¿Está corriendo la API?",
+      "memberOperatorStep": "Tu cuenta tiene acceso de operador. Completá el segundo factor para ingresar al panel.",
+      "memberPrompt": "¿Buscabas el acceso para miembros?",
+      "memberLink": "Ingresá a Merkado"
     },
     "register": {
       "title": "Creá tu cuenta",

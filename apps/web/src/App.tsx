@@ -12,6 +12,7 @@ import { AdminThemeRoot } from "@/lib/admin-theme"
 import { instanceRoutes } from "@/lib/instance"
 import { AdminLayout } from "@/pages/admin/layout"
 import { AdminLoginPage } from "@/pages/admin/login"
+import { MemberLoginPage } from "@/pages/member-login"
 import { AdminRegisterPage } from "@/pages/admin/register"
 import { ListingDetailPage } from "@/pages/listing-detail"
 import { HomePage } from "@/pages/home"
@@ -93,6 +94,7 @@ export function App() {
       >
         <Routes location={showListingOverCatalog ? origin : location}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<MemberLoginPage />} />
           <Route path="/listings/:slug" element={<ListingDetailPage />} />
           <Route path="/publish" element={<PublishPage />} />
           <Route path="/my-listings" element={<MyListingsPage />} />

@@ -20,6 +20,11 @@ migrate as ongoing and available; existing barter records are not backfilled.
 ## [Unreleased]
 
 ### Added
+- Added a dedicated `/login` route for members, with clear separation from the
+  operator sign-in at `/admin/login`. Member entry returns to its internal
+  origin with route state preserved and distinguishes incorrect credentials,
+  temporary attempt limits and server connection failures. Operator MFA
+  continues on the admin route.
 - Clarified the UX/UI standard as a product-wide requirement: member flows
   must work without technical knowledge, use plain language, and make the
   current task, outcome and return path easy to identify. The review checklist

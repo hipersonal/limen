@@ -77,7 +77,7 @@ export function UserNavDrawer() {
           )}
           {state.status === "anonymous" && (
             <Link
-              to="/admin/login"
+              to="/login"
               state={{ from: location }}
               onClick={() => setIsOpen(false)}
             >

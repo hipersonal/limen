@@ -277,7 +277,7 @@ export function OpportunitiesPage() {
           <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
         )}
         {state.status === "anonymous" && (
-          <p><Link className="text-primary underline" to="/admin/login">{t("market.signIn")}</Link></p>
+          <p><Link className="text-primary underline" to="/login">{t("market.signIn")}</Link></p>
         )}
         {user && (
           <>

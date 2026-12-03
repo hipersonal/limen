@@ -510,6 +510,26 @@
     "itemsFound": "We found {name} near you",
     "empty": "Nothing here just yet"
   },
+  "memberLogin": {
+    "title": "Sign in to Merkado",
+    "description": "Use your email or username and your account password.",
+    "identifier": "Email or username",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "invalidCredentials": "That email or username and password do not match.",
+    "rateLimited": "For your security, wait a moment before trying again.",
+    "unavailable": "We couldn't connect. Try again in a moment.",
+    "tryAgain": "We couldn't sign you in. Check your details and try again.",
+    "operatorPrompt": "Manage Merkado?",
+    "operatorLink": "Sign in to the admin panel",
+    "back": "Go back",
+    "backHome": "Back to Explore",
+    "backFavorites": "Back to Favorites",
+    "backMessages": "Back to Messages",
+    "backPublish": "Back to Publish",
+    "backOpportunities": "Back to Opportunities"
+  },
   "admin": {
     "messageReports": {
       "title": "Message reports",
@@ -533,7 +553,10 @@
       "invalidCredentials": "Invalid email/username or password.",
       "invalidCode": "That code didn't match. Try again.",
       "expired": "Your sign-in window expired — start again.",
-      "unreachable": "Can't reach the server. Is the API running?"
+      "unreachable": "Can't reach the server. Is the API running?",
+      "memberOperatorStep": "This account has operator access. Complete the second factor to enter the admin panel.",
+      "memberPrompt": "Looking for member sign-in?",
+      "memberLink": "Sign in to Merkado"
     },
     "register": {
       "title": "Create your account",
