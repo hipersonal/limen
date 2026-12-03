@@ -21,6 +21,9 @@ messages as already read so they do not create false unread counts.
   notices whose need is closed or expired; `--execute` is required to delete.
 - Private need and offer notice endpoints now accept `offset` and `limit` up
   to 100 while keeping the existing default list response intact.
+- The **Oportunidades** inbox now loads further need and offer notices in
+  chronological batches, deduplicates appended notices and marks a notice read
+  in place without resetting the loaded list.
 - Django production responses use a configurable one-year HSTS max age by
   default; set `DJANGO_SECURE_HSTS_SECONDS=0` to disable it. Static web assets
   served by the staging Apache origin now receive the same HSTS policy.

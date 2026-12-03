@@ -62,9 +62,9 @@ before you start.
   Matching has a reproducible 3,000-listing fan-out benchmark; PostgreSQL
   results remain pending. Both opportunity-notice endpoints now accept
   `offset`/`limit` pages of up to 100 while preserving the existing list
-  response by default. The web client still loads only its first 100 entries,
-  so older notices remain inaccessible in the UI until it consumes further
-  pages. Need discussions are available in the shared `/messages` inbox with
+  response by default. The web inbox progressively loads pages from both
+  streams and merges them chronologically. Need discussions are available in
+  the shared `/messages` inbox with
   recipient read state and unread counts; opportunity notice cards remain an
   entry point for matching and first contact. No external push channel is used.
 - **Community invitations**: members can issue a configured number of

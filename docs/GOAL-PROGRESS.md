@@ -2940,3 +2940,28 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - The working tree was clean before measurement; the latest code remains
   commit `e620191` and staging is running its tested version. The trusted-proxy
   CIDR confirmation remains pending.
+
+### 127. Page the Oportunidades inbox in the web client
+
+- Connected the existing offset/limit API pages to the **Oportunidades →
+  Bandeja** view. It now loads further need and offer notices on demand, merges
+  them in descending chronological order and deduplicates by notice type and
+  ID. Reading a notice updates that row locally rather than refetching the
+  first page and discarding already loaded results.
+- The current API limits each source page to 100. The client requests another
+  page only after the member selects **Cargar más**; a full page exposes the
+  next offset, while a shorter page ends that source. Existing API page tests
+  pass, including 105 notices per source across three offset requests. Web
+  TypeScript/Vite build and ESLint passed. No API, database, or migration
+  changes.
+- Deployed the root-based build to CT108's Apache webroot after saving
+  `/srv/limen/backups/20261203T030433Z-opportunities-pagination-web/www-before.tgz`.
+  No service restart was required. Local/public `/` and public `/opportunities`
+  returned HTTP 200. Apache's configured DB-backed favicon substitution makes
+  the served HTML differ from disk only at the favicon link; after normalizing
+  that substitution, the public HTML hash matches the webroot, and the public
+  JavaScript bundle hash matches the deployed bundle. The bundle contains the
+  new load-more label. No database or service state changed.
+- The feature is ready for owner review at
+  `https://merkado.datalab.ar/opportunities` → **Bandeja**. Trusted-proxy CIDR
+  confirmation remains pending.

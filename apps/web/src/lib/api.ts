@@ -1193,18 +1193,38 @@ export function setMemberCapacityActive(id: number, isActive: boolean) {
   })
 }
 
-export function getOpportunities() {
-  return Promise.all([
-    api<
-      Array<
-        Omit<OpportunityNotice, "source_type" | "listing_id"> & {
-          need_id: number
-        }
-      >
-    >("/market/opportunities"),
-    api<OfferNotice[]>("/market/offers"),
-  ]).then(([needs, offers]) =>
-    [
+const OPPORTUNITY_PAGE_SIZE = 100
+
+export interface OpportunityNoticePage {
+  items: OpportunityNotice[]
+  nextNeedOffset: number | null
+  nextOfferOffset: number | null
+}
+
+export function getOpportunitiesPage(
+  needOffset: number | null = 0,
+  offerOffset: number | null = 0,
+  limit = OPPORTUNITY_PAGE_SIZE
+): Promise<OpportunityNoticePage> {
+  const needRequest =
+    needOffset === null
+      ? Promise.resolve([])
+      : api<
+          Array<
+            Omit<OpportunityNotice, "source_type" | "listing_id"> & {
+              need_id: number
+            }
+          >
+        >(`/market/opportunities?offset=${needOffset}&limit=${limit}`)
+  const offerRequest =
+    offerOffset === null
+      ? Promise.resolve([])
+      : api<OfferNotice[]>(
+          `/market/offers?offset=${offerOffset}&limit=${limit}`
+        )
+
+  return Promise.all([needRequest, offerRequest]).then(([needs, offers]) => ({
+    items: [
       ...needs.map((notice): OpportunityNotice => ({
         ...notice,
         source_type: "need",
@@ -1216,8 +1236,14 @@ export function getOpportunities() {
         need_id: null,
         radius_km: null,
       })),
-    ].sort((a, b) => b.created_at.localeCompare(a.created_at))
-  )
+    ].sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    nextNeedOffset:
+      needOffset !== null && needs.length === limit ? needOffset + limit : null,
+    nextOfferOffset:
+      offerOffset !== null && offers.length === limit
+        ? offerOffset + limit
+        : null,
+  }))
 }
 
 export function getOpportunityPreferences() {

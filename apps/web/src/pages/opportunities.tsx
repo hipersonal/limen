@@ -22,7 +22,7 @@ import {
   getMyInterests,
   getMyCapacities,
   getMyNeeds,
-  getOpportunities,
+  getOpportunitiesPage,
   getOpportunityMessages,
   getOpportunityPreferences,
   markOpportunityRead,
@@ -54,6 +54,9 @@ export function OpportunitiesPage() {
   const [capacities, setCapacities] = React.useState<MemberCapacity[] | null>(null)
   const [interests, setInterests] = React.useState<MarketInterest[] | null>(null)
   const [opportunities, setOpportunities] = React.useState<OpportunityNotice[] | null>(null)
+  const [nextNeedOffset, setNextNeedOffset] = React.useState<number | null>(0)
+  const [nextOfferOffset, setNextOfferOffset] = React.useState<number | null>(0)
+  const [loadingMoreOpportunities, setLoadingMoreOpportunities] = React.useState(false)
   const [receiveListingMatches, setReceiveListingMatches] = React.useState(false)
   const [receiveOffers, setReceiveOffers] = React.useState(false)
   const [savingPreferences, setSavingPreferences] = React.useState(false)
@@ -68,16 +71,18 @@ export function OpportunitiesPage() {
     setLoading(true)
     setFailed(false)
     try {
-      const [nextNeeds, nextCapacities, nextOpportunities, preferences, nextInterests] = await Promise.all([
+      const [nextNeeds, nextCapacities, nextOpportunityPage, preferences, nextInterests] = await Promise.all([
         getMyNeeds(),
         getMyCapacities(),
-        getOpportunities(),
+        getOpportunitiesPage(),
         getOpportunityPreferences(),
         getMyInterests(),
       ])
       setNeeds(nextNeeds)
       setCapacities(nextCapacities)
-      setOpportunities(nextOpportunities)
+      setOpportunities(nextOpportunityPage.items)
+      setNextNeedOffset(nextOpportunityPage.nextNeedOffset)
+      setNextOfferOffset(nextOpportunityPage.nextOfferOffset)
       setReceiveListingMatches(preferences.receive_listing_matches)
       setReceiveOffers(preferences.receive_offers)
       setInterests(nextInterests)
@@ -88,6 +93,30 @@ export function OpportunitiesPage() {
       setLoading(false)
     }
   }, [user])
+
+  const loadMoreOpportunities = React.useCallback(async () => {
+    if (loadingMoreOpportunities || (nextNeedOffset === null && nextOfferOffset === null)) return
+    setLoadingMoreOpportunities(true)
+    setFailed(false)
+    try {
+      const page = await getOpportunitiesPage(nextNeedOffset, nextOfferOffset)
+      setOpportunities((current) => {
+        const existing = new Set((current ?? []).map(({ source_type, id }) => `${source_type}:${id}`))
+        const additions = page.items.filter(
+          ({ source_type, id }) => !existing.has(`${source_type}:${id}`)
+        )
+        return [...(current ?? []), ...additions].sort((a, b) =>
+          b.created_at.localeCompare(a.created_at)
+        )
+      })
+      setNextNeedOffset(page.nextNeedOffset)
+      setNextOfferOffset(page.nextOfferOffset)
+    } catch {
+      setFailed(true)
+    } finally {
+      setLoadingMoreOpportunities(false)
+    }
+  }, [loadingMoreOpportunities, nextNeedOffset, nextOfferOffset])
 
   React.useEffect(() => {
     if (!user) return
@@ -192,10 +221,25 @@ export function OpportunitiesPage() {
                     userId={user.id}
                     onRead={async () => {
                       await markOpportunityRead(notice.id)
-                      await refresh()
+                      setOpportunities((current) => current?.map((item) =>
+                        item.id === notice.id && item.source_type === notice.source_type
+                          ? { ...item, read_at: new Date().toISOString() }
+                          : item
+                      ) ?? null)
                     }}
                   />
                 ))}
+                {opportunities !== null && (nextNeedOffset !== null || nextOfferOffset !== null) && (
+                  <div className="flex justify-center pt-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => void loadMoreOpportunities()}
+                      disabled={loadingMoreOpportunities}
+                    >
+                      {loadingMoreOpportunities ? t("market.loading") : t("home.loadMore")}
+                    </Button>
+                  </div>
+                )}
               </section>
             )}
 
