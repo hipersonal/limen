@@ -3489,7 +3489,11 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   and production build passed. Ruff is not installed in the available Python
   environment. Fork CI run 99 passed Python lint but flagged one formatter
   layout; corrected that layout and synchronized the source file to staging.
-  The rerun for the formatting fix is pending.
+- Fork CI run 100 then passed API lint, formatting, system checks, tests on
+  Python 3.12 and 3.14, PostgreSQL 16 tests and benchmarks, and all web/design
+  checks. The overall workflow remains red because the repository has no
+  `LIMEN_DENYLIST` value and the already-paused Flutter analysis still reports
+  existing generated-client and unrelated Flutter errors.
 - Deployed only `listings/api.py` and `listings/schemas.py` to CT108 and
   restarted `limen-api`; both `limen-api` and Apache report active. The
   staging OpenAPI endpoint returns HTTP 200 and lists all three routes. Each
