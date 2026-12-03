@@ -3781,3 +3781,24 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   the fork) and Flutter analysis (Flutter remains paused). Those settings and
   Flutter files were left untouched. No staging behavior changed in this
   formatting-only checkpoint.
+
+### 161. Use server pages for private opportunity collections
+
+- Oportunidades previously called the legacy list endpoints for a member's
+  needs, capacities and saved offer interests. Those compatibility routes cap
+  the response at 100 records, hiding older records from members with larger
+  collections.
+- The web now loads the first 50 records from each existing private page
+  endpoint and appends later pages with a per-collection “Cargar más” control.
+  Appending deduplicates by record ID. A failed later page keeps the loaded
+  records and offers a local retry. Refreshing a collection returns it to its
+  first page, while the existing form, filters and screen organization remain
+  unchanged.
+- No API behavior, database schema/data or Flutter files changed. The API
+  already has regression coverage for private authorization, stable page
+  metadata and more than 100 records. Web typecheck, lint and production build
+  passed; the existing large MapLibre chunk warning remains.
+- Published the root-based static build to CT108 and confirmed `/opportunities`
+  and its JS/CSS assets return 200. The three collection endpoints return 401
+  without a member session, as expected. The private loaded-page interaction
+  still requires browser review by the owner; this CT has no browser runtime.

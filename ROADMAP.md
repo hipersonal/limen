@@ -169,8 +169,8 @@ paused by the owner.
    calculates distance against approximate public-grid positions in Python.
    Public seller profiles now use server pagination and a visible continuation
    control. Private need, capacity and interest collections now have additive
-   offset-paginated API routes; their current web consumers still use the
-   compatible legacy list routes, so the UI still needs to adopt those pages.
+   offset-paginated API routes; Oportunidades reads these in batches of 50 and
+   exposes an in-place continuation control for each collection.
    The Messages and Exchanges web views now traverse paginated barter history;
    the legacy endpoint remains available to older clients.
 3. **Native session completion and browser-origin policy.** The bearer API

@@ -25,9 +25,9 @@ import {
   createMemberCapacity,
   createMarketInterest,
   deleteMarketInterest,
-  getMyInterests,
-  getMyCapacities,
-  getMyNeeds,
+  getMyInterestsPage,
+  getMyCapacitiesPage,
+  getMyNeedsPage,
   getOpportunitiesPage,
   getOpportunityMessages,
   getOpportunityPreferences,
@@ -49,6 +49,8 @@ import { useMapSearchOrigin } from "@/lib/use-map-search-origin"
 
 type View = "inbox" | "needs" | "capacities" | "interests"
 type Resource = "inbox" | "needs" | "capacities" | "preferences" | "interests"
+type CollectionResource = "needs" | "capacities" | "interests"
+const COLLECTION_PAGE_SIZE = 50
 const resources: Resource[] = ["inbox", "needs", "capacities", "preferences", "interests"]
 
 export function OpportunitiesPage() {
@@ -64,7 +66,12 @@ export function OpportunitiesPage() {
   const [opportunities, setOpportunities] = React.useState<OpportunityNotice[] | null>(null)
   const [nextNeedOffset, setNextNeedOffset] = React.useState<number | null>(0)
   const [nextOfferOffset, setNextOfferOffset] = React.useState<number | null>(0)
+  const [nextCollectionOffsets, setNextCollectionOffsets] = React.useState<
+    Record<CollectionResource, number | null>
+  >({ needs: null, capacities: null, interests: null })
   const [loadingMoreOpportunities, setLoadingMoreOpportunities] = React.useState(false)
+  const [loadingMoreCollections, setLoadingMoreCollections] = React.useState<CollectionResource[]>([])
+  const [failedMoreCollections, setFailedMoreCollections] = React.useState<CollectionResource[]>([])
   const [receiveListingMatches, setReceiveListingMatches] = React.useState(false)
   const [receiveOffers, setReceiveOffers] = React.useState(false)
   const [receiveCommunityOffers, setReceiveCommunityOffers] = React.useState(false)
@@ -81,10 +88,22 @@ export function OpportunitiesPage() {
   const loadResource = React.useCallback(async (resource: Resource) => {
     setLoadingResources((current) => current.includes(resource) ? current : [...current, resource])
     try {
-      if (resource === "needs") setNeeds(await getMyNeeds())
-      else if (resource === "capacities") setCapacities(await getMyCapacities())
-      else if (resource === "interests") setInterests(await getMyInterests())
-      else if (resource === "inbox") {
+      if (resource === "needs") {
+        const page = await getMyNeedsPage({ limit: COLLECTION_PAGE_SIZE })
+        setNeeds(page.items)
+        setNextCollectionOffsets((current) => ({ ...current, needs: page.next_offset }))
+        setFailedMoreCollections((current) => current.filter((item) => item !== "needs"))
+      } else if (resource === "capacities") {
+        const page = await getMyCapacitiesPage({ limit: COLLECTION_PAGE_SIZE })
+        setCapacities(page.items)
+        setNextCollectionOffsets((current) => ({ ...current, capacities: page.next_offset }))
+        setFailedMoreCollections((current) => current.filter((item) => item !== "capacities"))
+      } else if (resource === "interests") {
+        const page = await getMyInterestsPage({ limit: COLLECTION_PAGE_SIZE })
+        setInterests(page.items)
+        setNextCollectionOffsets((current) => ({ ...current, interests: page.next_offset }))
+        setFailedMoreCollections((current) => current.filter((item) => item !== "interests"))
+      } else if (resource === "inbox") {
         const page = await getOpportunitiesPage()
         setOpportunities(page.items)
         setNextNeedOffset(page.nextNeedOffset)
@@ -104,6 +123,76 @@ export function OpportunitiesPage() {
       setLoadingResources((current) => current.filter((item) => item !== resource))
     }
   }, [])
+
+  const loadMoreCollection = React.useCallback(async (resource: CollectionResource) => {
+    const offset = nextCollectionOffsets[resource]
+    if (
+      offset === null ||
+      loadingMoreCollections.includes(resource) ||
+      loadingResources.includes(resource)
+    ) return
+    setLoadingMoreCollections((current) => [...current, resource])
+    try {
+      if (resource === "needs") {
+        const page = await getMyNeedsPage({ offset, limit: COLLECTION_PAGE_SIZE })
+        setNeeds((current) => appendUniqueById(current, page.items))
+        setNextCollectionOffsets((current) => ({ ...current, needs: page.next_offset }))
+      } else if (resource === "capacities") {
+        const page = await getMyCapacitiesPage({ offset, limit: COLLECTION_PAGE_SIZE })
+        setCapacities((current) => appendUniqueById(current, page.items))
+        setNextCollectionOffsets((current) => ({ ...current, capacities: page.next_offset }))
+      } else {
+        const page = await getMyInterestsPage({ offset, limit: COLLECTION_PAGE_SIZE })
+        setInterests((current) => appendUniqueById(current, page.items))
+        setNextCollectionOffsets((current) => ({ ...current, interests: page.next_offset }))
+      }
+      setFailedMoreCollections((current) => current.filter((item) => item !== resource))
+    } catch {
+      setFailedMoreCollections((current) => current.includes(resource) ? current : [...current, resource])
+    } finally {
+      setLoadingMoreCollections((current) => current.filter((item) => item !== resource))
+    }
+  }, [loadingMoreCollections, loadingResources, nextCollectionOffsets])
+
+  const collectionPagination = (resource: CollectionResource) => {
+    const hasMore = nextCollectionOffsets[resource] !== null
+    const loadingMore = loadingMoreCollections.includes(resource)
+    const loadingResource = loadingResources.includes(resource)
+    const failedMore = failedMoreCollections.includes(resource)
+    if (!hasMore && !failedMore) return null
+    return (
+      <div className="space-y-2 pt-2">
+        {failedMore && (
+          <MemberPageNotice
+            kind="error"
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void loadMoreCollection(resource)}
+                disabled={loadingMore || loadingResource}
+              >
+                {t("opportunities.retrySection")}
+              </Button>
+            }
+          >
+            {t("opportunities.sectionLoadError")}
+          </MemberPageNotice>
+        )}
+        {hasMore && !failedMore && (
+          <div className="flex justify-center">
+            <Button
+              variant="outline"
+              onClick={() => void loadMoreCollection(resource)}
+              disabled={loadingMore || loadingResource}
+            >
+              {loadingMore ? t("market.loading") : t("home.loadMore")}
+            </Button>
+          </div>
+        )}
+      </div>
+    )
+  }
 
   const refresh = React.useCallback(async () => {
     if (!user) return
@@ -387,6 +476,7 @@ export function OpportunitiesPage() {
                       <p className="mb-0 text-xs text-muted-foreground">{t("opportunities.expires", { date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(need.expires_at)) })}</p>
                     </Card>
                   ))}
+                  {collectionPagination("needs")}
                 </div>
                 <NeedForm
                   categories={categories}
@@ -418,6 +508,7 @@ export function OpportunitiesPage() {
                       </Button>
                     </Card>
                   ))}
+                  {collectionPagination("capacities")}
                 </div>
                 <CapacityForm
                   categories={categories}
@@ -453,6 +544,7 @@ export function OpportunitiesPage() {
                       </div>
                     </Card>
                   ))}
+                  {collectionPagination("interests")}
                 </div>
                 <InterestForm
                   categories={categories}
@@ -468,6 +560,19 @@ export function OpportunitiesPage() {
       </MemberPageContent>
     </MemberPageFrame>
   )
+}
+
+function appendUniqueById<T extends { id: number }>(
+  current: T[] | null,
+  additions: T[]
+): T[] {
+  const seen = new Set(current?.map(({ id }) => id) ?? [])
+  const uniqueAdditions = additions.filter(({ id }) => {
+    if (seen.has(id)) return false
+    seen.add(id)
+    return true
+  })
+  return [...(current ?? []), ...uniqueAdditions]
 }
 
 type CategoryOption = { slug: string; nameEs?: string; nameEn?: string }
