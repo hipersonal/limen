@@ -3013,3 +3013,7 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   vision already records that gap. Expanding recipients would change who gets
   unsolicited notices, so the targeting/consent rule needs product definition;
   no fan-out behavior was changed in this audit.
+- Ran the full local SQLite `OpportunityMatchingTests` class: 44 tests passed.
+  This includes the existing direct-offer opt-in/deduplication and recipient
+  preference behavior. It does not verify a broader broadcast, which remains
+  unimplemented.
