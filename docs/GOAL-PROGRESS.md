@@ -36,16 +36,16 @@ production data was changed.
 | Area | Verified state | Gap, dependency or risk |
 | --- | --- | --- |
 | Goods and service listings | Create/edit, hide, photos, tags, city and approximate location work through the API and web; server-side search pages the public feed. Listing kind (`goods`/`services`) is explicit and searchable. Service offers also carry an optional free-form arrangement/schedule note. | Structured service mode, duration, qualifications and coverage are not modeled. Flutter cannot publish service-kind listings yet. |
-| Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. A current 3,000-listing SQLite benchmark returned a page in 4 SQL queries (25 ms in this local run). Category tag aggregation uses a normalized relational projection rather than scanning listing JSON. | PostgreSQL benchmark results and real deployment latency are unknown. |
+| Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. The 3,000-listing PostgreSQL CI fixture returned a 24-item nearest page in 4 SQL queries (50 ms); the local SQLite run returned 25 ms. Category tag aggregation uses a normalized relational projection rather than scanning listing JSON. | Synthetic CI timings are not staging latency. |
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | The 3,000-row baseline and staging are SQLite. A read-only CT108 SQL microbenchmark found 1.3–2.2 ms catalogue/bounding-box reads at 3,000 listings, but this is not end-to-end request latency. No PostGIS dependency is justified by current evidence. |
-| Categories and tags | Categories are stored per instance, operator-editable, and listing writes require active configured slugs. Listings support up to ten category assignments while retaining the primary slug for old clients. The web consumes the catalog API and displays all assigned category labels across discovery surfaces. Tags remain up to eight slug strings in JSON, with a normalized relational projection used for aggregation and matching. | PostgreSQL plans for multi-category joins remain unverified. A first-class, operator-managed tag taxonomy is absent; tags are still free-form validated slugs. |
+| Categories and tags | Categories are stored per instance, operator-editable, and listing writes require active configured slugs. Listings support up to ten category assignments while retaining the primary slug for old clients. The web consumes the catalog API and displays all assigned category labels across discovery surfaces. Tags remain up to eight slug strings in JSON, with a normalized relational projection used for aggregation and matching. PostgreSQL CI now runs migrations and the API suite. | Query plans for production-scale multi-category joins have not been measured. A first-class, operator-managed tag taxonomy is absent; tags are still free-form validated slugs. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
-| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opted-in published goods and service listings; deduplicated notices and private need replies. Need and capacity creation have configurable daily member limits. Future offer notices use the same capped in-app inbox. Fan-out synchronizes with preference and interest changes to preserve opt-out; pausing/deleting an interest prunes unsupported pending notices while preserving delivered history and notices backed by another active interest. A 3,000-interest fixture asserts bounded query count. Need discussions are grouped with listing and barter activity in `/messages`, carry per-recipient read state and contribute to the global unread badge. Opportunity cards remain the matching and first-contact path. | No external/background channel, semantic matching or PostgreSQL execution/benchmark. Matching is synchronous and database-local. A manual report-only cleanup for never-delivered notices from closed/expired needs is available; delivered-history retention remains intentionally undefined. The notice UI still consumes only the first 100 results. |
-| Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Members can silence/un-silence other members to stop direct contact and push notices. Listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. | Appeals, member/profile reporting, waitlist, transaction reputation and trust levels are absent. Staging currently leaves `LIMEN_TRUSTED_PROXY_CIDRS` empty, so address limits share the local Gunicorn peer; the exact two-hop client-address policy needs configuration. PostgreSQL concurrency is not yet verified. |
+| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opted-in published goods and service listings; deduplicated notices and private need replies. Need and capacity creation have configurable daily member limits. Future offer notices use the same capped in-app inbox. Fan-out synchronizes with preference and interest changes to preserve opt-out; pausing/deleting an interest prunes unsupported pending notices while preserving delivered history and notices backed by another active interest. PostgreSQL CI now verifies bounded 3,000-record matching and notification fan-out. Need discussions are grouped with listing and barter activity in `/messages`, carry per-recipient read state and contribute to the global unread badge. Opportunity cards remain the matching and first-contact path. | No external/background channel or semantic matching. Matching is synchronous and database-local. A manual report-only cleanup for never-delivered notices from closed/expired needs is available; delivered-history retention remains intentionally undefined. The notice UI still consumes only the first 100 results. |
+| Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Members can silence/un-silence other members to stop direct contact and push notices. Listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. PostgreSQL 16 CI verifies API tests and row-lock concurrency cases. | Appeals, member/profile reporting, waitlist, transaction reputation and trust levels are absent. Staging currently leaves `LIMEN_TRUSTED_PROXY_CIDRS` empty, so address limits share the local Gunicorn peer; the exact two-hop client-address policy needs configuration. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map, a publishing wizard, public paginated browsing and detail. Its feed and detail now resolve all assigned category labels from the instance catalog, with slug fallback. OpenAPI exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
-| Operations and quality | Django and UI tests run in CI; migrations are checked. Matching query-count fixtures cover 250 interests. Auth throttles and token cleanup use the application database. A PostgreSQL 16 CI job runs the API suite, spatial benchmark and 3,000-listing opportunity fan-out benchmark. | The PostgreSQL job has not been verified from this checkout. Local performance evidence is SQLite only, with no real deployment latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Staging currently stores about 56.7 MB of photo blobs in a 64.1 MB SQLite database; larger/real catalogs still need monitoring. |
+| Operations and quality | Django and UI checks run in CI; migrations are checked. PostgreSQL 16 CI passed on the Merkado review branch, including all 390 API tests (7 skipped) and spatial search, opportunity matching/fan-out, inbox and quota concurrency benchmarks. | The neutrality job needs the repository's `LIMEN_DENYLIST` variable. Flutter analysis currently reports 24 issues; Flutter work is paused by owner request. Synthetic CI timings are not real deployment latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Staging currently stores about 56.7 MB of photo blobs in a 64.1 MB SQLite database; larger/real catalogs still need monitoring. |
 
 ### Baseline note
 
@@ -2642,11 +2642,10 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   migration test now creates/gets its historical category explicitly, and the
   quota tests create their required active categories in `setUp`.
 - That run also surfaced five Ruff format mismatches in touched Python files.
-  Applied Ruff 0.17.6 formatting to those five files; formatting and lint now
-  pass locally. A focused SQLite migration test passes, as does the complete
-  SQLite API suite (390 tests, 13 skipped), Django system checks, and migration
-  drift check. PostgreSQL concurrency cases remain unverified until the next
-  CI run.
+  Applied Ruff 0.17.6 formatting to those five files; formatting and lint pass
+  locally. A focused SQLite migration test passes, as does the complete SQLite
+  API suite (390 tests, 13 skipped), Django system checks, and migration drift
+  check.
 - The technical fixes have not been deployed to staging. The inbox review
   requested above remains the current owner review point; no new interface
   change was made.
@@ -2662,9 +2661,19 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   or prior flushes from returning HTTP 400 before the quota lock is exercised.
 - Applied Ruff 0.17.6 formatting to the five files reported by CI. Ruff lint
   and format checks pass locally; full SQLite API tests pass (390, 13 skipped),
-  as do Django system and migration checks. No PostgreSQL run has yet validated
-  these latest fixture changes. No staging or production data was touched.
-- Next: commit this repair and push only to the `merkado` review branch to
-  trigger PostgreSQL CI. Inspect failures and continue fixing verified defects;
-  keep Flutter feature work paused and do not start another user-facing change
-  before the owner reviews `/messages`.
+  as do Django system and migration checks. Commit `0cfbbd0` was pushed only to
+  the `merkado` review branch. CI run `47009364533` passed API Python 3.12 and
+  3.14, web/design, PostgreSQL migrations, all 390 API tests (7 skipped), and
+  all three PostgreSQL performance suites. PostgreSQL measurements on the
+  synthetic 3,000-record fixtures: nearest listing page 4 queries / 50 ms;
+  need matching 9 queries; capacity and offer-interest matching 8 each; offer
+  fan-out of 3,000 notices 29 queries / 409 ms; inbox contact page 6 queries /
+  40.4 ms. These are CI baselines, not staging latency.
+- The overall workflow remains non-green for two unrelated conditions:
+  neutral-name checking lacks the repository variable `LIMEN_DENYLIST`, and
+  the paused Flutter analysis reports 24 existing issues. The neutral check's
+  script tests pass. No Flutter files were changed and no repository settings
+  were modified. No staging or production data was touched.
+- Next: resume the product roadmap with database/API improvements that do not
+  change the reviewed staging experience. Keep Flutter feature work paused and
+  wait for owner feedback on `/messages` before another user-facing increment.

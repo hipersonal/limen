@@ -306,8 +306,9 @@ database. It also exercises the PostgreSQL row lock that serializes concurrent
 need and capacity creation against each member's daily quota. The concurrency
 test is skipped on SQLite, which does not implement `SELECT FOR UPDATE`
 semantics.
-The workflow is configured coverage; its result for unpushed local commits
-remains unverified.
+The CI job passed on the Merkado review branch on 2026-12-03: the API suite
+passed on PostgreSQL 16 and all five performance fixtures completed. Results
+are synthetic CI baselines, not measurements of a deployed instance.
 
 ## Migrations
 

@@ -165,9 +165,9 @@ available.
    Configurable member invites now record inviter/redeemer;
    waitlist and trust-level policies remain open product work.
 7. **Hardening.** Shared per-account/address auth throttles are implemented.
-   Verify them with the PostgreSQL 16 CI job and staging proxy settings; then
-   extend PostgreSQL CI coverage to any remaining backend-specific paths. A
-  repeatable 3,000-listing spatial-search benchmark now runs in that job.
+   The PostgreSQL 16 CI job now passes the API suite, lock-concurrency tests
+   and repeatable 3,000-record performance fixtures. Configure and verify the
+   staging proxy CIDRs, then extend CI to any remaining backend-specific paths.
 
 All homepage layouts use paginated server-side search and database-aggregated
 category tags backed by a normalized projection; layouts can combine the
@@ -175,28 +175,31 @@ server-backed map with other blocks. Migration `listings.0021_listingtag`
 backfills that projection and keeps it synchronized on listing edits.
 Reverse-need matching also uses the tag index to narrow candidate listings
 before the existing approximate-distance checks; untagged offers remain
-eligible. A local synthetic 3,000-row fixture reduced tagged candidates to 150
-with six SQL queries. PostgreSQL CI still needs to confirm this query plan.
+eligible. Local SQLite and PostgreSQL CI synthetic 3,000-row fixtures both
+reduced tagged candidates to 150. The PostgreSQL need-matching case used nine
+SQL queries; the corresponding capacity and interest matching cases used
+eight. These synthetic timings do not establish staging latency.
 Offer-to-need notification fan-out uses bounded batches and filters blocks in
 SQL: the local 3,000-need fixture created 3,000 notices in 41 statements,
 versus up to 12,000 statements in the former per-need path. A 2026-12-02 rerun
 after serializing notification opt-outs measured 44 statements / 262 ms on
-in-memory SQLite; earlier runs recorded 41–42 statements. These exercise the
-bounded-batch path but do not establish PostgreSQL latency.
+in-memory SQLite; earlier runs recorded 41–42 statements. PostgreSQL CI
+created 3,000 notices in 29 statements (409 ms) and verified the bounded-batch
+path; these synthetic timings do not establish production latency.
 Opt-in direct-offer interests now have a separately backfilled tag projection;
 matching prunes 3,000 synthetic interests to 150 candidates across 150 members
 in four SQL queries. Both indexes keep the existing JSON API shape.
 Need and capacity tags use the same approach: the local 3,000-capacity fixture
-narrows to 150 candidates in six queries. Existing needs and capacities are
-backfilled by migration `listings.0023_marketneedtag_membercapacitytag`.
+narrows to 150 candidates in six SQLite queries and eight PostgreSQL CI
+queries. Existing needs and capacities are backfilled by migration
+`listings.0023_marketneedtag_membercapacitytag`.
 Radius search narrows candidates with ordinary latitude/longitude columns,
 then computes distances against approximate public positions. Category
 configuration is stored in the instance database. A 2026-12-02 rerun of the
 3,000-listing search measured 25 ms and four SQL queries on local in-memory
-SQLite; the earlier run measured 18.8 ms / three queries. These are local
-baselines, not production or PostgreSQL results. The PostgreSQL job reports its
-own measurement when CI runs. Consider PostGIS only if measured needs require
-more geometry support.
+SQLite; the PostgreSQL CI fixture returned a 24-item nearest page in four
+queries (50 ms). These are synthetic baselines, not production latency.
+Consider PostGIS only if measured needs require more geometry support.
 
 ## Open questions
 
