@@ -133,8 +133,10 @@ did not happen, one-off listings are reserved then hidden after confirmation,
 and ongoing listings stay available. A private transaction history now
 combines barter and cash/service closures for both participants; reciprocal
 ratings remain unimplemented pending eligibility and abuse-control policy.
-Public email sign-up and moderation of user-to-user messages also remain
-unimplemented. The
+Public email sign-up remains unimplemented. Members can report private listing,
+barter and opportunity messages; superusers can dismiss, hide or restore them
+through the audited moderation queue. Appeals and member/profile reporting
+remain open. The
 [staging handover](docs/STAGING-HANDOVER-2026-12-01.md) records the current
 behavior and limits. The [product vision](docs/PRODUCT-VISION.md) records the
 remaining concepts, including broader direct offers, community trust, karma,

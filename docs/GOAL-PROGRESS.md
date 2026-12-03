@@ -4071,3 +4071,18 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   needed.
 - **Next goal step:** continue with a distinct product or reliability gap; keep
   UI changes paused until the owner reviews the current staging checkpoint.
+
+### 174. Reconcile the roadmap's message-moderation status
+
+- The current-state table and API/web already include member reports and an
+  audited superuser queue for private listing, barter and opportunity
+  messages. The “What does not exist yet” section incorrectly said
+  user-to-user message moderation was still unimplemented. Corrected that
+  summary and retained the genuinely open work: public email sign-up, appeals
+  and member/profile reports.
+- Documentation-only change. Source evidence is in the message report models,
+  participant-scoped API routes, member report forms and admin review page;
+  sections 24–26 record their migrations and test coverage. `git diff --check`
+  passed. No app, staging or database changes were made.
+- **Next goal step:** continue against the live gap matrix; keep the current UI
+  review checkpoint intact.
