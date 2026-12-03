@@ -3362,3 +3362,20 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   read and write endpoints. The code already limits records to their sender,
   recipient or transaction participant; this increment protects that contract
   against regression.
+
+### 144. Audit catalogue result caps
+
+- The public catalogue search supports server pagination up to 200 items per
+  request; legacy feed, favorites and member-listing endpoints remain bounded
+  and page through separate interfaces. These caps are deliberate response
+  limits, not total-catalogue limits.
+- Found one real exception: `GET /api/market/sellers/{seller}` returns only the
+  first 50 active public listings and has no pagination fields. A read-only
+  aggregate of staging found four sellers with public listings; the largest
+  had 753, while that profile endpoint returned 50. This hides 703 listings on
+  that seller profile even though search can find them.
+- Next listings-read-side increment: paginate seller profiles in the API and
+  add a continuation control on the profile page. This changes what users can
+  browse. It stays queued until the owner reviews the currently deployed
+  Oportunidades increment, per the staging supervision agreement. No staging
+  data or application behavior was changed during this audit.

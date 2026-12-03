@@ -163,6 +163,8 @@ paused by the owner.
    authentication is in place. Public listings distinguish goods and services,
    and the web Explorer filters by type. Radius search narrows candidates in SQL and
    calculates distance against approximate public-grid positions in Python.
+   Public seller profiles currently return at most 50 listings with no next
+   page; add server pagination and a visible way to continue browsing them.
 3. **Native session completion and browser-origin policy.** The bearer API
    groundwork is in place. Add exact-origin CORS only if a browser client is
    actually deployed cross-origin; native Flutter does not require CORS.
