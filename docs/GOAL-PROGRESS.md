@@ -2986,5 +2986,10 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   SQLite test database, both runs used 6 SQL queries: 24.4 ms at 3,000 and
   108.5 ms at 30,000. These times cover the endpoint request after fixture
   creation; they are not staging latency.
-- The PostgreSQL CI job now runs both sizes. That result is pending. No
+- The first PostgreSQL CI attempt (`47026433412`) reached the 10-minute job
+  timeout while preparing the benchmark fixture and emitted no inbox timing.
+  Its setup included an unnecessary 30,000-row timestamp `bulk_update`; removed
+  it because timestamps are not part of the benchmark assertions. The local
+  SQLite rerun passed both sizes in 5.8 seconds total (24.2 ms at 3,000 and
+  107.1 ms at 30,000, six queries each). The PostgreSQL rerun is pending. No
   application behavior, API contract, staging files, or staging data changed.

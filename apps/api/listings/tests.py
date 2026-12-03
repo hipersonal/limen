@@ -1700,7 +1700,6 @@ class MessageInboxScaleTests(TestCase):
             ],
             batch_size=500,
         )
-        now = timezone.now()
         transactions = [
             BarterTransaction(
                 requester=contact,
@@ -1731,9 +1730,6 @@ class MessageInboxScaleTests(TestCase):
             for exchange in transactions
         ]
         BarterEvent.objects.bulk_create(events, batch_size=500)
-        for index, exchange in enumerate(transactions):
-            exchange.updated_at = now - timedelta(minutes=1 - index % 2)
-        BarterTransaction.objects.bulk_update(transactions, ["updated_at"])
 
         client = Client()
         force_sign_in(client, owner)
