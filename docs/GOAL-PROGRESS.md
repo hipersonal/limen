@@ -4058,3 +4058,16 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   needed.
 - **Next goal step:** continue independent backend and reliability work while
   keeping the deployed UI checkpoint in section 170 available for owner review.
+
+### 173. Verify repeat service transactions across buyers
+
+- The API already keeps an ongoing service public after a completed report.
+  Added an integration test for the next-client path: a second buyer can report
+  and bilaterally confirm a separate service transaction, the offer remains
+  public, and both buyers appear in the seller's private transaction history.
+- The focused `ListingTransactionTests` class passed (9 tests); Django system
+  checks reported no issues. The test used isolated SQLite data. No runtime,
+  API, migration, staging or Flutter behavior changed, so no deployment was
+  needed.
+- **Next goal step:** continue with a distinct product or reliability gap; keep
+  UI changes paused until the owner reviews the current staging checkpoint.

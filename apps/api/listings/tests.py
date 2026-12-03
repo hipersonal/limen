@@ -5143,6 +5143,37 @@ class ListingTransactionTests(TestCase):
             Client().get(f"/api/listings/{self.ongoing.pk}").status_code, 200
         )
 
+    def test_ongoing_service_can_complete_with_multiple_buyers(self):
+        self.link_conversation(self.ongoing)
+        first = self.start(self.ongoing)
+        self.assertEqual(first.status_code, 201, first.content)
+        first_done = self.act(self.buyer, first.json()["id"], "confirm")
+        self.assertEqual(first_done.status_code, 200, first_done.content)
+
+        self.link_conversation(self.ongoing, self.other)
+        second = self.start(self.ongoing, self.other)
+        self.assertEqual(second.status_code, 201, second.content)
+        second_done = self.act(self.other, second.json()["id"], "confirm")
+        self.assertEqual(second_done.status_code, 200, second_done.content)
+        self.assertEqual(second_done.json()["status"], "completed")
+        self.assertEqual(
+            Listing.objects.get(pk=self.ongoing.pk).transaction_state,
+            Listing.TransactionState.AVAILABLE,
+        )
+        self.assertEqual(
+            Client().get(f"/api/listings/{self.ongoing.pk}").status_code, 200
+        )
+
+        history = self.clients[self.seller.pk][0].get(
+            "/api/market/my-transactions/page"
+        )
+        self.assertEqual(history.status_code, 200, history.content)
+        self.assertEqual(len(history.json()["items"]), 2)
+        self.assertEqual(
+            {item["participant_id"] for item in history.json()["items"]},
+            {self.other.pk, self.buyer.pk},
+        )
+
     def test_only_listing_owner_and_involved_buyer_can_start_or_confirm(self):
         self.link_conversation(self.once)
         self.assertEqual(self.start(self.once, self.other).status_code, 404)
