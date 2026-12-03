@@ -3279,22 +3279,34 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   responses returned HTTP 200 with exactly one copy of each header; public
   responses retain the expected HSTS value. No app code or database changed.
 
-### 141. Dependency security review (partial; automated audit unavailable)
+### 141. Dependency audit and Django security update
 
-- Read the committed manifests and locks. The API lock resolves Django 5.2.19,
+- Read the committed manifests and locks. The API lock resolves Django 5.2.20,
   django-ninja 1.6.2, Pillow 13.0.0, Gunicorn 26.2.0 and Psycopg 3.3.9. The web
   lock resolves React/React DOM 19.2.7, Vite 8.4.0, MapLibre 6.20.0 and React
   Router 7.18.7. No `react-server-dom-*` package is present in `package-lock`.
-- `npm audit --json` could not reach `registry.npmjs.org` (`EAI_AGAIN`), so the
-  transitive npm dependency graph has **not** received an automated advisory
-  audit. Do not interpret this as a clean audit.
+- `npm audit --json` completed against the committed web lock: 627 dependency
+  entries and zero reported vulnerabilities. `uv audit --locked` completed
+  against OSV: no known vulnerabilities or adverse project statuses in the 20
+  resolved Python packages. These results reflect advisory data at audit time.
 - The official Django 5.2.20 release notes (2026-12-02) report security fixes
-  after 5.2.19. Upgrade the API lock to 5.2.20 as the next dependency-security
-  increment, then run the API suite and deploy to staging with a pre-deploy
-  database backup. No package files or deployed dependencies were changed in
-  this review because the local environment has no `uv` executable to
-  reproducibly regenerate `uv.lock` and no package-index network access to
-  install and verify the patched release.
+  after 5.2.19. Updated only Django in `uv.lock` to 5.2.20; all other resolved
+  packages stayed fixed. The lock was regenerated with uv 0.13.12.
+- Verification on Python 3.14: `uv sync --locked`, 407 API tests (15 skipped),
+  Django system checks, migration consistency, Ruff lint and format checks all
+  passed. Staging uses Python 3.13.5; Django system checks and migration
+  consistency also passed there with the service's effective environment.
+- Before deployment, backed up SQLite using its online backup API to
+  `/srv/limen/backups/20261203T0714Z-django-5.2.20/db.sqlite3`; the 64,069,632
+  byte copy passed `PRAGMA integrity_check` (`ok`). Copied the updated lock to
+  `/srv/limen/app/uv.lock` and updated only Django in `/srv/limen/venv` from
+  5.2.19 to 5.2.20. Gunicorn restarted and both `limen-api` and Apache are
+  active. No migration or application data change was made.
+- Local vhost and public GET smoke checks returned HTTP 200 for `/`,
+  `/api/server` and `/api/market/categories`. The staging Python reports Django
+  5.2.20. Source comparison found only an irrelevant Ruff-formatting difference
+  in the deployed upload-limit middleware; the deployed manifest and every
+  locked package other than Django matched the clone before this update.
 - Targeted primary-source checks found the listed Pillow 13.0.0 release is the
   patched version for advisories affecting releases through 12.3.0. The listed
   Vite 8.4.0 does not fall in the published affected ranges for
@@ -3306,7 +3318,6 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   [Pillow advisory GHSA-mrfp-p49p-3hf2](https://github.com/python-pillow/Pillow/security/advisories/GHSA-mrfp-p49p-3hf2),
   [Vite advisory GHSA-p4f5-76q4-ffq7](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7),
   and [React Server Components advisory GHSA-xqc2-xf4c-x3h3](https://github.com/react/react/security/advisories/GHSA-xqc2-xf4c-x3h3).
-- Next security step: obtain a working package-index connection and `uv`,
-  regenerate the lockfile to Django 5.2.20, run API tests and checks, then
-  deploy that security-only increment to staging. Resume the next UX increment
-  after the owner reviews the deployed Oportunidades setting.
+- Next: continue the product goal after the owner reviews the deployed
+  Oportunidades setting. Repeat dependency audits during routine package
+  updates.

@@ -95,6 +95,8 @@ listing notices are marked as interest matches during migration.
   running against a downgraded database.
 
 ### Changed
+- The API lockfile now uses Django 5.2.20, including upstream security fixes
+  released on 2026-12-02.
 - Messages retain a small right-side gutter beside the scrollbar; bubbles keep
   their internal padding (`px-3 py-2`).
 - The staging web index again references root-based `/assets/` bundles, which
