@@ -4048,7 +4048,8 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - The upload path already capped each listing at six photos and rejected a
   seventh, but its API tests did not prove that a request at the supported
   maximum succeeds. Added an integration regression test that publishes six
-  valid photos and checks all six are returned and stored in display order.
+  valid photos and checks all six are returned, occupy consecutive display
+  positions, and retain the expected per-image hashes in upload order.
 - Verification: the focused test passed; the full `listings` Django suite
   passed (187 tests, 17 expected skips), and Django system checks reported no
   issues. Ruff was unavailable in the staging virtualenv, so lint was not
