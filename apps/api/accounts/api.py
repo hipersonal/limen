@@ -140,7 +140,7 @@ def _check_login_credentials(request, identifier, password, response):
 @api.get("/auth/csrf", url_name="csrf")
 @ensure_csrf_cookie
 def get_csrf(request):
-    return HttpResponse(status=204)
+    return HttpResponse(status=204, headers={"Cache-Control": "private, no-store"})
 
 
 @api.post(
@@ -597,6 +597,7 @@ def _redeem_invite(invite: Invite, user: User) -> tuple[User | None, str | None]
 
 @api.get("/register/validate", response={200: RegisterValidateOut, 429: ErrorOut})
 def register_validate(request, response: HttpResponse, token: str = ""):
+    response["Cache-Control"] = "private, no-store"
     scopes = [("registration_address", throttling.client_address(request))]
     if limited := _active_throttle(scopes, response):
         return limited

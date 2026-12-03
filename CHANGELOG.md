@@ -67,8 +67,8 @@ migrate as ongoing and available; existing barter records are not backfilled.
 ### Fixed
 - Authenticated API responses and API errors now default to
   `Cache-Control: private, no-store`, including account, operator, layout and
-  locality endpoints. Public successful responses keep their existing cache
-  policy.
+  locality endpoints. CSRF-cookie and invite-validation responses are also
+  non-cacheable. Public successful responses keep their existing cache policy.
 - Inicio now keeps text search, category/distance filters and the publication
   feed available when WebGL2 is missing or MapLibre cannot initialize. A
   map-only layout falls back to those same database-backed controls and list;

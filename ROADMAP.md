@@ -46,9 +46,10 @@ before you start.
   and optional arrangement details; member sign-in is still unavailable.
 - **Web marketplace**: regular members sign in with a password, browse real
   listings and seller profiles, edit their own listings, save favorites and
-  send private messages. Authenticated API responses and API errors default
-  to `private, no-store`; public successful responses retain their cache
-  policies. The inbox groups listing, barter and need discussions by contact,
+  send private messages. Authenticated API responses, API errors and
+  token-bearing CSRF/invite validation responses default to `private, no-store`;
+  public successful responses retain their cache policies. The inbox groups
+  listing, barter and need discussions by contact,
   pages the contact list and thread history, shows the related
   listing or need context inside the thread and maintains unread counts across
   all three message types. Contact rows are bounded to

@@ -1600,6 +1600,7 @@ class RegisterValidateTests(AccountsTestCase):
         raw, _ = self.make_invite(email="ana@example.com")
         response = self.validate(raw)
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Cache-Control"], "private, no-store")
         self.assertEqual(response.json()["valid"], True)
         self.assertEqual(response.json()["email"], "ana@example.com")
 
@@ -1731,6 +1732,7 @@ class CsrfTests(AccountsTestCase):
     def test_the_csrf_endpoint_hands_out_a_cookie(self):
         response = self.client.get("/api/auth/csrf")
         self.assertEqual(response.status_code, 204)
+        self.assertEqual(response["Cache-Control"], "private, no-store")
         self.assertIn("csrftoken", response.cookies)
 
     def test_public_writes_are_refused_without_a_token(self):
