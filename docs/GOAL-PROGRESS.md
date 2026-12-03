@@ -2962,6 +2962,11 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   that substitution, the public HTML hash matches the webroot, and the public
   JavaScript bundle hash matches the deployed bundle. The bundle contains the
   new load-more label. No database or service state changed.
+- Push CI run `47025484953` passed web typecheck, build, generated-token check,
+  UI tests and lint; API tests, lint, format and Django checks passed on Python
+  3.12, Python 3.14 and PostgreSQL 16. Neutrality failed because the repository
+  variable `LIMEN_DENYLIST` is empty; Flutter analysis failed, with its tests
+  skipped, and Flutter remains paused by owner request.
 - The feature is ready for owner review at
   `https://merkado.datalab.ar/opportunities` → **Bandeja**. Trusted-proxy CIDR
   confirmation remains pending.
