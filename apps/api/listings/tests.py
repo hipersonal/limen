@@ -14,8 +14,8 @@ from django.core.management import call_command
 from django.db import close_old_connections, connection, transaction
 from django.test import Client, TestCase, TransactionTestCase, override_settings, tag
 from django.test.utils import CaptureQueriesContext
-from django.utils.dateparse import parse_datetime
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from PIL import Image
 
 from accounts.testing import force_sign_in
