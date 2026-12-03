@@ -219,7 +219,9 @@ class CatalogTests(LocalityTestCase):
 
     def test_the_file_serves_until_the_panel_saves(self):
         force_sign_in(self.client, self.admin)
-        body = self.client.get("/api/locality").json()
+        response = self.client.get("/api/locality")
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+        body = response.json()
         self.assertEqual(body["source"], "file")
         self.assertEqual(body["tiles_file"], str(self.tiles_file))
 

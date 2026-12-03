@@ -235,6 +235,7 @@ MIDDLEWARE = [
     # no rule for /static — one less thing to keep in sync on deploy.
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "accounts.middleware.SQLiteSessionLockRetryMiddleware",
+    "accounts.middleware.AuthenticatedApiNoStoreMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",

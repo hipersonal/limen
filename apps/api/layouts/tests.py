@@ -98,6 +98,7 @@ class LayoutApiTests(TestCase):
         force_sign_in(self.client, self.superuser)
         res = self.put_draft(VALID_DRAFT)
         self.assertEqual(res.status_code, 200)
+        self.assertEqual(res["Cache-Control"], "private, no-store")
         body = res.json()
         self.assertEqual(len(body["blocks"]), 3)
         self.assertEqual(body["published_blocks"], [])

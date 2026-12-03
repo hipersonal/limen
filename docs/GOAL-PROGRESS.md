@@ -4160,3 +4160,25 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   production service or Flutter files changed.
 - **Next goal step:** continue with an independent privacy/reliability gap
   while preserving the owner visual-review checkpoint.
+
+### 179. Apply no-store by default to authenticated API responses
+
+- The broader endpoint audit found additional authenticated GET responses with
+  account, operator, branding, layout-draft and locality data. Added
+  `AuthenticatedApiNoStoreMiddleware`: after Django Ninja authenticates a
+  request, the API response receives `Cache-Control: private, no-store`.
+  Unauthenticated public endpoints retain their existing cache behavior, and
+  future authenticated routes inherit the policy without depending on each
+  handler to remember it.
+- Regression coverage exercises member account and invite responses, operator
+  branding, locality, layout drafts, and a public server response. The full API
+  suite passed: 432 tests, 18 skipped under their declared conditions; Django
+  system checks passed.
+- Deployed `accounts/middleware.py` and `config/settings.py` to CT108 after
+  saving both prior files under `/srv/limen/backups/`. `limen-api` is active.
+  Public `/api/server` returned 200 and retained no private cache directive;
+  anonymous `/api/market/favorites` returned 401. Authenticated cache behavior
+  was verified by the isolated API tests. No database or production files were
+  changed.
+- **Next goal step:** continue an independent privacy/reliability check while
+  preserving the owner visual-review checkpoint.

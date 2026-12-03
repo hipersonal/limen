@@ -64,3 +64,24 @@ class SQLiteSessionLockRetryMiddleware(SessionMiddleware):
             return super().process_response(request, response)
         finally:
             session.save = original_save
+
+
+class AuthenticatedApiNoStoreMiddleware:
+    """Prevent authenticated API responses from being stored by clients or proxies.
+
+    Ninja sets ``request.auth`` after a route's authentication succeeds. Applying
+    the policy here covers new member and operator endpoints by default while
+    leaving public API responses and their explicit caching rules untouched.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if (
+            request.path.startswith("/api/")
+            and getattr(request, "auth", None) is not None
+        ):
+            response["Cache-Control"] = "private, no-store"
+        return response

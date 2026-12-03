@@ -947,6 +947,7 @@ class SessionTests(AccountsTestCase):
     def test_me_describes_the_user_and_nothing_secret(self):
         self.sign_in(self.admin)
         response = self.client.get("/api/auth/me")
+        self.assertEqual(response["Cache-Control"], "private, no-store")
         user = response.json()["user"]
         self.assertEqual(
             set(user),
@@ -1299,7 +1300,7 @@ class MemberInviteTests(AccountsTestCase):
         self.sign_in_member()
         response = self.create_invite("friend@example.test")
         self.assertEqual(response.status_code, 201, response.content)
-        self.assertEqual(response["Cache-Control"], "no-store")
+        self.assertEqual(response["Cache-Control"], "private, no-store")
         body = response.json()
         invite = Invite.objects.get(pk=body["id"])
         self.assertEqual(invite.created_by, self.member)

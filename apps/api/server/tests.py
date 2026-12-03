@@ -71,6 +71,9 @@ class ServerInfoTests(TestCase):
         response = self.get()
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("Set-Cookie", response.headers)
+        self.assertNotEqual(
+            response.headers.get("Cache-Control"), "private, no-store"
+        )
 
     def test_advertises_the_handshake(self):
         """Without these, a client cannot tell a Limen server from any other
@@ -333,7 +336,9 @@ class BrandingTests(TestCase):
 
     def test_the_panel_shows_what_blank_falls_back_to(self):
         force_sign_in(self.client, self.admin)
-        body = self.client.get("/api/server/branding").json()
+        response = self.client.get("/api/server/branding")
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+        body = response.json()
         self.assertEqual(body["name"], "")
         self.assertEqual(
             body["defaults"],
