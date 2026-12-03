@@ -164,9 +164,10 @@ paused by the owner.
    and the web Explorer filters by type. Radius search narrows candidates in SQL and
    calculates distance against approximate public-grid positions in Python.
    Public seller profiles now use server pagination and a visible continuation
-   control. Review unpaginated member-owned needs, capacities and interests and
-   per-contact barter histories as their staging data grows; current maxima are
-   too small to show whether those limits already hide records.
+   control. Private need, capacity and interest collections now have additive
+   offset-paginated API routes; their current web consumers still use the
+   compatible legacy list routes. Per-contact barter histories remain capped
+   and should be re-evaluated as staging data grows.
 3. **Native session completion and browser-origin policy.** The bearer API
    groundwork is in place. Add exact-origin CORS only if a browser client is
    actually deployed cross-origin; native Flutter does not require CORS.

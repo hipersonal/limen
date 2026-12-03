@@ -3468,3 +3468,32 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   (10,334 bytes). These synthetic single-process measurements include Python
   and Pillow baseline memory; they demonstrate lower peak RSS for these two
   fixtures, not a production concurrency or latency guarantee.
+
+### 148. Add pagination to member opportunity collections
+
+- The private need, capacity and offer-interest list endpoints returned only
+  the first 100 records without indicating whether more existed. Added
+  `/market/needs/page`, `/market/capacities/page` and
+  `/market/interests/page`, each with bounded `offset`/`limit` pagination,
+  stable model ordering, owner scoping and `private, no-store` responses.
+- Kept existing list routes and their response shapes unchanged. Added typed
+  web API helpers and regenerated the OpenAPI snapshot and Dart API client;
+  this changes the API contract only and does not resume Flutter feature work.
+- Added a test with 101 records in each collection plus records owned by a
+  second member. It confirms all pages have no duplicates, legacy routes retain
+  their 100-item list behavior, unauthenticated reads fail, and one member
+  cannot see another member's records.
+- Verification: the focused test passed; all 13 `MarketTests` passed; the full
+  API suite passed (411 tests, 15 skipped); Django system and migration checks
+  passed. OpenAPI snapshot matches the generated schema. Web typecheck, lint
+  and production build passed. Ruff is not installed in the available Python
+  environment, so lint/format checks for Python were unavailable.
+- Deployed only `listings/api.py` and `listings/schemas.py` to CT108 and
+  restarted `limen-api`; both `limen-api` and Apache report active. The
+  staging OpenAPI endpoint returns HTTP 200 and lists all three routes. Each
+  route returns HTTP 401 without a session, confirming the authentication
+  boundary without creating a staging session or changing data.
+- No schema migration, database backup or database write was needed. The
+  staging change is limited to the API; existing web consumers continue using
+  the compatible legacy list endpoints. A later UI switch to the page routes
+  should be a separately reviewable increment.

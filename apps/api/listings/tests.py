@@ -2079,6 +2079,84 @@ class MarketTests(TestCase):
         self.assertEqual(profile.json()["name"], "Pedro")
         self.assertEqual(profile.json()["listings"], [])
 
+    def test_member_opportunity_collections_have_private_pages(self):
+        needs = [
+            MarketNeed.objects.create(
+                owner=self.buyer,
+                title=f"Need {index:03}",
+                category="food",
+                expires_at=timezone.now() + timedelta(days=1),
+            )
+            for index in range(101)
+        ]
+        capacities = [
+            MemberCapacity.objects.create(
+                owner=self.buyer,
+                title=f"Capacity {index:03}",
+                category="services",
+            )
+            for index in range(101)
+        ]
+        interests = [
+            MarketInterest.objects.create(
+                owner=self.buyer,
+                category="home",
+            )
+            for _ in range(101)
+        ]
+        MarketNeed.objects.create(
+            owner=self.other,
+            title="Another member need",
+            category="food",
+            expires_at=timezone.now() + timedelta(days=1),
+        )
+        MemberCapacity.objects.create(
+            owner=self.other, title="Another member capacity", category="services"
+        )
+        MarketInterest.objects.create(owner=self.other, category="home")
+
+        paths = {
+            "needs": "/api/market/needs/page",
+            "capacities": "/api/market/capacities/page",
+            "interests": "/api/market/interests/page",
+        }
+        for path in paths.values():
+            self.assertEqual(Client().get(path).status_code, 401)
+
+        force_sign_in(self.client, self.buyer)
+        own_records = {
+            "needs": needs,
+            "capacities": capacities,
+            "interests": interests,
+        }
+        for collection, path in paths.items():
+            with self.subTest(collection=collection):
+                legacy = self.client.get(path.removesuffix("/page"))
+                self.assertEqual(legacy.status_code, 200)
+                self.assertIsInstance(legacy.json(), list)
+                self.assertEqual(len(legacy.json()), 100)
+
+                page_responses = [
+                    self.client.get(f"{path}?limit=50&offset={offset}")
+                    for offset in (0, 50, 100)
+                ]
+                for response in page_responses:
+                    self.assertEqual(response.status_code, 200, response.content)
+                    self.assertEqual(response["Cache-Control"], "private, no-store")
+                self.assertEqual(page_responses[0].json()["next_offset"], 50)
+                self.assertEqual(page_responses[1].json()["next_offset"], 100)
+                self.assertIsNone(page_responses[2].json()["next_offset"])
+
+                returned_ids = [
+                    item["id"]
+                    for response in page_responses
+                    for item in response.json()["items"]
+                ]
+                expected_ids = {record.pk for record in own_records[collection]}
+                self.assertEqual(len(returned_ids), 101)
+                self.assertEqual(set(returned_ids), expected_ids)
+                self.assertEqual(len(set(returned_ids)), 101)
+
     def test_favorites_are_private_and_idempotent(self):
         path = f"/api/market/favorites/{self.listing.pk}"
         self.assertEqual(self.client.put(path).status_code, 401)

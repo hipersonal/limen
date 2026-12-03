@@ -539,6 +539,20 @@ class LimenApiClient {
     return MarketNeedOut.fromJson(response.data!);
   }
 
+  /// My Needs Page
+  /// `GET /api/market/needs/page`
+  Future<MarketNeedPageOut> myNeedsPage({
+    int? offset,
+    int? limit,
+  }) async {
+    final query = <String, dynamic>{
+      'offset': ?offset,
+      'limit': ?limit,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/needs/page', queryParameters: query);
+    return MarketNeedPageOut.fromJson(response.data!);
+  }
+
   /// Admin Message Reports
   /// `GET /api/market/message-reports/admin`
   Future<MessageReportPageOut> adminMessageReports({
@@ -590,6 +604,20 @@ class LimenApiClient {
     return MemberCapacityOut.fromJson(response.data!);
   }
 
+  /// My Capacities Page
+  /// `GET /api/market/capacities/page`
+  Future<MemberCapacityPageOut> myCapacitiesPage({
+    int? offset,
+    int? limit,
+  }) async {
+    final query = <String, dynamic>{
+      'offset': ?offset,
+      'limit': ?limit,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/capacities/page', queryParameters: query);
+    return MemberCapacityPageOut.fromJson(response.data!);
+  }
+
   /// Set Capacity Active
   /// `PATCH /api/market/capacities/{capacity_id}/active`
   Future<MemberCapacityOut> setCapacityActive({
@@ -614,6 +642,20 @@ class LimenApiClient {
   }) async {
     final response = await _dio.post<Map<String, dynamic>>('/api/market/interests', data: body.toJson());
     return MarketInterestOut.fromJson(response.data!);
+  }
+
+  /// My Interests Page
+  /// `GET /api/market/interests/page`
+  Future<MarketInterestPageOut> myInterestsPage({
+    int? offset,
+    int? limit,
+  }) async {
+    final query = <String, dynamic>{
+      'offset': ?offset,
+      'limit': ?limit,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/interests/page', queryParameters: query);
+    return MarketInterestPageOut.fromJson(response.data!);
   }
 
   /// Set Interest Active

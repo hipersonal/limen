@@ -87,13 +87,16 @@ from .schemas import (
     ListingReportReviewIn,
     MarketInterestIn,
     MarketInterestOut,
+    MarketInterestPageOut,
     MarketInterestStatusIn,
     MarketNeedIn,
     MarketNeedOut,
+    MarketNeedPageOut,
     MemberBlockPageOut,
     MemberBlockStateOut,
     MemberCapacityIn,
     MemberCapacityOut,
+    MemberCapacityPageOut,
     MemberCapacityStatusIn,
     MemberListingReportPageOut,
     MessageConversationListOut,
@@ -1154,6 +1157,27 @@ def my_needs(request, response: HttpResponse):
     ]
 
 
+@market_router.get("/needs/page", auth=session_auth, response=MarketNeedPageOut)
+def my_needs_page(
+    request,
+    response: HttpResponse,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+):
+    response["Cache-Control"] = "private, no-store"
+    page = list(
+        MarketNeed.objects.filter(owner=request.auth)
+        .select_related("owner")[offset : offset + limit + 1]
+    )
+    items = page[:limit]
+    return {
+        "items": [_need_payload(need, owner_location=True) for need in items],
+        "offset": offset,
+        "limit": limit,
+        "next_offset": offset + limit if len(page) > limit else None,
+    }
+
+
 def _message_report_payload(report):
     return {
         "id": report.pk,
@@ -1373,6 +1397,28 @@ def my_capacities(request, response: HttpResponse):
     ]
 
 
+@market_router.get(
+    "/capacities/page", auth=session_auth, response=MemberCapacityPageOut
+)
+def my_capacities_page(
+    request,
+    response: HttpResponse,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+):
+    response["Cache-Control"] = "private, no-store"
+    page = list(
+        MemberCapacity.objects.filter(owner=request.auth)[offset : offset + limit + 1]
+    )
+    items = page[:limit]
+    return {
+        "items": [_capacity_payload(capacity) for capacity in items],
+        "offset": offset,
+        "limit": limit,
+        "next_offset": offset + limit if len(page) > limit else None,
+    }
+
+
 @market_router.post(
     "/capacities",
     auth=session_auth,
@@ -1440,6 +1486,26 @@ def my_interests(request, response: HttpResponse):
         _interest_payload(interest)
         for interest in MarketInterest.objects.filter(owner=request.auth)[:100]
     ]
+
+
+@market_router.get("/interests/page", auth=session_auth, response=MarketInterestPageOut)
+def my_interests_page(
+    request,
+    response: HttpResponse,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+):
+    response["Cache-Control"] = "private, no-store"
+    page = list(
+        MarketInterest.objects.filter(owner=request.auth)[offset : offset + limit + 1]
+    )
+    items = page[:limit]
+    return {
+        "items": [_interest_payload(interest) for interest in items],
+        "offset": offset,
+        "limit": limit,
+        "next_offset": offset + limit if len(page) > limit else None,
+    }
 
 
 @market_router.post(

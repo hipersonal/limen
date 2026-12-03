@@ -2906,6 +2906,60 @@
         ]
       }
     },
+    "/api/market/needs/page": {
+      "get": {
+        "operationId": "listings_api_my_needs_page",
+        "summary": "My Needs Page",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketNeedPageOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/market/message-reports/admin": {
       "get": {
         "operationId": "listings_api_admin_message_reports",
@@ -3186,6 +3240,60 @@
         ]
       }
     },
+    "/api/market/capacities/page": {
+      "get": {
+        "operationId": "listings_api_my_capacities_page",
+        "summary": "My Capacities Page",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberCapacityPageOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/market/capacities/{capacity_id}/active": {
       "patch": {
         "operationId": "listings_api_set_capacity_active",
@@ -3328,6 +3436,60 @@
           },
           "required": true
         },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/interests/page": {
+      "get": {
+        "operationId": "listings_api_my_interests_page",
+        "summary": "My Interests Page",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketInterestPageOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
         "security": [
           {
             "MfaSessionAuth": []
@@ -7739,6 +7901,44 @@
         "title": "MarketNeedIn",
         "type": "object"
       },
+      "MarketNeedPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketNeedOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "next_offset"
+        ],
+        "title": "MarketNeedPageOut",
+        "type": "object"
+      },
       "MessageReportOut": {
         "properties": {
           "id": {
@@ -8090,6 +8290,44 @@
         "title": "MemberCapacityIn",
         "type": "object"
       },
+      "MemberCapacityPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemberCapacityOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "next_offset"
+        ],
+        "title": "MemberCapacityPageOut",
+        "type": "object"
+      },
       "MemberCapacityStatusIn": {
         "properties": {
           "is_active": {
@@ -8252,6 +8490,44 @@
           "category"
         ],
         "title": "MarketInterestIn",
+        "type": "object"
+      },
+      "MarketInterestPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketInterestOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "next_offset"
+        ],
+        "title": "MarketInterestPageOut",
         "type": "object"
       },
       "MarketInterestStatusIn": {

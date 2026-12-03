@@ -1385,6 +1385,35 @@ class MarketNeedIn {
       };
 }
 
+/// Generated from the `MarketNeedPageOut` OpenAPI schema.
+class MarketNeedPageOut {
+  const MarketNeedPageOut({
+    required this.items,
+    required this.offset,
+    required this.limit,
+    this.nextOffset,
+  });
+
+  final List<MarketNeedOut> items;
+  final int offset;
+  final int limit;
+  final int? nextOffset;
+
+  factory MarketNeedPageOut.fromJson(Map<String, dynamic> json) => MarketNeedPageOut(
+        items: (json['items'] as List<dynamic>).map((e) => MarketNeedOut.fromJson(e as Map<String, dynamic>)).toList(),
+        offset: json['offset'] as int,
+        limit: json['limit'] as int,
+        nextOffset: json['next_offset'] == null ? null : json['next_offset'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+        'offset': offset,
+        'limit': limit,
+        if (nextOffset != null) 'next_offset': nextOffset,
+      };
+}
+
 /// Generated from the `MessageReportOut` OpenAPI schema.
 class MessageReportOut {
   const MessageReportOut({
@@ -1655,6 +1684,35 @@ class MemberCapacityIn {
       };
 }
 
+/// Generated from the `MemberCapacityPageOut` OpenAPI schema.
+class MemberCapacityPageOut {
+  const MemberCapacityPageOut({
+    required this.items,
+    required this.offset,
+    required this.limit,
+    this.nextOffset,
+  });
+
+  final List<MemberCapacityOut> items;
+  final int offset;
+  final int limit;
+  final int? nextOffset;
+
+  factory MemberCapacityPageOut.fromJson(Map<String, dynamic> json) => MemberCapacityPageOut(
+        items: (json['items'] as List<dynamic>).map((e) => MemberCapacityOut.fromJson(e as Map<String, dynamic>)).toList(),
+        offset: json['offset'] as int,
+        limit: json['limit'] as int,
+        nextOffset: json['next_offset'] == null ? null : json['next_offset'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+        'offset': offset,
+        'limit': limit,
+        if (nextOffset != null) 'next_offset': nextOffset,
+      };
+}
+
 /// Generated from the `MemberCapacityStatusIn` OpenAPI schema.
 class MemberCapacityStatusIn {
   const MemberCapacityStatusIn({
@@ -1775,6 +1833,35 @@ class MarketInterestIn {
         if (lat != null) 'lat': lat,
         if (radiusKm != null) 'radius_km': radiusKm,
         if (isActive != null) 'is_active': isActive,
+      };
+}
+
+/// Generated from the `MarketInterestPageOut` OpenAPI schema.
+class MarketInterestPageOut {
+  const MarketInterestPageOut({
+    required this.items,
+    required this.offset,
+    required this.limit,
+    this.nextOffset,
+  });
+
+  final List<MarketInterestOut> items;
+  final int offset;
+  final int limit;
+  final int? nextOffset;
+
+  factory MarketInterestPageOut.fromJson(Map<String, dynamic> json) => MarketInterestPageOut(
+        items: (json['items'] as List<dynamic>).map((e) => MarketInterestOut.fromJson(e as Map<String, dynamic>)).toList(),
+        offset: json['offset'] as int,
+        limit: json['limit'] as int,
+        nextOffset: json['next_offset'] == null ? null : json['next_offset'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+        'offset': offset,
+        'limit': limit,
+        if (nextOffset != null) 'next_offset': nextOffset,
       };
 }
 

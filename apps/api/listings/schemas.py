@@ -407,6 +407,13 @@ class MarketNeedOut(Schema):
     owner: str
 
 
+class MarketNeedPageOut(Schema):
+    items: list[MarketNeedOut]
+    offset: int
+    limit: int
+    next_offset: int | None
+
+
 class MarketNeedStatusIn(Schema):
     status: str
 
@@ -439,6 +446,13 @@ class MemberCapacityOut(Schema):
     radius_km: int
     is_active: bool
     created_at: datetime
+
+
+class MemberCapacityPageOut(Schema):
+    items: list[MemberCapacityOut]
+    offset: int
+    limit: int
+    next_offset: int | None
 
 
 class MemberCapacityStatusIn(Schema):
@@ -516,6 +530,13 @@ class MarketInterestOut(Schema):
     radius_km: int
     is_active: bool
     created_at: datetime
+
+
+class MarketInterestPageOut(Schema):
+    items: list[MarketInterestOut]
+    offset: int
+    limit: int
+    next_offset: int | None
 
 
 class OpportunityNoticeOut(Schema):

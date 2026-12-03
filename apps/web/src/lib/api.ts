@@ -1072,6 +1072,13 @@ export type MarketNeedInput = Pick<
   | "radius_km"
 > & { expires_in_days: number }
 
+export interface MemberOpportunityPage<T> {
+  items: T[]
+  offset: number
+  limit: number
+  next_offset: number | null
+}
+
 export interface MemberCapacity extends Omit<
   MarketNeed,
   "status" | "expires_at" | "owner_id" | "owner" | "location_radius_m"
@@ -1175,6 +1182,17 @@ export function getMyInterests() {
   return api<MarketInterest[]>("/market/interests")
 }
 
+export function getMyInterestsPage(
+  params: { offset?: number; limit?: number } = {}
+) {
+  const query = new URLSearchParams()
+  if (params.offset !== undefined) query.set("offset", String(params.offset))
+  if (params.limit !== undefined) query.set("limit", String(params.limit))
+  return api<MemberOpportunityPage<MarketInterest>>(
+    `/market/interests/page?${query}`
+  )
+}
+
 export function createMarketInterest(body: MarketInterestInput) {
   return api<MarketInterest>("/market/interests", { method: "POST", body })
 }
@@ -1194,6 +1212,15 @@ export function getMyNeeds() {
   return api<MarketNeed[]>("/market/needs")
 }
 
+export function getMyNeedsPage(
+  params: { offset?: number; limit?: number } = {}
+) {
+  const query = new URLSearchParams()
+  if (params.offset !== undefined) query.set("offset", String(params.offset))
+  if (params.limit !== undefined) query.set("limit", String(params.limit))
+  return api<MemberOpportunityPage<MarketNeed>>(`/market/needs/page?${query}`)
+}
+
 export function createMarketNeed(body: MarketNeedInput) {
   return api<MarketNeed>("/market/needs", { method: "POST", body })
 }
@@ -1204,6 +1231,17 @@ export function closeMarketNeed(id: number) {
 
 export function getMyCapacities() {
   return api<MemberCapacity[]>("/market/capacities")
+}
+
+export function getMyCapacitiesPage(
+  params: { offset?: number; limit?: number } = {}
+) {
+  const query = new URLSearchParams()
+  if (params.offset !== undefined) query.set("offset", String(params.offset))
+  if (params.limit !== undefined) query.set("limit", String(params.limit))
+  return api<MemberOpportunityPage<MemberCapacity>>(
+    `/market/capacities/page?${query}`
+  )
 }
 
 export function createMemberCapacity(body: MemberCapacityInput) {
