@@ -4027,6 +4027,14 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   operational snapshot, not a performance guarantee; the current schema still
   stores media in SQLite. No writes, checkpoint, vacuum, backup or migration
   were performed.
+- Image profile: all 3,001 rows are JPEG; encoded data has a mean of 18,885
+  bytes, median 15,415, p95 30,832, p99 90,712 and maximum 292,622 bytes.
+  Every listing currently has at least one image, and the largest listing has
+  two; this staging sample does not exercise the six-image upload limit. Its
+  small average size is not evidence for a maximum-load or concurrency case.
+  Keep the database-backed media path until representative measurements show
+  a storage or locking problem; do not infer that the current catalog stresses
+  the upload ceiling.
 - The recurring CI Neutrality failure is configuration-driven: this
   instance-specific repository must set `LIMEN_INSTANCE=true` or provide its
   denylist. No source bypass or remote repository variable change was made;
