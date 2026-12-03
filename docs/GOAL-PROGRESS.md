@@ -3344,3 +3344,18 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   record explicitly awaits the operator's confirmation of CT100's address.
   Proposed value after confirmation: `127.0.0.1/32,192.168.0.100/32`, followed
   by a service restart and a request-path verification.
+
+### 143. Cover third-party attempts to clear barter-event badges
+
+- Authorization review found that barter event read acknowledgements already
+  filter by transaction participant, but the existing regression test only
+  covered a third party trying to acknowledge a barter message. Extended the
+  inbox test so a third party cannot acknowledge a participant's barter event
+  or reduce that participant's unread badge.
+- The focused test passed on Python 3.14; Ruff lint and format checks passed.
+  This is test-only coverage and requires no staging deployment. CI will run
+  against Python 3.12/3.14 and PostgreSQL after the checkpoint is pushed.
+- No authorization flaw was found in the audited message, barter or opportunity
+  read and write endpoints. The code already limits records to their sender,
+  recipient or transaction participant; this increment protects that contract
+  against regression.

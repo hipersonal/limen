@@ -4762,6 +4762,19 @@ class BarterTransactionTests(TestCase):
         )
         self.assertEqual(
             self.put(
+                self.other,
+                f"/api/market/barters/events/{event_id}/read",
+            ).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.clients[self.owner.pk][0]
+            .get("/api/market/unread-count")
+            .json()["messages"],
+            1,
+        )
+        self.assertEqual(
+            self.put(
                 self.owner,
                 f"/api/market/barters/events/{event_id}/read",
             ).status_code,
