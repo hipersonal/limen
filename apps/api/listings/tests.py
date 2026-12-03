@@ -2026,9 +2026,7 @@ class MarketTests(TestCase):
     def test_seller_listing_pages_cover_all_public_listings(self):
         for number in range(55):
             Listing.objects.create(owner=self.seller, title=f"Producto {number:02d}")
-        Listing.objects.create(
-            owner=self.seller, title="Oculta", is_published=False
-        )
+        Listing.objects.create(owner=self.seller, title="Oculta", is_published=False)
 
         first = self.client.get(
             f"/api/market/sellers/{self.seller.pk}/listings?limit=24"
