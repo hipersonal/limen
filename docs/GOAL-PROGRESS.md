@@ -45,7 +45,7 @@ production data was changed.
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map, a publishing wizard, public paginated browsing and detail. Its feed and detail now resolve all assigned category labels from the instance catalog, with slug fallback. OpenAPI exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
-| Operations and quality | CI run `47030016899` passed the 398-test API suite (14 skipped) on Python 3.12, Python 3.14 and PostgreSQL 16, plus web/design checks. Migration checks passed. | The overall CI run remains red because Neutrality requires the missing `LIMEN_DENYLIST` variable and Flutter analysis reports existing issues; Flutter work is paused by owner request. Synthetic CI timings are not staging latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Staging currently stores about 56.7 MB of photo blobs in a 64.1 MB SQLite database; larger/real catalogs still need monitoring. |
+| Operations and quality | CI run `47031977450` passed the API suite on Python 3.12, Python 3.14 and PostgreSQL 16, plus web/design and migration checks. | The overall CI run remains red because Neutrality requires the missing `LIMEN_DENYLIST` variable and Flutter analysis reports existing issues; Flutter work is paused by owner request. Synthetic CI timings are not staging latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Staging currently stores about 56.7 MB of photo blobs in a 64.1 MB SQLite database; larger/real catalogs still need monitoring. |
 
 ### Baseline note
 
@@ -3055,7 +3055,10 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   fixture. The measurement does not justify a new index for more selective,
   real-world data; revisit with representative staging volume and distribution.
 - The PostgreSQL test job and benchmarks passed in run `47031094369`, including
-  the diagnostic plan above. The API Python jobs stopped at Ruff formatting
-  before running tests; adjusted the line to Ruff's exact format and will
-  verify it in the next CI run. No production code, staging files, data or
+  the diagnostic plan above. That run's API Python jobs stopped at Ruff
+  formatting before running tests. After matching Ruff's required layout, CI
+  run `47031977450` passed the API tests, lint, format and system/migration
+  checks on Python 3.12, Python 3.14 and PostgreSQL 16; web/design checks also
+  passed. The overall run remains red on the known Neutrality configuration
+  and paused Flutter analysis jobs. No production code, staging files, data or
   services changed. Django is unavailable in the clone.
