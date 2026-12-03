@@ -3234,6 +3234,13 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   read-only staging check there was one saved map center and no listing offer
   notices, too little live volume to infer production-scale behavior. The
   benchmark is test-only and was not deployed.
+- Added a privacy regression test where the recipient's saved center is
+  deliberately distinct from the listing. The `/api/market/offers` response
+  contains only the listing's rounded public cell and no saved-origin field.
+  The focused SQLite test passed; CI run `47051910839` passed API tests on
+  Python 3.12/3.14 and PostgreSQL 16, plus all three PostgreSQL benchmarks and
+  web/design checks. Overall CI remains red only on the missing
+  `LIMEN_DENYLIST` variable and the pre-existing paused Flutter analysis.
 - Deployed to CT108 after backing up the database, prior API files and webroot
   at `/srv/limen/backups/20261203T0622Z-community-offers/`. Migration
   `listings.0030_opportunitynotice_is_community_offer_and_more` is applied and
