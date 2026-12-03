@@ -346,14 +346,27 @@ class ImageProcessingTests(TestCase):
         exif = Image.Exif()
         exif[0x0112] = 6  # rotate 270 to display
         buffer = io.BytesIO()
-        Image.new("RGB", (40, 20), "green").save(buffer, format="JPEG", exif=exif)
+        Image.new("RGB", (3200, 1600), "green").save(buffer, format="JPEG", exif=exif)
         out = images.process(buffer.getvalue())
-        self.assertEqual((out.width, out.height), (20, 40))
+        self.assertEqual((out.width, out.height), (800, 1600))
 
     def test_flattens_transparency_onto_white(self):
         buffer = io.BytesIO()
-        Image.new("RGBA", (8, 8), (0, 0, 0, 0)).save(buffer, format="PNG")
+        Image.new("RGBA", (3200, 2400), (0, 0, 0, 0)).save(buffer, format="PNG")
         out = images.process(buffer.getvalue())
+        self.assertEqual((out.width, out.height), (1600, 1200))
+        pixel = Image.open(io.BytesIO(out.data)).getpixel((4, 4))
+        self.assertTrue(all(channel > 240 for channel in pixel))
+
+    def test_resizes_palette_transparency_before_flattening(self):
+        buffer = io.BytesIO()
+        palette_image = Image.new("P", (3200, 2400), 0)
+        palette_image.putpalette([0, 0, 0, 255, 0, 0] + [0] * 762)
+        palette_image.info["transparency"] = 0
+        palette_image.save(buffer, format="PNG")
+
+        out = images.process(buffer.getvalue())
+        self.assertEqual((out.width, out.height), (1600, 1200))
         pixel = Image.open(io.BytesIO(out.data)).getpixel((4, 4))
         self.assertTrue(all(channel > 240 for channel in pixel))
 

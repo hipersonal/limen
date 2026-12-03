@@ -3435,3 +3435,24 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   the inspected runtime behavior was already correct.
 - The focused SQLite test passed, and Ruff lint and format checks passed.
   No runtime code or staging data changed.
+
+### 147. Reduce peak memory while processing listing photos
+
+- Image uploads were resized only after alpha channels had been expanded and
+  flattened. At the accepted 50-million-pixel ceiling, those full-resolution
+  RGBA and RGB copies can add hundreds of megabytes per concurrent upload,
+  even though the stored result is at most 1600 pixels on its longest side.
+- Reordered processing to resize first and flatten alpha afterward. Palette
+  images are converted to RGBA before resizing so their transparency and
+  resampling quality are preserved; JPEG decoder draft scaling is available
+  before full decode, and EXIF orientation is applied after reduction so the
+  stored output remains correctly oriented and metadata-stripped.
+- Expanded PNG alpha and EXIF-orientation tests to exercise resize-before-copy.
+  The API suite passed (410 tests, 15 skipped); Django system and
+  migration checks pass. No schema migration or data change is required.
+- Deployed the API image processor to CT108 and restarted `limen-api`;
+  `limen-api` and Apache report active. The public image endpoint returned
+  HTTP 200 with `image/jpeg`, a valid JPEG signature, its sandbox CSP and
+  `nosniff`. The deployed processor matches the clone. No database backup was
+  needed because no migration or data edit occurred.
+- Fork CI: pending.

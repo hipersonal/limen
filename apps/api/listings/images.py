@@ -54,7 +54,16 @@ def process(raw: bytes) -> ProcessedImage:
             width, height = probe.size
             if width * height > MAX_PIXELS:
                 raise ImageError("image_too_large")
-            image = ImageOps.exif_transpose(probe)
+            # Pillow's thumbnail path uses nearest-neighbor for mode P, so
+            # convert palette images to RGBA before resizing them. Reduce alpha
+            # images before creating the separate RGB flattening copies below.
+            # JPEG can use decoder draft scaling because thumbnail runs before
+            # load and EXIF transpose.
+            image = probe
+            if image.mode == "P":
+                image = image.convert("RGBA")
+            image.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
+            image = ImageOps.exif_transpose(image)
             image.load()
     except ImageError:
         raise
@@ -70,7 +79,6 @@ def process(raw: bytes) -> ProcessedImage:
     elif image.mode != "RGB":
         image = image.convert("RGB")
 
-    image.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
     out = io.BytesIO()
     image.save(out, format="JPEG", quality=JPEG_QUALITY, optimize=True)
     data = out.getvalue()
