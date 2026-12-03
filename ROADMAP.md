@@ -67,9 +67,12 @@ before you start.
   `47030016899`. The same run measured a 50-contact message page over 30,000
   barter transactions at 101.5 ms / 6 queries, but its 3,000-transaction
   fixture took 4,120.6 ms / 6 queries. That reversed-size result conflicts
-  with earlier runs and needs a repeat/plan inspection before treating these
-  inbox timings as a stable baseline; a follow-up PostgreSQL run now prints the
-  aggregation plan and buffer use for diagnosis. Both opportunity-notice
+  with earlier runs. A repeat with `EXPLAIN ANALYZE` measured 23.7 ms at 3,000
+  and 67.2 ms at 30,000 (six queries each); execution of the barter aggregate
+  took 5.95 ms and 49.1 ms respectively. The 4.1 s outlier did not repeat and
+  appears to be runner noise. The plans scan full message/event tables because
+  the synthetic fixtures make every row relevant; no index change is justified
+  without more representative data. Both opportunity-notice
   endpoints now accept `offset`/`limit` pages of up to 100 while preserving the
   existing list response by default. The web inbox progressively loads pages
   from both streams and merge them chronologically. Need discussions are

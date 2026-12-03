@@ -1797,9 +1797,7 @@ class MessageInboxScaleTests(TestCase):
                     "EXPLAIN (ANALYZE, BUFFERS) " + barter_group_query
                 )
                 plan = "\n".join(row[0] for row in cursor.fetchall())
-            print(
-                f"PLAN message_contact_page transactions={len(transactions)}\n{plan}"
-            )
+            print(f"PLAN message_contact_page transactions={len(transactions)}\n{plan}")
         print(
             "PERF message_contact_page"
             f" backend={connection.vendor} transactions={len(transactions)}"

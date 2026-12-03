@@ -3046,7 +3046,15 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   baseline without investigation.
 - Extended the opt-in PostgreSQL benchmark to print `EXPLAIN ANALYZE` and
   buffer details for the bounded barter aggregation query, so a repeat run can
-  show whether query planning or database noise explains the outlier. This
-  changes only diagnostic test output; no production code, staging files, data or
-  services changed. Django is unavailable in the clone, so the diagnostic will
-  be verified by CI before it is treated as usable.
+  show whether query planning or database noise explains the outlier. CI run
+  `47031094369` measured 23.7 ms at 3,000 transactions (query execution 5.95
+  ms) and 67.2 ms at 30,000 (query execution 49.1 ms); both endpoint calls used
+  six SQL queries. The 4.1 s reading did not repeat and is consistent with
+  runner noise. Both plans used sequential scans of the benchmark's full
+  message and event tables, which contain only relevant transactions in this
+  fixture. The measurement does not justify a new index for more selective,
+  real-world data; revisit with representative staging volume and distribution.
+- The PostgreSQL test job and benchmarks passed. The API Python jobs stopped at
+  Ruff formatting before running tests; corrected the formatting locally and
+  will verify it in the next CI run. No production code, staging files, data or
+  services changed. Django is unavailable in the clone.
