@@ -3225,11 +3225,12 @@ class OpportunityMatchingTests(TestCase):
             lng=self.listing.lng,
             lat=self.listing.lat,
         )
+        private_center = (self.listing.lng + 0.04, self.listing.lat)
         MapSearchOrigin.objects.create(
             user=self.unrelated,
             city=self.listing.city,
-            lng=self.listing.lng + 0.04,
-            lat=self.listing.lat,
+            lng=private_center[0],
+            lat=private_center[1],
         )
 
         self.assertEqual(matching.notify_listing(self.listing), 2)
@@ -3255,7 +3256,14 @@ class OpportunityMatchingTests(TestCase):
         inbox = client.get("/api/market/offers")
         self.assertEqual(inbox.status_code, 200, inbox.content)
         self.assertEqual(len(inbox.json()), 1)
-        self.assertTrue(inbox.json()[0]["is_community_offer"])
+        notice = inbox.json()[0]
+        self.assertTrue(notice["is_community_offer"])
+        self.assertEqual(
+            (notice["lng"], notice["lat"]),
+            approximate_location(self.listing.lng, self.listing.lat),
+        )
+        self.assertNotEqual((notice["lng"], notice["lat"]), private_center)
+        self.assertNotIn("search_origin", notice)
 
     def test_community_opt_out_removes_only_community_only_pending_notices(self):
         OpportunityPreference.objects.create(
