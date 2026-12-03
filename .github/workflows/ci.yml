@@ -134,7 +134,7 @@ jobs:
           listings.tests.OpportunityMatchingScaleTests
           --keepdb --verbosity 2
 
-      - name: Message inbox benchmark (3,000 barter transactions)
+      - name: Message inbox benchmarks (3,000 and 30,000 barter transactions)
         env:
           LIMEN_RUN_PERFORMANCE_TESTS: "1"
         run: >-

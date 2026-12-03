@@ -1684,7 +1684,7 @@ class OpportunityMatchingScaleTests(TestCase):
 class MessageInboxScaleTests(TestCase):
     """Measure paged contact aggregation over a large barter history."""
 
-    def test_contact_page_over_three_thousand_barter_transactions(self):
+    def _measure_contact_page(self, contact_count):
         owner = User.objects.create_user(
             "message-scale-owner", "message-scale@example.test"
         )
@@ -1696,7 +1696,7 @@ class MessageInboxScaleTests(TestCase):
                     first_name=f"Contact {index}",
                     password="!",
                 )
-                for index in range(1500)
+                for index in range(contact_count)
             ],
             batch_size=500,
         )
@@ -1760,9 +1760,16 @@ class MessageInboxScaleTests(TestCase):
         self.assertLessEqual(len(queries), 12, [query["sql"] for query in queries])
         print(
             "PERF message_contact_page"
-            f" backend={connection.vendor} transactions=3000 contacts=1500"
+            f" backend={connection.vendor} transactions={len(transactions)}"
+            f" contacts={contact_count}"
             f" page=50 sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
         )
+
+    def test_contact_page_over_three_thousand_barter_transactions(self):
+        self._measure_contact_page(contact_count=1500)
+
+    def test_contact_page_over_thirty_thousand_barter_transactions(self):
+        self._measure_contact_page(contact_count=15000)
 
 
 class DeleteListingTests(TestCase):

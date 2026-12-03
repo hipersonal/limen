@@ -2978,3 +2978,13 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - The feature is ready for owner review at
   `https://merkado.datalab.ar/opportunities` → **Bandeja**. Trusted-proxy CIDR
   confirmation remains pending.
+
+### 128. Extend the message inbox scale benchmark
+
+- Extended the opt-in message-inbox benchmark to measure 3,000 and 30,000
+  barter transactions with the same page size of 50. On the local in-memory
+  SQLite test database, both runs used 6 SQL queries: 24.4 ms at 3,000 and
+  108.5 ms at 30,000. These times cover the endpoint request after fixture
+  creation; they are not staging latency.
+- The PostgreSQL CI job now runs both sizes. That result is pending. No
+  application behavior, API contract, staging files, or staging data changed.
