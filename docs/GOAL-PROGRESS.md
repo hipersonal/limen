@@ -3911,3 +3911,17 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   the prior known-good root index remains backed up at
   `/srv/limen/backups/member-login-final-20261203T175347/www-before/index.html`.
   No API, database, staging account or Flutter files changed.
+
+### 166. Align the design overview with Merkado's member experience
+
+- Replaced the outdated CMS/developer audience in `DESIGN.md` with the actual
+  product context: a community marketplace used by people with varied digital
+  familiarity. Usability, ergonomics and minimalism now apply across the
+  platform, with plain language, recognizable actions and progressive
+  disclosure.
+- Clarified that minimalism removes distraction and effort, not necessary
+  instructions, privacy context, status or error recovery. Linked the detailed
+  interaction and accessibility requirements to the UX/UI standard.
+- Documentation-only change. `git diff --check` passed; no app behavior,
+  database, API, staging data or Flutter files changed. No staging build was
+  needed.

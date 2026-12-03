@@ -1,11 +1,15 @@
-# Design document
+# Merkado · Consideraciones de diseño
 
 
-## Brand & Style
+## Enfoque de diseño
 
-The design system is engineered for high-productivity CMS environments where clarity and speed are paramount. It follows a **Modern Corporate** aesthetic, drawing heavily from the Shadcn UI philosophy of functional minimalism. The interface stays out of the user's way, using generous whitespace and a rigid structural grid to organize complex data.
+Merkado es una herramienta comunitaria para encontrar, ofrecer e intercambiar bienes y servicios. La interfaz debe resultar clara para personas con distintos niveles de experiencia digital; no debe exigir conocimientos técnicos ni vocabulario informático. Usabilidad, ergonomía y minimalismo son criterios permanentes para toda la plataforma.
 
-The emotional response is one of controlled efficiency and reliability. By utilizing a "Flat Plus" approach—flat surfaces with purposeful, subtle borders—the design system avoids visual clutter while maintaining clear hit targets and information hierarchy. It is designed for developers and content managers who value a tool that feels both precise and sophisticated.
+Cada pantalla debe ayudar a entender dónde se está, qué se puede hacer, qué ocurrió y cuál es el siguiente paso. Priorizar palabras cotidianas, acciones reconocibles, controles cómodos de usar y contenido fácil de recorrer. Agrupar las opciones por tarea y mostrar primero las necesarias; dejar las opciones secundarias disponibles sin competir con la tarea principal.
+
+Minimalismo significa quitar ruido y esfuerzo innecesario, no quitar instrucciones, contexto, estados, opciones de privacidad ni formas de recuperarse de un error. Evitar jerga, abreviaturas sin explicar, controles redundantes, adornos que distraigan y acciones representadas solo por iconos cuando el significado no sea evidente. No compactar reduciendo el texto principal, el contraste o el área táctil.
+
+Mantener la identidad visual de Merkado y los componentes compartidos. Resolver primero claridad, accesibilidad, privacidad y consistencia; la decoración queda subordinada a esos objetivos. Las decisiones detalladas de interacción, estados, accesibilidad y adaptación se rigen por [`docs/ux-ui/UX-UI-STANDARD.md`](docs/ux-ui/UX-UI-STANDARD.md).
 
 ## Colors
 
