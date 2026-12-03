@@ -3487,7 +3487,9 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   API suite passed (411 tests, 15 skipped); Django system and migration checks
   passed. OpenAPI snapshot matches the generated schema. Web typecheck, lint
   and production build passed. Ruff is not installed in the available Python
-  environment, so lint/format checks for Python were unavailable.
+  environment. Fork CI run 99 passed Python lint but flagged one formatter
+  layout; corrected that layout and synchronized the source file to staging.
+  The rerun for the formatting fix is pending.
 - Deployed only `listings/api.py` and `listings/schemas.py` to CT108 and
   restarted `limen-api`; both `limen-api` and Apache report active. The
   staging OpenAPI endpoint returns HTTP 200 and lists all three routes. Each

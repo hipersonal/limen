@@ -1165,10 +1165,8 @@ def my_needs_page(
     limit: int = Query(50, ge=1, le=100),
 ):
     response["Cache-Control"] = "private, no-store"
-    page = list(
-        MarketNeed.objects.filter(owner=request.auth)
-        .select_related("owner")[offset : offset + limit + 1]
-    )
+    needs = MarketNeed.objects.filter(owner=request.auth).select_related("owner")
+    page = list(needs[offset : offset + limit + 1])
     items = page[:limit]
     return {
         "items": [_need_payload(need, owner_location=True) for need in items],
