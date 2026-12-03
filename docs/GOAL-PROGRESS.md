@@ -2482,3 +2482,19 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   remains unverified: no local PostgreSQL/Docker is available, and no workflow
   run exists for the remote review-branch head. No push, PR, repository setting
   change or production action was performed.
+
+### 110. Audit ORM and migration portability
+
+- Searched API source and migrations for raw SQL, `RunSQL`, SQLite JSON
+  functions, SQLite conflict syntax and backend conditionals. Business queries
+  and migrations use Django ORM operations. The SQLite-specific SQL is
+  isolated to `server/tiles.py`, which reads/writes MBTiles files (the tile
+  format itself is SQLite) and does not access Django's application database.
+- The schema does use JSON fields, conditional unique constraints and indexes;
+  Django supports these on both configured SQLite and PostgreSQL backends.
+  No application-level SQL portability defect was identified, so no code or
+  migration change was warranted.
+- This static audit does not verify PostgreSQL DDL execution, transaction
+  locking or query plans. The PostgreSQL 16 workflow remains the required
+  evidence for runtime compatibility and currently has no run for the latest
+  review-branch code.
