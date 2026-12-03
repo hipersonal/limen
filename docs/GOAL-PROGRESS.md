@@ -3977,3 +3977,17 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   changed. The benchmark uses transactional test databases only. Commit
   `2bb289b` adds the test and `6f26047` wires it into CI; both were pushed only
   to `merkado`.
+
+### 169. Remove the obsolete visual specification
+
+- Replaced `DESIGN.md`'s fixed Indigo/Slate palette, generic dashboard layout,
+  oversized card-spacing prescription, and stale Shadcn theme dump with the
+  actual shared-token contract. The document now points to `packages/ui` as
+  the source of truth and requires runtime brand/theme roles rather than
+  hardcoded screen colors.
+- Recorded the existing Montserrat/Inter/system-monospace roles, 4 px base
+  spacing grid, responsive layout principle and shared component use. Kept
+  the distinct composition of Inicio, Publicar and Mensajes while making
+  typography, states and interaction rules common across them.
+- Documentation-only correction. `git diff --check` passed; no app build,
+  staging deployment, API, database, member data or Flutter files changed.
