@@ -2035,7 +2035,6 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   migration checks and Python compilation passed. Ruff is not installed in
   this environment and was not run. No migration or test-data change was
   needed.
-
 - Deployed only `listings/api.py` to staging after backing up the previous
   source at `/srv/limen/backups/20261202T220121Z-bound-message-contact-page/`.
   The deployed source hash matches the checkout, `limen-api.service` is active,
