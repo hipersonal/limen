@@ -168,6 +168,19 @@
   },
   "market": {
     "myListings": "My listings",
+    "myTransactions": {
+      "title": "My transactions",
+      "description": "Review the barters, sales, and services recorded between you and other members.",
+      "empty": "There are no recorded transactions yet.",
+      "loadError": "We could not load your transactions.",
+      "moreError": "We could not load the next page. Your earlier transactions are still available.",
+      "retry": "Try again",
+      "openConversation": "View conversation",
+      "soldTo": "You sold to or served {participant}.",
+      "boughtFrom": "You bought from or received a service from {participant}.",
+      "offeredBarterTo": "You offered a barter to {participant}.",
+      "receivedBarterFrom": "You received a barter proposal from {participant}."
+    },
     "noListingsOnPage": "There are no listings on this page.",
     "listingHidden": "Hidden",
     "listingPaused": "Paused by you",

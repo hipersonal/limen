@@ -39,7 +39,7 @@ production data was changed.
 | Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. The 3,000-listing PostgreSQL CI fixture returned a 24-item nearest page in 4 SQL queries (50 ms); the local SQLite run returned 25 ms. Category filters use an indexed assignment-ID subquery. Five text queries against staging (390–988 matches) measured 19.6–21.4 ms median via CT108 and 27.9–29.0 ms via the public proxy. | PostgreSQL text search at 30,000 synthetic listings still scans the city/kind feed. Staging's current response times do not establish behavior for a much larger catalog; no extra index or search service is justified yet. |
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. The public staging density endpoint read 3,000 listings, returned 616 privacy cells and measured a 23.0 ms median over five requests through the public proxy. The web homepage now falls back to text/category/distance search and the database-backed feed if WebGL2 is unavailable or the map fails to initialize. | Staging and its database remain SQLite. The staging request timing includes the public network/proxy path; it is not an isolated API-server measurement. A read-only CT108 SQL microbenchmark found 1.3–2.2 ms catalogue/bounding-box reads at 3,000 listings. Automated browser verification with WebGL2 disabled remains outstanding; no PostGIS dependency is justified by current evidence. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require active configured slugs. Listings support up to ten category assignments while retaining the primary slug for old clients. The web consumes the catalog API and displays all assigned category labels across discovery surfaces. Tags remain up to eight slug strings in JSON, with a normalized relational projection used for aggregation and matching. PostgreSQL CI now runs migrations and the API suite. A 30,000-listing PostgreSQL fixture measured category filtering and informed an indexed candidate-ID subquery. | Staging latency and larger real-catalog behavior remain unmeasured. A first-class, operator-managed tag taxonomy is absent; tags are still free-form validated slugs. |
-| Money and barter | Listings allow cash, barter or both. Structured barter has private offers, counteroffers, state transitions and bilateral completion. Listing-linked cash/service closure has seller report and buyer confirmation. Accepted barter reserves one-time listings, cancellation releases reservations, and bilateral completion marks one-time listings sold while ongoing listings remain available. | A unified transaction-history page, ratings and Karma are absent; quantity, partial fulfillment and correction policies remain undefined. |
+| Money and barter | Listings allow cash, barter or both. Structured barter has private offers, counteroffers, state transitions and bilateral completion. Listing-linked cash/service closure has seller report and buyer confirmation. Accepted barter reserves one-time listings, cancellation releases reservations, and bilateral completion marks one-time listings sold while ongoing listings remain available. `/my-transactions` now combines both transaction types for either participant and links back to Messages. | Reciprocal ratings and Karma are absent; quantity, partial fulfillment and correction policies remain undefined. |
 | Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opted-in published goods and service listings; deduplicated notices and private need replies. A separate community-offer opt-in reaches members with saved map centers within their configured 1–50 km radius, without requiring a saved interest. Both offer paths honor blocks and share the rolling daily cap. Notices track their matching sources separately so opt-outs and listing changes preserve any still-valid reason while delivered notices remain history. Need and capacity creation have configurable daily member limits. PostgreSQL CI verifies bounded 3,000-record matching and notification fan-out. Need discussions are grouped with listing and barter activity in `/messages`, carry per-recipient read state and contribute to the global unread badge. Opportunity cards remain the matching and first-contact path; the web inbox progressively loads pages from both notice streams. | Community offers currently cover all categories in configured cities where a member saved a map center; category-specific community campaigns, background delivery and semantic matching are not implemented. Matching remains synchronous and database-local. A manual report-only cleanup for never-delivered notices from closed/expired needs is available; delivered-history retention remains intentionally undefined. |
 | Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Members can silence/un-silence other members to stop direct contact and push notices. Listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. PostgreSQL 16 CI verifies API tests and row-lock concurrency cases. | Appeals, member/profile reporting, waitlist, transaction reputation and trust levels are absent. Staging currently leaves `LIMEN_TRUSTED_PROXY_CIDRS` empty, so address limits share the local Gunicorn peer; the exact two-hop client-address policy needs configuration. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
@@ -104,8 +104,8 @@ must include an end-to-end user flow before it is called complete.
    Messages thread. One-off listings are reserved while pending and hidden
    after confirmation; ongoing listings remain available. Accepted barter now
    reserves one-time listings; cancellation releases them, and bilateral
-   completion marks them sold. A unified history view, ratings, Karma, partial
-   quantities and correction policy remain pending.
+   completion marks them sold. A private unified history view is implemented.
+   Ratings, Karma, partial quantities and correction policy remain pending.
 6. **Community safety and trust.** Add configurable member invitations,
    reporting/moderation, abuse controls and reputation based on confirmed
    exchanges. Do not collect identity documents. Verify the new shared
@@ -2035,6 +2035,7 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   migration checks and Python compilation passed. Ruff is not installed in
   this environment and was not run. No migration or test-data change was
   needed.
+
 - Deployed only `listings/api.py` to staging after backing up the previous
   source at `/srv/limen/backups/20261202T220121Z-bound-message-contact-page/`.
   The deployed source hash matches the checkout, `limen-api.service` is active,
@@ -3925,3 +3926,33 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Documentation-only change. `git diff --check` passed; no app behavior,
   database, API, staging data or Flutter files changed. No staging build was
   needed.
+
+### 167. Add a unified member transaction history
+
+- Added `/my-transactions`, linked from the member avatar menu. It combines
+  cash/service closure records and barter agreements, identifies the member's
+  role and counterpart, shows the latest state and date, and opens the existing
+  Messages conversation for that counterpart.
+- Added the private paginated `GET /market/my-transactions/page` summary. The
+  endpoint returns only transaction metadata and no conversation contents;
+  authorization scopes every row to the signed-in participant. The UI has
+  distinct loading, empty, initial-error and later-page retry states.
+- Ratings and Karma remain separate work. The view includes every transaction
+  state, while public rating eligibility/visibility and abuse controls remain
+  undecided; no rating or reputation policy was introduced.
+- Verification: all 8 `ListingTransactionTests` passed on isolated in-memory
+  SQLite, including mixed-kind ordering/pagination and participant privacy.
+  Web typecheck, ESLint and production build passed; the existing large
+  MapLibre chunk warning remains. The web unit suite passed all 17 tests.
+  Ruff is not installed in the local staging virtualenv, so Python style
+  verification remains pending CI. No migration was required.
+- Deployed the two API modules and root-based static build to CT108. The prior
+  active API files and web index are backed up at
+  `/srv/limen/backups/my-transactions-20261203/`; API and index hashes match
+  the working source/build. `limen-api` is active. HTTPS smoke checks returned
+  200 for `/my-transactions`, `/messages`, `/login`, `/api/server`, and both
+  index-referenced assets; remote JS/CSS hashes match the local build. The new
+  endpoint returns 401 anonymously, as required. No database or staging member
+  data changed.
+- Browser interaction and responsive/theme/keyboard rendering remain for the
+  owner to review; HTTP checks prove delivery, not visual acceptance.

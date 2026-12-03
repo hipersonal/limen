@@ -71,6 +71,7 @@ const KitchenSinkPage = lazy(() =>
   }))
 )
 const MyListingsPage = lazy(() => import("@/pages/my-listings"))
+const MyTransactionsPage = lazy(() => import("@/pages/my-transactions"))
 const MyReportsPage = lazy(() => import("@/pages/my-reports"))
 const MyInvitesPage = lazy(() => import("@/pages/my-invites"))
 const MyDevicesPage = lazy(() => import("@/pages/my-devices"))
@@ -98,6 +99,7 @@ export function App() {
           <Route path="/listings/:slug" element={<ListingDetailPage />} />
           <Route path="/publish" element={<PublishPage />} />
           <Route path="/my-listings" element={<MyListingsPage />} />
+          <Route path="/my-transactions" element={<MyTransactionsPage />} />
           <Route path="/my-reports" element={<MyReportsPage />} />
           <Route path="/my-invites" element={<MyInvitesPage />} />
           <Route path="/my-devices" element={<MyDevicesPage />} />

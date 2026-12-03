@@ -64,9 +64,10 @@ confirm completion, one-time listings are marked sold and removed from public
 discovery, while ongoing listings remain available. Existing accepted
 exchanges from before this integration can finish only while their listings
 remain available and no competing accepted exchange exists. Post-transaction
-ratings and reputation remain future work. The existing `/exchanges` view
-covers barter negotiations only; it does not provide a unified history of cash
-sales, service fulfillments and barters, or reciprocal ratings.
+ratings and reputation remain future work. `/exchanges` redirects to Messages
+for negotiation; the private `/my-transactions` view now provides a paginated
+history of cash sales, service fulfillments and barters for both participants.
+It does not yet support reciprocal ratings.
 
 ### Closing a sale, service or barter
 
@@ -87,15 +88,14 @@ The close action must also handle what remains available to the community:
   should not assume every good is unique or every service is indefinitely
   available.
 
-Both buyer and seller should then see the completed transaction in a private
-**My transactions** history, linked to the listing and the relevant
-conversation. Once completion is verified, each participant could rate the
-other once for that transaction. Eligibility, visibility, moderation,
-retention and abuse controls for ratings must be designed before public
-reputation is shown. A unified **My transactions** history and reciprocal
-ratings remain unimplemented. This history and rating flow could provide
-verifiable events for Karma, but Karma's issuance and benefits remain separate
-product decisions.
+Both buyer and seller can see cash/service closures and barters in a private,
+paginated **My transactions** history, with a link back to the conversation.
+Once completion is verified, each participant could rate the other once for
+that transaction. Eligibility, visibility, moderation, retention and abuse
+controls for ratings must be designed before public reputation is shown.
+Reciprocal ratings remain unimplemented. Verified transaction events can
+inform future Karma, but its issuance and benefits remain separate product
+decisions.
 
 ## 4. Direct and reverse push
 

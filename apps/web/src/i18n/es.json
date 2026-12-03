@@ -168,6 +168,19 @@
   },
   "market": {
     "myListings": "Mis publicaciones",
+    "myTransactions": {
+      "title": "Mis transacciones",
+      "description": "Consultá los trueques y las ventas o servicios que registraron entre ustedes.",
+      "empty": "Todavía no hay transacciones registradas.",
+      "loadError": "No se pudieron cargar tus transacciones.",
+      "moreError": "No se pudo cargar la página siguiente. Tus transacciones anteriores siguen disponibles.",
+      "retry": "Reintentar",
+      "openConversation": "Ver conversación",
+      "soldTo": "Le vendiste o brindaste el servicio a {participant}.",
+      "boughtFrom": "Compraste o recibiste el servicio de {participant}.",
+      "offeredBarterTo": "Ofreciste un trueque a {participant}.",
+      "receivedBarterFrom": "Recibiste una propuesta de trueque de {participant}."
+    },
     "noListingsOnPage": "No hay publicaciones en esta página.",
     "listingHidden": "Oculta",
     "listingPaused": "Pausada por vos",

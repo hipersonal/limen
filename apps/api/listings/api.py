@@ -15,6 +15,7 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import (
     Case,
+    CharField,
     Count,
     Exists,
     F,
@@ -24,6 +25,7 @@ from django.db.models import (
     Prefetch,
     Q,
     Subquery,
+    Value,
     When,
     Window,
 )
@@ -92,6 +94,7 @@ from .schemas import (
     ListingTransactionCreateIn,
     ListingTransactionOut,
     ListingTransactionPageOut,
+    MemberTransactionPageOut,
     MarketInterestIn,
     MarketInterestOut,
     MarketInterestPageOut,
@@ -3478,6 +3481,125 @@ def _listing_transactions_for(user, participant_id):
         .prefetch_related("events")
         .order_by("created_at", "pk")
     )
+
+
+@market_router.get(
+    "/my-transactions/page",
+    auth=session_auth,
+    response=MemberTransactionPageOut,
+)
+def member_transaction_page(
+    request,
+    response: HttpResponse,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+):
+    """A private, compact history across barter and cash/service closures."""
+    response["Cache-Control"] = "private, no-store"
+    user = request.auth
+    common_fields = (
+        "id",
+        "kind",
+        "title",
+        "listing_id",
+        "participant_id",
+        "participant_first",
+        "participant_last",
+        "participant_username",
+        "role",
+        "status",
+        "fulfillment_mode",
+        "created_at",
+        "updated_at",
+    )
+    barter_rows = (
+        BarterTransaction.objects.filter(Q(requester=user) | Q(listing_owner=user))
+        .order_by()
+        .annotate(
+            kind=Value("barter", output_field=CharField(max_length=8)),
+            title=F("target_title"),
+            listing_id=F("target_listing_id"),
+            participant_id=Case(
+                When(requester=user, then=F("listing_owner_id")),
+                default=F("requester_id"),
+                output_field=IntegerField(),
+            ),
+            participant_first=Case(
+                When(requester=user, then=F("listing_owner__first_name")),
+                default=F("requester__first_name"),
+                output_field=CharField(),
+            ),
+            participant_last=Case(
+                When(requester=user, then=F("listing_owner__last_name")),
+                default=F("requester__last_name"),
+                output_field=CharField(),
+            ),
+            participant_username=Case(
+                When(requester=user, then=F("listing_owner__username")),
+                default=F("requester__username"),
+                output_field=CharField(),
+            ),
+            role=Case(
+                When(requester=user, then=Value("requester")),
+                default=Value("owner"),
+                output_field=CharField(max_length=16),
+            ),
+            fulfillment_mode=Value(None, output_field=CharField(max_length=12)),
+        )
+        .values(*common_fields)
+    )
+    listing_rows = (
+        ListingTransaction.objects.filter(Q(seller=user) | Q(buyer=user))
+        .order_by()
+        .annotate(
+            kind=Value("sale", output_field=CharField(max_length=8)),
+            title=F("listing_title"),
+            participant_id=Case(
+                When(seller=user, then=F("buyer_id")),
+                default=F("seller_id"),
+                output_field=IntegerField(),
+            ),
+            participant_first=Case(
+                When(seller=user, then=F("buyer__first_name")),
+                default=F("seller__first_name"),
+                output_field=CharField(),
+            ),
+            participant_last=Case(
+                When(seller=user, then=F("buyer__last_name")),
+                default=F("seller__last_name"),
+                output_field=CharField(),
+            ),
+            participant_username=Case(
+                When(seller=user, then=F("buyer__username")),
+                default=F("seller__username"),
+                output_field=CharField(),
+            ),
+            role=Case(
+                When(seller=user, then=Value("seller")),
+                default=Value("buyer"),
+                output_field=CharField(max_length=16),
+            ),
+        )
+        .values(*common_fields)
+    )
+    page = list(
+        barter_rows.union(listing_rows, all=True)
+        .order_by("-updated_at", "-kind", "-id")[offset : offset + limit + 1]
+    )
+    has_more = len(page) > limit
+    page = page[:limit]
+    for item in page:
+        full_name = (
+            f"{item.pop('participant_first')} {item.pop('participant_last')}".strip()
+        )
+        username = item.pop("participant_username")
+        item["participant"] = full_name or username
+    return {
+        "items": page,
+        "offset": offset,
+        "limit": limit,
+        "next_offset": offset + limit if has_more else None,
+    }
 
 
 @market_router.get(

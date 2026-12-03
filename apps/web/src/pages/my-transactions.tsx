@@ -1,0 +1,232 @@
+import { useCallback, useEffect, useState } from "react"
+import { Link, Navigate, useLocation } from "react-router-dom"
+
+import { Badge } from "@workspace/ui/components/badge"
+import { Button } from "@workspace/ui/components/button"
+import { Card, CardContent } from "@workspace/ui/components/card"
+
+import {
+  MemberPageContent,
+  MemberPageDescription,
+  MemberPageFrame,
+  MemberPageNotice,
+  MemberPageTitle,
+} from "@/components/member-page"
+import { useI18n } from "@/i18n"
+import { useAdminAuth } from "@/lib/admin-auth"
+import { getMyTransactionPage, type MemberTransactionSummary } from "@/lib/api"
+
+const PAGE_SIZE = 20
+
+export default function MyTransactionsPage() {
+  const { t } = useI18n()
+  const { state } = useAdminAuth()
+  const location = useLocation()
+
+  if (state.status === "anonymous") {
+    return <Navigate to="/login" replace state={{ from: location }} />
+  }
+
+  return (
+    <MemberPageFrame>
+      <MemberPageContent className="max-w-5xl gap-5">
+        <header className="space-y-1">
+          <MemberPageTitle>{t("market.myTransactions.title")}</MemberPageTitle>
+          <MemberPageDescription>
+            {t("market.myTransactions.description")}
+          </MemberPageDescription>
+        </header>
+        {state.status === "authenticated" ? (
+          <TransactionHistory key={state.user.id} />
+        ) : (
+          <MemberPageNotice kind="loading">
+            {t("market.loading")}
+          </MemberPageNotice>
+        )}
+      </MemberPageContent>
+    </MemberPageFrame>
+  )
+}
+
+function TransactionHistory() {
+  const { t, locale } = useI18n()
+  const [items, setItems] = useState<MemberTransactionSummary[] | null>(null)
+  const [nextOffset, setNextOffset] = useState<number | null>(0)
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+
+  const load = useCallback(async (offset: number) => {
+    setLoading(true)
+    setFailed(false)
+    try {
+      const page = await getMyTransactionPage(offset, PAGE_SIZE)
+      setItems((current) =>
+        offset === 0 ? page.items : [...(current ?? []), ...page.items]
+      )
+      setNextOffset(page.next_offset)
+    } catch {
+      setFailed(true)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    let current = true
+    getMyTransactionPage(0, PAGE_SIZE)
+      .then(
+        (page) => {
+          if (!current) return
+          setItems(page.items)
+          setNextOffset(page.next_offset)
+        },
+        () => {
+          if (current) setFailed(true)
+        }
+      )
+      .finally(() => {
+        if (current) setLoading(false)
+      })
+    return () => {
+      current = false
+    }
+  }, [])
+
+  if (items === null && loading) {
+    return (
+      <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
+    )
+  }
+
+  if (items === null && failed) {
+    return (
+      <MemberPageNotice
+        kind="error"
+        action={
+          <Button variant="outline" onClick={() => void load(0)}>
+            {t("market.myTransactions.retry")}
+          </Button>
+        }
+      >
+        {t("market.myTransactions.loadError")}
+      </MemberPageNotice>
+    )
+  }
+
+  if (!items) return null
+
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" })
+
+  return (
+    <section
+      aria-label={t("market.myTransactions.title")}
+      className="space-y-4"
+    >
+      {failed && (
+        <MemberPageNotice
+          kind="error"
+          action={
+            <Button
+              variant="outline"
+              disabled={loading || nextOffset === null}
+              onClick={() => nextOffset !== null && void load(nextOffset)}
+            >
+              {t("market.myTransactions.retry")}
+            </Button>
+          }
+        >
+          {t("market.myTransactions.moreError")}
+        </MemberPageNotice>
+      )}
+
+      {items.length === 0 && !loading ? (
+        <MemberPageNotice kind="empty">
+          {t("market.myTransactions.empty")}
+        </MemberPageNotice>
+      ) : (
+        <ul className="space-y-3">
+          {items.map((item) => (
+            <li key={`${item.kind}-${item.id}`}>
+              <TransactionCard
+                item={item}
+                date={date.format(new Date(item.updated_at))}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {loading && items.length > 0 && (
+        <MemberPageNotice kind="loading">
+          {t("market.loading")}
+        </MemberPageNotice>
+      )}
+
+      {nextOffset !== null && !loading && !failed && (
+        <Button variant="outline" onClick={() => void load(nextOffset)}>
+          {t("home.loadMore")}
+        </Button>
+      )}
+    </section>
+  )
+}
+
+function TransactionCard({
+  item,
+  date,
+}: {
+  item: MemberTransactionSummary
+  date: string
+}) {
+  const { t } = useI18n()
+  const roleKey =
+    item.role === "seller"
+      ? "soldTo"
+      : item.role === "buyer"
+        ? "boughtFrom"
+        : item.role === "requester"
+          ? "offeredBarterTo"
+          : "receivedBarterFrom"
+  const statusKey =
+    item.kind === "barter"
+      ? `market.barterStatus.${item.status}`
+      : `market.transactionStatus.${item.status}`
+
+  return (
+    <Card>
+      <CardContent className="flex flex-wrap items-center gap-3 p-4">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="m-0 font-semibold break-words">{item.title}</h2>
+            <Badge variant="outline">
+              {t(
+                item.kind === "barter"
+                  ? "market.barterActivity"
+                  : "market.transactionActivity"
+              )}
+            </Badge>
+            <Badge variant="secondary">{t(statusKey)}</Badge>
+          </div>
+          <p className="m-0 text-sm text-muted-foreground">
+            {t(`market.myTransactions.${roleKey}`, {
+              participant: item.participant,
+            })}
+          </p>
+          <time
+            className="block text-sm text-muted-foreground"
+            dateTime={item.updated_at}
+          >
+            {date}
+          </time>
+        </div>
+        <Button
+          variant="outline"
+          render={<Link to={`/messages?contact=${item.participant_id}`} />}
+          nativeButton={false}
+        >
+          {t("market.myTransactions.openConversation")}
+        </Button>
+      </CardContent>
+    </Card>
+  )
+}

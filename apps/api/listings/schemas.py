@@ -426,6 +426,27 @@ class ListingTransactionPageOut(Schema):
     next_offset: int | None
 
 
+class MemberTransactionSummaryOut(Schema):
+    id: int
+    kind: str
+    title: str
+    listing_id: int | None
+    participant_id: int
+    participant: str
+    role: str
+    status: str
+    fulfillment_mode: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class MemberTransactionPageOut(Schema):
+    items: list[MemberTransactionSummaryOut]
+    offset: int
+    limit: int
+    next_offset: int | None
+
+
 class MarketNeedIn(Schema):
     title: str
     description: str = ""

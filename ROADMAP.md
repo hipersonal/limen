@@ -124,9 +124,11 @@ history. Report submitters can see their own paginated status and resolution
 date. Cash/service closure is now available from a listing-linked Messages
 thread: the seller reports completion, the buyer confirms or reports that it
 did not happen, one-off listings are reserved then hidden after confirmation,
-and ongoing listings stay available. A separate buyer/seller transaction
-history and reciprocal ratings remain unimplemented. Public email sign-up and moderation of
-user-to-user messages also remain unimplemented. The
+and ongoing listings stay available. A private transaction history now
+combines barter and cash/service closures for both participants; reciprocal
+ratings remain unimplemented pending eligibility and abuse-control policy.
+Public email sign-up and moderation of user-to-user messages also remain
+unimplemented. The
 [staging handover](docs/STAGING-HANDOVER-2026-12-01.md) records the current
 behavior and limits. The [product vision](docs/PRODUCT-VISION.md) records the
 remaining concepts, including broader direct offers, community trust, karma,
@@ -184,9 +186,10 @@ paused by the owner.
    conversation, with buyer confirmation and one-off versus ongoing listing
    behavior. Barter acceptance now reserves one-time listings, cancellation
    releases them and bilateral completion marks them sold; ongoing listings
-   remain available. Next, design a private transaction history for both
-   participants and reciprocal ratings only after defining eligibility and
-   abuse controls. Keep Karma based on verified events and defer its
+   remain available. A private, paginated My transactions view now combines
+   both cash/service closures and barters for either participant. Next, define
+   eligibility, visibility and abuse controls before adding reciprocal ratings.
+   Keep Karma based on verified events and defer its
    issuance/benefits policy. Also consider a pluggable storage backend for
    photos (currently stored in the database). The web/API already support
    barter proposals, counteroffers, private conversation, explicit states,

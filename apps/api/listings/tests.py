@@ -4877,6 +4877,62 @@ class ListingTransactionTests(TestCase):
             {"action": action},
         )
 
+    def test_member_transaction_history_combines_private_sales_and_barters(self):
+        now = timezone.now()
+        sale = ListingTransaction.objects.create(
+            listing=self.once,
+            listing_title=self.once.title,
+            fulfillment_mode=self.once.fulfillment_mode,
+            seller=self.seller,
+            buyer=self.other,
+            seller_confirmed_at=now - timedelta(days=1),
+            status=ListingTransaction.Status.COMPLETED,
+            buyer_confirmed_at=now - timedelta(days=1),
+        )
+        exchange = BarterTransaction.objects.create(
+            target_listing=self.once,
+            target_title="Mesa por bicicleta",
+            requester=self.buyer,
+            listing_owner=self.seller,
+            status=BarterTransaction.Status.COMPLETED,
+        )
+        ListingTransaction.objects.filter(pk=sale.pk).update(
+            updated_at=now - timedelta(days=1)
+        )
+
+        seller_client = self.clients[self.seller.pk][0]
+        first = seller_client.get("/api/market/my-transactions/page?limit=1")
+        self.assertEqual(first.status_code, 200, first.content)
+        self.assertEqual(first["Cache-Control"], "private, no-store")
+        self.assertEqual(first.json()["items"][0]["kind"], "barter")
+        self.assertEqual(first.json()["items"][0]["id"], exchange.pk)
+        self.assertEqual(first.json()["items"][0]["participant_id"], self.buyer.pk)
+        self.assertEqual(first.json()["items"][0]["role"], "owner")
+        self.assertEqual(first.json()["next_offset"], 1)
+
+        second = seller_client.get("/api/market/my-transactions/page?offset=1&limit=1")
+        self.assertEqual(second.status_code, 200, second.content)
+        self.assertEqual(second.json()["items"][0]["kind"], "sale")
+        self.assertEqual(second.json()["items"][0]["id"], sale.pk)
+        self.assertIsNone(second.json()["next_offset"])
+
+        buyer_client = self.clients[self.buyer.pk][0]
+        buyer_items = buyer_client.get("/api/market/my-transactions/page").json()[
+            "items"
+        ]
+        self.assertEqual(len(buyer_items), 1)
+        self.assertEqual(buyer_items[0]["participant_id"], self.seller.pk)
+        self.assertEqual(buyer_items[0]["role"], "requester")
+
+        other_client = self.clients[self.other.pk][0]
+        other_items = other_client.get(
+            "/api/market/my-transactions/page"
+        ).json()["items"]
+        self.assertEqual(
+            [(item["kind"], item["id"]) for item in other_items],
+            [("sale", sale.pk)],
+        )
+
     def test_unique_listing_is_reserved_until_buyer_confirms_and_then_sold(self):
         self.link_conversation(self.once)
         response = self.start(self.once)

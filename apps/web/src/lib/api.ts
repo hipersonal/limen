@@ -546,6 +546,12 @@ export function getMyListings(offset: number) {
   return api<PublishedListing[]>(`/market/my-listings?offset=${offset}`)
 }
 
+export function getMyTransactionPage(offset = 0, limit = 20) {
+  return api<MemberTransactionPage>(
+    `/market/my-transactions/page?offset=${offset}&limit=${limit}`
+  )
+}
+
 export function setListingPaused(id: number, paused: boolean) {
   return api<PublishedListing>(`/listings/${id}/availability`, {
     method: "PATCH",
@@ -671,6 +677,27 @@ export interface ListingTransaction {
 
 export interface ListingTransactionPage {
   items: ListingTransaction[]
+  offset: number
+  limit: number
+  next_offset: number | null
+}
+
+export interface MemberTransactionSummary {
+  id: number
+  kind: "sale" | "barter"
+  title: string
+  listing_id: number | null
+  participant_id: number
+  participant: string
+  role: "seller" | "buyer" | "requester" | "owner"
+  status: string
+  fulfillment_mode: ListingFulfillmentMode | null
+  created_at: string
+  updated_at: string
+}
+
+export interface MemberTransactionPage {
+  items: MemberTransactionSummary[]
   offset: number
   limit: number
   next_offset: number | null

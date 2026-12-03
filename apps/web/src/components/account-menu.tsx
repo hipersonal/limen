@@ -4,6 +4,7 @@ import {
   Bookmark,
   ClipboardList,
   Flag,
+  History,
   LogIn,
   LogOut,
   Plus,
@@ -85,6 +86,10 @@ export function AccountMenu() {
               <DropdownMenuItem render={<Link to="/my-listings" />}>
                 <ClipboardList aria-hidden="true" />
                 {t("market.myListings")}
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link to="/my-transactions" />}>
+                <History aria-hidden="true" />
+                {t("market.myTransactions.title")}
               </DropdownMenuItem>
               <DropdownMenuItem render={<Link to="/my-reports" />}>
                 <Flag aria-hidden="true" />
