@@ -12,6 +12,7 @@ import {
   ApiError,
   getMemberBlockState,
   getSeller,
+  getSellerListingPage,
   setMemberBlocked,
   type SellerProfile,
 } from "@/lib/api"
@@ -27,6 +28,12 @@ function SellerPage({ slug }: { slug: string }) {
   const categoryCatalog = useCategoryCatalog()
   const { state: auth } = useAdminAuth()
   const [seller, setSeller] = useState<SellerProfile | null>(null)
+  const [listings, setListings] = useState<SellerProfile["listings"]>([])
+  const [nextListingOffset, setNextListingOffset] = useState<number | null>(
+    null
+  )
+  const [listingsFailed, setListingsFailed] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [blocked, setBlocked] = useState<boolean | null>(null)
   const [blockBusy, setBlockBusy] = useState(false)
@@ -34,9 +41,12 @@ function SellerPage({ slug }: { slug: string }) {
 
   useEffect(() => {
     let current = true
-    getSeller(slug).then(
-      (profile) => {
-        if (current) setSeller(profile)
+    Promise.all([getSeller(slug, false), getSellerListingPage(slug)]).then(
+      ([profile, page]) => {
+        if (!current) return
+        setSeller(profile)
+        setListings(page.items)
+        setNextListingOffset(page.next_offset)
       },
       (err: unknown) => {
         if (current)
@@ -51,6 +61,21 @@ function SellerPage({ slug }: { slug: string }) {
       current = false
     }
   }, [slug])
+
+  async function loadMoreListings() {
+    if (nextListingOffset === null || loadingMore) return
+    setLoadingMore(true)
+    setListingsFailed(false)
+    try {
+      const page = await getSellerListingPage(slug, nextListingOffset)
+      setListings((current) => [...current, ...page.items])
+      setNextListingOffset(page.next_offset)
+    } catch {
+      setListingsFailed(true)
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   useEffect(() => {
     if (
@@ -119,11 +144,11 @@ function SellerPage({ slug }: { slug: string }) {
         )}
         {seller ? (
           <section aria-label={t("vendor.products.heading")}>
-            {seller.listings.length === 0 ? (
+            {listings.length === 0 ? (
               <p>{t("market.noListings")}</p>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {seller.listings.map((item) => (
+                {listings.map((item) => (
                   <ListingCard
                     key={item.id}
                     listing={fromPublishedListing(item)}
@@ -131,6 +156,22 @@ function SellerPage({ slug }: { slug: string }) {
                     categoryCatalog={categoryCatalog.categories}
                   />
                 ))}
+              </div>
+            )}
+            {listingsFailed && (
+              <p role="alert" className="mt-4 text-sm text-destructive">
+                {t("market.error")}
+              </p>
+            )}
+            {nextListingOffset !== null && (
+              <div className="mt-6 flex justify-center">
+                <Button
+                  variant="outline"
+                  disabled={loadingMore}
+                  onClick={() => void loadMoreListings()}
+                >
+                  {loadingMore ? t("market.loading") : t("home.loadMore")}
+                </Button>
               </div>
             )}
           </section>

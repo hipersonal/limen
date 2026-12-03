@@ -3379,11 +3379,43 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   requester/owner pair; no interests exist. Their 100-item response caps are
   not reached by current staging data, but these endpoints do not yet expose
   pagination. Re-evaluate as those collections grow.
-- Next listings-read-side increment: paginate seller profiles in the API and
-  add a continuation control on the profile page. This changes what users can
-  browse. It stays queued until the owner reviews the currently deployed
-  Oportunidades increment, per the staging supervision agreement. No staging
-  data or application behavior was changed during this audit.
+- Implemented a bounded page endpoint for seller listings and changed the web
+  profile to load 24 items at a time, with an explicit continuation button.
+  The existing seller profile response remains compatible; callers can omit
+  its legacy 50-item preview while requesting the paginated route.
+- Added API coverage for a 56-listing seller, stable page coverage, hidden
+  listings and profile-preview omission. The focused tests passed on the
+  staging Python 3.13 virtualenv. Web typecheck and lint passed. Deployment and
+  public smoke checks are recorded in the next increment below.
+
+### 146. Paginate public seller profiles
+
+- Added `GET /api/market/sellers/{seller}/listings` with bounded offset pages,
+  an accurate total, stable newest-first ordering and a `next_offset`. Public
+  listing visibility and approximate-location serialization continue through
+  the shared queryset and serializer.
+- Kept the old seller profile response unchanged by default for compatibility;
+  `include_listings=false` avoids fetching its legacy preview for the web UI.
+  The profile now fetches the identity and first 24 listings separately and
+  offers “Cargar más” until the API reports the final page.
+- Added a regression test that traverses 56 listings across three pages with no
+  duplicates and excludes an unpublished listing. The focused API tests passed
+  on CT108's staging virtualenv. The full API suite passed (409 tests, 15
+  skipped), as did Django system and migration checks. Web typecheck, lint and
+  production build passed. The local clone has no `uv` or Ruff installed, so
+  those tools were unavailable locally.
+- Regenerated `apps/flutter/openapi.json` and its Dart API client from Django's
+  schema; no Flutter feature work was added. The server schema now describes
+  the new seller-listings endpoint and the optional preview switch.
+- Deployed on CT108 without a database migration or data write: copied the API
+  module, published the production web build and restarted `limen-api`.
+  `limen-api` and `apache2` are active. Local-vhost smoke checks returned the
+  new frontend build and a paginated response for seller 5 (2 of 747, with
+  `next_offset=2`); the same seller API request returned HTTP 200 over the
+  public staging HTTPS URL. The owner can inspect seller profiles at
+  `https://merkado.datalab.ar` and use “Cargar más” to continue beyond the
+  first 24 cards.
+- Fork CI for this checkpoint: pending.
 
 ### 145. Verify private need coordinates in opportunity serialization
 

@@ -163,9 +163,8 @@ paused by the owner.
    authentication is in place. Public listings distinguish goods and services,
    and the web Explorer filters by type. Radius search narrows candidates in SQL and
    calculates distance against approximate public-grid positions in Python.
-   Public seller profiles currently return at most 50 listings with no next
-   page; add server pagination and a visible way to continue browsing them.
-   Review unpaginated member-owned needs, capacities and interests and
+   Public seller profiles now use server pagination and a visible continuation
+   control. Review unpaginated member-owned needs, capacities and interests and
    per-contact barter histories as their staging data grows; current maxima are
    too small to show whether those limits already hide records.
 3. **Native session completion and browser-origin policy.** The bearer API

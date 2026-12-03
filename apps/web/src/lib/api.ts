@@ -580,6 +580,14 @@ export interface SellerProfile {
   listings: PublishedListing[]
 }
 
+export interface SellerListingPage {
+  items: PublishedListing[]
+  total: number
+  limit: number
+  offset: number
+  next_offset: number | null
+}
+
 export interface ListingMessage {
   id: number
   listing_id: number | null
@@ -633,8 +641,21 @@ export function getUnreadMessageCount() {
   return api<UnreadMessageCount>("/market/unread-count")
 }
 
-export function getSeller(slug: string) {
-  return api<SellerProfile>(`/market/sellers/${encodeURIComponent(slug)}`)
+export function getSeller(slug: string, includeListings = true) {
+  const query = includeListings ? "" : "?include_listings=false"
+  return api<SellerProfile>(
+    `/market/sellers/${encodeURIComponent(slug)}${query}`
+  )
+}
+
+export function getSellerListingPage(slug: string, offset = 0, limit = 24) {
+  const query = new URLSearchParams({
+    offset: String(offset),
+    limit: String(limit),
+  })
+  return api<SellerListingPage>(
+    `/market/sellers/${encodeURIComponent(slug)}/listings?${query}`
+  )
 }
 
 export function getFavorites() {

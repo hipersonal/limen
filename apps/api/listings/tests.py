@@ -2023,6 +2023,48 @@ class MarketTests(TestCase):
             self.client.get(f"/api/market/sellers/{self.buyer.pk}").status_code, 404
         )
 
+    def test_seller_listing_pages_cover_all_public_listings(self):
+        for number in range(55):
+            Listing.objects.create(owner=self.seller, title=f"Producto {number:02d}")
+        Listing.objects.create(
+            owner=self.seller, title="Oculta", is_published=False
+        )
+
+        first = self.client.get(
+            f"/api/market/sellers/{self.seller.pk}/listings?limit=24"
+        )
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.json()["total"], 56)
+        self.assertEqual(len(first.json()["items"]), 24)
+        self.assertEqual(first.json()["next_offset"], 24)
+
+        second = self.client.get(
+            f"/api/market/sellers/{self.seller.pk}/listings?limit=24&offset=24"
+        )
+        third = self.client.get(
+            f"/api/market/sellers/{self.seller.pk}/listings?limit=24&offset=48"
+        )
+        ids = [
+            item["id"]
+            for response in (first, second, third)
+            for item in response.json()["items"]
+        ]
+        self.assertEqual(len(ids), 56)
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertIsNone(third.json()["next_offset"])
+        self.assertTrue(
+            all(item["title"] != "Oculta" for response in (first, second, third)
+                for item in response.json()["items"])
+        )
+
+    def test_seller_profile_can_skip_legacy_listing_preview(self):
+        profile = self.client.get(
+            f"/api/market/sellers/{self.seller.pk}?include_listings=false"
+        )
+        self.assertEqual(profile.status_code, 200)
+        self.assertEqual(profile.json()["name"], "Pedro")
+        self.assertEqual(profile.json()["listings"], [])
+
     def test_favorites_are_private_and_idempotent(self):
         path = f"/api/market/favorites/{self.listing.pk}"
         self.assertEqual(self.client.put(path).status_code, 401)

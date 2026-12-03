@@ -770,7 +770,7 @@ def _public_name(user):
 
 
 @market_router.get("/sellers/{seller}", response={200: SellerOut, 404: ErrorOut})
-def seller_profile(request, seller: str):
+def seller_profile(request, seller: str, include_listings: bool = Query(True)):
     sellers = (
         User.objects.filter(is_active=True)
         .filter(
@@ -790,10 +790,57 @@ def seller_profile(request, seller: str):
     return 200, {
         "id": user.pk,
         "name": _public_name(user),
-        "listings": [
-            _payload(item) for item in _visible().filter(owner=user)[:PAGE_SIZE_MAX]
-        ],
+        "listings": (
+            [
+                _payload(item)
+                for item in _visible()
+                .filter(owner=user)
+                .order_by("-created_at", "-pk")[:PAGE_SIZE_MAX]
+            ]
+            if include_listings
+            else []
+        ),
     }
+
+
+@market_router.get(
+    "/sellers/{seller}/listings",
+    response={200: ListingPageOut, 404: ErrorOut},
+)
+def seller_listings(
+    request,
+    seller: str,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(24, ge=1, le=PAGE_SIZE_MAX),
+):
+    """Return every public seller listing through bounded, stable pages."""
+    sellers = (
+        User.objects.filter(is_active=True)
+        .filter(
+            Q(groups__name="Sellers")
+            | Q(listings__is_published=True, listings__owner_paused=False)
+        )
+        .distinct()
+    )
+    lookup = (
+        {"pk": int(seller)}
+        if seller.isascii() and seller.isdecimal() and len(seller) <= 18
+        else {"username": seller, "groups__name": "Sellers"}
+    )
+    user = sellers.filter(**lookup).first()
+    if user is None:
+        return 404, {"detail": "not_found"}
+    queryset = _visible().filter(owner=user).order_by("-created_at", "-pk")
+    total = queryset.count()
+    page = queryset[offset : offset + limit]
+    response = {
+        "items": [_payload(item) for item in page],
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "next_offset": offset + limit if offset + limit < total else None,
+    }
+    return response
 
 
 @market_router.get("/my-listings", auth=session_auth, response=list[ListingOut])

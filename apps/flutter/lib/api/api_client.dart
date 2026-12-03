@@ -394,9 +394,28 @@ class LimenApiClient {
   /// `GET /api/market/sellers/{seller}`
   Future<SellerOut> sellerProfile({
     required String seller,
+    bool? includeListings,
   }) async {
-    final response = await _dio.get<Map<String, dynamic>>('/api/market/sellers/$seller');
+    final query = <String, dynamic>{
+      'include_listings': ?includeListings,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/sellers/$seller', queryParameters: query);
     return SellerOut.fromJson(response.data!);
+  }
+
+  /// Seller Listings
+  /// `GET /api/market/sellers/{seller}/listings`
+  Future<ListingPageOut> sellerListings({
+    required String seller,
+    int? offset,
+    int? limit,
+  }) async {
+    final query = <String, dynamic>{
+      'offset': ?offset,
+      'limit': ?limit,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/sellers/$seller/listings', queryParameters: query);
+    return ListingPageOut.fromJson(response.data!);
   }
 
   /// My Listings
