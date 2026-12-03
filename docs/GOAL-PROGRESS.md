@@ -39,7 +39,7 @@ production data was changed.
 | Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. The 3,000-listing PostgreSQL CI fixture returned a 24-item nearest page in 4 SQL queries (50 ms); the local SQLite run returned 25 ms. Category filters use an indexed assignment-ID subquery. Five text queries against staging (390–988 matches) measured 19.6–21.4 ms median via CT108 and 27.9–29.0 ms via the public proxy. | PostgreSQL text search at 30,000 synthetic listings still scans the city/kind feed. Staging's current response times do not establish behavior for a much larger catalog; no extra index or search service is justified yet. |
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. The public staging density endpoint read 3,000 listings, returned 616 privacy cells and measured a 23.0 ms median over five requests through the public proxy. | Staging and its database remain SQLite. The staging request timing includes the public network/proxy path; it is not an isolated API-server measurement. A read-only CT108 SQL microbenchmark found 1.3–2.2 ms catalogue/bounding-box reads at 3,000 listings. No PostGIS dependency is justified by current evidence. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require active configured slugs. Listings support up to ten category assignments while retaining the primary slug for old clients. The web consumes the catalog API and displays all assigned category labels across discovery surfaces. Tags remain up to eight slug strings in JSON, with a normalized relational projection used for aggregation and matching. PostgreSQL CI now runs migrations and the API suite. A 30,000-listing PostgreSQL fixture measured category filtering and informed an indexed candidate-ID subquery. | Staging latency and larger real-catalog behavior remain unmeasured. A first-class, operator-managed tag taxonomy is absent; tags are still free-form validated slugs. |
-| Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
+| Money and barter | Listings allow cash, barter or both. Structured barter has private offers, counteroffers, state transitions and bilateral completion. Listing-linked cash/service closure now has seller report and buyer confirmation, reserves one-off listings while pending, hides a confirmed one-off listing and keeps ongoing listings available. | A separate transaction-history page, ratings and karma are absent. Barter continues through its existing bilateral flow; this increment does not yet connect barter completion to listing status. |
 | Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opted-in published goods and service listings; deduplicated notices and private need replies. A separate community-offer opt-in reaches members with saved map centers within their configured 1–50 km radius, without requiring a saved interest. Both offer paths honor blocks and share the rolling daily cap. Notices track their matching sources separately so opt-outs and listing changes preserve any still-valid reason while delivered notices remain history. Need and capacity creation have configurable daily member limits. PostgreSQL CI verifies bounded 3,000-record matching and notification fan-out. Need discussions are grouped with listing and barter activity in `/messages`, carry per-recipient read state and contribute to the global unread badge. Opportunity cards remain the matching and first-contact path; the web inbox progressively loads pages from both notice streams. | Community offers currently cover all categories in configured cities where a member saved a map center; category-specific community campaigns, background delivery and semantic matching are not implemented. Matching remains synchronous and database-local. A manual report-only cleanup for never-delivered notices from closed/expired needs is available; delivered-history retention remains intentionally undefined. |
 | Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Members can silence/un-silence other members to stop direct contact and push notices. Listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. PostgreSQL 16 CI verifies API tests and row-lock concurrency cases. | Appeals, member/profile reporting, waitlist, transaction reputation and trust levels are absent. Staging currently leaves `LIMEN_TRUSTED_PROXY_CIDRS` empty, so address limits share the local Gunicorn peer; the exact two-hop client-address policy needs configuration. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
@@ -97,10 +97,14 @@ must include an end-to-end user flow before it is called complete.
    map centers, a configurable radius and the shared delivery cap. Remaining:
    category-specific community campaigns and external notifications, which
    remain off.
-5. **Structured barter and transaction lifecycle.** Build explicit offers,
-   counter-offers, valid state transitions, bilateral completion and private
-   message context. Add transaction history and ratings only after both sides
-   confirm. Keep listing messages usable independently.
+5. **Structured barter and transaction lifecycle.** Implemented: explicit
+   offers, counter-offers, valid state transitions, bilateral barter
+   completion and private message context. Cash/service completion is now
+   reported by the seller and confirmed by the buyer in the listing-linked
+   Messages thread. One-off listings are reserved while pending and hidden
+   after confirmation; ongoing listings remain available. A separate history
+   view, ratings, Karma, partial quantities and barter-to-listing status
+   integration remain pending.
 6. **Community safety and trust.** Add configurable member invitations,
    reporting/moderation, abuse controls and reputation based on confirmed
    exchanges. Do not collect identity documents. Verify the new shared
@@ -3576,3 +3580,46 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Published the web build to CT108 without changing the database; the staging
   page and its main bundle, map bundle and map stylesheet return HTTP 200. A
   browser-based visual check is still pending.
+
+### 152. Confirm listing-linked sales and service fulfillment
+
+- Added seller-reported, buyer-confirmed closure for cash and service
+  publications directly in the existing Messages thread. The buyer can confirm
+  or report that the operation did not happen; the seller can cancel a pending
+  report. Each action is stored as a participant-attributed conversation event
+  and contributes to the existing unread counters until it is read.
+- New goods default to one-time fulfillment; services default to ongoing.
+  Sellers can select the mode while publishing or editing. A one-time listing
+  becomes reserved while awaiting the buyer, then sold and excluded from
+  public discovery after confirmation. A rejected/cancelled report releases
+  it. Ongoing listings remain available after confirmation. Existing listings
+  migrate as ongoing so this feature does not silently remove current offers.
+- Reserved/sold listings cannot be edited, paused or deleted through the
+  owner controls. The API requires a prior listing-linked conversation and
+  checks participant roles. Barter-only listings stay on the existing barter
+  negotiation flow; barter status is not yet joined to listing availability.
+- This increment does not add a separate transaction-history page, ratings,
+  Karma, quantities or partial fulfillment. Product hypothesis: explicit
+  buyer confirmation is a sufficient reversible first step for cash/service
+  closure; this should be reviewed in staging before extending the lifecycle.
+- Lowered the floating map search capsule by 4 px at the same time, as a small
+  visual adjustment requested by the owner.
+- Verification: focused transaction tests passed (7); full API suite passed
+  (419 tests, 15 skipped); Django system and migration checks, web TypeScript,
+  ESLint and production build passed. The Vite build retains its existing
+  large MapLibre chunk warning. Ruff is not installed in the available Python
+  environment, so Python formatting remains to be checked by fork CI.
+- Before migration, backed up `/srv/limen/data/db.sqlite3` to
+  `/srv/limen/backups/pre-listing-transaction-20261203-1115.sqlite3` (64,069,632
+  bytes). Applied migration `listings.0031` to CT108, restarted `limen-api`,
+  and published the root-based web build while retaining previous hashed
+  assets. `limen-api` and Apache are active.
+- Public smoke checks returned HTTP 200 for `/`, `/messages`, `/api/server`,
+  `/api/openapi.json` and the new main JavaScript bundle. OpenAPI contains the
+  seller-report and buyer-action routes; an unauthenticated private history
+  request returned HTTP 401. No staging user/session or listing data was
+  created or changed. Browser visual inspection of the Messages flow and the
+  4 px map-search adjustment remains for the owner at
+  `https://merkado.datalab.ar/messages` and the home map.
+- Regenerated the committed OpenAPI snapshot and Dart API client to keep the
+  generated contract synchronized. Flutter UI/features remain paused.

@@ -169,6 +169,8 @@
     "noListingsOnPage": "No hay publicaciones en esta página.",
     "listingHidden": "Oculta",
     "listingPaused": "Pausada por vos",
+    "listingReserved": "Reservada · espera confirmación",
+    "listingSold": "Vendida",
     "pauseListing": "Pausar publicación",
     "reactivateListing": "Reactivar publicación",
     "logoutError": "No se pudo cerrar la sesión. Volvé a intentar.",
@@ -186,6 +188,24 @@
     "barterSent": "Propuesta enviada. Podés seguir la negociación en Mensajes.",
     "goToMessages": "Ir a la conversación",
     "barterActivity": "Trueque",
+    "transactionActivity": "Transacción",
+    "reportTransaction": "Registrar venta o servicio concretado",
+    "transactionError": "No se pudo actualizar la transacción. Actualizá e intentá de nuevo.",
+    "transactionStatus": {
+      "pending": "El vendedor informó que se concretó. Espera la confirmación del comprador.",
+      "completed": "Ambas partes confirmaron que se concretó.",
+      "not_completed": "El comprador indicó que todavía no se concretó.",
+      "cancelled": "El vendedor retiró el aviso de cierre."
+    },
+    "transactionEvent": {
+      "seller_reported": "informó que se concretó la operación",
+      "buyer_confirmed": "confirmó que recibió el producto o servicio",
+      "buyer_not_completed": "indicó que todavía no se concretó",
+      "seller_cancelled": "retiró el aviso de cierre"
+    },
+    "confirmTransaction": "Sí, se concretó",
+    "notCompleted": "Todavía no",
+    "cancelTransactionReport": "Cancelar aviso",
     "opportunityActivity": "Necesidad",
     "barterOfferCard": "Trueque ofrecido",
     "barterOfferVerb": "ofrece",
@@ -978,7 +998,11 @@
       "chooseFromLibrary": "Elegir de tu galería",
       "kind": "¿Qué ofrecés?",
       "goods": "Producto",
-      "services": "Servicio"
+      "services": "Servicio",
+      "fulfillment": "¿Cómo ofrecés esta publicación?",
+      "fulfillmentHint": "Si es una oferta única, se reserva al esperar confirmación y se retira al concretarse.",
+      "oneTime": "Por única vez",
+      "ongoing": "De forma continua"
     },
     "how": {
       "title": "¿Cómo lo intercambiás?",

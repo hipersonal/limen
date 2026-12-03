@@ -35,6 +35,8 @@ from .models import (
     ListingMessage,
     ListingReport,
     ListingTag,
+    ListingTransaction,
+    ListingTransactionEvent,
     MarketInterest,
     MarketInterestTag,
     MarketNeed,
@@ -4794,6 +4796,226 @@ class OpportunityCreationQuotaConcurrencyTests(TransactionTestCase):
                 delivered_at__isnull=True,
             ).exists()
         )
+
+
+class ListingTransactionTests(TestCase):
+    def setUp(self):
+        self.seller = User.objects.create_user(
+            "seller", "seller@example.test", "x", first_name="Seller"
+        )
+        self.buyer = User.objects.create_user(
+            "buyer", "buyer@example.test", "x", first_name="Buyer"
+        )
+        self.other = User.objects.create_user("other", "other@example.test", "x")
+        self.once = Listing.objects.create(
+            owner=self.seller,
+            title="Mesa",
+            category="home",
+            mode="pesos",
+            price="12000",
+            availability="now",
+            fulfillment_mode=Listing.FulfillmentMode.ONE_TIME,
+        )
+        self.ongoing = Listing.objects.create(
+            owner=self.seller,
+            title="Clases de guitarra",
+            kind=Listing.Kind.SERVICES,
+            category="services",
+            mode="pesos",
+            price="5000",
+            availability="week",
+            fulfillment_mode=Listing.FulfillmentMode.ONGOING,
+        )
+        self.clients = {}
+        for user in (self.seller, self.buyer, self.other):
+            client = Client(enforce_csrf_checks=True)
+            force_sign_in(client, user)
+            client.get("/api/auth/csrf")
+            self.clients[user.pk] = (client, client.cookies["csrftoken"].value)
+
+    def post(self, user, path, data=None):
+        client, token = self.clients[user.pk]
+        return client.post(
+            path,
+            data=json.dumps(data or {}),
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+
+    def put(self, user, path, data=None):
+        client, token = self.clients[user.pk]
+        return client.put(
+            path,
+            data=json.dumps(data or {}),
+            content_type="application/json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+
+    def link_conversation(self, listing, buyer=None):
+        buyer = buyer or self.buyer
+        return ListingMessage.objects.create(
+            listing=listing,
+            listing_title=listing.title,
+            sender=buyer,
+            recipient=self.seller,
+            body="¿Sigue disponible?",
+        )
+
+    def start(self, listing, buyer=None):
+        buyer = buyer or self.buyer
+        return self.post(
+            self.seller,
+            f"/api/market/listing-transactions/listings/{listing.pk}",
+            {"buyer_id": buyer.pk},
+        )
+
+    def act(self, user, transaction_id, action):
+        return self.post(
+            user,
+            f"/api/market/listing-transactions/{transaction_id}/actions",
+            {"action": action},
+        )
+
+    def test_unique_listing_is_reserved_until_buyer_confirms_and_then_sold(self):
+        self.link_conversation(self.once)
+        response = self.start(self.once)
+        self.assertEqual(response.status_code, 201, response.content)
+        item = response.json()
+        self.assertEqual(item["status"], "pending")
+        self.assertTrue(item["seller_confirmed"])
+        self.assertEqual(
+            self.once.__class__.objects.get(pk=self.once.pk).transaction_state,
+            "reserved",
+        )
+        self.assertEqual(Client().get(f"/api/listings/{self.once.pk}").status_code, 404)
+
+        buyer_client = self.clients[self.buyer.pk][0]
+        page = buyer_client.get(
+            f"/api/market/listing-transactions/conversations/{self.seller.pk}"
+        )
+        self.assertEqual(page.status_code, 200, page.content)
+        self.assertEqual(page.json()["items"][0]["id"], item["id"])
+        inbox = buyer_client.get("/api/market/messages/conversations").json()[0]
+        self.assertEqual(inbox["last_activity_kind"], "transaction")
+        self.assertEqual(inbox["unread_count"], 1)
+        self.assertEqual(
+            buyer_client.get("/api/market/unread-count").json()["messages"], 1
+        )
+        read = self.put(
+            self.buyer,
+            f"/api/market/listing-transactions/events/{item['events'][0]['id']}/read",
+        )
+        self.assertEqual(read.status_code, 200, read.content)
+        self.assertEqual(
+            buyer_client.get("/api/market/unread-count").json()["messages"], 0
+        )
+
+        completed = self.act(self.buyer, item["id"], "confirm")
+        self.assertEqual(completed.status_code, 200, completed.content)
+        self.assertEqual(completed.json()["status"], "completed")
+        self.assertTrue(completed.json()["buyer_confirmed"])
+        self.assertEqual(
+            Listing.objects.get(pk=self.once.pk).transaction_state,
+            Listing.TransactionState.SOLD,
+        )
+        self.assertEqual(Client().get(f"/api/listings/{self.once.pk}").status_code, 404)
+        self.assertEqual(
+            completed.json()["events"][-1]["action"],
+            ListingTransactionEvent.Action.BUYER_CONFIRMED,
+        )
+        seller_client = self.clients[self.seller.pk][0]
+        self.assertEqual(
+            seller_client.get("/api/market/unread-count").json()["messages"], 2
+        )
+        read = self.put(
+            self.seller,
+            (
+                "/api/market/listing-transactions/events/"
+                f"{completed.json()['events'][-1]['id']}/read"
+            ),
+        )
+        self.assertEqual(read.status_code, 200, read.content)
+        self.assertEqual(
+            seller_client.get("/api/market/unread-count").json()["messages"], 1
+        )
+
+    def test_buyer_can_report_not_completed_and_restore_one_time_listing(self):
+        self.link_conversation(self.once)
+        started = self.start(self.once)
+        response = self.act(self.buyer, started.json()["id"], "not_completed")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["status"], "not_completed")
+        self.assertEqual(
+            Listing.objects.get(pk=self.once.pk).transaction_state,
+            Listing.TransactionState.AVAILABLE,
+        )
+        self.assertEqual(Client().get(f"/api/listings/{self.once.pk}").status_code, 200)
+
+    def test_seller_can_cancel_pending_report_and_restore_listing(self):
+        self.link_conversation(self.once)
+        started = self.start(self.once)
+        response = self.act(self.seller, started.json()["id"], "cancel")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["status"], "cancelled")
+        self.assertEqual(
+            Listing.objects.get(pk=self.once.pk).transaction_state,
+            Listing.TransactionState.AVAILABLE,
+        )
+
+    def test_ongoing_service_stays_public_during_and_after_completion(self):
+        self.link_conversation(self.ongoing)
+        started = self.start(self.ongoing)
+        self.assertEqual(started.status_code, 201, started.content)
+        self.assertEqual(
+            Listing.objects.get(pk=self.ongoing.pk).transaction_state,
+            Listing.TransactionState.AVAILABLE,
+        )
+        self.assertEqual(Client().get(f"/api/listings/{self.ongoing.pk}").status_code, 200)
+        completed = self.act(self.buyer, started.json()["id"], "confirm")
+        self.assertEqual(completed.status_code, 200, completed.content)
+        self.assertEqual(
+            Listing.objects.get(pk=self.ongoing.pk).transaction_state,
+            Listing.TransactionState.AVAILABLE,
+        )
+        self.assertEqual(Client().get(f"/api/listings/{self.ongoing.pk}").status_code, 200)
+
+    def test_only_listing_owner_and_involved_buyer_can_start_or_confirm(self):
+        self.link_conversation(self.once)
+        self.assertEqual(self.start(self.once, self.other).status_code, 404)
+        self.assertEqual(
+            self.post(
+                self.other,
+                f"/api/market/listing-transactions/listings/{self.once.pk}",
+                {"buyer_id": self.buyer.pk},
+            ).status_code,
+            404,
+        )
+        started = self.start(self.once)
+        self.assertEqual(self.act(self.other, started.json()["id"], "confirm").status_code, 404)
+        self.assertEqual(self.act(self.seller, started.json()["id"], "confirm").status_code, 400)
+
+    def test_trueque_only_listing_uses_the_existing_barter_flow(self):
+        listing = Listing.objects.create(
+            owner=self.seller,
+            title="Banco de trabajo",
+            category="home",
+            mode=Listing.Mode.TRUEQUE,
+            availability="now",
+            fulfillment_mode=Listing.FulfillmentMode.ONE_TIME,
+        )
+        self.link_conversation(listing)
+        response = self.start(listing)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["detail"], "listing_requires_barter")
+
+    def test_one_time_listing_cannot_have_two_pending_buyer_confirmations(self):
+        self.link_conversation(self.once)
+        self.link_conversation(self.once, self.other)
+        first = self.start(self.once)
+        self.assertEqual(first.status_code, 201, first.content)
+        second = self.start(self.once, self.other)
+        self.assertEqual(second.status_code, 404)
+        self.assertEqual(ListingTransaction.objects.filter(listing=self.once).count(), 1)
 
 
 class BarterTransactionTests(TestCase):

@@ -309,6 +309,8 @@ export type ExchangeMode = "pesos" | "trueque" | "both"
 export type ListingMode = ExchangeMode
 export type ListingAvailability = "now" | "today" | "week"
 export type ListingKind = "goods" | "services"
+export type ListingFulfillmentMode = "one_time" | "ongoing"
+export type ListingTransactionState = "available" | "reserved" | "sold"
 
 export interface PublishedListingImage {
   id: number
@@ -329,6 +331,8 @@ export interface PublishedListing {
   price: string | null
   description: string
   availability: ListingAvailability
+  fulfillment_mode: ListingFulfillmentMode
+  transaction_state: ListingTransactionState
   pickup: string
   service_details: string
   city: string
@@ -492,6 +496,7 @@ export function updateListingLocation(
 export interface ListingInput {
   title: string
   kind: ListingKind
+  fulfillment_mode: ListingFulfillmentMode
   category: string
   categories: string[]
   tags: string[]
@@ -509,6 +514,7 @@ function listingForm(input: ListingInput, photos: Blob[]) {
   const body = new FormData()
   body.set("title", input.title)
   body.set("kind", input.kind)
+  body.set("fulfillment_mode", input.fulfillment_mode)
   body.set("category", input.category)
   for (const category of input.categories) body.append("categories", category)
   for (const tag of input.tags) body.append("tags", tag)
@@ -591,6 +597,8 @@ export interface SellerListingPage {
 export interface ListingMessage {
   id: number
   listing_id: number | null
+  listing_owner_id: number | null
+  listing_mode: ListingMode | null
   listing_title: string
   sender_id: number
   sender: string
@@ -605,7 +613,7 @@ export interface MessageConversation {
   participant: string
   last_message: ListingMessage | null
   last_activity_at: string
-  last_activity_kind: "listing" | "barter" | "opportunity"
+  last_activity_kind: "listing" | "barter" | "transaction" | "opportunity"
   last_activity_body: string
   last_activity_listing_title: string
   last_activity_need_id: number | null
@@ -629,6 +637,43 @@ export interface OpportunityMessagePage {
   items: OpportunityMessage[]
   has_more: boolean
   next_before_id: number | null
+}
+
+export interface ListingTransactionEvent {
+  id: number
+  actor_id: number | null
+  actor: string
+  action:
+    | "seller_reported"
+    | "buyer_confirmed"
+    | "buyer_not_completed"
+    | "seller_cancelled"
+  created_at: string
+  read_at: string | null
+}
+
+export interface ListingTransaction {
+  id: number
+  listing_id: number | null
+  listing_title: string
+  fulfillment_mode: ListingFulfillmentMode
+  seller_id: number
+  seller: string
+  buyer_id: number
+  buyer: string
+  status: "pending" | "completed" | "not_completed" | "cancelled"
+  seller_confirmed: boolean
+  buyer_confirmed: boolean
+  events: ListingTransactionEvent[]
+  created_at: string
+  updated_at: string
+}
+
+export interface ListingTransactionPage {
+  items: ListingTransaction[]
+  offset: number
+  limit: number
+  next_offset: number | null
 }
 
 export interface UnreadMessageCount {
@@ -725,6 +770,44 @@ export function getMessageConversation(
   const suffix = params.size ? `?${params}` : ""
   return api<MessageConversationPage>(
     `/market/messages/conversations/${participantId}${suffix}`
+  )
+}
+
+export async function getListingTransactions(participantId: number) {
+  const pageSize = 50
+  const rows: ListingTransaction[] = []
+  let offset = 0
+  while (true) {
+    const page = await api<ListingTransactionPage>(
+      `/market/listing-transactions/conversations/${participantId}?offset=${offset}&limit=${pageSize}`
+    )
+    rows.push(...page.items)
+    if (page.next_offset === null) return rows
+    offset = page.next_offset
+  }
+}
+
+export function reportListingTransaction(listingId: number, buyerId: number) {
+  return api<ListingTransaction>(
+    `/market/listing-transactions/listings/${listingId}`,
+    { method: "POST", body: { buyer_id: buyerId } }
+  )
+}
+
+export function actOnListingTransaction(
+  transactionId: number,
+  action: "confirm" | "not_completed" | "cancel"
+) {
+  return api<ListingTransaction>(
+    `/market/listing-transactions/${transactionId}/actions`,
+    { method: "POST", body: { action } }
+  )
+}
+
+export function markListingTransactionEventRead(eventId: number) {
+  return api<{ read: boolean }>(
+    `/market/listing-transactions/events/${eventId}/read`,
+    { method: "PUT" }
   )
 }
 

@@ -27,6 +27,7 @@ class ListingIn(Schema):
     price: str = ""  # a decimal such as "1800" or "1800.50"; blank for barter only
     description: str = ""
     availability: str  # "now" | "today" | "week"
+    fulfillment_mode: str = "ongoing"  # "one_time" | "ongoing"
     pickup: str = ""
     service_details: str = ""
     city: str = ""
@@ -78,6 +79,8 @@ class ListingOut(Schema):
     author_id: int
     is_published: bool
     owner_paused: bool = False
+    fulfillment_mode: str = "ongoing"
+    transaction_state: str = "available"
     images: list[ListingImageOut]
     created_at: datetime
 
@@ -160,6 +163,8 @@ class MessageIn(Schema):
 class MessageOut(Schema):
     id: int
     listing_id: int | None
+    listing_owner_id: int | None = None
+    listing_mode: str | None = None
     listing_title: str
     sender_id: int
     sender: str
@@ -375,6 +380,47 @@ class BarterTransactionOut(Schema):
 
 class BarterTransactionPageOut(Schema):
     items: list[BarterTransactionOut]
+    offset: int
+    limit: int
+    next_offset: int | None
+
+
+class ListingTransactionCreateIn(Schema):
+    buyer_id: int
+
+
+class ListingTransactionActionIn(Schema):
+    action: str
+
+
+class ListingTransactionEventOut(Schema):
+    id: int
+    actor_id: int | None
+    actor: str
+    action: str
+    created_at: datetime
+    read_at: datetime | None = None
+
+
+class ListingTransactionOut(Schema):
+    id: int
+    listing_id: int | None
+    listing_title: str
+    fulfillment_mode: str
+    seller_id: int
+    seller: str
+    buyer_id: int
+    buyer: str
+    status: str
+    seller_confirmed: bool
+    buyer_confirmed: bool
+    events: list[ListingTransactionEventOut]
+    created_at: datetime
+    updated_at: datetime
+
+
+class ListingTransactionPageOut(Schema):
+    items: list[ListingTransactionOut]
     offset: int
     limit: int
     next_offset: int | None

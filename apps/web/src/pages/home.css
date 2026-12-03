@@ -17,7 +17,7 @@
 
 .limen-search {
   position: absolute;
-  inset-block-end: calc(var(--space-4) + var(--space-1));
+  inset-block-end: var(--space-4);
   inset-inline-start: 50%;
   transform: translateX(-50%);
   /* A floating capsule (Figma), not an edge-to-edge bar: caps its width and

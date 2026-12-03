@@ -169,6 +169,8 @@
     "noListingsOnPage": "There are no listings on this page.",
     "listingHidden": "Hidden",
     "listingPaused": "Paused by you",
+    "listingReserved": "Reserved · awaiting confirmation",
+    "listingSold": "Sold",
     "pauseListing": "Pause listing",
     "reactivateListing": "Reactivate listing",
     "logoutError": "Sign-out failed. Try again.",
@@ -186,6 +188,24 @@
     "barterSent": "Offer sent. Continue the negotiation in Messages.",
     "goToMessages": "Open conversation",
     "barterActivity": "Barter",
+    "transactionActivity": "Transaction",
+    "reportTransaction": "Record completed sale or service",
+    "transactionError": "We could not update this transaction. Refresh and try again.",
+    "transactionStatus": {
+      "pending": "The seller reported completion. Waiting for the buyer to confirm.",
+      "completed": "Both members confirmed the transaction.",
+      "not_completed": "The buyer said it has not been completed yet.",
+      "cancelled": "The seller withdrew the completion report."
+    },
+    "transactionEvent": {
+      "seller_reported": "reported the transaction as completed",
+      "buyer_confirmed": "confirmed receiving the product or service",
+      "buyer_not_completed": "said it has not been completed yet",
+      "seller_cancelled": "withdrew the completion report"
+    },
+    "confirmTransaction": "Yes, it is complete",
+    "notCompleted": "Not yet",
+    "cancelTransactionReport": "Cancel report",
     "opportunityActivity": "Need",
     "barterOfferCard": "Barter offer",
     "barterOfferVerb": "offers",
@@ -978,7 +998,11 @@
       "chooseFromLibrary": "Choose from your library",
       "kind": "What are you offering?",
       "goods": "Product",
-      "services": "Service"
+      "services": "Service",
+      "fulfillment": "How do you offer this listing?",
+      "fulfillmentHint": "A one-time offer is reserved while awaiting confirmation and removed when completed.",
+      "oneTime": "One time",
+      "ongoing": "Ongoing"
     },
     "how": {
       "title": "How are you trading it?",

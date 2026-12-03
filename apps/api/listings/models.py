@@ -45,6 +45,15 @@ class Listing(models.Model):
         TODAY = "today", "Today"
         WEEK = "week", "This week"
 
+    class FulfillmentMode(models.TextChoices):
+        ONE_TIME = "one_time", "One time"
+        ONGOING = "ongoing", "Ongoing"
+
+    class TransactionState(models.TextChoices):
+        AVAILABLE = "available", "Available"
+        RESERVED = "reserved", "Reserved"
+        SOLD = "sold", "Sold"
+
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -64,6 +73,18 @@ class Listing(models.Model):
     price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     description = models.CharField(max_length=400, blank=True)
     availability = models.CharField(max_length=8, choices=Availability.choices)
+    # How the offer behaves after a completed transaction. Existing listings
+    # stay ongoing during migration; new web listings choose a mode explicitly.
+    fulfillment_mode = models.CharField(
+        max_length=12,
+        choices=FulfillmentMode.choices,
+        default=FulfillmentMode.ONGOING,
+    )
+    transaction_state = models.CharField(
+        max_length=12,
+        choices=TransactionState.choices,
+        default=TransactionState.AVAILABLE,
+    )
     pickup = models.CharField(max_length=120, blank=True)
     service_details = models.CharField(max_length=240, blank=True)
     # A slug from the server's city catalog, or blank.
@@ -290,6 +311,100 @@ class ListingMessage(models.Model):
 
     def __str__(self):
         return f"Message {self.pk}"
+
+
+class ListingTransaction(models.Model):
+    """A bilateral completion report for a listing discussed in Messages."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Awaiting buyer confirmation"
+        COMPLETED = "completed", "Completed"
+        NOT_COMPLETED = "not_completed", "Not completed"
+        CANCELLED = "cancelled", "Cancelled by seller"
+
+    listing = models.ForeignKey(
+        Listing, on_delete=models.SET_NULL, null=True, related_name="transactions"
+    )
+    listing_title = models.CharField(max_length=60)
+    fulfillment_mode = models.CharField(
+        max_length=12, choices=Listing.FulfillmentMode.choices
+    )
+    seller = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="listing_sales",
+    )
+    buyer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="listing_purchases",
+    )
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.PENDING
+    )
+    seller_confirmed_at = models.DateTimeField()
+    buyer_confirmed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        indexes = [
+            models.Index(fields=["seller", "status"]),
+            models.Index(fields=["buyer", "status"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["listing", "buyer"],
+                condition=models.Q(status="pending"),
+                name="one_pending_listing_transaction_per_buyer",
+            ),
+            models.UniqueConstraint(
+                fields=["listing"],
+                condition=models.Q(
+                    status="pending", fulfillment_mode="one_time"
+                ),
+                name="one_pending_one_time_listing_transaction",
+            )
+        ]
+
+    def __str__(self):
+        return f"Listing transaction {self.pk}: {self.listing_title}"
+
+
+class ListingTransactionEvent(models.Model):
+    """Append-only, participant-visible history for listing transaction state."""
+
+    class Action(models.TextChoices):
+        SELLER_REPORTED = "seller_reported", "Seller reported completion"
+        BUYER_CONFIRMED = "buyer_confirmed", "Buyer confirmed completion"
+        BUYER_NOT_COMPLETED = "buyer_not_completed", "Buyer reported not completed"
+        SELLER_CANCELLED = "seller_cancelled", "Seller cancelled report"
+
+    transaction = models.ForeignKey(
+        ListingTransaction, on_delete=models.CASCADE, related_name="events"
+    )
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="listing_transaction_events",
+    )
+    actor_name = models.CharField(max_length=150)
+    action = models.CharField(max_length=24, choices=Action.choices)
+    read_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        indexes = [
+            models.Index(fields=["transaction", "created_at"]),
+            models.Index(
+                fields=["transaction", "read_at", "created_at"],
+                name="listing_txn_event_unread_idx",
+            ),
+        ]
 
 
 class MessageReport(models.Model):

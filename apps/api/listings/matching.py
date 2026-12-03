@@ -129,6 +129,7 @@ def _listing_candidates_for_need(need: MarketNeed):
         Listing.objects.filter(
             is_published=True,
             owner_paused=False,
+            transaction_state=Listing.TransactionState.AVAILABLE,
             kind=need.kind,
             city=need.city,
             owner__opportunity_preferences__receive_listing_matches=True,
@@ -253,7 +254,11 @@ def notify_need(need: MarketNeed) -> int:
 
 def notify_listing(listing: Listing, *, reconcile_pending: bool = True) -> int:
     """Circulate an offer to matching needs, interests and local members."""
-    if not listing.is_published or listing.owner_paused:
+    if (
+        not listing.is_published
+        or listing.owner_paused
+        or listing.transaction_state != Listing.TransactionState.AVAILABLE
+    ):
         # Drop stale queued offer notices when the listing is no longer active.
         notify_listing_interests(listing, reconcile_pending=True)
         notify_listing_community(listing, reconcile_pending=True)
@@ -489,7 +494,11 @@ def notify_listing_interests(
             delivered_at__isnull=True,
         )
         pending_owner_ids = set(pending.values_list("recipient_id", flat=True))
-    if not listing.is_published or listing.owner_paused:
+    if (
+        not listing.is_published
+        or listing.owner_paused
+        or listing.transaction_state != Listing.TransactionState.AVAILABLE
+    ):
         if pending is None:
             return 0
         return _clear_notice_source(
@@ -654,7 +663,11 @@ def notify_listing_community(
         if recipient_ids is not None:
             pending = pending.filter(recipient_id__in=recipient_ids)
         pending_owner_ids = set(pending.values_list("recipient_id", flat=True))
-    if not listing.is_published or listing.owner_paused:
+    if (
+        not listing.is_published
+        or listing.owner_paused
+        or listing.transaction_state != Listing.TransactionState.AVAILABLE
+    ):
         if pending is None:
             return 0
         return _clear_notice_source(
@@ -772,6 +785,7 @@ def reset_pending_community_offers(owner_id: int) -> None:
             pk__in=listing_ids,
             is_published=True,
             owner_paused=False,
+            transaction_state=Listing.TransactionState.AVAILABLE,
         )
         .prefetch_related("categories")
         .order_by("pk")
@@ -813,6 +827,7 @@ def reset_pending_interest_offers(owner_id: int) -> None:
             pk__in=listing_ids,
             is_published=True,
             owner_paused=False,
+            transaction_state=Listing.TransactionState.AVAILABLE,
         )
         .prefetch_related("categories")
         .order_by("pk")
@@ -835,6 +850,7 @@ def reconcile_community_offers_for_origin(owner_id: int, city: str) -> None:
             pk__in=listing_ids,
             is_published=True,
             owner_paused=False,
+            transaction_state=Listing.TransactionState.AVAILABLE,
         )
         .prefetch_related("categories")
         .order_by("pk")
@@ -851,7 +867,11 @@ def reconcile_community_offers_for_origin(owner_id: int, city: str) -> None:
 @transaction.atomic
 def notify_listing_supplier(listing: Listing) -> int:
     """Notify an opted-in listing owner about already-open matching needs."""
-    if not listing.is_published:
+    if (
+        not listing.is_published
+        or listing.owner_paused
+        or listing.transaction_state != Listing.TransactionState.AVAILABLE
+    ):
         return 0
     if (
         OpportunityPreference.objects.select_for_update()

@@ -694,6 +694,8 @@ class ListingOut {
     required this.authorId,
     required this.isPublished,
     this.ownerPaused,
+    this.fulfillmentMode,
+    this.transactionState,
     required this.images,
     required this.createdAt,
   });
@@ -718,6 +720,8 @@ class ListingOut {
   final int authorId;
   final bool isPublished;
   final bool? ownerPaused;
+  final String? fulfillmentMode;
+  final String? transactionState;
   final List<ListingImageOut> images;
   final DateTime createdAt;
 
@@ -742,6 +746,8 @@ class ListingOut {
         authorId: json['author_id'] as int,
         isPublished: json['is_published'] as bool,
         ownerPaused: json['owner_paused'] == null ? null : json['owner_paused'] as bool,
+        fulfillmentMode: json['fulfillment_mode'] == null ? null : json['fulfillment_mode'] as String,
+        transactionState: json['transaction_state'] == null ? null : json['transaction_state'] as String,
         images: (json['images'] as List<dynamic>).map((e) => ListingImageOut.fromJson(e as Map<String, dynamic>)).toList(),
         createdAt: DateTime.parse(json['created_at'] as String),
       );
@@ -767,6 +773,8 @@ class ListingOut {
         'author_id': authorId,
         'is_published': isPublished,
         if (ownerPaused != null) 'owner_paused': ownerPaused,
+        if (fulfillmentMode != null) 'fulfillment_mode': fulfillmentMode,
+        if (transactionState != null) 'transaction_state': transactionState,
         'images': images.map((e) => e.toJson()).toList(),
         'created_at': createdAt.toIso8601String(),
       };
@@ -784,6 +792,7 @@ class ListingIn {
     this.price,
     this.description,
     required this.availability,
+    this.fulfillmentMode,
     this.pickup,
     this.serviceDetails,
     this.city,
@@ -800,6 +809,7 @@ class ListingIn {
   final String? price;
   final String? description;
   final String availability;
+  final String? fulfillmentMode;
   final String? pickup;
   final String? serviceDetails;
   final String? city;
@@ -816,6 +826,7 @@ class ListingIn {
         price: json['price'] == null ? null : json['price'] as String,
         description: json['description'] == null ? null : json['description'] as String,
         availability: json['availability'] as String,
+        fulfillmentMode: json['fulfillment_mode'] == null ? null : json['fulfillment_mode'] as String,
         pickup: json['pickup'] == null ? null : json['pickup'] as String,
         serviceDetails: json['service_details'] == null ? null : json['service_details'] as String,
         city: json['city'] == null ? null : json['city'] as String,
@@ -833,6 +844,7 @@ class ListingIn {
         if (price != null) 'price': price,
         if (description != null) 'description': description,
         'availability': availability,
+        if (fulfillmentMode != null) 'fulfillment_mode': fulfillmentMode,
         if (pickup != null) 'pickup': pickup,
         if (serviceDetails != null) 'service_details': serviceDetails,
         if (city != null) 'city': city,
@@ -853,6 +865,7 @@ class ListingEditIn {
     this.price,
     this.description,
     required this.availability,
+    this.fulfillmentMode,
     this.pickup,
     this.serviceDetails,
     this.city,
@@ -870,6 +883,7 @@ class ListingEditIn {
   final String? price;
   final String? description;
   final String availability;
+  final String? fulfillmentMode;
   final String? pickup;
   final String? serviceDetails;
   final String? city;
@@ -887,6 +901,7 @@ class ListingEditIn {
         price: json['price'] == null ? null : json['price'] as String,
         description: json['description'] == null ? null : json['description'] as String,
         availability: json['availability'] as String,
+        fulfillmentMode: json['fulfillment_mode'] == null ? null : json['fulfillment_mode'] as String,
         pickup: json['pickup'] == null ? null : json['pickup'] as String,
         serviceDetails: json['service_details'] == null ? null : json['service_details'] as String,
         city: json['city'] == null ? null : json['city'] as String,
@@ -905,6 +920,7 @@ class ListingEditIn {
         if (price != null) 'price': price,
         if (description != null) 'description': description,
         'availability': availability,
+        if (fulfillmentMode != null) 'fulfillment_mode': fulfillmentMode,
         if (pickup != null) 'pickup': pickup,
         if (serviceDetails != null) 'service_details': serviceDetails,
         if (city != null) 'city': city,
@@ -2236,6 +2252,8 @@ class MessageOut {
   const MessageOut({
     required this.id,
     this.listingId,
+    this.listingOwnerId,
+    this.listingMode,
     required this.listingTitle,
     required this.senderId,
     required this.sender,
@@ -2247,6 +2265,8 @@ class MessageOut {
 
   final int id;
   final int? listingId;
+  final int? listingOwnerId;
+  final String? listingMode;
   final String listingTitle;
   final int senderId;
   final String sender;
@@ -2258,6 +2278,8 @@ class MessageOut {
   factory MessageOut.fromJson(Map<String, dynamic> json) => MessageOut(
         id: json['id'] as int,
         listingId: json['listing_id'] == null ? null : json['listing_id'] as int,
+        listingOwnerId: json['listing_owner_id'] == null ? null : json['listing_owner_id'] as int,
+        listingMode: json['listing_mode'] == null ? null : json['listing_mode'] as String,
         listingTitle: json['listing_title'] as String,
         senderId: json['sender_id'] as int,
         sender: json['sender'] as String,
@@ -2270,6 +2292,8 @@ class MessageOut {
   Map<String, dynamic> toJson() => <String, dynamic>{
         'id': id,
         if (listingId != null) 'listing_id': listingId,
+        if (listingOwnerId != null) 'listing_owner_id': listingOwnerId,
+        if (listingMode != null) 'listing_mode': listingMode,
         'listing_title': listingTitle,
         'sender_id': senderId,
         'sender': sender,
@@ -2744,6 +2768,175 @@ class BarterMessageIn {
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'body': body,
+      };
+}
+
+/// Generated from the `ListingTransactionEventOut` OpenAPI schema.
+class ListingTransactionEventOut {
+  const ListingTransactionEventOut({
+    required this.id,
+    this.actorId,
+    required this.actor,
+    required this.action,
+    required this.createdAt,
+    this.readAt,
+  });
+
+  final int id;
+  final int? actorId;
+  final String actor;
+  final String action;
+  final DateTime createdAt;
+  final DateTime? readAt;
+
+  factory ListingTransactionEventOut.fromJson(Map<String, dynamic> json) => ListingTransactionEventOut(
+        id: json['id'] as int,
+        actorId: json['actor_id'] == null ? null : json['actor_id'] as int,
+        actor: json['actor'] as String,
+        action: json['action'] as String,
+        createdAt: DateTime.parse(json['created_at'] as String),
+        readAt: json['read_at'] == null ? null : DateTime.parse(json['read_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        if (actorId != null) 'actor_id': actorId,
+        'actor': actor,
+        'action': action,
+        'created_at': createdAt.toIso8601String(),
+        if (readAt != null) 'read_at': readAt?.toIso8601String(),
+      };
+}
+
+/// Generated from the `ListingTransactionOut` OpenAPI schema.
+class ListingTransactionOut {
+  const ListingTransactionOut({
+    required this.id,
+    this.listingId,
+    required this.listingTitle,
+    required this.fulfillmentMode,
+    required this.sellerId,
+    required this.seller,
+    required this.buyerId,
+    required this.buyer,
+    required this.status,
+    required this.sellerConfirmed,
+    required this.buyerConfirmed,
+    required this.events,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final int id;
+  final int? listingId;
+  final String listingTitle;
+  final String fulfillmentMode;
+  final int sellerId;
+  final String seller;
+  final int buyerId;
+  final String buyer;
+  final String status;
+  final bool sellerConfirmed;
+  final bool buyerConfirmed;
+  final List<ListingTransactionEventOut> events;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  factory ListingTransactionOut.fromJson(Map<String, dynamic> json) => ListingTransactionOut(
+        id: json['id'] as int,
+        listingId: json['listing_id'] == null ? null : json['listing_id'] as int,
+        listingTitle: json['listing_title'] as String,
+        fulfillmentMode: json['fulfillment_mode'] as String,
+        sellerId: json['seller_id'] as int,
+        seller: json['seller'] as String,
+        buyerId: json['buyer_id'] as int,
+        buyer: json['buyer'] as String,
+        status: json['status'] as String,
+        sellerConfirmed: json['seller_confirmed'] as bool,
+        buyerConfirmed: json['buyer_confirmed'] as bool,
+        events: (json['events'] as List<dynamic>).map((e) => ListingTransactionEventOut.fromJson(e as Map<String, dynamic>)).toList(),
+        createdAt: DateTime.parse(json['created_at'] as String),
+        updatedAt: DateTime.parse(json['updated_at'] as String),
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        if (listingId != null) 'listing_id': listingId,
+        'listing_title': listingTitle,
+        'fulfillment_mode': fulfillmentMode,
+        'seller_id': sellerId,
+        'seller': seller,
+        'buyer_id': buyerId,
+        'buyer': buyer,
+        'status': status,
+        'seller_confirmed': sellerConfirmed,
+        'buyer_confirmed': buyerConfirmed,
+        'events': events.map((e) => e.toJson()).toList(),
+        'created_at': createdAt.toIso8601String(),
+        'updated_at': updatedAt.toIso8601String(),
+      };
+}
+
+/// Generated from the `ListingTransactionPageOut` OpenAPI schema.
+class ListingTransactionPageOut {
+  const ListingTransactionPageOut({
+    required this.items,
+    required this.offset,
+    required this.limit,
+    this.nextOffset,
+  });
+
+  final List<ListingTransactionOut> items;
+  final int offset;
+  final int limit;
+  final int? nextOffset;
+
+  factory ListingTransactionPageOut.fromJson(Map<String, dynamic> json) => ListingTransactionPageOut(
+        items: (json['items'] as List<dynamic>).map((e) => ListingTransactionOut.fromJson(e as Map<String, dynamic>)).toList(),
+        offset: json['offset'] as int,
+        limit: json['limit'] as int,
+        nextOffset: json['next_offset'] == null ? null : json['next_offset'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+        'offset': offset,
+        'limit': limit,
+        if (nextOffset != null) 'next_offset': nextOffset,
+      };
+}
+
+/// Generated from the `ListingTransactionCreateIn` OpenAPI schema.
+class ListingTransactionCreateIn {
+  const ListingTransactionCreateIn({
+    required this.buyerId,
+  });
+
+  final int buyerId;
+
+  factory ListingTransactionCreateIn.fromJson(Map<String, dynamic> json) => ListingTransactionCreateIn(
+        buyerId: json['buyer_id'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'buyer_id': buyerId,
+      };
+}
+
+/// Generated from the `ListingTransactionActionIn` OpenAPI schema.
+class ListingTransactionActionIn {
+  const ListingTransactionActionIn({
+    required this.action,
+  });
+
+  final String action;
+
+  factory ListingTransactionActionIn.fromJson(Map<String, dynamic> json) => ListingTransactionActionIn(
+        action: json['action'] as String,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'action': action,
       };
 }
 

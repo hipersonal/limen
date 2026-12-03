@@ -990,6 +990,50 @@ class LimenApiClient {
     return BarterMessageOut.fromJson(response.data!);
   }
 
+  /// Listing Transaction Page
+  /// `GET /api/market/listing-transactions/conversations/{participant_id}`
+  Future<ListingTransactionPageOut> listingTransactionPage({
+    required int participantId,
+    int? limit,
+    int? offset,
+  }) async {
+    final query = <String, dynamic>{
+      'limit': ?limit,
+      'offset': ?offset,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/listing-transactions/conversations/$participantId', queryParameters: query);
+    return ListingTransactionPageOut.fromJson(response.data!);
+  }
+
+  /// Report Listing Transaction
+  /// `POST /api/market/listing-transactions/listings/{listing_id}`
+  Future<ListingTransactionOut> reportListingTransaction({
+    required int listingId,
+    required ListingTransactionCreateIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/listing-transactions/listings/$listingId', data: body.toJson());
+    return ListingTransactionOut.fromJson(response.data!);
+  }
+
+  /// Act On Listing Transaction
+  /// `POST /api/market/listing-transactions/{transaction_id}/actions`
+  Future<ListingTransactionOut> actOnListingTransaction({
+    required int transactionId,
+    required ListingTransactionActionIn body,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>('/api/market/listing-transactions/$transactionId/actions', data: body.toJson());
+    return ListingTransactionOut.fromJson(response.data!);
+  }
+
+  /// Mark Listing Transaction Event Read
+  /// `PUT /api/market/listing-transactions/events/{event_id}/read`
+  Future<MessageReadOut> markListingTransactionEventRead({
+    required int eventId,
+  }) async {
+    final response = await _dio.put<Map<String, dynamic>>('/api/market/listing-transactions/events/$eventId/read');
+    return MessageReadOut.fromJson(response.data!);
+  }
+
   /// Create Listing Report
   /// `POST /api/market/listings/{listing_id}/reports`
   Future<ListingReportOut> createListingReport({

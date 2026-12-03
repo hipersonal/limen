@@ -94,13 +94,17 @@ function MyListingPages() {
             )}
             <div className="min-w-0 flex-1">
               <p className="font-semibold break-words">{item.title}</p>
-              {item.owner_paused ? (
+              {item.transaction_state === "reserved" ? (
+                <Badge variant="outline">{t("market.listingReserved")}</Badge>
+              ) : item.transaction_state === "sold" ? (
+                <Badge variant="outline">{t("market.listingSold")}</Badge>
+              ) : item.owner_paused ? (
                 <Badge variant="outline">{t("market.listingPaused")}</Badge>
               ) : !item.is_published ? (
                 <Badge variant="outline">{t("market.listingHidden")}</Badge>
               ) : null}
             </div>
-            {item.is_published && (
+            {item.is_published && item.transaction_state === "available" && (
               <Button
                 variant="ghost"
                 render={<Link to={`/listings/${item.id}`} />}
@@ -109,14 +113,16 @@ function MyListingPages() {
                 {t("listing.view")}
               </Button>
             )}
-            <Button
-              variant="outline"
-              render={<Link to={`/listings/${item.id}/edit`} />}
-              nativeButton={false}
-            >
-              {t("webListing.editTitle")}
-            </Button>
-            {item.is_published && (
+            {item.transaction_state === "available" && (
+              <Button
+                variant="outline"
+                render={<Link to={`/listings/${item.id}/edit`} />}
+                nativeButton={false}
+              >
+                {t("webListing.editTitle")}
+              </Button>
+            )}
+            {item.is_published && item.transaction_state === "available" && (
               <Button
                 variant="outline"
                 disabled={busy === item.id}

@@ -91,6 +91,9 @@ def clean(
     if payload.availability not in Listing.Availability.values:
         raise ListingError("invalid_availability")
 
+    if payload.fulfillment_mode not in Listing.FulfillmentMode.values:
+        raise ListingError("invalid_fulfillment_mode")
+
     description = payload.description.strip()
     if len(description) > DESCRIPTION_MAX:
         raise ListingError("description_too_long")
@@ -115,6 +118,7 @@ def clean(
         "price": price,
         "description": description,
         "availability": payload.availability,
+        "fulfillment_mode": payload.fulfillment_mode,
         "pickup": pickup,
         "service_details": service_details,
         "city": city,

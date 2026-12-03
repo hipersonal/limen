@@ -12,7 +12,7 @@ from collections import defaultdict
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import (
     Case,
     Count,
@@ -52,6 +52,8 @@ from .models import (
     ListingReport,
     ListingReportReview,
     ListingTag,
+    ListingTransaction,
+    ListingTransactionEvent,
     MarketInterest,
     MarketNeed,
     MemberBlock,
@@ -82,6 +84,10 @@ from .schemas import (
     ListingLocationIn,
     ListingOut,
     ListingPageOut,
+    ListingTransactionActionIn,
+    ListingTransactionCreateIn,
+    ListingTransactionOut,
+    ListingTransactionPageOut,
     ListingReportIn,
     ListingReportOut,
     ListingReportPageOut,
@@ -179,11 +185,16 @@ def _payload(listing: Listing, *, owner_location: bool = False) -> dict:
         "author_id": owner.pk,
         "is_published": listing.is_published,
         "owner_paused": listing.owner_paused,
+        "fulfillment_mode": listing.fulfillment_mode,
+        "transaction_state": listing.transaction_state,
         "images": [
             {
                 "id": image.pk,
                 "url": _image_url(
-                    image, listing.is_published and not listing.owner_paused
+                    image,
+                    listing.is_published
+                    and not listing.owner_paused
+                    and listing.transaction_state == Listing.TransactionState.AVAILABLE,
                 ),
                 "width": image.width,
                 "height": image.height,
@@ -204,7 +215,11 @@ def _listing_details(queryset):
 def _visible():
     """Published listings with owner and photo metadata, without photo bytes."""
     return _listing_details(
-        Listing.objects.filter(is_published=True, owner_paused=False)
+        Listing.objects.filter(
+            is_published=True,
+            owner_paused=False,
+            transaction_state=Listing.TransactionState.AVAILABLE,
+        )
     )
 
 
@@ -376,14 +391,20 @@ def listing_density(
 def _category_payloads(*, include_inactive: bool) -> list[dict]:
     assignment_counts = dict(
         ListingCategoryAssignment.objects.filter(
-            listing__is_published=True, listing__owner_paused=False
+            listing__is_published=True,
+            listing__owner_paused=False,
+            listing__transaction_state=Listing.TransactionState.AVAILABLE,
         )
         .values("category__slug")
         .annotate(total=Count("listing_id", distinct=True))
         .values_list("category__slug", "total")
     )
     unassigned_primary_counts = dict(
-        Listing.objects.filter(is_published=True, owner_paused=False)
+        Listing.objects.filter(
+            is_published=True,
+            owner_paused=False,
+            transaction_state=Listing.TransactionState.AVAILABLE,
+        )
         .annotate(
             has_primary=Exists(
                 ListingCategoryAssignment.objects.filter(
@@ -399,7 +420,9 @@ def _category_payloads(*, include_inactive: bool) -> list[dict]:
     tag_counts: dict[str, list[tuple[str, int]]] = defaultdict(list)
     for category_slug, tag, total in (
         ListingTag.objects.filter(
-            listing__is_published=True, listing__owner_paused=False
+            listing__is_published=True,
+            listing__owner_paused=False,
+            listing__transaction_state=Listing.TransactionState.AVAILABLE,
         )
         .values("listing__category", "tag")
         .annotate(total=Count("listing_id"))
@@ -408,7 +431,9 @@ def _category_payloads(*, include_inactive: bool) -> list[dict]:
         tag_counts[category_slug].append((tag, total))
     for category_slug, tag, total in (
         ListingTag.objects.filter(
-            listing__is_published=True, listing__owner_paused=False
+            listing__is_published=True,
+            listing__owner_paused=False,
+            listing__transaction_state=Listing.TransactionState.AVAILABLE,
         )
         .exclude(listing__category_assignments__category__slug=F("listing__category"))
         .values("listing__category_assignments__category__slug", "tag")
@@ -559,7 +584,13 @@ def get_owned_listing(request, response: HttpResponse, listing_id: int):
 @router.post(
     "/{listing_id}/edit",
     auth=session_auth,
-    response={200: ListingOut, 400: ErrorOut, 404: ErrorOut, 413: ErrorOut},
+    response={
+        200: ListingOut,
+        400: ErrorOut,
+        404: ErrorOut,
+        409: ErrorOut,
+        413: ErrorOut,
+    },
 )
 def edit_listing(
     request,
@@ -570,9 +601,11 @@ def edit_listing(
     if getattr(request, "_limen_listing_upload_too_large", False):
         return 413, {"detail": "listing_upload_too_large"}
     owned = Listing.objects.filter(pk=listing_id, owner=request.auth)
-    current = owned.values("category", "service_details").first()
+    current = owned.values("category", "service_details", "transaction_state").first()
     if current is None:
         return 404, {"detail": "not_found"}
+    if current["transaction_state"] != Listing.TransactionState.AVAILABLE:
+        return 409, {"detail": "listing_in_transaction"}
     current_category = current["category"]
     current_categories = set(
         ListingCategoryAssignment.objects.filter(listing_id=listing_id).values_list(
@@ -697,6 +730,7 @@ def get_listing_image(request, listing_id: int, image_id: int):
         listing_id=listing_id,
         listing__is_published=True,
         listing__owner_paused=False,
+        listing__transaction_state=Listing.TransactionState.AVAILABLE,
     ).first()
     if image is None:
         return 404, {"detail": "not_found"}
@@ -736,7 +770,7 @@ def _image_response(request, image: ListingImage, *, published: bool):
 @router.delete(
     "/{listing_id}",
     auth=session_auth,
-    response={204: None, 404: ErrorOut},
+    response={204: None, 404: ErrorOut, 409: ErrorOut},
 )
 def delete_listing(request, listing_id: int):
     """The owner's, or an operator's."""
@@ -746,6 +780,8 @@ def delete_listing(request, listing_id: int):
     ):
         # The same answer for "not yours" and "not there": ids reveal nothing.
         return 404, {"detail": "not_found"}
+    if listing.transaction_state == Listing.TransactionState.RESERVED:
+        return 409, {"detail": "listing_in_transaction"}
     listing.delete()
     return 204, None
 
@@ -753,7 +789,7 @@ def delete_listing(request, listing_id: int):
 @router.patch(
     "/{listing_id}/availability",
     auth=session_auth,
-    response={200: ListingOut, 404: ErrorOut},
+    response={200: ListingOut, 404: ErrorOut, 409: ErrorOut},
 )
 def set_listing_paused(request, listing_id: int, payload: ListingAvailabilityIn):
     """Let only the owner pause or reactivate, independent of moderation."""
@@ -763,6 +799,8 @@ def set_listing_paused(request, listing_id: int, payload: ListingAvailabilityIn)
     ).first()
     if listing is None:
         return 404, {"detail": "not_found"}
+    if listing.transaction_state != Listing.TransactionState.AVAILABLE:
+        return 409, {"detail": "listing_in_transaction"}
     Listing.objects.filter(pk=listing.pk).update(owner_paused=paused)
     listing.owner_paused = paused
     matching.notify_listing(listing)
@@ -779,7 +817,11 @@ def seller_profile(request, seller: str, include_listings: bool = Query(True)):
         User.objects.filter(is_active=True)
         .filter(
             Q(groups__name="Sellers")
-            | Q(listings__is_published=True, listings__owner_paused=False)
+            | Q(
+                listings__is_published=True,
+                listings__owner_paused=False,
+                listings__transaction_state=Listing.TransactionState.AVAILABLE,
+            )
         )
         .distinct()
     )
@@ -822,7 +864,11 @@ def seller_listings(
         User.objects.filter(is_active=True)
         .filter(
             Q(groups__name="Sellers")
-            | Q(listings__is_published=True, listings__owner_paused=False)
+            | Q(
+                listings__is_published=True,
+                listings__owner_paused=False,
+                listings__transaction_state=Listing.TransactionState.AVAILABLE,
+            )
         )
         .distinct()
     )
@@ -926,6 +972,7 @@ def favorite_state(request, listing_id: int):
             listing_id=listing_id,
             listing__is_published=True,
             listing__owner_paused=False,
+            listing__transaction_state=Listing.TransactionState.AVAILABLE,
         ).exists()
     }
 
@@ -939,7 +986,12 @@ def save_favorite(request, listing_id: int):
     with transaction.atomic():
         listing = (
             Listing.objects.select_for_update()
-            .filter(pk=listing_id, is_published=True, owner_paused=False)
+            .filter(
+                pk=listing_id,
+                is_published=True,
+                owner_paused=False,
+                transaction_state=Listing.TransactionState.AVAILABLE,
+            )
             .first()
         )
         if listing is None:
@@ -1679,7 +1731,10 @@ def set_opportunity_preferences(
     if preference.receive_listing_matches and not old_listing_matches:
         listings = (
             Listing.objects.filter(
-                owner=request.auth, is_published=True, owner_paused=False
+                owner=request.auth,
+                is_published=True,
+                owner_paused=False,
+                transaction_state=Listing.TransactionState.AVAILABLE,
             )
             .prefetch_related("categories")
             .order_by("pk")
@@ -1782,6 +1837,7 @@ def _deliver_pending_notices(user, *, now):
                     Q(
                         listing__is_published=True,
                         listing__owner_paused=False,
+                        listing__transaction_state=Listing.TransactionState.AVAILABLE,
                     )
                     & (
                         Q(
@@ -1827,6 +1883,7 @@ def my_offer_notices(
                 delivered_at__isnull=False,
                 listing__is_published=True,
                 listing__owner_paused=False,
+                listing__transaction_state=Listing.TransactionState.AVAILABLE,
             ),
             request.auth,
         )
@@ -2061,7 +2118,7 @@ def send_opportunity_message(request, need_id: int, payload: MessageIn):
 def _messages_for(user):
     return ListingMessage.objects.filter(
         Q(sender=user) | Q(recipient=user), is_hidden=False
-    ).select_related("sender", "recipient")
+    ).select_related("sender", "recipient", "listing")
 
 
 def _opportunity_messages_with_participant(user):
@@ -2094,6 +2151,8 @@ def _message_payload(message):
     return {
         "id": message.pk,
         "listing_id": message.listing_id,
+        "listing_owner_id": message.listing.owner_id if message.listing_id else None,
+        "listing_mode": message.listing.mode if message.listing_id else None,
         "listing_title": message.listing_title,
         "sender_id": message.sender_id,
         "sender": _public_name(message.sender),
@@ -2128,6 +2187,12 @@ def unread_message_count(request, response: HttpResponse):
         + BarterEvent.objects.filter(
             Q(transaction__requester=request.auth)
             | Q(transaction__listing_owner=request.auth),
+            read_at__isnull=True,
+        )
+        .exclude(actor=request.auth)
+        .count()
+        + ListingTransactionEvent.objects.filter(
+            Q(transaction__seller=request.auth) | Q(transaction__buyer=request.auth),
             read_at__isnull=True,
         )
         .exclude(actor=request.auth)
@@ -2175,7 +2240,7 @@ def _message_conversation_rows(user, candidate_limit: int):
     )
     latest_messages = ListingMessage.objects.filter(
         pk__in=Subquery(latest_message_ids)
-    ).select_related("sender", "recipient")
+    ).select_related("sender", "recipient", "listing")
     latest_by_participant = {}
     for message in latest_messages:
         peer_id = (
@@ -2294,6 +2359,86 @@ def _message_conversation_rows(user, candidate_limit: int):
                 last_activity_kind="barter",
                 last_activity_body="",
                 last_activity_listing_title=exchange.target_title,
+                last_activity_need_id=None,
+                last_activity_need_title="",
+            )
+
+    listing_transaction_activity = list(
+        ListingTransaction.objects.filter(Q(seller=user) | Q(buyer=user))
+        .annotate(
+            participant_id=Case(
+                When(seller=user, then=F("buyer_id")),
+                default=F("seller_id"),
+                output_field=IntegerField(),
+            ),
+        )
+        .values("participant_id")
+        .annotate(
+            last_activity_at=Max("updated_at"),
+            unread_transaction_count=Count(
+                "events",
+                filter=Q(events__read_at__isnull=True) & ~Q(events__actor=user),
+                distinct=True,
+            ),
+        )
+        .order_by("-last_activity_at", "-participant_id")[:candidate_limit]
+    )
+    listing_transaction_peer_ids = [
+        activity["participant_id"] for activity in listing_transaction_activity
+    ]
+    latest_listing_transactions = (
+        ListingTransaction.objects.filter(
+            Q(seller=user, buyer_id__in=listing_transaction_peer_ids)
+            | Q(buyer=user, seller_id__in=listing_transaction_peer_ids)
+        )
+        .annotate(
+            participant_id=Case(
+                When(seller=user, then=F("buyer_id")),
+                default=F("seller_id"),
+                output_field=IntegerField(),
+            ),
+            conversation_position=Window(
+                expression=RowNumber(),
+                partition_by=[F("participant_id")],
+                order_by=[F("updated_at").desc(), F("pk").desc()],
+            ),
+        )
+        .filter(conversation_position=1)
+        .order_by()
+        .select_related("seller", "buyer")
+    )
+    latest_listing_transaction_by_participant = {
+        record.participant_id: record for record in latest_listing_transactions
+    }
+    for activity in listing_transaction_activity:
+        participant_id = activity["participant_id"]
+        record = latest_listing_transaction_by_participant.get(participant_id)
+        if record is None:
+            continue
+        row = result_by_participant.get(participant_id)
+        if row is None:
+            participant = record.buyer if record.seller_id == user.pk else record.seller
+            row = {
+                "participant_id": participant.pk,
+                "participant": _public_name(participant),
+                "last_message": None,
+                "last_activity_at": record.updated_at,
+                "last_activity_kind": "transaction",
+                "last_activity_body": "",
+                "last_activity_listing_title": record.listing_title,
+                "last_activity_need_id": None,
+                "last_activity_need_title": "",
+                "unread_count": 0,
+            }
+            result_by_participant[participant_id] = row
+        row["unread_count"] += activity["unread_transaction_count"]
+        if record.updated_at > row["last_activity_at"]:
+            row.update(
+                last_message=None,
+                last_activity_at=record.updated_at,
+                last_activity_kind="transaction",
+                last_activity_body="",
+                last_activity_listing_title=record.listing_title,
                 last_activity_need_id=None,
                 last_activity_need_title="",
             )
@@ -2584,7 +2729,12 @@ def send_message(request, listing_id: int, payload: MessageIn):
     else:
         listing = (
             Listing.objects.select_related("owner")
-            .filter(pk=listing_id, is_published=True, owner_paused=False)
+            .filter(
+                pk=listing_id,
+                is_published=True,
+                owner_paused=False,
+                transaction_state=Listing.TransactionState.AVAILABLE,
+            )
             .first()
         )
         if listing is None:
@@ -2918,7 +3068,10 @@ def mark_barter_event_read(request, event_id: int):
 def barter_listings(request, offset: int = Query(0, ge=0)):
     return list(
         Listing.objects.filter(
-            owner=request.auth, is_published=True, owner_paused=False
+            owner=request.auth,
+            is_published=True,
+            owner_paused=False,
+            transaction_state=Listing.TransactionState.AVAILABLE,
         )
         .order_by("-created_at", "-pk")
         .values("id", "title")[offset : offset + PAGE_SIZE_MAX]
@@ -2934,7 +3087,10 @@ def barter_listings(request, offset: int = Query(0, ge=0)):
 def create_barter(request, target_listing_id: int, payload: BarterProposalIn):
     target = (
         Listing.objects.filter(
-            pk=target_listing_id, is_published=True, owner_paused=False
+            pk=target_listing_id,
+            is_published=True,
+            owner_paused=False,
+            transaction_state=Listing.TransactionState.AVAILABLE,
         )
         .select_related("owner")
         .first()
@@ -2944,6 +3100,7 @@ def create_barter(request, target_listing_id: int, payload: BarterProposalIn):
         owner=request.auth,
         is_published=True,
         owner_paused=False,
+        transaction_state=Listing.TransactionState.AVAILABLE,
     ).first()
     if target is None or offered is None:
         return 404, {"detail": "not_found"}
@@ -2998,6 +3155,7 @@ def barter_offer_action(request, exchange_id: int, payload: BarterActionIn):
         owner=request.auth,
         is_published=True,
         owner_paused=False,
+        transaction_state=Listing.TransactionState.AVAILABLE,
     ).first()
     if offered is None or offered.pk == exchange.target_listing_id:
         return 400, {"detail": "invalid_listing"}
@@ -3164,6 +3322,223 @@ def _report_payload(report):
     }
 
 
+def _listing_transaction_payload(record):
+    events = record.events.all()
+    if "events" not in getattr(record, "_prefetched_objects_cache", {}):
+        events = events.select_related("actor")
+    return {
+        "id": record.pk,
+        "listing_id": record.listing_id,
+        "listing_title": record.listing_title,
+        "fulfillment_mode": record.fulfillment_mode,
+        "seller_id": record.seller_id,
+        "seller": _public_name(record.seller),
+        "buyer_id": record.buyer_id,
+        "buyer": _public_name(record.buyer),
+        "status": record.status,
+        "seller_confirmed": record.seller_confirmed_at is not None,
+        "buyer_confirmed": record.buyer_confirmed_at is not None,
+        "events": [
+            {
+                "id": event.pk,
+                "actor_id": event.actor_id,
+                "actor": event.actor_name,
+                "action": event.action,
+                "created_at": event.created_at,
+                "read_at": event.read_at,
+            }
+            for event in events
+        ],
+        "created_at": record.created_at,
+        "updated_at": record.updated_at,
+    }
+
+
+def _listing_transactions_for(user, participant_id):
+    if participant_id == user.pk:
+        return ListingTransaction.objects.none()
+    return (
+        ListingTransaction.objects.filter(
+            Q(seller=user, buyer_id=participant_id)
+            | Q(buyer=user, seller_id=participant_id)
+        )
+        .select_related("seller", "buyer", "listing")
+        .prefetch_related("events")
+        .order_by("created_at", "pk")
+    )
+
+
+@market_router.get(
+    "/listing-transactions/conversations/{participant_id}",
+    auth=session_auth,
+    response=ListingTransactionPageOut,
+)
+def listing_transaction_page(
+    request,
+    response: HttpResponse,
+    participant_id: int,
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+):
+    response["Cache-Control"] = "private, no-store"
+    page = _listing_transactions_for(request.auth, participant_id)
+    rows = list(page[offset : offset + limit + 1])
+    has_more = len(rows) > limit
+    rows = rows[:limit]
+    return {
+        "items": [_listing_transaction_payload(record) for record in rows],
+        "offset": offset,
+        "limit": limit,
+        "next_offset": offset + limit if has_more else None,
+    }
+
+
+@market_router.post(
+    "/listing-transactions/listings/{listing_id}",
+    auth=session_auth,
+    response={201: ListingTransactionOut, 400: ErrorOut, 404: ErrorOut, 409: ErrorOut},
+)
+@transaction.atomic
+def report_listing_transaction(
+    request, listing_id: int, payload: ListingTransactionCreateIn
+):
+    seller = request.auth
+    buyer = User.objects.filter(pk=payload.buyer_id, is_active=True).first()
+    if buyer is None or buyer.pk == seller.pk:
+        return 404, {"detail": "not_found"}
+    if _members_blocked_between(seller.pk, buyer.pk):
+        return 404, {"detail": "not_found"}
+
+    listing = (
+        Listing.objects.select_for_update()
+        .filter(
+            pk=listing_id,
+            owner=seller,
+            is_published=True,
+            owner_paused=False,
+            transaction_state=Listing.TransactionState.AVAILABLE,
+        )
+        .first()
+    )
+    if listing is None:
+        return 404, {"detail": "not_found"}
+    if listing.mode == Listing.Mode.TRUEQUE:
+        return 400, {"detail": "listing_requires_barter"}
+    has_context = ListingMessage.objects.filter(
+        listing=listing,
+        is_hidden=False,
+    ).filter(
+        Q(sender=seller, recipient=buyer) | Q(sender=buyer, recipient=seller)
+    ).exists()
+    if not has_context:
+        return 404, {"detail": "not_found"}
+
+    try:
+        with transaction.atomic():
+            record = ListingTransaction.objects.create(
+                listing=listing,
+                listing_title=listing.title,
+                fulfillment_mode=listing.fulfillment_mode,
+                seller=seller,
+                buyer=buyer,
+                seller_confirmed_at=timezone.now(),
+            )
+    except IntegrityError:
+        return 409, {"detail": "listing_transaction_pending"}
+
+    if listing.fulfillment_mode == Listing.FulfillmentMode.ONE_TIME:
+        listing.transaction_state = Listing.TransactionState.RESERVED
+        listing.save(update_fields=["transaction_state"])
+        matching.notify_listing(listing)
+    ListingTransactionEvent.objects.create(
+        transaction=record,
+        actor=seller,
+        actor_name=_public_name(seller),
+        action=ListingTransactionEvent.Action.SELLER_REPORTED,
+    )
+    record = _listing_transactions_for(seller, buyer.pk).get(pk=record.pk)
+    return 201, _listing_transaction_payload(record)
+
+
+@market_router.post(
+    "/listing-transactions/{transaction_id}/actions",
+    auth=session_auth,
+    response={200: ListingTransactionOut, 400: ErrorOut, 404: ErrorOut},
+)
+@transaction.atomic
+def act_on_listing_transaction(
+    request, transaction_id: int, payload: ListingTransactionActionIn
+):
+    record = (
+        ListingTransaction.objects.select_for_update()
+        .filter(pk=transaction_id)
+        .filter(Q(seller=request.auth) | Q(buyer=request.auth))
+        .select_related("seller", "buyer", "listing")
+        .first()
+    )
+    if record is None or _members_blocked_between(record.seller_id, record.buyer_id):
+        return 404, {"detail": "not_found"}
+    if record.status != ListingTransaction.Status.PENDING:
+        return 400, {"detail": "invalid_listing_transaction_state"}
+
+    action = payload.action
+    now = timezone.now()
+    if request.auth.pk == record.buyer_id and action == "confirm":
+        record.status = ListingTransaction.Status.COMPLETED
+        record.buyer_confirmed_at = now
+        event_action = ListingTransactionEvent.Action.BUYER_CONFIRMED
+    elif request.auth.pk == record.buyer_id and action == "not_completed":
+        record.status = ListingTransaction.Status.NOT_COMPLETED
+        event_action = ListingTransactionEvent.Action.BUYER_NOT_COMPLETED
+    elif request.auth.pk == record.seller_id and action == "cancel":
+        record.status = ListingTransaction.Status.CANCELLED
+        event_action = ListingTransactionEvent.Action.SELLER_CANCELLED
+    else:
+        return 400, {"detail": "invalid_listing_transaction_action"}
+
+    record.save(update_fields=["status", "buyer_confirmed_at", "updated_at"])
+    listing = None
+    if record.listing_id:
+        listing = Listing.objects.select_for_update().filter(pk=record.listing_id).first()
+    if listing and record.fulfillment_mode == Listing.FulfillmentMode.ONE_TIME:
+        listing.transaction_state = (
+            Listing.TransactionState.SOLD
+            if record.status == ListingTransaction.Status.COMPLETED
+            else Listing.TransactionState.AVAILABLE
+        )
+        listing.save(update_fields=["transaction_state"])
+        matching.notify_listing(listing)
+    ListingTransactionEvent.objects.create(
+        transaction=record,
+        actor=request.auth,
+        actor_name=_public_name(request.auth),
+        action=event_action,
+    )
+    participant_id = (
+        record.buyer_id
+        if record.seller_id == request.auth.pk
+        else record.seller_id
+    )
+    record = _listing_transactions_for(request.auth, participant_id).get(pk=record.pk)
+    return 200, _listing_transaction_payload(record)
+
+
+@market_router.put(
+    "/listing-transactions/events/{event_id}/read",
+    auth=session_auth,
+    response={200: MessageReadOut, 404: ErrorOut},
+)
+def mark_listing_transaction_event_read(request, event_id: int):
+    query = ListingTransactionEvent.objects.filter(pk=event_id).filter(
+        Q(transaction__seller=request.auth) | Q(transaction__buyer=request.auth)
+    ).exclude(actor=request.auth)
+    updated = query.filter(read_at__isnull=True).update(read_at=timezone.now())
+    exists = query.exists()
+    if not exists:
+        return 404, {"detail": "not_found"}
+    return {"read": bool(updated) or exists}
+
+
 @market_router.post(
     "/listings/{listing_id}/reports",
     auth=session_auth,
@@ -3178,7 +3553,12 @@ def _report_payload(report):
 @transaction.atomic
 def create_listing_report(request, listing_id: int, payload: ListingReportIn):
     listing = (
-        Listing.objects.filter(pk=listing_id, is_published=True, owner_paused=False)
+        Listing.objects.filter(
+                pk=listing_id,
+                is_published=True,
+                owner_paused=False,
+                transaction_state=Listing.TransactionState.AVAILABLE,
+            )
         .select_related("owner")
         .first()
     )

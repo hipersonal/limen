@@ -119,9 +119,11 @@ counteroffers, private negotiation and bilateral completion confirmation are
 implemented on the web and API. Member listing reports and a superuser
 moderation queue support hide, restore and dismiss actions with an audit
 history. Report submitters can see their own paginated status and resolution
-date. A unified buyer/seller transaction history, cash-sale/service fulfillment
-closure, sold-vs-available listing handling and reciprocal post-transaction
-ratings remain unimplemented. Public email sign-up and moderation of
+date. Cash/service closure is now available from a listing-linked Messages
+thread: the seller reports completion, the buyer confirms or reports that it
+did not happen, one-off listings are reserved then hidden after confirmation,
+and ongoing listings stay available. A separate buyer/seller transaction
+history and reciprocal ratings remain unimplemented. Public email sign-up and moderation of
 user-to-user messages also remain unimplemented. The
 [staging handover](docs/STAGING-HANDOVER-2026-12-01.md) records the current
 behavior and limits. The [product vision](docs/PRODUCT-VISION.md) records the
@@ -176,10 +178,9 @@ paused by the owner.
    actually deployed cross-origin; native Flutter does not require CORS.
 4. **Barter follow-through and media.** Owner pause/reactivation is now
    available from My listings and remains separate from moderation hides.
-   Define how a seller closes a cash sale or service fulfillment from its
-   listing-linked conversation, whether the buyer confirms, and how that
-   outcome changes one-off goods versus continuing services or replenishable
-   inventory. Then add a private transaction history for both participants
+   Cash/service fulfillment closure is implemented in the listing-linked
+   conversation, with buyer confirmation and one-off versus ongoing listing
+   behavior. Next, design a private transaction history for both participants
    and reciprocal ratings only after defining eligibility and abuse controls.
    Keep Karma based on verified events and defer its issuance/benefits policy.
    Also consider a pluggable storage backend for photos (currently stored in

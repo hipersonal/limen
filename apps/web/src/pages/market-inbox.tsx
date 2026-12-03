@@ -19,29 +19,36 @@ import { SiteHeader } from "@/components/site-header"
 import { useI18n } from "@/i18n"
 import { useAdminAuth } from "@/lib/admin-auth"
 import {
+  actOnListingTransaction,
   actOnBarter,
   counterBarter,
   getBarterListingOptions,
   getBarterTransactions,
+  getListingTransactions,
   getMessageConversationListPage,
   getMessageConversation,
   getOpportunityMessageConversation,
   markBarterEventRead,
   markBarterMessageRead,
   markListingMessageRead,
+  markListingTransactionEventRead,
   markOpportunityMessageRead,
   sendBarterMessage,
   sendGeneralMessage,
   sendListingMessage,
   sendOpportunityMessage,
+  reportListingTransaction,
   UNREAD_MESSAGES_CHANGED_EVENT,
   type BarterEvent,
   type BarterListingOption,
   type BarterMessage,
   type BarterOffer,
   type BarterTransaction,
+  type ListingTransaction,
+  type ListingTransactionEvent,
   type MessageConversation,
   type ListingMessage,
+  type ListingMode,
   type OpportunityMessage,
 } from "@/lib/api"
 
@@ -156,6 +163,13 @@ type ThreadActivity =
       created_at: string
       message: OpportunityMessage
     }
+  | {
+      key: string
+      kind: "listing-transaction-event"
+      created_at: string
+      transaction: ListingTransaction
+      event: ListingTransactionEvent
+    }
 
 type ReplyContext =
   | { id: "general"; kind: "general"; label: string }
@@ -164,6 +178,8 @@ type ReplyContext =
       kind: "listing"
       label: string
       listingId: number
+      listingOwnerId: number | null
+      listingMode: ListingMode | null
       replyTo: number
     }
   | { id: string; kind: "barter"; label: string; exchangeId: number }
@@ -178,6 +194,7 @@ type ReplyContext =
 function threadActivities(
   messages: ListingMessage[],
   exchanges: BarterTransaction[],
+  listingTransactions: ListingTransaction[],
   opportunityMessages: OpportunityMessage[]
 ): ThreadActivity[] {
   const activities: ThreadActivity[] = messages.map((message) => ({
@@ -225,6 +242,18 @@ function threadActivities(
     }
   }
 
+  for (const transaction of listingTransactions) {
+    for (const event of transaction.events) {
+      activities.push({
+        key: `listing-transaction:${event.id}`,
+        kind: "listing-transaction-event",
+        created_at: event.created_at,
+        transaction,
+        event,
+      })
+    }
+  }
+
   for (const message of opportunityMessages) {
     activities.push({
       key: `opportunity:${message.id}`,
@@ -259,9 +288,13 @@ function Inbox({ userId }: { userId: number }) {
   const [conversationPageFailed, setConversationPageFailed] = useState(false)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [items, setItems] = useState<ListingMessage[] | null>(null)
-  const [opportunityMessages, setOpportunityMessages] =
-    useState<OpportunityMessage[] | null>(null)
+  const [opportunityMessages, setOpportunityMessages] = useState<
+    OpportunityMessage[] | null
+  >(null)
   const [exchanges, setExchanges] = useState<BarterTransaction[] | null>(null)
+  const [listingTransactions, setListingTransactions] = useState<
+    ListingTransaction[] | null
+  >(null)
   const [barterListings, setBarterListings] = useState<
     BarterListingOption[] | null
   >(null)
@@ -274,6 +307,10 @@ function Inbox({ userId }: { userId: number }) {
   const [body, setBody] = useState("")
   const [replyContextId, setReplyContextId] = useState("")
   const [sending, setSending] = useState(false)
+  const [reportingListingId, setReportingListingId] = useState<number | null>(
+    null
+  )
+  const [transactionReportFailed, setTransactionReportFailed] = useState(false)
   const [failed, setFailed] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
 
@@ -301,6 +338,7 @@ function Inbox({ userId }: { userId: number }) {
           setConversationNextOffset(hasMorePages ? nextOffset : null)
           setItems(null)
           setExchanges(null)
+          setListingTransactions(null)
           setOpportunityMessages(null)
           const requested = data.find(
             (conversation) => conversation.participant_id === requestedContactId
@@ -434,6 +472,35 @@ function Inbox({ userId }: { userId: number }) {
     [selectedId]
   )
 
+  const handleListingTransactionRead = useCallback(
+    (transactionId: number, eventId: number) => {
+      const readAt = new Date().toISOString()
+      setListingTransactions(
+        (current) =>
+          current?.map((record) =>
+            record.id !== transactionId
+              ? record
+              : {
+                  ...record,
+                  events: record.events.map((event) =>
+                    event.id === eventId ? { ...event, read_at: readAt } : event
+                  ),
+                }
+          ) ?? null
+      )
+      setConversations(
+        (current) =>
+          current?.map((entry) =>
+            entry.participant_id === selectedId
+              ? { ...entry, unread_count: Math.max(0, entry.unread_count - 1) }
+              : entry
+          ) ?? null
+      )
+      window.dispatchEvent(new Event(UNREAD_MESSAGES_CHANGED_EVENT))
+    },
+    [selectedId]
+  )
+
   const handleOpportunityRead = useCallback(
     (message: OpportunityMessage) => {
       const readAt = new Date().toISOString()
@@ -480,11 +547,35 @@ function Inbox({ userId }: { userId: number }) {
     [updateConversationActivity, userId]
   )
 
+  const refreshListingTransaction = useCallback(
+    async (updated: ListingTransaction) => {
+      setListingTransactions((current) => {
+        const rows = current ?? []
+        return rows.some((record) => record.id === updated.id)
+          ? rows.map((record) => (record.id === updated.id ? updated : record))
+          : [...rows, updated]
+      })
+      const participantId =
+        updated.seller_id === userId ? updated.buyer_id : updated.seller_id
+      updateConversationActivity(participantId, {
+        last_activity_at: updated.updated_at,
+        last_activity_kind: "transaction",
+        last_activity_body: "",
+        last_activity_listing_title: updated.listing_title,
+        last_activity_need_id: null,
+        last_activity_need_title: "",
+      })
+      window.dispatchEvent(new Event(UNREAD_MESSAGES_CHANGED_EVENT))
+    },
+    [updateConversationActivity, userId]
+  )
+
   const selectConversation = useCallback(
     (participantId: number) => {
       if (selectedId === participantId) return
       setItems(null)
       setExchanges(null)
+      setListingTransactions(null)
       setOpportunityMessages(null)
       setOpportunityHasMore(false)
       setOpportunityBeforeId(null)
@@ -504,6 +595,7 @@ function Inbox({ userId }: { userId: number }) {
   const backToContacts = useCallback(() => {
     setItems(null)
     setExchanges(null)
+    setListingTransactions(null)
     setOpportunityMessages(null)
     setOpportunityHasMore(false)
     setOpportunityBeforeId(null)
@@ -542,9 +634,7 @@ function Inbox({ userId }: { userId: number }) {
               next_before_id: null,
             }),
       ])
-      setItems((previous) =>
-        [...page.items, ...(previous ?? [])]
-      )
+      setItems((previous) => [...page.items, ...(previous ?? [])])
       setHasMore(page.has_more)
       setOpportunityMessages((previous) => [
         ...opportunityPage.items,
@@ -563,12 +653,14 @@ function Inbox({ userId }: { userId: number }) {
     Promise.all([
       getMessageConversation(selectedId),
       getBarterTransactions(selectedId),
+      getListingTransactions(selectedId),
       getOpportunityMessageConversation(selectedId),
     ]).then(
-      ([page, barterThreads, opportunityPage]) => {
+      ([page, barterThreads, transactionThreads, opportunityPage]) => {
         if (current) {
           setItems(page.items)
           setExchanges(barterThreads)
+          setListingTransactions(transactionThreads)
           setOpportunityMessages(opportunityPage.items)
           setHasMore(page.has_more)
           setOpportunityHasMore(opportunityPage.has_more)
@@ -618,8 +710,13 @@ function Inbox({ userId }: { userId: number }) {
     timeStyle: "short",
   })
   const activities =
-    items && exchanges && opportunityMessages
-      ? threadActivities(items, exchanges, opportunityMessages)
+    items && exchanges && listingTransactions && opportunityMessages
+      ? threadActivities(
+          items,
+          exchanges,
+          listingTransactions,
+          opportunityMessages
+        )
       : null
   const replyOptions: ReplyContext[] = [
     {
@@ -640,6 +737,8 @@ function Inbox({ userId }: { userId: number }) {
         kind: "listing",
         label: `${t("market.listingContext")} · ${message.listing_title}`,
         listingId,
+        listingOwnerId: message.listing_owner_id,
+        listingMode: message.listing_mode,
         replyTo: message.id,
       })
     }
@@ -675,11 +774,18 @@ function Inbox({ userId }: { userId: number }) {
     latestActivity.message.listing_id !== null
   ) {
     defaultReplyId = `listing:${latestActivity.message.listing_id}`
+  } else if (
+    latestActivity?.kind === "listing-transaction-event" &&
+    latestActivity.transaction.listing_id !== null
+  ) {
+    defaultReplyId = `listing:${latestActivity.transaction.listing_id}`
   } else if (latestActivity?.kind === "opportunity-message") {
     defaultReplyId = `opportunity:${latestActivity.message.need_id}`
   } else if (
     latestActivity &&
-    latestActivity.kind !== "listing" &&
+    (latestActivity.kind === "barter-message" ||
+      latestActivity.kind === "barter-offer" ||
+      latestActivity.kind === "barter-event") &&
     (latestActivity.exchange.status === "pending" ||
       latestActivity.exchange.status === "accepted")
   ) {
@@ -689,6 +795,19 @@ function Inbox({ userId }: { userId: number }) {
     replyOptions.find((option) => option.id === replyContextId) ??
     replyOptions.find((option) => option.id === defaultReplyId) ??
     replyOptions[0]
+  const contextTransactions =
+    replyContext.kind === "listing"
+      ? (listingTransactions?.filter(
+          (record) => record.listing_id === replyContext.listingId
+        ) ?? [])
+      : []
+  const oneTimeAlreadyCompleted = contextTransactions.some(
+    (record) =>
+      record.fulfillment_mode === "one_time" && record.status === "completed"
+  )
+  const contextHasPending = contextTransactions.some(
+    (record) => record.status === "pending"
+  )
 
   return (
     <section className="mx-2 mb-2 flex min-h-0 flex-1 overflow-hidden rounded-xl border bg-card sm:mx-4">
@@ -709,9 +828,11 @@ function Inbox({ userId }: { userId: number }) {
             const preview =
               conversation.last_activity_kind === "barter"
                 ? `${t("market.barterActivity")} · ${conversation.last_activity_listing_title}`
-                : conversation.last_activity_kind === "opportunity"
-                  ? `${t("market.opportunityActivity")} · ${conversation.last_activity_need_title}: ${conversation.last_activity_body}`
-                : `${last?.sender_id === userId ? `${t("market.you")}: ` : ""}${conversation.last_activity_body}`
+                : conversation.last_activity_kind === "transaction"
+                  ? `${t("market.transactionActivity")} · ${conversation.last_activity_listing_title}`
+                  : conversation.last_activity_kind === "opportunity"
+                    ? `${t("market.opportunityActivity")} · ${conversation.last_activity_need_title}: ${conversation.last_activity_body}`
+                    : `${last?.sender_id === userId ? `${t("market.you")}: ` : ""}${conversation.last_activity_body}`
             return (
               <button
                 key={conversation.participant_id}
@@ -815,7 +936,8 @@ function Inbox({ userId }: { userId: number }) {
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto bg-muted/20 py-4 ps-3 pe-0 sm:ps-5 sm:pe-0">
               {(hasMore || opportunityHasMore) &&
-              (Boolean(items?.length) || Boolean(opportunityMessages?.length)) ? (
+              (Boolean(items?.length) ||
+                Boolean(opportunityMessages?.length)) ? (
                 <div className="mb-4 text-center">
                   <Button
                     type="button"
@@ -825,7 +947,10 @@ function Inbox({ userId }: { userId: number }) {
                     onClick={async () => {
                       setLoadingOlder(true)
                       try {
-                        await loadThread(selected.participant_id, items?.[0]?.id)
+                        await loadThread(
+                          selected.participant_id,
+                          items?.[0]?.id
+                        )
                       } finally {
                         setLoadingOlder(false)
                       }
@@ -882,6 +1007,16 @@ function Inbox({ userId }: { userId: number }) {
                         ownListings={barterListings ?? []}
                         onRead={handleBarterRead}
                         onUpdate={refreshExchange}
+                      />
+                    ) : activity.kind === "listing-transaction-event" ? (
+                      <ListingTransactionEventBubble
+                        key={activity.key}
+                        transaction={activity.transaction}
+                        event={activity.event}
+                        userId={userId}
+                        date={date}
+                        onRead={handleListingTransactionRead}
+                        onUpdate={refreshListingTransaction}
                       />
                     ) : activity.kind === "opportunity-message" ? (
                       <OpportunityMessageBubble
@@ -1033,6 +1168,47 @@ function Inbox({ userId }: { userId: number }) {
                     {t("market.replyContextLabel")}: {replyContext?.label}
                   </p>
                 )}
+                {replyContext.kind === "listing" &&
+                  replyContext.listingOwnerId === userId &&
+                  replyContext.listingMode !== "trueque" &&
+                  !contextHasPending &&
+                  !oneTimeAlreadyCompleted && (
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      {transactionReportFailed && (
+                        <p
+                          role="alert"
+                          className="m-0 text-xs text-destructive"
+                        >
+                          {t("market.transactionError")}
+                        </p>
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={reportingListingId !== null}
+                        onClick={async () => {
+                          setReportingListingId(replyContext.listingId)
+                          setTransactionReportFailed(false)
+                          try {
+                            const created = await reportListingTransaction(
+                              replyContext.listingId,
+                              selected.participant_id
+                            )
+                            await refreshListingTransaction(created)
+                          } catch {
+                            setTransactionReportFailed(true)
+                          } finally {
+                            setReportingListingId(null)
+                          }
+                        }}
+                      >
+                        {reportingListingId === replyContext.listingId
+                          ? t("market.loading")
+                          : t("market.reportTransaction")}
+                      </Button>
+                    </div>
+                  )}
                 <Textarea
                   aria-label={t("market.message")}
                   placeholder={
@@ -1151,7 +1327,9 @@ function OpportunityMessageBubble({
           <span aria-hidden="true">·</span>
           <span>{message.need_title}</span>
         </p>
-        <p className="text-sm break-words whitespace-pre-wrap">{message.body}</p>
+        <p className="text-sm break-words whitespace-pre-wrap">
+          {message.body}
+        </p>
         <div
           className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-primary-foreground/70" : "text-muted-foreground"}`}
         >
@@ -1466,6 +1644,107 @@ function BarterEventBubble({
           {date.format(new Date(event.created_at))}
         </time>
       </p>
+    </div>
+  )
+}
+
+function ListingTransactionEventBubble({
+  transaction,
+  event,
+  userId,
+  date,
+  onRead,
+  onUpdate,
+}: {
+  transaction: ListingTransaction
+  event: ListingTransactionEvent
+  userId: number
+  date: Intl.DateTimeFormat
+  onRead: (transactionId: number, eventId: number) => void
+  onUpdate: (transaction: ListingTransaction) => Promise<void>
+}) {
+  const { t } = useI18n()
+  const rowRef = useRef<HTMLDivElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const mine = event.actor_id === userId
+  const latest = transaction.events.at(-1)?.id === event.id
+  const canBuyerRespond =
+    latest &&
+    transaction.status === "pending" &&
+    userId === transaction.buyer_id
+  const canSellerCancel =
+    latest &&
+    transaction.status === "pending" &&
+    userId === transaction.seller_id
+  const markRead = useCallback(async () => {
+    const result = await markListingTransactionEventRead(event.id)
+    if (result.read) onRead(transaction.id, event.id)
+  }, [event.id, onRead, transaction.id])
+  useReadWhenVisible(rowRef, !mine && !event.read_at, markRead)
+
+  async function act(action: "confirm" | "not_completed" | "cancel") {
+    if (busy) return
+    setBusy(true)
+    setFailed(false)
+    try {
+      await onUpdate(await actOnListingTransaction(transaction.id, action))
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div ref={rowRef} className="flex justify-center py-1">
+      <article className="w-full max-w-lg space-y-2 rounded-lg border bg-background/90 p-3 text-center shadow-sm">
+        <p className="m-0 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">{event.actor}</span>{" "}
+          {t(`market.transactionEvent.${event.action}`)} ·{" "}
+          {transaction.listing_title}
+          <time className="ms-2" dateTime={event.created_at}>
+            {date.format(new Date(event.created_at))}
+          </time>
+        </p>
+        <p className="m-0 text-sm">
+          {t(`market.transactionStatus.${transaction.status}`)}
+        </p>
+        {canBuyerRespond && (
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={() => void act("confirm")}
+            >
+              {t("market.confirmTransaction")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void act("not_completed")}
+            >
+              {t("market.notCompleted")}
+            </Button>
+          </div>
+        )}
+        {canSellerCancel && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void act("cancel")}
+          >
+            {t("market.cancelTransactionReport")}
+          </Button>
+        )}
+        {failed && (
+          <p role="alert" className="m-0 text-xs text-destructive">
+            {t("market.transactionError")}
+          </p>
+        )}
+      </article>
     </div>
   )
 }

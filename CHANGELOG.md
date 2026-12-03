@@ -10,14 +10,22 @@ schema, a design token a deployment overrides. A deployment that tracks Limen
 reads those before merging a release tag (see
 [docs/INSTANCES.md](docs/INSTANCES.md)).
 
-The latest database migration, `listings.0030_opportunitynotice_is_community_offer_and_more`,
-adds opt-in community-offer reach and records whether each pending offer notice
-matches a saved interest, the broader community preference, or both. Existing
-listing notices are marked as interest matches during migration.
+The latest database migration,
+`listings.0031_listing_fulfillment_mode_listing_transaction_state_and_more`,
+adds configurable one-time versus ongoing listing fulfillment and the private
+listing-closure transaction/event history. Existing listings migrate as
+ongoing and available.
 
 ## [Unreleased]
 
 ### Added
+- Sellers can report a cash sale or service fulfillment in its listing-linked
+  Messages conversation. Buyers confirm or report that it did not happen;
+  sellers can cancel pending reports. One-time goods are reserved pending the
+  response and hidden from discovery after confirmation, while ongoing offers
+  remain published. Existing listings migrate as ongoing. Transaction events
+  share conversation read state and unread badges. Barter retains its existing
+  bilateral lifecycle; ratings and Karma are still pending.
 - The map credits appear expanded on first load, then fade into MapLibre's
   compact attribution control after five seconds so the source remains
   accessible without occupying the map continuously.
@@ -103,6 +111,7 @@ listing notices are marked as interest matches during migration.
   running against a downgraded database.
 
 ### Changed
+- Lowered the floating map search capsule by 4 px.
 - The API lockfile now uses Django 5.2.20, including upstream security fixes
   released on 2026-12-02.
 - Messages retain a small right-side gutter beside the scrollbar; bubbles keep

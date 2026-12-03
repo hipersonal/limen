@@ -90,6 +90,7 @@ function releaseDraftPhoto(photo: DraftPhoto) {
 const EMPTY: ListingInput = {
   title: "",
   kind: "goods",
+  fulfillment_mode: "one_time",
   category: "",
   categories: [],
   tags: [],
@@ -206,6 +207,7 @@ function PublishForm({
       ? {
           title: existing.title,
           kind: existing.kind,
+          fulfillment_mode: existing.fulfillment_mode,
           category: existing.category,
           categories: existing.categories?.length
             ? existing.categories
@@ -454,7 +456,12 @@ function PublishForm({
                   value={[draft.kind]}
                   onValueChange={(next) => {
                     if (next[0] === "goods" || next[0] === "services") {
-                      set("kind", next[0])
+                      setDraft((current) => ({
+                        ...current,
+                        kind: next[0] as "goods" | "services",
+                        fulfillment_mode:
+                          next[0] === "services" ? "ongoing" : "one_time",
+                      }))
                     }
                   }}
                 >
@@ -463,6 +470,32 @@ function PublishForm({
                   </ToggleGroupItem>
                   <ToggleGroupItem value="services" className={CHOICE_PRESSED}>
                     {t("publish.what.services")}
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </FieldSet>
+
+              <FieldSet>
+                <FieldLegend variant="label">
+                  {t("publish.what.fulfillment")}
+                </FieldLegend>
+                <FieldDescription>
+                  {t("publish.what.fulfillmentHint")}
+                </FieldDescription>
+                <ToggleGroup
+                  id="publish-fulfillment-mode"
+                  variant="outline"
+                  value={[draft.fulfillment_mode]}
+                  onValueChange={(next) => {
+                    if (next[0] === "one_time" || next[0] === "ongoing") {
+                      set("fulfillment_mode", next[0])
+                    }
+                  }}
+                >
+                  <ToggleGroupItem value="one_time" className={CHOICE_PRESSED}>
+                    {t("publish.what.oneTime")}
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="ongoing" className={CHOICE_PRESSED}>
+                    {t("publish.what.ongoing")}
                   </ToggleGroupItem>
                 </ToggleGroup>
               </FieldSet>
