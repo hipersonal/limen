@@ -3384,3 +3384,17 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   browse. It stays queued until the owner reviews the currently deployed
   Oportunidades increment, per the staging supervision agreement. No staging
   data or application behavior was changed during this audit.
+
+### 145. Verify private need coordinates in opportunity serialization
+
+- Reviewed listing, need, capacity, interest, saved-map-origin and opportunity
+  serializers. Public listing, density, need-notice and offer-notice responses
+  use approximate public coordinates. Saved map origins and exact need,
+  capacity and interest coordinates are returned only through authenticated
+  member-owned endpoints; message payloads contain no location fields.
+- Strengthened the need-notice privacy regression test: it now checks both
+  coordinates against the shared approximation function and asserts that the
+  recipient response contains no saved-origin field. This closes a coverage gap;
+  the inspected runtime behavior was already correct.
+- The focused SQLite test passed, and Ruff lint and format checks passed.
+  No runtime code or staging data changed.

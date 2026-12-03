@@ -3755,8 +3755,12 @@ class OpportunityMatchingTests(TestCase):
         self.assertEqual(response.status_code, 200)
         body = response.json()[0]
         self.assertEqual(body["need_id"], self.need.pk)
-        self.assertNotEqual(body["lng"], self.need.lng)
+        self.assertEqual(
+            (body["lng"], body["lat"]),
+            approximate_location(self.need.lng, self.need.lat),
+        )
         self.assertEqual(body["location_radius_m"], ZONE_RADIUS_METERS)
+        self.assertNotIn("search_origin", body)
         self.assertEqual(
             client.put(f"/api/market/opportunities/{body['id']}/read").status_code,
             200,
