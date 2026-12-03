@@ -345,11 +345,16 @@ Keep the app container's HTTP listener on the private network. Enable the
 Apache modules used by the vhosts, including `proxy`, `proxy_http` and
 `headers`, and check the config before reloading. In the Merkado staging origin
 vhost, the following directives cover both static files and proxied API
-responses while keeping one HSTS value when Django also sets it:
+responses, prevent MIME sniffing and framing, and keep one HSTS value when
+Django also sets it:
 
 ```apache
 Header onsuccess unset Strict-Transport-Security
 Header always set Strict-Transport-Security "max-age=31536000"
+Header onsuccess unset X-Content-Type-Options
+Header always set X-Content-Type-Options "nosniff"
+Header onsuccess unset X-Frame-Options
+Header always set X-Frame-Options "DENY"
 ```
 
 This one-year policy does not opt subdomains into HTTPS or request browser

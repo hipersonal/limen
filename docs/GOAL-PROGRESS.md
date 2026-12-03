@@ -45,7 +45,7 @@ production data was changed.
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map, a publishing wizard, public paginated browsing and detail. Its feed and detail now resolve all assigned category labels from the instance catalog, with slug fallback. OpenAPI exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
-| Operations and quality | CI run `47052995327` passed API tests on Python 3.12/3.14 and PostgreSQL 16, PostgreSQL benchmarks and web/design checks. Public staging redirects HTTP to HTTPS and returns one-year HSTS. | The overall CI run remains red because Neutrality needs the fork's `LIMEN_DENYLIST` variable and Flutter analysis reports pre-existing issues; Flutter work is paused by owner request. `manage.py check --deploy` reports W008 because HTTPS redirect is handled at CT100, and W005/W021 because HSTS does not include subdomains or preload. Those broader HSTS policies remain off pending domain-wide operator decisions. Synthetic CI timings are not staging latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Staging currently stores about 56.7 MB of photo blobs in a 64.1 MB SQLite database; larger/real catalogs still need monitoring. |
+| Operations and quality | CI run `47052995327` passed API tests on Python 3.12/3.14 and PostgreSQL 16, PostgreSQL benchmarks and web/design checks. Public staging redirects HTTP to HTTPS, returns one-year HSTS, and applies `nosniff` and frame denial to static and API responses. | The overall CI run remains red because Neutrality needs the fork's `LIMEN_DENYLIST` variable and Flutter analysis reports pre-existing issues; Flutter work is paused by owner request. `manage.py check --deploy` reports W008 because HTTPS redirect is handled at CT100, and W005/W021 because HSTS does not include subdomains or preload. Those broader HSTS policies remain off pending domain-wide operator decisions. Synthetic CI timings are not staging latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Staging currently stores about 56.7 MB of photo blobs in a 64.1 MB SQLite database; larger/real catalogs still need monitoring. |
 
 ### Baseline note
 
@@ -3270,4 +3270,11 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   confirms W008 is handled by CT100's edge redirect. HSTS subdomain inclusion
   and preload remain off because they extend policy to other hostnames and
   browser preload lists; no domain-wide decision was made. The warnings were
-  not silenced and no server setting changed.
+  not silenced and no Django setting changed.
+- The public static app initially lacked `X-Content-Type-Options` and
+  `X-Frame-Options`. Added `nosniff` and `DENY` to the CT108 Apache origin
+  vhost, backing up the previous file at
+  `/srv/limen/backups/20261203T0658Z-security-headers/`. `apache2ctl -t` passed
+  and Apache reloaded successfully. Local and public HTML, API and JavaScript
+  responses returned HTTP 200 with exactly one copy of each header; public
+  responses retain the expected HSTS value. No app code or database changed.
