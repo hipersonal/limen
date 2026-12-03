@@ -3154,5 +3154,13 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - All 111 account tests passed against a fresh in-memory SQLite database. The
   concurrent single-invite registration test then passed 20 consecutive
   isolated runs. `compileall` and `git diff --check` also pass. This middleware
-  change has not yet passed CI or been deployed to staging; no staging files
-  or data have changed for this increment.
+  change passed CI run `47042073852`: API lint, format, system/migration checks
+  and tests passed on Python 3.12 and 3.14; the PostgreSQL 16 API suite and
+  benchmarks passed; web/design checks passed. CI remains red only on the
+  existing Neutrality configuration and paused Flutter analysis jobs.
+- Deployed `accounts/api.py`, `accounts/middleware.py` and
+  `config/settings.py` to CT108 after backing up the previous API and settings
+  files in `/srv/limen/backups/20261203T-session-lock-retry/`. The service is
+  active; local Gunicorn and public `https://merkado.datalab.ar/api/server`
+  both returned HTTP 200, and deployed hashes match this commit. No migration,
+  staging database write or frontend change was needed.
