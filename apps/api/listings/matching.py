@@ -17,8 +17,8 @@ from .models import (
     MarketNeed,
     MemberBlock,
     MemberCapacity,
-    OpportunityPreference,
     OpportunityNotice,
+    OpportunityPreference,
 )
 from .privacy import approximate_location
 

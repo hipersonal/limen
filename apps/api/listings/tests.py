@@ -9,8 +9,8 @@ from unittest import skipUnless
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.core.management import call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.db import close_old_connections, connection, transaction
 from django.test import Client, TestCase, TransactionTestCase, override_settings, tag
 from django.test.utils import CaptureQueriesContext
@@ -67,6 +67,13 @@ def form(**overrides):
     return base
 
 
+def _restore_latest_migrations():
+    from django.db.migrations.executor import MigrationExecutor
+
+    executor = MigrationExecutor(connection)
+    executor.migrate(executor.loader.graph.leaf_nodes())
+
+
 class OpportunityMessageReadStateMigrationTests(TransactionTestCase):
     def test_migration_marks_existing_messages_read_without_changing_history(self):
         from django.db.migrations.executor import MigrationExecutor
@@ -112,7 +119,7 @@ class OpportunityMessageReadStateMigrationTests(TransactionTestCase):
             self.assertEqual(migrated.created_at, old_created_at)
             self.assertEqual(migrated.read_at, old_created_at)
         finally:
-            MigrationExecutor(connection).migrate([migrate_to])
+            _restore_latest_migrations()
 
 
 class MarketInterestTagMigrationTests(TransactionTestCase):
@@ -158,7 +165,7 @@ class MarketInterestTagMigrationTests(TransactionTestCase):
                 ["flour"],
             )
         finally:
-            MigrationExecutor(connection).migrate([migrate_to])
+            _restore_latest_migrations()
 
 
 class NeedAndCapacityTagMigrationTests(TransactionTestCase):
@@ -214,7 +221,7 @@ class NeedAndCapacityTagMigrationTests(TransactionTestCase):
                 {"flour", "rice"},
             )
         finally:
-            MigrationExecutor(connection).migrate([migrate_to])
+            _restore_latest_migrations()
 
 
 class ListingCategoriesMigrationTests(TransactionTestCase):
@@ -256,7 +263,7 @@ class ListingCategoriesMigrationTests(TransactionTestCase):
                 [category_id],
             )
         finally:
-            MigrationExecutor(connection).migrate([migrate_to])
+            _restore_latest_migrations()
 
 
 class ImageProcessingTests(TestCase):
@@ -3787,27 +3794,30 @@ class OpportunityCreationQuotaConcurrencyTests(TransactionTestCase):
                 acquired_lock.set()
             return recipients
 
-        with patch(
-            "listings.matching._lock_preference_recipients",
-            side_effect=observe_preference_lock,
+        with (
+            patch(
+                "listings.matching._lock_preference_recipients",
+                side_effect=observe_preference_lock,
+            ),
+            ThreadPoolExecutor(max_workers=1) as pool,
         ):
-            with ThreadPoolExecutor(max_workers=1) as pool:
-                with transaction.atomic():
-                    preference = OpportunityPreference.objects.select_for_update().get(
-                        user=self.owner
-                    )
-                    setattr(preference, preference_field, False)
-                    preference.save(update_fields=[preference_field, "updated_at"])
-                    OpportunityNotice.objects.filter(
-                        recipient=self.owner,
-                        delivered_at__isnull=True,
-                        **pending_notice_filter,
-                    ).delete()
-                    fan_out_result = pool.submit(fan_out)
-                    self.assertTrue(entered_lock.wait(timeout=5))
-                    self.assertFalse(acquired_lock.wait(timeout=1))
+            # Release the row lock before waiting for the worker to finish.
+            with transaction.atomic():  # noqa: SIM117
+                preference = OpportunityPreference.objects.select_for_update().get(
+                    user=self.owner
+                )
+                setattr(preference, preference_field, False)
+                preference.save(update_fields=[preference_field, "updated_at"])
+                OpportunityNotice.objects.filter(
+                    recipient=self.owner,
+                    delivered_at__isnull=True,
+                    **pending_notice_filter,
+                ).delete()
+                fan_out_result = pool.submit(fan_out)
+                self.assertTrue(entered_lock.wait(timeout=5))
+                self.assertFalse(acquired_lock.wait(timeout=1))
 
-                self.assertEqual(fan_out_result.result(timeout=5), 0)
+            self.assertEqual(fan_out_result.result(timeout=5), 0)
 
     def test_offer_opt_out_serializes_with_in_flight_notice_fanout(self):
         OpportunityPreference.objects.create(user=self.owner, receive_offers=True)
@@ -3885,21 +3895,24 @@ class OpportunityCreationQuotaConcurrencyTests(TransactionTestCase):
             finally:
                 close_old_connections()
 
-        with patch(
-            "listings.matching._lock_interest_recipients",
-            side_effect=observe_interest_lock,
+        with (
+            patch(
+                "listings.matching._lock_interest_recipients",
+                side_effect=observe_interest_lock,
+            ),
+            ThreadPoolExecutor(max_workers=1) as pool,
         ):
-            with ThreadPoolExecutor(max_workers=1) as pool:
-                with transaction.atomic():
-                    User.objects.select_for_update().get(pk=self.owner.pk)
-                    MarketInterest.objects.filter(pk=interest.pk).update(
-                        is_active=False
-                    )
-                    fan_out_result = pool.submit(fan_out)
-                    self.assertTrue(entered_lock.wait(timeout=5))
-                    self.assertFalse(acquired_lock.wait(timeout=1))
+            # Release the row lock before waiting for the worker to finish.
+            with transaction.atomic():  # noqa: SIM117
+                User.objects.select_for_update().get(pk=self.owner.pk)
+                MarketInterest.objects.filter(pk=interest.pk).update(
+                    is_active=False
+                )
+                fan_out_result = pool.submit(fan_out)
+                self.assertTrue(entered_lock.wait(timeout=5))
+                self.assertFalse(acquired_lock.wait(timeout=1))
 
-                self.assertEqual(fan_out_result.result(timeout=5), 0)
+            self.assertEqual(fan_out_result.result(timeout=5), 0)
 
         self.assertFalse(
             OpportunityNotice.objects.filter(
@@ -3914,7 +3927,7 @@ class OpportunityCreationQuotaConcurrencyTests(TransactionTestCase):
             user=self.owner,
             receive_listing_matches=True,
         )
-        listing = Listing.objects.create(
+        Listing.objects.create(
             owner=self.owner,
             title="Reparación de bicicletas",
             kind=Listing.Kind.SERVICES,
@@ -4172,7 +4185,7 @@ class BarterTransactionTests(TestCase):
         inversions = [
             (index, previous, current)
             for index, (previous, current) in enumerate(
-                zip(activity_order, activity_order[1:])
+                zip(activity_order, activity_order[1:], strict=False)
             )
             if previous < current
         ]

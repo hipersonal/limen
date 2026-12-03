@@ -2618,3 +2618,25 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Next: wait for the owner's visual review of the staging inbox. Once that
   review is closed, establish PostgreSQL CI evidence for this fork checkpoint
   before treating the backend work as portable.
+
+### 115. Run the PostgreSQL job on the review branch and repair CI findings
+
+- Added `codex/merkado-product-evolution` to the CI push branches, then pushed
+  checkpoint `b57a780` to the Merkado fork. GitHub Actions run
+  `47007244035` now executes against the review branch without requiring a PR.
+- On that checkpoint, web typecheck/build/UI tests/lint passed. API Ruff found
+  six existing lint errors (import order, two intentionally nested lock tests,
+  one unused variable, and `zip(strict=...)`); corrected them locally. The
+  API system check and migration application passed on PostgreSQL, but the test
+  job exposed two defects now corrected locally: barter row locking joined a
+  nullable listing relation, and historical migration tests left the database
+  at an old schema instead of restoring all latest migration leaves. The full
+  local SQLite API suite then passed: 390 tests, 13 skipped.
+- The same workflow run still failed Flutter analysis; Flutter remains paused
+  by owner instruction, so no Flutter files were changed. The neutrality check
+  also failed because the repository has no `LIMEN_DENYLIST` configuration;
+  no repository policy variable was invented or changed.
+- The PostgreSQL and Ruff corrections are not yet committed or pushed. The
+  next CI run must verify them, including the PostgreSQL suite. The staging app
+  was not changed in this technical increment; a live API bug fix, if deployed,
+  must first be backed up and smoke-checked under the staging workflow.

@@ -45,6 +45,11 @@ messages as already read so they do not create false unread counts.
   counter. Their bubbles retain the need context and mark incoming messages
   read when visible; the Opportunities page also acknowledges messages it
   expands.
+- Barter actions now lock only the transaction row when a related target
+  listing is nullable, avoiding PostgreSQL's `FOR UPDATE` outer-join error.
+- Migration regression tests now restore every app's latest migration after
+  exercising historical schemas, preventing later PostgreSQL tests from
+  running against a downgraded database.
 
 ### Changed
 - Messages retain a small right-side gutter beside the scrollbar; bubbles keep

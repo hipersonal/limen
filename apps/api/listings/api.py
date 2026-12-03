@@ -2597,13 +2597,15 @@ def _barter_payload(exchange):
 
 
 def _barter_for_user(exchange_id, user, *, lock=False):
-    exchanges = (
-        BarterTransaction.objects.filter(pk=exchange_id)
-        .filter(Q(requester=user) | Q(listing_owner=user))
-        .select_related("requester", "listing_owner", "target_listing")
+    exchanges = BarterTransaction.objects.filter(pk=exchange_id).filter(
+        Q(requester=user) | Q(listing_owner=user)
     )
     if lock:
         exchanges = exchanges.select_for_update()
+    else:
+        exchanges = exchanges.select_related(
+            "requester", "listing_owner", "target_listing"
+        )
     return exchanges.first()
 
 
