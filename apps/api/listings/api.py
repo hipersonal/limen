@@ -3583,8 +3583,9 @@ def member_transaction_page(
         .values(*common_fields)
     )
     page = list(
-        barter_rows.union(listing_rows, all=True)
-        .order_by("-updated_at", "-kind", "-id")[offset : offset + limit + 1]
+        barter_rows.union(listing_rows, all=True).order_by(
+            "-updated_at", "-kind", "-id"
+        )[offset : offset + limit + 1]
     )
     has_more = len(page) > limit
     page = page[:limit]
