@@ -3124,4 +3124,5 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   `docs/DEPLOYMENT.md`.
 - This is a reusable deployment template only. It is not installed or enabled
   on CT108; staging configuration remains unchanged pending explicit operator
-  approval. No application code or data changed.
+  approval. `systemd-analyze verify` passed for both unit files. No application
+  code or data changed.
