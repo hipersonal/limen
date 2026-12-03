@@ -46,7 +46,7 @@ from .models import (
     OpportunityPreference,
 )
 from .privacy import ZONE_RADIUS_METERS, approximate_location
-from .search import _public_radius_candidates
+from .search import _public_radius_candidates, apply_text_filter
 
 User = get_user_model()
 
@@ -1188,6 +1188,20 @@ class ListingSearchScaleTests(TestCase):
         self.assertEqual(len(page["items"]), 24)
         self.assertEqual(page["next_offset"], 24)
         self.assertLessEqual(len(queries), 5, [query["sql"] for query in queries])
+        text_started = perf_counter()
+        with CaptureQueriesContext(connection) as text_queries:
+            text_response = self.client.get(
+                "/api/market/listings?city=example&category=pets&kind=goods"
+                "&query=nearby&limit=24"
+            )
+        text_elapsed_ms = (perf_counter() - text_started) * 1_000
+        self.assertEqual(text_response.status_code, 200, text_response.content)
+        text_page = text_response.json()
+        self.assertEqual(text_page["total"], 3_000)
+        self.assertEqual(len(text_page["items"]), 24)
+        self.assertLessEqual(
+            len(text_queries), 5, [query["sql"] for query in text_queries]
+        )
         if connection.vendor == "postgresql":
             candidate_query = (
                 Listing.objects.filter(
@@ -1209,12 +1223,24 @@ class ListingSearchScaleTests(TestCase):
                     analyze=True, buffers=True
                 )
             )
+            text_queryset = apply_text_filter(candidate_query, "nearby")
+            print(
+                "PLAN listing_text_search\n"
+                + text_queryset.values_list("pk", flat=True).explain(
+                    analyze=True, buffers=True
+                )
+            )
         else:
             print("PLAN listing_geo_candidates unavailable on SQLite")
         print(
             "PERF listing_nearest_search"
             f" backend={connection.vendor} listings=30000 nearby=3000 page=24"
             f" sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
+        )
+        print(
+            "PERF listing_text_search"
+            f" backend={connection.vendor} listings=30000 matches=3000 page=24"
+            f" sql_queries={len(text_queries)} elapsed_ms={text_elapsed_ms:.1f}"
         )
 
 
