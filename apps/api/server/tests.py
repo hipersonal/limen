@@ -71,9 +71,7 @@ class ServerInfoTests(TestCase):
         response = self.get()
         self.assertEqual(response.status_code, 200)
         self.assertNotIn("Set-Cookie", response.headers)
-        self.assertNotEqual(
-            response.headers.get("Cache-Control"), "private, no-store"
-        )
+        self.assertNotEqual(response.headers.get("Cache-Control"), "private, no-store")
 
     def test_advertises_the_handshake(self):
         """Without these, a client cannot tell a Limen server from any other
