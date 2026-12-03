@@ -2844,3 +2844,24 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   staging data, web asset or proxy configuration changed.
 - Trusted proxy CIDR confirmation remains pending; no security-sensitive
   configuration was changed.
+
+### 123. Enforce member invite quotas under concurrent requests
+
+- Member invite creation now places the member-row lock, rolling-30-day count
+  and invite insert in one transaction that retries SQLite `SQLITE_LOCKED`
+  collisions. Parallel requests can no longer exceed the configured quota or
+  fail with a transient database error on SQLite. PostgreSQL continues to
+  serialize requests through `select_for_update`.
+- Added a cross-database concurrency test with a quota of one. It verifies one
+  HTTP 201, one HTTP 429 with `Retry-After`, and exactly one stored invite. The
+  test passed five repeated local runs. The complete SQLite API suite passed:
+  394 tests, 13 skipped. Ruff, Django system checks and migration drift checks
+  passed. CI run `47018380718` passed Python 3.12/3.14, PostgreSQL 16 and
+  web/design. The known Neutrality and paused Flutter jobs remain failed.
+- Commit `e5d4a60` is on the `merkado` review branch; `origin` was not changed.
+  Deployed only `accounts/api.py` to CT108 after backing up the previous file
+  at `/srv/limen/backups/20261203T021832Z-member-invite-quota-lock/accounts/api.py`.
+  The deployed hash matches the tested clone, `limen-api` is active, and local
+  Apache plus public `/api/server` returned HTTP 200. No migration, staging
+  data or proxy setting changed.
+- Trusted proxy CIDR confirmation is still pending.
