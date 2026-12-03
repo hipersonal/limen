@@ -2292,7 +2292,11 @@ class MarketTests(TestCase):
         force_sign_in(self.client, self.buyer)
         for _ in range(2):
             self.assertEqual(self.client.put(path).json(), {"saved": True})
-        self.assertEqual(len(self.client.get("/api/market/favorites").json()), 1)
+        state = self.client.get(path)
+        favorites = self.client.get("/api/market/favorites")
+        self.assertEqual(state["Cache-Control"], "private, no-store")
+        self.assertEqual(favorites["Cache-Control"], "private, no-store")
+        self.assertEqual(len(favorites.json()), 1)
         self.assertEqual(self.client.delete(path).json(), {"saved": False})
         self.assertEqual(self.client.get("/api/market/favorites").json(), [])
 
@@ -2719,6 +2723,11 @@ class ListingCategoryTests(TestCase):
             "admin", "admin@example.test", password="secret"
         )
         force_sign_in(self.client, admin)
+        categories_response = self.client.get("/api/market/categories/admin")
+        self.assertEqual(categories_response.status_code, 200)
+        self.assertEqual(
+            categories_response["Cache-Control"], "private, no-store"
+        )
         payload = {
             "categories": [
                 {
@@ -5893,6 +5902,7 @@ class BarterTransactionTests(TestCase):
         )
         response = self.clients[self.requester.pk][0].get("/api/market/barter-listings")
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Cache-Control"], "private, no-store")
         self.assertEqual(response.json(), [{"id": self.offer.pk, "title": "Guitar"}])
 
     @override_settings(LIMEN_BARTER_MESSAGES_PER_HOUR=1)
@@ -6465,6 +6475,7 @@ class ListingReportTests(TestCase):
         client, token = self.clients[self.admin.pk]
         queue = client.get("/api/market/reports/admin")
         self.assertEqual(queue.status_code, 200)
+        self.assertEqual(queue["Cache-Control"], "private, no-store")
         self.assertEqual(
             queue.json()["items"][0]["listing_title"], "Questionable listing"
         )

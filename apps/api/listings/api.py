@@ -478,7 +478,8 @@ def listing_categories(request):
 @market_router.get(
     "/categories/admin", auth=superuser_auth, response=list[ListingCategoryOut]
 )
-def admin_listing_categories(request):
+def admin_listing_categories(request, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
     return _category_payloads(include_inactive=True)
 
 
@@ -956,7 +957,8 @@ def favorite_page(
 
 
 @market_router.get("/favorites", auth=session_auth, response=list[ListingOut])
-def favorites(request):
+def favorites(request, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
     return [
         _payload(item)
         for item in _visible()
@@ -968,7 +970,8 @@ def favorites(request):
 @market_router.get(
     "/favorites/{listing_id}", auth=session_auth, response=FavoriteStateOut
 )
-def favorite_state(request, listing_id: int):
+def favorite_state(request, response: HttpResponse, listing_id: int):
+    response["Cache-Control"] = "private, no-store"
     return {
         "saved": Favorite.objects.filter(
             user=request.auth,
@@ -3099,7 +3102,10 @@ def mark_barter_event_read(request, event_id: int):
 @market_router.get(
     "/barter-listings", auth=session_auth, response=list[BarterListingOut]
 )
-def barter_listings(request, offset: int = Query(0, ge=0)):
+def barter_listings(
+    request, response: HttpResponse, offset: int = Query(0, ge=0)
+):
+    response["Cache-Control"] = "private, no-store"
     return list(
         Listing.objects.filter(
             owner=request.auth,
@@ -3917,10 +3923,12 @@ def member_listing_reports(
 )
 def admin_listing_reports(
     request,
+    response: HttpResponse,
     status: str = Query("open"),
     offset: int = Query(0, ge=0),
     limit: int = Query(PAGE_SIZE_MAX, ge=1, le=PAGE_SIZE_MAX),
 ):
+    response["Cache-Control"] = "private, no-store"
     if status not in {"open", "dismissed", "actioned", "restored", "all"}:
         return 400, {"detail": "invalid_report_status"}
     reports = ListingReport.objects.select_related(

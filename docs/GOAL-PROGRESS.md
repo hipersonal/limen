@@ -4132,3 +4132,26 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Documentation-only verification record; staging app and data were unchanged.
   **Next goal step:** continue with an independent privacy/reliability gap
   while preserving the UI review checkpoint.
+
+### 178. Make inclusive usability a product principle and prevent private API caching
+
+- Added **Usability and inclusive design** to the product vision. It makes
+  usability, ergonomics and minimalism requirements across Merkado and points
+  to the UX/UI standard for concrete interface criteria. The UX/UI standard
+  already applies these principles to labels, task grouping, progressive
+  disclosure, touch targets, error recovery and accessibility.
+- Review of personalized GET responses found missing `private, no-store`
+  headers on favorites and saved state, the member's barter offer picker,
+  inactive admin categories and the moderator listing-report queue. Added the
+  header and regression assertions for these existing web flows.
+- Four focused API tests passed. The complete API suite passed: 432 tests,
+  18 skipped by their declared conditions, with no Django system-check issues.
+  No schema or data changes were needed.
+- Deployed only `listings/api.py` to CT108, preserved the prior file at
+  `/srv/limen/backups/listings-api-before-cache-control-20261203.py`, and
+  restarted `limen-api`. Local staging smoke checks returned HTTP 200 for
+  `/api/server` and 401 for anonymous `/api/market/favorites`; the authenticated
+  cache-header behavior is covered by the API tests. No database, web assets,
+  production service or Flutter files changed.
+- **Next goal step:** continue with an independent privacy/reliability gap
+  while preserving the owner visual-review checkpoint.
