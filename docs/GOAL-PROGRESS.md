@@ -3675,3 +3675,38 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   fails, which is handled in the map effect. A browser run with WebGL2 disabled
   and a normal map visual check remain for owner review at
   `https://merkado.datalab.ar/`.
+
+### 155. Investigate staging 503 reports (OPS-001)
+
+- Read CT108 Apache access/error logs and `limen-api` journal for the audit
+  window, 2026-12-03 15:08–15:12 UTC. The origin access logs contain 121
+  requests: 104 responses `200`, 12 `204` and 5 `401`; no `503` responses were
+  recorded. There were no matching Apache error records or API exception/error
+  lines in that window.
+- This shows that CT108 handled the requests it received without a recorded
+  server error during that interval. It does not establish which layer returned
+  the 503 observed by the auditor. CT100 reverse-proxy logs were not available
+  in this read-only investigation, so the cause remains undetermined.
+
+### 156. Recover from partial detail and Opportunities failures (UX-003/004)
+
+- Publication details now distinguish a missing/withdrawn listing (404), an
+  expired session (401) and a connection/server failure. Recoverable failures
+  offer a local retry; all error states offer a return action that restores the
+  previous route, including the existing map/Explorer or Messages origin state.
+- Opportunities now fetches received notices, needs, capacities, interests and
+  notification preferences independently. A failure leaves the successful
+  sections and their server values intact; the affected section displays a
+  local retry. Preference controls remain disabled until their saved values
+  load, so a failed preferences request cannot be mistaken for opt-outs.
+- Added Spanish and English copy. No API, database, session policy or user data
+  changed. Verification passed: TypeScript, ESLint, production build and JSON
+  parsing. The build retains the pre-existing large MapLibre chunk warning.
+- Published static assets on CT108 and replaced `index.html` last; old
+  fingerprinted assets remain for rollback/cache safety. Public smoke checks
+  returned 200 for `/`, `/listings/8`, `/opportunities`, the new JavaScript/CSS
+  assets, `/api/server`, `/api/market/categories` and the listings endpoint;
+  a nonexistent listing returned 404 as expected. No browser E2E runner is
+  installed, so forced 503→200 recovery and visual inspection remain for owner
+  review at `https://merkado.datalab.ar/listings/8` and
+  `https://merkado.datalab.ar/opportunities`.

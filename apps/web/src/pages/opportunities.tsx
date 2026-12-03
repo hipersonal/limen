@@ -42,6 +42,8 @@ import {
 import { useMapSearchOrigin } from "@/lib/use-map-search-origin"
 
 type View = "inbox" | "needs" | "capacities" | "interests"
+type Resource = "inbox" | "needs" | "capacities" | "preferences" | "interests"
+const resources: Resource[] = ["inbox", "needs", "capacities", "preferences", "interests"]
 
 export function OpportunitiesPage() {
   const { t, locale } = useI18n()
@@ -65,38 +67,54 @@ export function OpportunitiesPage() {
   const [preferencesLoaded, setPreferencesLoaded] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
   const [failed, setFailed] = React.useState(false)
+  const [failedResources, setFailedResources] = React.useState<Resource[]>([])
+  const [loadingResources, setLoadingResources] = React.useState<Resource[]>([])
   const cityId = defaultCity
   const origin = useMapSearchOrigin(cityId)
+
+  const loadResource = React.useCallback(async (resource: Resource) => {
+    setLoadingResources((current) => current.includes(resource) ? current : [...current, resource])
+    try {
+      if (resource === "needs") setNeeds(await getMyNeeds())
+      else if (resource === "capacities") setCapacities(await getMyCapacities())
+      else if (resource === "interests") setInterests(await getMyInterests())
+      else if (resource === "inbox") {
+        const page = await getOpportunitiesPage()
+        setOpportunities(page.items)
+        setNextNeedOffset(page.nextNeedOffset)
+        setNextOfferOffset(page.nextOfferOffset)
+      } else {
+        const preferences = await getOpportunityPreferences()
+        setReceiveListingMatches(preferences.receive_listing_matches)
+        setReceiveOffers(preferences.receive_offers)
+        setReceiveCommunityOffers(preferences.receive_community_offers)
+        setCommunityOfferRadiusKm(preferences.community_offer_radius_km)
+        setPreferencesLoaded(true)
+      }
+      setFailedResources((current) => current.filter((item) => item !== resource))
+    } catch {
+      setFailedResources((current) => current.includes(resource) ? current : [...current, resource])
+    } finally {
+      setLoadingResources((current) => current.filter((item) => item !== resource))
+    }
+  }, [])
 
   const refresh = React.useCallback(async () => {
     if (!user) return
     setLoading(true)
     setFailed(false)
-    try {
-      const [nextNeeds, nextCapacities, nextOpportunityPage, preferences, nextInterests] = await Promise.all([
-        getMyNeeds(),
-        getMyCapacities(),
-        getOpportunitiesPage(),
-        getOpportunityPreferences(),
-        getMyInterests(),
-      ])
-      setNeeds(nextNeeds)
-      setCapacities(nextCapacities)
-      setOpportunities(nextOpportunityPage.items)
-      setNextNeedOffset(nextOpportunityPage.nextNeedOffset)
-      setNextOfferOffset(nextOpportunityPage.nextOfferOffset)
-      setReceiveListingMatches(preferences.receive_listing_matches)
-      setReceiveOffers(preferences.receive_offers)
-      setReceiveCommunityOffers(preferences.receive_community_offers)
-      setCommunityOfferRadiusKm(preferences.community_offer_radius_km)
-      setInterests(nextInterests)
-      setPreferencesLoaded(true)
-    } catch {
-      setFailed(true)
-    } finally {
-      setLoading(false)
-    }
-  }, [user])
+    await Promise.all(resources.map((resource) => loadResource(resource)))
+    setLoading(false)
+  }, [loadResource, user])
+
+  const sectionFailure = (resource: Resource) => failedResources.includes(resource) ? (
+    <div className="flex flex-wrap items-center gap-2 text-sm text-destructive" role="alert">
+      <span>{t("opportunities.sectionLoadError")}</span>
+      <Button size="sm" variant="outline" onClick={() => void loadResource(resource)} disabled={loadingResources.includes(resource)}>
+        {loadingResources.includes(resource) ? t("market.loading") : t("opportunities.retrySection")}
+      </Button>
+    </div>
+  ) : null
 
   const loadMoreOpportunities = React.useCallback(async () => {
     if (loadingMoreOpportunities || (nextNeedOffset === null && nextOfferOffset === null)) return
@@ -288,9 +306,11 @@ export function OpportunitiesPage() {
                 </Link>
               </span>
             </div>
+            {sectionFailure("preferences")}
 
             {view === "inbox" && (
               <section className="space-y-3" role="tabpanel" aria-labelledby="opportunities-tab-inbox">
+                {sectionFailure("inbox")}
                 {!loading && opportunities?.length === 0 && <p>{t("opportunities.emptyInbox")}</p>}
                 {opportunities?.map((notice) => (
                   <OpportunityCard
@@ -325,6 +345,7 @@ export function OpportunitiesPage() {
               <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]" role="tabpanel" aria-labelledby="opportunities-tab-needs">
                 <div className="space-y-3">
                   <h2 className="m-0 text-lg font-semibold">{t("opportunities.myNeeds")}</h2>
+                  {sectionFailure("needs")}
                   {!loading && needs?.length === 0 && <p>{t("opportunities.emptyNeeds")}</p>}
                   {needs?.map((need) => (
                     <article key={need.id} className="space-y-2 rounded-md border bg-card p-4">
@@ -354,6 +375,7 @@ export function OpportunitiesPage() {
               <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]" role="tabpanel" aria-labelledby="opportunities-tab-capacities">
                 <div className="space-y-3">
                   <h2 className="m-0 text-lg font-semibold">{t("opportunities.myCapacities")}</h2>
+                  {sectionFailure("capacities")}
                   {!loading && capacities?.length === 0 && <p>{t("opportunities.emptyCapacities")}</p>}
                   {capacities?.map((capacity) => (
                     <article key={capacity.id} className="flex items-start justify-between gap-3 rounded-md border bg-card p-4">
@@ -382,6 +404,7 @@ export function OpportunitiesPage() {
               <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]" role="tabpanel" aria-labelledby="opportunities-tab-interests">
                 <div className="space-y-3">
                   <h2 className="m-0 text-lg font-semibold">{t("opportunities.myInterests")}</h2>
+                  {sectionFailure("interests")}
                   {!loading && interests?.length === 0 && <p>{t("opportunities.emptyInterests")}</p>}
                   {interests?.map((interest) => (
                     <article key={interest.id} className="flex items-start justify-between gap-3 rounded-md border bg-card p-4">

@@ -119,6 +119,8 @@
     "interests": "My interests",
     "unread": "Unread opportunity",
     "emptyInbox": "There are no opportunities yet.",
+    "sectionLoadError": "We could not load this part. The rest of the page is still available.",
+    "retrySection": "Retry",
     "myNeeds": "Needs you posted",
     "myCapacities": "What you can offer",
     "emptyNeeds": "You have not expressed a need yet.",
@@ -396,7 +398,12 @@
     "mapWebglFallback": "You can keep searching by text, category and distance in the listings below.",
     "loadErrorFeed": "Listings could not be loaded.",
     "loading": "Loading listing…",
-    "loadError": "Could not load the listing."
+    "loadError": "Could not load the listing.",
+    "unavailableError": "We could not connect to load this listing.",
+    "missingError": "This listing is no longer available or does not exist.",
+    "sessionError": "Your session is no longer active for this listing.",
+    "retry": "Retry",
+    "backToResults": "Return to where I was"
   },
   "listingResults": {
     "nearest": "Nearest",

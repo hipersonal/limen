@@ -119,6 +119,8 @@
     "interests": "Mis intereses",
     "unread": "Oportunidad sin leer",
     "emptyInbox": "Todavía no hay oportunidades para mostrar.",
+    "sectionLoadError": "No pudimos cargar esta parte. El resto de la página sigue disponible.",
+    "retrySection": "Reintentar",
     "myNeeds": "Necesidades que publicaste",
     "myCapacities": "Lo que podés ofrecer",
     "emptyNeeds": "Todavía no expresaste una necesidad.",
@@ -396,7 +398,12 @@
     "mapWebglFallback": "Podés seguir buscando por texto, categoría y distancia en las publicaciones de abajo.",
     "loadErrorFeed": "No se pudieron cargar los anuncios.",
     "loading": "Cargando publicación…",
-    "loadError": "No se pudo cargar la publicación."
+    "loadError": "No se pudo cargar la publicación.",
+    "unavailableError": "No pudimos conectar para cargar esta publicación.",
+    "missingError": "Esta publicación ya no está disponible o no existe.",
+    "sessionError": "Tu sesión ya no está activa para ver esta publicación.",
+    "retry": "Reintentar",
+    "backToResults": "Volver a donde estaba"
   },
   "listingResults": {
     "nearest": "Más cerca",

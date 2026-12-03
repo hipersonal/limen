@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import {
   Link,
   Navigate,
@@ -6,7 +6,7 @@ import {
   useNavigate,
   useParams,
 } from "react-router-dom"
-import { X } from "lucide-react"
+import { ArrowLeft, RefreshCw, X } from "lucide-react"
 
 import { Badge } from "@workspace/ui/components/badge"
 import { Separator } from "@workspace/ui/components/separator"
@@ -39,41 +39,80 @@ export function ListingDetailPage({
 }) {
   const { slug } = useParams()
   const { t } = useI18n()
+  const navigate = useNavigate()
+  const location = useLocation()
   const [result, setResult] = useState<{
     slug: string
+    attempt: number
     listing?: ListingConfig
-    failed?: boolean
+    error?: "unavailable" | "missing" | "session"
   } | null>(null)
+  const [attempt, setAttempt] = useState(0)
+
+  const returnToOrigin = useCallback(() => {
+    const origin = (location.state as { listingOrigin?: unknown } | null)
+      ?.listingOrigin
+    if (origin) navigate(-1)
+    else navigate("/")
+  }, [location.state, navigate])
 
   useEffect(() => {
     if (!slug || !/^[1-9]\d*$/.test(slug)) return
     let current = true
     getPublishedListing(slug)
       .then((listing) => {
-        if (current) setResult({ slug, listing: fromPublishedListing(listing) })
+        if (current) setResult({ slug, attempt, listing: fromPublishedListing(listing) })
       })
       .catch((error: unknown) => {
-        if (current)
-          setResult({
-            slug,
-            failed: !(error instanceof ApiError && error.status === 404),
-          })
+        if (!current) return
+        const kind = error instanceof ApiError
+          ? error.status === 404
+            ? "missing"
+            : error.status === 401
+              ? "session"
+              : "unavailable"
+          : "unavailable"
+        setResult({ slug, attempt, error: kind })
       })
     return () => {
       current = false
     }
-  }, [slug])
+  }, [slug, attempt])
 
   if (slug && /^[1-9]\d*$/.test(slug)) {
-    if (result?.slug !== slug || result.failed) {
+    if (result?.slug !== slug || result.attempt !== attempt || result.error) {
+      const error = result?.slug === slug && result.attempt === attempt ? result.error : undefined
       return (
         <>
           <SiteHeader />
-          <main className="mx-auto w-full max-w-3xl p-6" role="status">
-            {t(
-              result?.slug === slug
-                ? "webListing.loadError"
-                : "webListing.loading"
+          <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-4 p-6">
+            <p className="m-0" role={error ? "alert" : "status"}>
+              {error ? t(`webListing.${error}Error`) : t("webListing.loading")}
+            </p>
+            {error && (
+              <div className="flex flex-wrap gap-2">
+                {error !== "missing" && (
+                  <Button type="button" onClick={() => setAttempt((value) => value + 1)}>
+                    <RefreshCw aria-hidden="true" />
+                    {t("webListing.retry")}
+                  </Button>
+                )}
+                <Button type="button" variant="outline" onClick={returnToOrigin}>
+                  <ArrowLeft aria-hidden="true" />
+                  {t("webListing.backToResults")}
+                </Button>
+                {error === "session" && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => navigate("/admin/login", {
+                      state: { from: { pathname: location.pathname } },
+                    })}
+                  >
+                    {t("market.signIn")}
+                  </Button>
+                )}
+              </div>
             )}
           </main>
           <SiteFooter />
