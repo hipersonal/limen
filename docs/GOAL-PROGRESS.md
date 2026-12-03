@@ -2460,3 +2460,25 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   Django's test client; staging health was smoke-checked but no large or
   authenticated upload was sent to the live database. CT100 buffering remains
   unverified.
+
+### 109. Verify PostgreSQL CI coverage on the Merkado fork
+
+- Immediately before this evidence record, product code was at clean commit
+  `5996ab4`, 25 commits ahead of the fork's review branch
+  `codex/merkado-product-evolution` (`9df1853`). The local CI
+  workflow has an ephemeral PostgreSQL 16 job; the remote review branch also
+  contains it, but GitHub reports no check runs for that branch's head. The
+  fork's `main` (`abc5a23`) predates that job, so its green/red checks cannot
+  validate the PostgreSQL workflow now present in the review branch.
+- Read-only inspection of the latest available checks on fork `main` found
+  failures in API Ruff, web lint and the neutrality guard. The API source in
+  this clone already contains the baseline model/import fixes, and the current
+  web/UI lint passes locally. The neutrality failure reports that the fork has
+  no `LIMEN_DENYLIST` repository variable; resolving repository policy requires
+  owner/admin access. These old-main failures are not evidence about the
+  current 25 local commits.
+- The API suite and migration checks passed locally on SQLite (387 tests, 13
+  skips), and web lint passed. PostgreSQL compatibility for the current branch
+  remains unverified: no local PostgreSQL/Docker is available, and no workflow
+  run exists for the remote review-branch head. No push, PR, repository setting
+  change or production action was performed.
