@@ -3415,7 +3415,12 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   public staging HTTPS URL. The owner can inspect seller profiles at
   `https://merkado.datalab.ar` and use “Cargar más” to continue beyond the
   first 24 cards.
-- Fork CI for this checkpoint: pending.
+- Fork CI run 94 (`47061354687`) passed API lint, format, Django checks and
+  tests on Python 3.12 and 3.14; PostgreSQL 16 tests and all three benchmark
+  suites; and web typecheck, production build, design-system tests and lint.
+  The workflow conclusion is red only on the repository's unset
+  `LIMEN_DENYLIST` variable and Flutter analysis. The Flutter diagnostics match
+  the existing failures from run 91; Flutter work remains paused as requested.
 
 ### 145. Verify private need coordinates in opportunity serialization
 
