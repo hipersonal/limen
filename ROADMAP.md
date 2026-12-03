@@ -165,6 +165,9 @@ paused by the owner.
    calculates distance against approximate public-grid positions in Python.
    Public seller profiles currently return at most 50 listings with no next
    page; add server pagination and a visible way to continue browsing them.
+   Review unpaginated member-owned needs, capacities and interests and
+   per-contact barter histories as their staging data grows; current maxima are
+   too small to show whether those limits already hide records.
 3. **Native session completion and browser-origin policy.** The bearer API
    groundwork is in place. Add exact-origin CORS only if a browser client is
    actually deployed cross-origin; native Flutter does not require CORS.

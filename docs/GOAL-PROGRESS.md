@@ -3374,6 +3374,11 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   aggregate of staging found four sellers with public listings; the largest
   had 753, while that profile endpoint returned 50. This hides 703 listings on
   that seller profile even though search can find them.
+- Checked other member-owned collections in the same read-only aggregate:
+  staging maxima are one need, one capacity and one barter transaction per
+  requester/owner pair; no interests exist. Their 100-item response caps are
+  not reached by current staging data, but these endpoints do not yet expose
+  pagination. Re-evaluate as those collections grow.
 - Next listings-read-side increment: paginate seller profiles in the API and
   add a continuation control on the profile page. This changes what users can
   browse. It stays queued until the owner reviews the currently deployed
