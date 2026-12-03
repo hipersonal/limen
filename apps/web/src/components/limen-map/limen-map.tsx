@@ -366,16 +366,7 @@ export function LimenMap({
     setLocating(false)
     setLocationError(false)
     if (heatmap) return
-    const width = map.getContainer().clientWidth
-    const height = map.getContainer().clientHeight
-    map.fitBounds(boundsAround(origin, radius), {
-      padding: {
-        top: Math.min(100, height * 0.22),
-        bottom: Math.min(145, height * 0.32),
-        left: Math.min(60, width * 0.15),
-        right: Math.min(60, width * 0.15),
-      },
-      maxZoom: 15,
+    map.fitBounds(boundsAround(origin, radius * 1.5), {
       duration: 450,
     })
   }, [origin, radius, mapReady, heatmap])

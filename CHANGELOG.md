@@ -65,6 +65,10 @@ migrate as ongoing and available; existing barter records are not backfilled.
   served by the staging Apache origin now receive the same HSTS policy.
 
 ### Fixed
+- The map initially frames the selected search radius with a surrounding
+  margin of half the radius, and reframes when the search radius changes.
+- Messages show the latest barter offer as cancelled when its exchange has
+  been cancelled, including offers created before this correction.
 - Authenticated API responses and API errors now default to
   `Cache-Control: private, no-store`, including account, operator, layout and
   locality endpoints. CSRF-cookie and invite-validation responses are also

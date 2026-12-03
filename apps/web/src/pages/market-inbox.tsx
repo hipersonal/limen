@@ -1557,6 +1557,8 @@ function BarterOfferBubble({
   const [failureDetail, setFailureDetail] = useState<string | null>(null)
   const mine = offer.proposed_by_id === userId
   const latest = exchange.offers.at(-1)?.id === offer.id
+  const offerStatus =
+    latest && exchange.status === "cancelled" ? "cancelled" : offer.status
   const canRespond = latest && exchange.status === "pending" && !mine
   const ownConfirmation =
     exchange.requester_id === userId
@@ -1614,7 +1616,7 @@ function BarterOfferBubble({
             {t("market.barterOfferCard")}
           </span>
           <span className="text-xs text-muted-foreground">
-            {t(`market.offerStatus.${offer.status}`)}
+            {t(`market.offerStatus.${offerStatus}`)}
           </span>
         </header>
         <p className="m-0 text-sm">

@@ -4191,3 +4191,16 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   database or production files were changed.
 - **Next goal step:** continue an independent privacy/reliability check while
   preserving the owner visual-review checkpoint.
+
+### 180. Fit the map to the selected search radius
+
+- The initial search map and changes to the search center or radius frame an
+  area extending to 1.5 times the selected radius. The search overlay retains
+  its original radius, leaving a half-radius margin along the limiting screen
+  dimension. Rectangular screens naturally show more area on the longer side.
+- The adjustment was built and deployed to staging. The prior web index is in
+  `/srv/limen/backups/map-radius-zoom-20261203T234533994936Z/index.html`.
+  The home page and its main assets returned HTTP 200 and matched the build.
+  Visual verification in a browser remains pending.
+- Messages also show the latest offer as cancelled when its barter exchange is
+  cancelled. This applies to existing exchanges and was deployed previously.

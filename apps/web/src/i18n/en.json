@@ -339,6 +339,7 @@
     "offerStatus": {
       "pending": "current",
       "accepted": "accepted",
+      "cancelled": "cancelled",
       "rejected": "rejected",
       "superseded": "replaced"
     },
