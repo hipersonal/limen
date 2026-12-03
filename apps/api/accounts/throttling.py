@@ -115,11 +115,17 @@ def _limits(scope: str) -> tuple[int, int]:
 def retry_after(scope: str, value: str, *, now=None) -> int | None:
     """Return whole seconds remaining in a lockout, if this key is blocked."""
     now = now or timezone.now()
-    bucket = (
-        AuthThrottleBucket.objects.filter(scope=scope, key_hash=digest(scope, value))
-        .only("blocked_until")
-        .first()
-    )
+
+    def find_bucket():
+        return (
+            AuthThrottleBucket.objects.filter(
+                scope=scope, key_hash=digest(scope, value)
+            )
+            .only("blocked_until")
+            .first()
+        )
+
+    bucket = retry_sqlite_table_lock(find_bucket)
     if bucket is None or bucket.blocked_until is None or bucket.blocked_until <= now:
         return None
     return max(1, int((bucket.blocked_until - now).total_seconds()))
@@ -174,9 +180,12 @@ def record_failure_for_all(scopes: list[tuple[str, str]], *, now=None) -> int | 
 
 
 def clear(scope: str, value: str) -> None:
-    AuthThrottleBucket.objects.filter(
-        scope=scope, key_hash=digest(scope, value)
-    ).delete()
+    def delete_bucket():
+        AuthThrottleBucket.objects.filter(
+            scope=scope, key_hash=digest(scope, value)
+        ).delete()
+
+    retry_sqlite_table_lock(delete_bucket)
 
 
 def clean_expired(*, before=None) -> int:

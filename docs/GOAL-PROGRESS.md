@@ -2865,3 +2865,25 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   Apache plus public `/api/server` returned HTTP 200. No migration, staging
   data or proxy setting changed.
 - Trusted proxy CIDR confirmation is still pending.
+
+### 124. Enforce mobile-token quotas under concurrent sign-ins
+
+- `/auth/token` previously used `select_for_update` inside a request-wide
+  transaction. SQLite ignores that row lock, allowing simultaneous sign-ins
+  to race past the active-token cap. Token issuance now uses a retryable
+  transaction around the member lock, active-token count and insert. A losing
+  request sees the newly created token and receives the existing HTTP 429
+  response.
+- Repeated concurrency runs also exposed SQLite table-lock collisions while
+  reading or clearing the shared login throttle after successful authentication.
+  Those short lock collisions now use the same bounded retry helper; unrelated
+  database errors continue to surface.
+- Added a synchronized concurrency test with a quota of one: two valid
+  simultaneous sign-ins produce exactly one HTTP 200, one HTTP 429 and one
+  stored token. It passed ten consecutive runs. The full SQLite API suite
+  passed 395 tests, with 13 skipped; Django system checks and migration drift
+  checks passed. `git diff --check` passed. Ruff and CI have not yet been run.
+- This increment is not committed or deployed yet. Next: run lint and CI on the
+  `merkado` review branch, then back up and deploy the affected API files to
+  CT108, smoke-check staging, and record the deployed hashes. The trusted-proxy
+  CIDR confirmation remains pending.

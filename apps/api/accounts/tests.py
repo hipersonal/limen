@@ -883,6 +883,45 @@ class MobileTokenTests(AccountsTestCase):
         self.assertTrue(MobileAccessToken.objects.filter(pk=active.pk).exists())
 
 
+@override_settings(
+    LIMEN_ACTIVE_MOBILE_TOKENS_PER_MEMBER=1,
+    PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
+)
+class MobileTokenQuotaConcurrencyTests(TransactionTestCase):
+    def setUp(self):
+        self.member = make_user("mobile-token-concurrency@example.test", enrolled=False)
+
+    def test_concurrent_mobile_signins_cannot_exceed_the_active_token_limit(self):
+        barrier = Barrier(2)
+
+        def issue_token():
+            close_old_connections()
+            try:
+                client = Client()
+                barrier.wait(timeout=5)
+                response = client.post(
+                    "/api/auth/token",
+                    data=json.dumps(
+                        {
+                            "identifier": self.member.email,
+                            "password": PASSWORD,
+                        }
+                    ),
+                    content_type="application/json",
+                )
+                return response.status_code, response.json()
+            finally:
+                close_old_connections()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            responses = list(pool.map(lambda _: issue_token(), range(2)))
+
+        self.assertCountEqual([status for status, _ in responses], [200, 429])
+        refusal = next(body for status, body in responses if status == 429)
+        self.assertEqual(refusal["detail"], "mobile_token_limit_reached")
+        self.assertEqual(MobileAccessToken.objects.filter(user=self.member).count(), 1)
+
+
 # ---- session -----------------------------------------------------------------
 
 

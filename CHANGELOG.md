@@ -26,6 +26,10 @@ messages as already read so they do not create false unread counts.
   served by the staging Apache origin now receive the same HSTS policy.
 
 ### Fixed
+- Concurrent member mobile sign-ins now enforce the active-token limit on
+  SQLite as well as PostgreSQL. Brief SQLite shared-cache lock collisions in
+  throttle reads and successful-login cleanup are retried without swallowing
+  unrelated database errors.
 - Listing photo uploads now reject known files over 10 MB before reading them
   into application memory and bound the read when reported size is missing or
   inaccurate. The error remains `image_too_large`.

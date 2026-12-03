@@ -170,7 +170,6 @@ def auth_login(request, payload: LoginIn, response: HttpResponse):
     "/auth/token",
     response={200: MobileTokenOut, 401: ErrorOut, 403: ErrorOut, 429: ErrorOut},
 )
-@transaction.atomic
 def auth_mobile_token(request, payload: LoginIn, response: HttpResponse):
     response["Cache-Control"] = "no-store"
     response["Pragma"] = "no-cache"
@@ -182,22 +181,29 @@ def auth_mobile_token(request, payload: LoginIn, response: HttpResponse):
     if user.is_staff or user.is_superuser or security.requires_mfa(user):
         return 403, {"detail": "mobile_auth_unavailable_for_operator_accounts"}
 
-    User.objects.select_for_update().get(pk=user.pk)
-    active_tokens = MobileAccessToken.objects.filter(
-        user=user, revoked_at__isnull=True, expires_at__gt=timezone.now()
-    ).count()
-    if active_tokens >= settings.LIMEN_ACTIVE_MOBILE_TOKENS_PER_MEMBER:
-        return 429, {"detail": "mobile_token_limit_reached"}
+    def issue_token():
+        with transaction.atomic():
+            User.objects.select_for_update().get(pk=user.pk)
+            active_tokens = MobileAccessToken.objects.filter(
+                user=user, revoked_at__isnull=True, expires_at__gt=timezone.now()
+            ).count()
+            if active_tokens >= settings.LIMEN_ACTIVE_MOBILE_TOKENS_PER_MEMBER:
+                return None, None
 
-    raw_token = secrets.token_urlsafe(48)
-    lifetime = int(getattr(settings, "LIMEN_MOBILE_TOKEN_TTL_DAYS", 30))
-    lifetime = max(1, min(lifetime, 90))
-    expires_at = timezone.now() + timedelta(days=lifetime)
-    MobileAccessToken.objects.create(
-        user=user,
-        token_digest=hashlib.sha256(raw_token.encode("utf-8")).hexdigest(),
-        expires_at=expires_at,
-    )
+            raw_token = secrets.token_urlsafe(48)
+            lifetime = int(getattr(settings, "LIMEN_MOBILE_TOKEN_TTL_DAYS", 30))
+            lifetime = max(1, min(lifetime, 90))
+            expires_at = timezone.now() + timedelta(days=lifetime)
+            MobileAccessToken.objects.create(
+                user=user,
+                token_digest=hashlib.sha256(raw_token.encode("utf-8")).hexdigest(),
+                expires_at=expires_at,
+            )
+        return raw_token, expires_at
+
+    raw_token, expires_at = throttling.retry_sqlite_table_lock(issue_token)
+    if raw_token is None:
+        return 429, {"detail": "mobile_token_limit_reached"}
     return 200, {
         "access_token": raw_token,
         "expires_at": expires_at,
