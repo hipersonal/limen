@@ -4103,3 +4103,17 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Verification/documentation only; no source, staging app, data or deployment
   changed. **Next goal step:** continue non-UI work that does not require a
   community policy decision while preserving the owner review checkpoint.
+
+### 176. Lock down the public seller profile privacy contract
+
+- The seller page uses the public profile endpoint and paginated public
+  listings. Added an API regression test confirming that its profile response
+  omits email, username and phone, and that embedded listings expose the
+  deterministic approximate map cell and its configured zone radius instead
+  of the seller's exact coordinates.
+- The focused test passed; the full `MarketTests` class passed (14 tests), and
+  Django system checks reported no issues. Test data used an isolated SQLite
+  database. Existing runtime behavior was already privacy-preserving; only
+  regression coverage and this record changed, so no deployment was needed.
+- **Next goal step:** continue independent privacy and reliability checks while
+  keeping the owner visual-review checkpoint unchanged.

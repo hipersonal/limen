@@ -2142,6 +2142,29 @@ class MarketTests(TestCase):
             self.client.get(f"/api/market/sellers/{self.buyer.pk}").status_code, 404
         )
 
+    def test_public_seller_profile_hides_contact_and_exact_location(self):
+        self.listing.lng = -57.54891
+        self.listing.lat = -38.00121
+        self.listing.save(update_fields=["lng", "lat"])
+
+        response = self.client.get(f"/api/market/sellers/{self.seller.pk}")
+
+        self.assertEqual(response.status_code, 200, response.content)
+        profile = response.json()
+        self.assertNotIn("email", profile)
+        self.assertNotIn("username", profile)
+        self.assertNotIn("phone", profile)
+        public_listing = profile["listings"][0]
+        self.assertEqual(
+            (public_listing["lng"], public_listing["lat"]),
+            approximate_location(self.listing.lng, self.listing.lat),
+        )
+        self.assertNotEqual(
+            (public_listing["lng"], public_listing["lat"]),
+            (self.listing.lng, self.listing.lat),
+        )
+        self.assertEqual(public_listing["location_radius_m"], ZONE_RADIUS_METERS)
+
     def test_seller_listing_pages_cover_all_public_listings(self):
         for number in range(55):
             Listing.objects.create(owner=self.seller, title=f"Producto {number:02d}")
