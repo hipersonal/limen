@@ -1329,9 +1329,6 @@ class MemberInviteTests(AccountsTestCase):
 
 
 @override_settings(LIMEN_REGISTRATION_FAILURES_PER_ADDRESS=100)
-@skipUnless(
-    connection.vendor == "postgresql", "row-lock concurrency is PostgreSQL-specific"
-)
 class InviteRedemptionConcurrencyTests(TransactionTestCase):
     def setUp(self):
         self.inviter = make_user("invite-concurrency@example.test", enrolled=False)

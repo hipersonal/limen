@@ -43,7 +43,8 @@ messages as already read so they do not create false unread counts.
   offer notices.
 - Invite-gated registration now claims a single-use invite with a conditional
   database update inside the account-creation transaction, preventing two
-  concurrent registrations from redeeming the same token.
+  concurrent registrations from redeeming the same token. SQLite table-lock
+  collisions are retried after rolling back the transaction.
 - Private need messages now expose recipient read state and have an
   idempotent, recipient-only acknowledgement endpoint. Existing messages are
   backfilled as read; the web inbox behavior is unchanged in this increment.
