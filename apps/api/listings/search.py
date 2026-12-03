@@ -5,6 +5,7 @@ from math import asin, cos, radians, sin, sqrt
 from django.db.models import Q, TextField
 from django.db.models.functions import Cast
 
+from .models import ListingCategoryAssignment
 from .privacy import ZONE_RADIUS_METERS, approximate_location
 
 EARTH_RADIUS_KM = 6_371.0088
@@ -78,6 +79,14 @@ def _distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
         + cos(radians(lat1)) * cos(radians(lat2)) * sin(lng_delta / 2) ** 2
     )
     return 2 * EARTH_RADIUS_KM * asin(sqrt(min(1, haversine)))
+
+
+def filter_by_category(queryset, category: str):
+    """Match legacy primary slugs and indexed secondary assignments."""
+    assigned_listing_ids = ListingCategoryAssignment.objects.filter(
+        category__slug=category
+    ).values("listing_id")
+    return queryset.filter(Q(category=category) | Q(pk__in=assigned_listing_ids))
 
 
 def apply_text_filter(queryset, text: str):

@@ -46,7 +46,7 @@ from .models import (
     OpportunityPreference,
 )
 from .privacy import ZONE_RADIUS_METERS, approximate_location
-from .search import _public_radius_candidates, apply_text_filter
+from .search import _public_radius_candidates, apply_text_filter, filter_by_category
 
 User = get_user_model()
 
@@ -849,6 +849,28 @@ class ReadListingTests(TestCase):
         response = self.client.get("/api/listings?category=goods")
         self.assertEqual([row["title"] for row in response.json()], ["Chair"])
 
+    def test_category_filters_include_secondary_assignments(self):
+        ListingCategoryAssignment.objects.create(
+            listing=self.listing, category=ListingCategory.objects.get(slug="pets")
+        )
+        Listing.objects.filter(pk=self.listing.pk).update(
+            city="example", lng=-57.55, lat=-38.0
+        )
+
+        legacy_feed = self.client.get("/api/listings?category=pets")
+        search = self.client.get("/api/market/listings?category=pets")
+        density = self.client.get(
+            "/api/market/listing-density?city=example&category=pets"
+        )
+
+        self.assertEqual([row["id"] for row in legacy_feed.json()], [self.listing.pk])
+        self.assertEqual(search.json()["total"], 1)
+        self.assertEqual(
+            [row["id"] for row in search.json()["items"]], [self.listing.pk]
+        )
+        self.assertEqual(len(density.json()["items"]), 1)
+        self.assertEqual(density.json()["items"][0]["count"], 1)
+
     def test_search_filters_text_and_returns_stable_page_metadata(self):
         newer = Listing.objects.create(
             owner=self.ana,
@@ -1216,38 +1238,15 @@ class ListingSearchScaleTests(TestCase):
             len(text_queries), 5, [query["sql"] for query in text_queries]
         )
         if connection.vendor == "postgresql":
-            category_candidate_query = (
+            category_candidate_query = filter_by_category(
                 Listing.objects.filter(
                     is_published=True,
                     owner_paused=False,
                     city="example",
                     kind=Listing.Kind.GOODS,
-                )
-                .filter(Q(category="goods") | Q(categories__slug="goods"))
-                .distinct()
+                ),
+                "goods",
             )
-            category_assignment_ids = ListingCategoryAssignment.objects.filter(
-                category__slug="goods",
-                listing__is_published=True,
-                listing__owner_paused=False,
-                listing__city="example",
-                listing__kind=Listing.Kind.GOODS,
-            ).values("listing_id")
-            category_subquery_candidate_query = Listing.objects.filter(
-                is_published=True,
-                owner_paused=False,
-                city="example",
-                kind=Listing.Kind.GOODS,
-            ).filter(Q(category="goods") | Q(pk__in=category_assignment_ids))
-            category_index_ids = ListingCategoryAssignment.objects.filter(
-                category__slug="goods"
-            ).values("listing_id")
-            category_index_candidate_query = Listing.objects.filter(
-                is_published=True,
-                owner_paused=False,
-                city="example",
-                kind=Listing.Kind.GOODS,
-            ).filter(Q(category="goods") | Q(pk__in=category_index_ids))
             candidate_query = (
                 Listing.objects.filter(
                     is_published=True,
@@ -1262,25 +1261,11 @@ class ListingSearchScaleTests(TestCase):
                 candidate_query, lat=-38, lng=-57.55, radius_km=5
             )
             self.assertEqual(candidates.count(), 3_000)
-            self.assertEqual(category_subquery_candidate_query.count(), 3_000)
-            self.assertEqual(category_index_candidate_query.count(), 3_000)
             print(
                 "PLAN listing_category_filter\n"
                 + category_candidate_query.values_list("pk", flat=True).explain(
                     analyze=True, buffers=True
                 )
-            )
-            print(
-                "PLAN listing_category_filter_subquery\n"
-                + category_subquery_candidate_query.values_list(
-                    "pk", flat=True
-                ).explain(analyze=True, buffers=True)
-            )
-            print(
-                "PLAN listing_category_filter_index\n"
-                + category_index_candidate_query.values_list(
-                    "pk", flat=True
-                ).explain(analyze=True, buffers=True)
             )
             print(
                 "PLAN listing_geo_candidates\n"

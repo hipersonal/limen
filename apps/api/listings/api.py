@@ -117,7 +117,7 @@ from .schemas import (
     SellerOut,
     UnreadMessageCountOut,
 )
-from .search import apply_text_filter, within_public_radius
+from .search import apply_text_filter, filter_by_category, within_public_radius
 
 router = Router(tags=["listings"])
 market_router = Router(tags=["market"])
@@ -217,9 +217,7 @@ def list_listings(
     if city:
         queryset = queryset.filter(city=city)
     if category:
-        queryset = queryset.filter(
-            Q(category=category) | Q(categories__slug=category)
-        ).distinct()
+        queryset = filter_by_category(queryset, category)
     return [_payload(listing) for listing in queryset[offset : offset + limit]]
 
 
@@ -282,9 +280,7 @@ def search_listings(
     if city:
         queryset = queryset.filter(city=city)
     if category:
-        queryset = queryset.filter(
-            Q(category=category) | Q(categories__slug=category)
-        ).distinct()
+        queryset = filter_by_category(queryset, category)
     if kind:
         queryset = queryset.filter(kind=kind)
     queryset = apply_text_filter(queryset, query)
@@ -354,9 +350,7 @@ def listing_density(
     if city:
         queryset = queryset.filter(city=city)
     if category:
-        queryset = queryset.filter(
-            Q(category=category) | Q(categories__slug=category)
-        ).distinct()
+        queryset = filter_by_category(queryset, category)
     queryset = (
         apply_text_filter(queryset, query)
         .exclude(lng__isnull=True)
