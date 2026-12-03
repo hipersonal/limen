@@ -4233,13 +4233,17 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Verification: the full API suite passed (434 passed, 18 skipped); Django
   checks and migration consistency passed; web lint and production build
   passed. Migrations 0033–0036 are applied on CT108 and `limen-api` is active.
-  Local CT HTTP checks returned 200 for `/api/server`, `/opportunities` and
-  `/account`; anonymous `/api/market/push/received` returned 401 as expected.
-  This shell cannot resolve or open the public staging domain, and its local
-  HTTP harness could not complete browser-style CSRF/session login, so an
-  authenticated live HTTP walkthrough and browser/responsive visual review
-  remain unverified. The authenticated matching, ignore/reply and privacy
-  behaviors are covered by the API test suite.
+  The first static smoke check caught that Vite's default `/demo/` base did not
+  match this root-hosted Apache VirtualHost. Rebuilt with `VITE_BASE=/` and
+  verified the emitted JavaScript and CSS are served from `/assets/` with
+  `text/javascript` and `text/css`. Local CT HTTP checks returned 200 for
+  `/api/server`, `/opportunities` and `/account`; anonymous
+  `/api/market/push/received` returned 401 as expected. This shell cannot
+  resolve or open the public staging domain, and its local HTTP harness could
+  not complete browser-style CSRF/session login, so an authenticated live HTTP
+  walkthrough and browser/responsive visual review remain unverified. The
+  authenticated matching, ignore/reply and privacy behaviors are covered by
+  the API test suite.
 - **Owner review:** inspect `https://merkado.datalab.ar/opportunities` for the
   single inbox/send experience and `https://merkado.datalab.ar/account` for
   reception preferences and interests. Next, adjust this first visible Push
