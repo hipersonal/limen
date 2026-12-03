@@ -369,7 +369,21 @@ add broad LAN ranges unless every host in them is a trusted proxy. If this
 setting is blank, per-address limits use `REMOTE_ADDR`; with local Apache and
 Gunicorn that can be one shared loopback bucket for all visitors.
 Schedule `uv run python manage.py cleanup_auth_throttles` once a day to remove
-old hashed keys; the command never touches users or sessions.
+old hashed keys; the command never touches users or sessions. The repository
+includes optional
+[systemd service](../deploy/systemd/limen-cleanup-auth-throttles.service) and
+[timer](../deploy/systemd/limen-cleanup-auth-throttles.timer) templates. Review
+their paths and service account for the instance before installing them. To
+enable the timer after copying the units into `/etc/systemd/system/`:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now limen-cleanup-auth-throttles.timer
+sudo systemctl list-timers limen-cleanup-auth-throttles.timer
+```
+
+The timer runs once per day, adds a random delay of up to 30 minutes and runs
+missed activations after the host returns.
 
 To inspect notices that were never delivered because their need was closed or
 expired, run `uv run python manage.py cleanup_opportunity_notices`. The command

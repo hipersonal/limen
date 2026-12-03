@@ -3115,3 +3115,13 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   confirmed the deployed file hash matches the tested clone. `limen-api`
   restarted and is active. Local Apache and public `/api/server` returned HTTP
   200. No migration, data or web asset changed.
+
+### 135. Package the authentication-throttle cleanup schedule
+
+- Added optional systemd oneshot and daily timer templates for the existing
+  `cleanup_auth_throttles` command. The timer has a randomized 30-minute delay
+  and catches up after downtime. Documented installation and verification in
+  `docs/DEPLOYMENT.md`.
+- This is a reusable deployment template only. It is not installed or enabled
+  on CT108; staging configuration remains unchanged pending explicit operator
+  approval. No application code or data changed.

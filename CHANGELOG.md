@@ -17,6 +17,8 @@ messages as already read so they do not create false unread counts.
 ## [Unreleased]
 
 ### Added
+- Added optional systemd service and daily timer templates for cleaning
+  authentication throttle buckets after their retention period.
 - Added a report-only-by-default command for pruning undelivered opportunity
   notices whose need is closed or expired; `--execute` is required to delete.
 - Private need and offer notice endpoints now accept `offset` and `limit` up

@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily cleanup of expired Merkado authentication throttle buckets
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=30m
+Unit=limen-cleanup-auth-throttles.service
+
+[Install]
+WantedBy=timers.target

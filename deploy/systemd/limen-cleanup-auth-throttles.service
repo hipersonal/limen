@@ -1,0 +1,10 @@
+[Unit]
+Description=Remove expired Merkado authentication throttle buckets
+
+[Service]
+Type=oneshot
+User=limen
+Group=limen
+WorkingDirectory=/srv/limen/app/apps/api
+EnvironmentFile=/srv/limen/env
+ExecStart=/srv/limen/venv/bin/python manage.py cleanup_auth_throttles
