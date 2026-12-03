@@ -26,6 +26,10 @@ messages as already read so they do not create false unread counts.
   served by the staging Apache origin now receive the same HSTS policy.
 
 ### Fixed
+- Category filters in the legacy feed, Explorer and map density endpoints now
+  match indexed assignment IDs instead of joining every candidate listing to
+  category rows. Primary-slug fallback and secondary-category results remain
+  supported.
 - Concurrent member mobile sign-ins now enforce the active-token limit on
   SQLite as well as PostgreSQL. Brief SQLite shared-cache lock collisions in
   throttle reads and successful-login cleanup are retried without swallowing

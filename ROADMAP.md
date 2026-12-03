@@ -125,9 +125,11 @@ production.
 
 The category taxonomy is now multi-assignment for listings, with existing
 records backfilled and the web publisher, read filters and matching updated.
-The next catalog increment should review server-side text/category query plans
-under PostgreSQL, then resume Flutter session integration when its SDK is
-available.
+PostgreSQL query plans have now been measured for text and category filtering
+at 30,000 listings. Category filtering uses an indexed assignment-ID subquery;
+text matching still scans the city/kind feed, so a text index should be
+considered only after a larger real-catalog measurement. Flutter session work
+remains paused by the owner.
 
 1. **Paused by owner — finish native authentication.** The API now issues revocable, expiring
    bearer tokens to regular members and accepts them on member endpoints;

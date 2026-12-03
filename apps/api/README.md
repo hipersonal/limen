@@ -26,6 +26,9 @@ Each app has the same shape: `models.py`, `schemas.py` (the API contract),
 The category directory at `GET /api/market/categories` returns counts and
 distinct tags from published listings. Tag totals are grouped in SQL from the
 `ListingTag` projection; `Listing.tags` remains the compatible source field.
+Category filters also retain legacy primary slugs while resolving secondary
+assignments through an indexed candidate-ID subquery, avoiding a join and
+deduplication across the full listing feed.
 The migration backfills existing listings and model saves/editor updates keep
 the projection synchronized. Apply pending migrations before serving code that
 queries this table. Reverse matching of member needs uses the same index to
