@@ -4970,14 +4970,18 @@ class ListingTransactionTests(TestCase):
             Listing.objects.get(pk=self.ongoing.pk).transaction_state,
             Listing.TransactionState.AVAILABLE,
         )
-        self.assertEqual(Client().get(f"/api/listings/{self.ongoing.pk}").status_code, 200)
+        self.assertEqual(
+            Client().get(f"/api/listings/{self.ongoing.pk}").status_code, 200
+        )
         completed = self.act(self.buyer, started.json()["id"], "confirm")
         self.assertEqual(completed.status_code, 200, completed.content)
         self.assertEqual(
             Listing.objects.get(pk=self.ongoing.pk).transaction_state,
             Listing.TransactionState.AVAILABLE,
         )
-        self.assertEqual(Client().get(f"/api/listings/{self.ongoing.pk}").status_code, 200)
+        self.assertEqual(
+            Client().get(f"/api/listings/{self.ongoing.pk}").status_code, 200
+        )
 
     def test_only_listing_owner_and_involved_buyer_can_start_or_confirm(self):
         self.link_conversation(self.once)

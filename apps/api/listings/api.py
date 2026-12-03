@@ -3424,12 +3424,14 @@ def report_listing_transaction(
         return 404, {"detail": "not_found"}
     if listing.mode == Listing.Mode.TRUEQUE:
         return 400, {"detail": "listing_requires_barter"}
-    has_context = ListingMessage.objects.filter(
-        listing=listing,
-        is_hidden=False,
-    ).filter(
-        Q(sender=seller, recipient=buyer) | Q(sender=buyer, recipient=seller)
-    ).exists()
+    has_context = (
+        ListingMessage.objects.filter(
+            listing=listing,
+            is_hidden=False,
+        )
+        .filter(Q(sender=seller, recipient=buyer) | Q(sender=buyer, recipient=seller))
+        .exists()
+    )
     if not has_context:
         return 404, {"detail": "not_found"}
 

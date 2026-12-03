@@ -361,9 +361,7 @@ class ListingTransaction(models.Model):
             ),
             models.UniqueConstraint(
                 fields=["listing"],
-                condition=models.Q(
-                    status="pending", fulfillment_mode="one_time"
-                ),
+                condition=models.Q(status="pending", fulfillment_mode="one_time"),
                 name="one_pending_one_time_listing_transaction",
             )
         ]
