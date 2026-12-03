@@ -3892,3 +3892,8 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   flow and direct verification of 401/429/503 handling remain unverified. This
   CT has no browser runtime; an HTTP smoke check does not establish visual or
   end-to-end acceptance. Owner review is next.
+- CI run `47200955296` for commit `9f377a0` passed Web/design-system checks,
+  API Python 3.12/3.14 and the PostgreSQL 16 suite plus benchmarks. The overall
+  workflow remains red: Neutrality reports that `LIMEN_DENYLIST` is unset,
+  and Flutter analysis reports 24 issues in the paused Flutter code/tests.
+  No Flutter files or repository settings were changed.
