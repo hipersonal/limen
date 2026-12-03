@@ -3024,9 +3024,13 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   matching a public listing cell just across the `+180/-180` boundary, while
   excluding a farther cell. This checks the existing longitude-wrap candidate
   query and the same approximate coordinates used for public distance checks.
-- The clone environment has no Django installation, so the Django test could
-  not run here (`ModuleNotFoundError: django`). Python compilation,
+- The clone environment has no Django installation, so the focused local test
+  could not run here (`ModuleNotFoundError: django`). Python compilation,
   `git diff --check`, and a dependency-free calculation of the fixture's
-  public-cell distances passed; those do not replace execution of the API test.
-  No runtime code, staging, database or deployment changed. Obtain CI test
-  evidence before treating this regression case as verified.
+  public-cell distances passed. CI run `47030016899` then passed the complete
+  API tests, lint, formatting and migration checks on Python 3.12, Python 3.14
+  and PostgreSQL 16, including this regression case; web/design checks also
+  passed. Neutrality failed on the missing `LIMEN_DENYLIST` repository
+  variable, and Flutter analysis failed on existing findings while Flutter
+  work remains paused. No runtime code, staging, database or deployment
+  changed.
