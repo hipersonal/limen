@@ -11,12 +11,14 @@ export function MemberPageFrame({
   children,
   className,
   viewport = false,
+  header,
   id,
   "data-listing": dataListing,
 }: {
   children: ReactNode
   className?: string
   viewport?: boolean
+  header?: ReactNode
   id?: string
   "data-listing"?: string
 }) {
@@ -25,12 +27,12 @@ export function MemberPageFrame({
       id={id}
       data-listing={dataListing}
       className={cn(
-        "flex flex-col bg-background font-sans text-foreground antialiased",
+        "flex flex-col bg-background font-sans text-[length:var(--typography-body-medium-size)] leading-[var(--typography-body-medium-line-height)] tracking-[var(--typography-body-medium-tracking)] text-foreground antialiased",
         viewport ? "h-dvh overflow-hidden" : "min-h-svh",
         className
       )}
     >
-      <SiteHeader pageOwnsHeading />
+      {header ?? <SiteHeader pageOwnsHeading />}
       {children}
       <SiteFooter />
     </div>
@@ -39,12 +41,23 @@ export function MemberPageFrame({
 
 export function MemberPageContent({
   className,
+  width = "standard",
   ...props
-}: React.ComponentProps<"main">) {
+}: React.ComponentProps<"main"> & {
+  width?: "standard" | "wide" | "full"
+}) {
+  const widthClass =
+    width === "wide"
+      ? "max-w-screen-2xl"
+      : width === "full"
+        ? "mx-0 max-w-none"
+        : "max-w-6xl"
+
   return (
     <main
       className={cn(
-        "mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-5 sm:px-6 md:py-6",
+        "mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-5 sm:px-6 md:py-6",
+        widthClass,
         className
       )}
       {...props}

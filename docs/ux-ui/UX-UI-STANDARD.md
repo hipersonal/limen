@@ -7,6 +7,8 @@ Merkado ayuda a que alguien encuentre, ofrezca o intercambie bienes y servicios 
 
 Orden de decisión: **privacidad y accesibilidad → integridad de la operación → claridad y consistencia → estética**. Conservar identidad, paleta, voseo y componentes actuales salvo un problema verificable. No adoptar ninguna biblioteca visual nueva como requisito.
 
+La experiencia está dirigida a personas con distintos niveles de familiaridad digital; no se debe presuponer conocimiento técnico. Usabilidad, ergonomía y minimalismo son criterios permanentes: cada pantalla debe ayudar a reconocer qué se puede hacer, qué ocurrió y cuál es el siguiente paso, con el menor esfuerzo razonable. Preferir palabras cotidianas, acciones visibles y consistentes, agrupación por tarea y revelación progresiva de opciones secundarias. Evitar jerga, abreviaturas sin explicar, controles redundantes y adornos que compitan con el contenido. Minimalismo no significa quitar instrucciones necesarias, estados, privacidad ni caminos de recuperación.
+
 ## 2. Arquitectura y recorrido
 
 | Área | Tarea más importante | Contrato de interfaz |
@@ -37,7 +39,7 @@ Una acción primaria por área de decisión; las acciones auxiliares no compiten
 - **Carga:** representar estructura con skeleton y estado accesible; no mostrar 0 como resultado antes de tener datos. Al terminar, diferenciar ausencia real, permiso denegado, error de red y sesión vencida. En un fallo parcial conservar lo que sí cargó. Mostrar «Reintentar» donde restablece la tarea, no exigir recargar toda la aplicación.
 - **Éxito:** confirmar qué se guardó, qué ve la otra persona y qué pasa ahora; enlace contextual si sirve. Usar anuncio propio del estado, no solo toast. En nuevas acciones sensibles, prevenir doble envío y evitar que el usuario repita una operación cuyo resultado aún es incierto.
 - **Vacío:** dar una salida pertinente: ampliar radio, quitar filtro, explorar una categoría o crear interés. No activar avisos ni cambiar filtros silenciosamente. Distinguir «No hay coincidencias» de «No pudimos cargar las coincidencias».
-- **Microcopy es-AR:** voseo sin modismos opacos. «Ingresá a Merkado», «Mostrá hasta dónde buscás», «No pudimos cargar las publicaciones. Reintentá»; evitar mensajes de consola, inglés sin traducir y contadores sin plural localizado. «Buscar» y «Guardar búsqueda» son acciones distintas.
+- **Microcopy es-AR:** voseo sin modismos opacos y lenguaje llano para personas que no conocen términos informáticos. Explicar qué hace una opción antes de pedir una decisión; presentar una acción por vez cuando el proceso lo permita. «Ingresá a Merkado», «Mostrá hasta dónde buscás», «No pudimos cargar las publicaciones. Reintentá»; evitar mensajes de consola, jerga, inglés sin traducir y contadores sin plural localizado. «Buscar» y «Guardar búsqueda» son acciones distintas.
 
 ## 5. Accesibilidad y privacidad
 

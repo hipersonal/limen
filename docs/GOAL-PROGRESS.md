@@ -3802,3 +3802,25 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   and its JS/CSS assets return 200. The three collection endpoints return 401
   without a member session, as expected. The private loaded-page interaction
   still requires browser review by the owner; this CT has no browser runtime.
+
+### 162. Extend the shared visual system across member web pages
+
+- The owner reviewed and approved tranche 1. This tranche applies the same
+  member-page frame, content widths, type scale and loading/empty/error notices
+  to Inicio/Explorar, Publicar, Mensajes and the account pages reachable from
+  the avatar (Mis publicaciones, Reportes, Invitaciones and Sesiones móviles).
+  The map-only layout, publish steps and conversation split view remain intact.
+- Updated the UX/UI standard with a permanent expectation of plain language,
+  usability, ergonomics and minimalism for members with varied digital
+  familiarity. It explicitly says minimalism must preserve guidance, states,
+  privacy and recovery paths.
+- Web lint and production build pass. Browser review at 390×844 and 1366×900,
+  light/dark themes, keyboard journeys and comparable screenshots are still
+  unverified because this CT has no browser runtime and outbound DNS is
+  unavailable to the unprivileged build environment. Published the root-based
+  static build to CT108. HTTPS smoke checks returned 200 for `/`, `/publish`,
+  `/messages`, `/favorites`, `/my-listings`, `/my-reports`, `/my-invites`, and
+  `/my-devices`; the deployed fingerprinted JS and CSS returned 200 and match
+  the build manifest. These checks prove delivery, not rendered visual quality.
+- This tranche does not change business rules, API contracts, database schema
+  or data, or Flutter.

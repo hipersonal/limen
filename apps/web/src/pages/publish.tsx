@@ -25,13 +25,17 @@ import { cn } from "@workspace/ui/lib/utils"
 import { CHOICE_PRESSED } from "@/components/publish/choice"
 import { ListingPreviewCard } from "@/components/listing-preview-card"
 import {
+  MemberPageContent,
+  MemberPageFrame,
+  MemberPageNotice,
+  MemberPageTitle,
+} from "@/components/member-page"
+import {
   MAX_PHOTOS,
   PhotoPicker,
   type DraftPhoto,
 } from "@/components/publish/photo-picker"
 import { ListingLocationField } from "@/components/listing-location-field"
-import { SiteFooter } from "@/components/site-footer"
-import { SiteHeader } from "@/components/site-header"
 import { useCities } from "@/data/cities"
 import type { Category } from "@/data/categories"
 import { useCategoryCatalog } from "@/data/use-category-catalog"
@@ -124,14 +128,13 @@ export function PublishPage() {
   }
 
   return (
-    <div
+    <MemberPageFrame
       id="publish-page"
-      className="flex min-h-svh flex-col bg-background font-sans text-[length:var(--typography-body-medium-size)] leading-[var(--typography-body-medium-line-height)] tracking-[var(--typography-body-medium-tracking)] text-foreground antialiased"
     >
-      <SiteHeader pageOwnsHeading />
-      <main
+      <MemberPageContent
         id="publish-main"
-        className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-6"
+        width="wide"
+        className="max-w-5xl gap-6 p-4 sm:p-6"
       >
         {session.status === "loading" ? (
           <div className="flex flex-col gap-4" aria-busy="true">
@@ -143,9 +146,8 @@ export function PublishPage() {
         ) : (
           <PublishForm author={session.user.name || session.user.username} />
         )}
-      </main>
-      <SiteFooter />
-    </div>
+      </MemberPageContent>
+    </MemberPageFrame>
   )
 }
 
@@ -176,15 +178,15 @@ function EditFormLoader({ slug }: { slug: string }) {
   }, [slug])
 
   if (!listing) {
+    const message =
+      error ??
+      (/^[1-9]\d*$/.test(slug)
+        ? "webListing.loading"
+        : "webListing.editMissing")
     return (
-      <p role="status">
-        {t(
-          error ??
-            (/^[1-9]\d*$/.test(slug)
-              ? "webListing.loading"
-              : "webListing.editMissing")
-        )}
-      </p>
+      <MemberPageNotice kind={error ? "error" : "loading"}>
+        {t(message)}
+      </MemberPageNotice>
     )
   }
   return <PublishForm author={listing.author} existing={listing} />
@@ -343,9 +345,9 @@ function PublishForm({
       >
         <div className="flex flex-col items-center gap-3 text-center">
           <CircleCheck className="size-10 text-primary" aria-hidden="true" />
-          <h1 className="m-0 font-heading text-[length:var(--typography-heading-large-size)] leading-[var(--typography-heading-large-line-height)] font-semibold">
+          <MemberPageTitle className="text-center">
             {t(existing ? "webListing.editSaved" : "publish.done.title")}
-          </h1>
+          </MemberPageTitle>
           {!existing && (
             <p className="m-0 text-muted-foreground">
               {t("publish.done.body")}
@@ -402,9 +404,9 @@ function PublishForm({
       )}
       <header className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
-          <h1 className="m-0 font-heading text-[length:var(--typography-heading-large-size)] leading-[var(--typography-heading-large-line-height)] font-semibold">
+          <MemberPageTitle>
             {t(existing ? "webListing.editTitle" : "publish.title")}
-          </h1>
+          </MemberPageTitle>
           <Button
             variant="ghost"
             render={<Link to={existing ? "/my-listings" : "/"} />}

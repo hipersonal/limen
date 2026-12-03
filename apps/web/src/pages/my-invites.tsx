@@ -13,8 +13,12 @@ import {
 import { Field, FieldDescription, FieldLabel } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 
-import { SiteFooter } from "@/components/site-footer"
-import { SiteHeader } from "@/components/site-header"
+import {
+  MemberPageContent,
+  MemberPageFrame,
+  MemberPageNotice,
+  MemberPageTitle,
+} from "@/components/member-page"
 import { useI18n } from "@/i18n"
 import { ApiError, createMyInvite, getMyInvites, revokeMyInvite, type InviteCreated, type MemberInvitePage } from "@/lib/api"
 import { useAdminAuth } from "@/lib/admin-auth"
@@ -29,18 +33,16 @@ export default function MyInvitesPage() {
   }
 
   return (
-    <div className="flex min-h-svh flex-col">
-      <SiteHeader pageOwnsHeading />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-5 p-6">
-        <h1 className="font-heading text-3xl font-bold">{t("market.myInvites.title")}</h1>
+    <MemberPageFrame>
+      <MemberPageContent className="max-w-3xl gap-5">
+        <MemberPageTitle>{t("market.myInvites.title")}</MemberPageTitle>
         {state.status === "authenticated" ? (
           <InvitePage key={state.user.id} />
         ) : (
-          <p role="status">{t("market.loading")}</p>
+          <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
         )}
-      </main>
-      <SiteFooter />
-    </div>
+      </MemberPageContent>
+    </MemberPageFrame>
   )
 }
 
@@ -123,13 +125,13 @@ function InvitePage() {
     }
   }
 
-  if (failed && !page) return <p role="alert">{t("market.myInvites.loadError")}</p>
-  if (!page) return <p role="status">{t("market.loading")}</p>
+  if (failed && !page) return <MemberPageNotice kind="error">{t("market.myInvites.loadError")}</MemberPageNotice>
+  if (!page) return <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
 
   const full = page.limit === 0 || page.used_in_window >= page.limit
   return (
     <div className="space-y-5">
-      {failed && <p role="alert" className="text-sm text-destructive">{t("market.myInvites.error")}</p>}
+      {failed && <MemberPageNotice kind="error">{t("market.myInvites.error")}</MemberPageNotice>}
       <Card>
         <CardHeader>
           <CardTitle className="text-lg">{t("market.myInvites.inviteSomeone")}</CardTitle>
@@ -177,7 +179,7 @@ function InvitePage() {
       <section className="space-y-3" aria-labelledby="member-invite-list-title">
         <h2 id="member-invite-list-title" className="m-0 text-lg font-semibold">{t("market.myInvites.history")}</h2>
         {page.items.length === 0 ? (
-          <p role="status">{t("market.myInvites.empty")}</p>
+          <MemberPageNotice kind="empty">{t("market.myInvites.empty")}</MemberPageNotice>
         ) : (
           <ul className="space-y-2">
             {page.items.map((invite) => (

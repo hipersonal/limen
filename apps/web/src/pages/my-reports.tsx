@@ -10,8 +10,12 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card"
 
-import { SiteFooter } from "@/components/site-footer"
-import { SiteHeader } from "@/components/site-header"
+import {
+  MemberPageContent,
+  MemberPageFrame,
+  MemberPageNotice,
+  MemberPageTitle,
+} from "@/components/member-page"
 import { useI18n } from "@/i18n"
 import { useAdminAuth } from "@/lib/admin-auth"
 import { getMyListingReports, type MemberListingReportPage } from "@/lib/api"
@@ -28,20 +32,18 @@ export default function MyReportsPage() {
   }
 
   return (
-    <div className="flex min-h-svh flex-col">
-      <SiteHeader pageOwnsHeading />
-      <main className="mx-auto w-full max-w-4xl flex-1 space-y-5 p-6">
-        <h1 className="font-heading text-3xl font-bold">
+    <MemberPageFrame>
+      <MemberPageContent className="max-w-4xl gap-5">
+        <MemberPageTitle>
           {t("market.myReports.title")}
-        </h1>
+        </MemberPageTitle>
         {state.status === "authenticated" ? (
           <ReportPages key={state.user.id} />
         ) : (
-          <p role="status">{t("market.loading")}</p>
+          <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
         )}
-      </main>
-      <SiteFooter />
-    </div>
+      </MemberPageContent>
+    </MemberPageFrame>
   )
 }
 
@@ -71,14 +73,14 @@ function ReportPages() {
   }, [offset])
 
   if (failed)
-    return <p role="alert">{t("market.myReports.error")}</p>
+    return <MemberPageNotice kind="error">{t("market.myReports.error")}</MemberPageNotice>
   if (!page || page.offset !== offset)
-    return <p role="status">{t("market.loading")}</p>
+    return <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
 
   return (
     <>
       {page.items.length === 0 ? (
-        <p role="status">{t("market.myReports.empty")}</p>
+        <MemberPageNotice kind="empty">{t("market.myReports.empty")}</MemberPageNotice>
       ) : (
         <ul className="space-y-3">
           {page.items.map((report) => (

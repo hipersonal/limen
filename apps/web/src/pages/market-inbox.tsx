@@ -15,8 +15,6 @@ import { ListingDetailLink } from "@/components/listing-detail-link"
 import { MessageReportForm } from "@/components/message-report-form"
 import { Button } from "@workspace/ui/components/button"
 import { Textarea } from "@workspace/ui/components/textarea"
-import { SiteFooter } from "@/components/site-footer"
-import { SiteHeader } from "@/components/site-header"
 import { useI18n } from "@/i18n"
 import { useAdminAuth } from "@/lib/admin-auth"
 import {
@@ -63,7 +61,7 @@ export function MarketInboxPage({ kind }: { kind: "favorites" | "messages" }) {
   if (isFavorites) {
     return (
       <MemberPageFrame viewport>
-        <MemberPageContent className="min-h-0 max-w-screen-2xl gap-0 px-4 py-3 sm:px-6">
+        <MemberPageContent width="wide" className="min-h-0 gap-0 px-4 py-3 sm:px-6">
           {state.status === "loading" && (
             <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
           )}
@@ -85,9 +83,8 @@ export function MarketInboxPage({ kind }: { kind: "favorites" | "messages" }) {
   }
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-background font-sans text-foreground antialiased">
-      <SiteHeader pageOwnsHeading />
-      <main className="flex min-h-0 w-full flex-1 flex-col gap-2">
+    <MemberPageFrame viewport>
+      <MemberPageContent width="wide" className="min-h-0 gap-2 px-4 py-2 sm:px-6 sm:py-3">
         {state.status === "loading" && (
           <p role="status">{t("market.loading")}</p>
         )}
@@ -103,9 +100,8 @@ export function MarketInboxPage({ kind }: { kind: "favorites" | "messages" }) {
         {state.status === "authenticated" && (
           <Inbox key={state.user.id} userId={state.user.id} />
         )}
-      </main>
-      <SiteFooter />
-    </div>
+      </MemberPageContent>
+    </MemberPageFrame>
   )
 }
 

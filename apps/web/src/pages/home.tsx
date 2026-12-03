@@ -7,7 +7,11 @@ import {
 } from "@workspace/ui/components/toggle-group"
 import { Input } from "@workspace/ui/components/input"
 
-import { SiteFooter } from "@/components/site-footer"
+import {
+  MemberPageContent,
+  MemberPageFrame,
+  MemberPageNotice,
+} from "@/components/member-page"
 import { SiteHeader } from "@/components/site-header"
 import {
   DEFAULT_HOME_LAYOUT,
@@ -512,26 +516,24 @@ export function HomePage() {
     import.meta.env.DEV && (source === "cached" || source === "seed")
 
   return (
-    <div
+    <MemberPageFrame
       id="home-page"
+      viewport={mapOnly}
       className={cn(
-        "flex flex-col bg-background font-sans text-[length:var(--typography-body-medium-size)] leading-[var(--typography-body-medium-line-height)] tracking-[var(--typography-body-medium-tracking)] text-foreground antialiased",
-        mapOnly ? "h-dvh" : "min-h-svh"
+        mapOnly && "h-dvh"
       )}
+      header={
+        <SiteHeader
+          showSearch={headerSearchVisible}
+          searchQuery={searchQuery}
+          onSearchQueryChange={setSearchQuery}
+        />
+      }
     >
-      <SiteHeader
-        showSearch={headerSearchVisible}
-        searchQuery={searchQuery}
-        onSearchQueryChange={setSearchQuery}
-      />
-
       {categoryCatalog.failed && (
-        <p
-          role="alert"
-          className="mx-auto mt-3 w-full max-w-6xl px-4 text-sm text-destructive"
-        >
-          {t("market.error")}
-        </p>
+        <div className="mx-auto w-full max-w-6xl px-4 pt-3 sm:px-6">
+          <MemberPageNotice kind="error">{t("market.error")}</MemberPageNotice>
+        </div>
       )}
 
       {showFallbackNotice && !mapOnly && (
@@ -550,13 +552,14 @@ export function HomePage() {
         </Alert>
       )}
 
-      <main
+      <MemberPageContent
         id="home-main"
+        width={mapOnly ? "full" : "standard"}
         className={cn(
-          "relative flex w-full flex-1 flex-col",
+          "relative",
           mapOnly
-            ? "home-map-only min-h-0"
-            : "mx-auto max-w-6xl gap-8 p-4 sm:p-6"
+            ? "home-map-only min-h-0 gap-0 overflow-hidden p-0"
+            : "gap-8 p-4 sm:p-6"
         )}
       >
         {mapUnavailable && hasMap && (
@@ -617,9 +620,7 @@ export function HomePage() {
         {fallbackBlocks.map((block) => (
           <PageBlock key={block.id} block={block} ctx={ctx} />
         ))}
-      </main>
-
-      <SiteFooter />
-    </div>
+      </MemberPageContent>
+    </MemberPageFrame>
   )
 }

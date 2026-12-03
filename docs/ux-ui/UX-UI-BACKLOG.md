@@ -19,7 +19,10 @@
 - En revisión: qué cambió, cómo se reproduce lo anterior, fixture utilizado, capturas antes/después, tests y cualquier limitación. No cerrar un hallazgo por compilar.
 - UX-001 y el siguiente lote UX-003/004 están implementados en staging; seguir por UX-002 en un incremento separado. No considerar la revisión del repo equivalente a una revisión visual del despliegue.
 - La primera tanda de uniformidad visual (Favoritos, detalle y Oportunidades)
-  está desplegada en staging como base para revisión del dueño. No comenzar la
-  segunda tanda hasta recibir su devolución. La inspección de viewport,
-  temas, teclado y capturas comparables sigue pendiente por falta de navegador
-  en el entorno de trabajo.
+  fue revisada y aprobada por el dueño. La segunda tanda está implementada y
+  desplegada en staging: aplica el sistema compartido a Inicio/Explorar,
+  Publicar, Mensajes y las páginas accesibles desde Cuenta, preservando la
+  estructura propia de cada flujo. Mantener como criterio transversal el uso
+  sencillo, ergonómico y minimalista para personas sin conocimientos técnicos.
+  Falta la inspección en navegador de viewport, temas, teclado y capturas
+  comparables; los smoke checks HTTP solo confirman entrega de rutas y assets.

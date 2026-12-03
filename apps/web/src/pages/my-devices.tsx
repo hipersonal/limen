@@ -10,8 +10,12 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card"
 
-import { SiteFooter } from "@/components/site-footer"
-import { SiteHeader } from "@/components/site-header"
+import {
+  MemberPageContent,
+  MemberPageFrame,
+  MemberPageNotice,
+  MemberPageTitle,
+} from "@/components/member-page"
 import { useI18n } from "@/i18n"
 import { getMyMobileTokens, revokeMyMobileToken, type MobileTokenSummary } from "@/lib/api"
 import { useAdminAuth } from "@/lib/admin-auth"
@@ -26,18 +30,16 @@ export default function MyDevicesPage() {
   }
 
   return (
-    <div className="flex min-h-svh flex-col">
-      <SiteHeader pageOwnsHeading />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-5 p-6">
-        <h1 className="font-heading text-3xl font-bold">{t("market.mobileSessions.title")}</h1>
+    <MemberPageFrame>
+      <MemberPageContent className="max-w-3xl gap-5">
+        <MemberPageTitle>{t("market.mobileSessions.title")}</MemberPageTitle>
         {state.status === "authenticated" ? (
           <MobileSessions key={state.user.id} />
         ) : (
-          <p role="status">{t("market.loading")}</p>
+          <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
         )}
-      </main>
-      <SiteFooter />
-    </div>
+      </MemberPageContent>
+    </MemberPageFrame>
   )
 }
 
@@ -82,15 +84,15 @@ function MobileSessions() {
   const dateTime = (value: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
 
-  if (!items && failed) return <p role="alert">{t("market.mobileSessions.loadError")}</p>
-  if (!items) return <p role="status">{t("market.loading")}</p>
+  if (!items && failed) return <MemberPageNotice kind="error">{t("market.mobileSessions.loadError")}</MemberPageNotice>
+  if (!items) return <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
 
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">{t("market.mobileSessions.description")}</p>
-      {failed && <p role="alert" className="text-sm text-destructive">{t("market.mobileSessions.error")}</p>}
+      {failed && <MemberPageNotice kind="error">{t("market.mobileSessions.error")}</MemberPageNotice>}
       {items.length === 0 ? (
-        <p role="status">{t("market.mobileSessions.empty")}</p>
+        <MemberPageNotice kind="empty">{t("market.mobileSessions.empty")}</MemberPageNotice>
       ) : (
         <ul className="space-y-3">
           {items.map((token) => (

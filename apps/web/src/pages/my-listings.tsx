@@ -3,9 +3,14 @@ import { Link, Navigate, useLocation } from "react-router-dom"
 
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
+import { Card, CardContent } from "@workspace/ui/components/card"
 
-import { SiteFooter } from "@/components/site-footer"
-import { SiteHeader } from "@/components/site-header"
+import {
+  MemberPageContent,
+  MemberPageFrame,
+  MemberPageNotice,
+  MemberPageTitle,
+} from "@/components/member-page"
 import { useI18n } from "@/i18n"
 import { useAdminAuth } from "@/lib/admin-auth"
 import {
@@ -25,13 +30,12 @@ export default function MyListingsPage() {
     return <Navigate to="/admin/login" replace state={{ from: location }} />
   }
   return (
-    <div className="flex min-h-svh flex-col">
-      <SiteHeader pageOwnsHeading />
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-5 p-6">
+    <MemberPageFrame>
+      <MemberPageContent className="max-w-5xl gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-heading text-3xl font-bold">
+          <MemberPageTitle>
             {t("market.myListings")}
-          </h1>
+          </MemberPageTitle>
           <Button render={<Link to="/publish" />} nativeButton={false}>
             {t("nav.publish")}
           </Button>
@@ -39,11 +43,10 @@ export default function MyListingsPage() {
         {state.status === "authenticated" ? (
           <MyListingPages key={state.user.id} />
         ) : (
-          <p role="status">{t("market.loading")}</p>
+          <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
         )}
-      </main>
-      <SiteFooter />
-    </div>
+      </MemberPageContent>
+    </MemberPageFrame>
   )
 }
 
@@ -73,18 +76,19 @@ function MyListingPages() {
   }, [offset])
 
   if (result?.offset !== offset)
-    return <p role="status">{t("market.loading")}</p>
-  if (!result.items) return <p role="alert">{t("market.error")}</p>
+    return <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
+  if (!result.items) return <MemberPageNotice kind="error">{t("market.error")}</MemberPageNotice>
 
   return (
     <>
-      {result.items.length === 0 && <p>{t("market.noListingsOnPage")}</p>}
+      {result.items.length === 0 && (
+        <MemberPageNotice kind="empty">{t("market.noListingsOnPage")}</MemberPageNotice>
+      )}
       <ul className="space-y-3">
         {result.items.map((item) => (
-          <li
-            key={item.id}
-            className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
-          >
+          <li key={item.id}>
+            <Card>
+              <CardContent className="flex flex-wrap items-center gap-3 p-4">
             {item.images[0] && (
               <img
                 src={item.images[0].url}
@@ -153,6 +157,8 @@ function MyListingPages() {
                 )}
               </Button>
             )}
+              </CardContent>
+            </Card>
           </li>
         ))}
       </ul>
@@ -174,7 +180,7 @@ function MyListingPages() {
           </Button>
         </div>
       )}
-      {failed && <p role="alert">{t("market.error")}</p>}
+      {failed && <MemberPageNotice kind="error">{t("market.error")}</MemberPageNotice>}
     </>
   )
 }
