@@ -2819,3 +2819,28 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   test. The working tree has no uncommitted product change.
 - The owner confirmation for the staging trusted-proxy CIDRs is still pending;
   no sensitive proxy configuration has been changed.
+
+### 122. Handle concurrent registrations with the same email
+
+- The email uniqueness check ran before the atomic invite claim. Two different
+  invitations could therefore both pass the check and race to create the same
+  normalized address; the losing database insert previously surfaced as an
+  integrity error.
+- Registration now catches that uniqueness race after the transaction rolls
+  back, confirms that the email exists, and returns the existing `email_taken`
+  error. The losing invite remains pending. Added a concurrency test that
+  synchronizes both requests after their pre-check and verifies one account,
+  one used invite and one still-pending invite. The test passed five repeated
+  local runs.
+- Full local SQLite API suite: 393 passed, 13 skipped; Ruff, Django checks and
+  migration drift checks passed. CI run `47017592094` passed SQLite/Python
+  3.12/3.14, PostgreSQL 16 and web/design. The documented Neutrality and paused
+  Flutter jobs remain failed. Commit `fd3432d` is on the `merkado` review
+  branch; `origin` was not changed.
+- Deployed only `accounts/api.py` to CT108. Previous file backup:
+  `/srv/limen/backups/20261203T021237Z-duplicate-email-registration/accounts/api.py`.
+  The deployed SHA-256 matches the tested clone; `limen-api` is active and
+  local Apache plus public `/api/server` returned HTTP 200. No migration,
+  staging data, web asset or proxy configuration changed.
+- Trusted proxy CIDR confirmation remains pending; no security-sensitive
+  configuration was changed.
