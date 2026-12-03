@@ -3180,5 +3180,12 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - The 45 `OpportunityMatchingTests` pass, including moving a listing,
   preserving delivered history, re-notifying the new area, and pause/resume.
   All 31 `ReadListingTests` and `ListingReportTests` also pass. CI and staging
-  deployment remain pending; no staging files or data changed for this
-  increment.
+  run `47044439511` passed API lint, format, checks, migrations and tests on
+  Python 3.12/3.14 and PostgreSQL 16, including PostgreSQL scale fixtures; the
+  web/design checks passed. The overall run remains red on the existing
+  Neutrality and paused Flutter jobs.
+- Deployed `listings/api.py` and `listings/matching.py` to CT108 after backing
+  up both prior files in `/srv/limen/backups/20261203T-offer-notice-reconcile/`.
+  `limen-api` is active, deployed hashes match the clone, and local/public
+  `/api/server` both returned HTTP 200. No migration or frontend change was
+  needed.
