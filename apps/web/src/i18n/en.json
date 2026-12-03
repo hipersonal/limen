@@ -392,6 +392,8 @@
     "mapExpandCategories": "Expand categories panel",
     "mapNoCity": "No location has been configured for the map yet.",
     "mapUnavailable": "The map configuration could not be loaded.",
+    "mapWebglUnavailable": "The map is unavailable.",
+    "mapWebglFallback": "You can keep searching by text, category and distance in the listings below.",
     "loadErrorFeed": "Listings could not be loaded.",
     "loading": "Loading listing…",
     "loadError": "Could not load the listing."

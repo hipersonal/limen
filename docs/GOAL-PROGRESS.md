@@ -37,7 +37,7 @@ production data was changed.
 | --- | --- | --- |
 | Goods and service listings | Create/edit, hide, photos, tags, city and approximate location work through the API and web; server-side search pages the public feed. Listing kind (`goods`/`services`) is explicit and searchable. Service offers also carry an optional free-form arrangement/schedule note. | Structured service mode, duration, qualifications and coverage are not modeled. Flutter cannot publish service-kind listings yet. |
 | Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. The 3,000-listing PostgreSQL CI fixture returned a 24-item nearest page in 4 SQL queries (50 ms); the local SQLite run returned 25 ms. Category filters use an indexed assignment-ID subquery. Five text queries against staging (390–988 matches) measured 19.6–21.4 ms median via CT108 and 27.9–29.0 ms via the public proxy. | PostgreSQL text search at 30,000 synthetic listings still scans the city/kind feed. Staging's current response times do not establish behavior for a much larger catalog; no extra index or search service is justified yet. |
-| Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. The public staging density endpoint read 3,000 listings, returned 616 privacy cells and measured a 23.0 ms median over five requests through the public proxy. | Staging and its database remain SQLite. The staging request timing includes the public network/proxy path; it is not an isolated API-server measurement. A read-only CT108 SQL microbenchmark found 1.3–2.2 ms catalogue/bounding-box reads at 3,000 listings. No PostGIS dependency is justified by current evidence. |
+| Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. The public staging density endpoint read 3,000 listings, returned 616 privacy cells and measured a 23.0 ms median over five requests through the public proxy. The web homepage now falls back to text/category/distance search and the database-backed feed if WebGL2 is unavailable or the map fails to initialize. | Staging and its database remain SQLite. The staging request timing includes the public network/proxy path; it is not an isolated API-server measurement. A read-only CT108 SQL microbenchmark found 1.3–2.2 ms catalogue/bounding-box reads at 3,000 listings. Automated browser verification with WebGL2 disabled remains outstanding; no PostGIS dependency is justified by current evidence. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require active configured slugs. Listings support up to ten category assignments while retaining the primary slug for old clients. The web consumes the catalog API and displays all assigned category labels across discovery surfaces. Tags remain up to eight slug strings in JSON, with a normalized relational projection used for aggregation and matching. PostgreSQL CI now runs migrations and the API suite. A 30,000-listing PostgreSQL fixture measured category filtering and informed an indexed candidate-ID subquery. | Staging latency and larger real-catalog behavior remain unmeasured. A first-class, operator-managed tag taxonomy is absent; tags are still free-form validated slugs. |
 | Money and barter | Listings allow cash, barter or both. Structured barter has private offers, counteroffers, state transitions and bilateral completion. Listing-linked cash/service closure now has seller report and buyer confirmation, reserves one-off listings while pending, hides a confirmed one-off listing and keeps ongoing listings available. | A separate transaction-history page, ratings and karma are absent. Barter continues through its existing bilateral flow; this increment does not yet connect barter completion to listing status. |
 | Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opted-in published goods and service listings; deduplicated notices and private need replies. A separate community-offer opt-in reaches members with saved map centers within their configured 1–50 km radius, without requiring a saved interest. Both offer paths honor blocks and share the rolling daily cap. Notices track their matching sources separately so opt-outs and listing changes preserve any still-valid reason while delivered notices remain history. Need and capacity creation have configurable daily member limits. PostgreSQL CI verifies bounded 3,000-record matching and notification fan-out. Need discussions are grouped with listing and barter activity in `/messages`, carry per-recipient read state and contribute to the global unread badge. Opportunity cards remain the matching and first-contact path; the web inbox progressively loads pages from both notice streams. | Community offers currently cover all categories in configured cities where a member saved a map center; category-specific community campaigns, background delivery and semantic matching are not implemented. Matching remains synchronous and database-local. A manual report-only cleanup for never-delivered notices from closed/expired needs is available; delivered-history retention remains intentionally undefined. |
@@ -3645,3 +3645,33 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   refresh. Apache and `limen-api` remain active. No database migration or data
   change was needed. The owner can review the live conversation at
   `https://merkado.datalab.ar/messages`.
+
+### 154. Keep Inicio usable without WebGL2 (UX-001)
+
+- The map block now checks for WebGL2 before loading MapLibre. Map constructor
+  failures, a lost WebGL context and lazy-render errors are isolated to the map
+  and show a localized explanation rather than taking down the React page.
+- If the map-only layout cannot render its map, Inicio reveals the text search,
+  configured city, category selector, distance choices and database-backed
+  publication feed. Existing layouts retain their configured blocks and gain
+  only a search field if needed. Map-specific density and nearby queries stop
+  when the map is unavailable.
+- Incorporated the UX audit artifacts from `merkado/docs/ux-ui-audit-2026-12-03`
+  at commit `ad10dfbbc68880c20cadf9f1f59668d7c07af466` without merging or
+  changing branches; linked the standard, audit and backlog from the README.
+  Flutter remains paused.
+- This increment addresses the observed WebGL2 failure only. The 503s in the
+  audit remain a separate operational investigation (OPS-001); no cause was
+  inferred from them.
+- Verification and staging deployment results will be recorded after the
+  sequential web checks and public smoke test. TypeScript, ESLint and the
+  production build passed. The public smoke test returned HTTP 200 for `/`,
+  `/api/server`, `/api/market/categories`, `/api/market/listings?limit=1` and
+  the new JavaScript bundle; the bundle contains the fallback search and
+  localized state. Apache and `limen-api` are active. No migration or database
+  write was made. Previous hashed assets remain available.
+- No Chromium/Playwright E2E setup is installed here. The MapLibre source test
+  confirms its constructor throws synchronously if WebGL2 context creation
+  fails, which is handled in the map effect. A browser run with WebGL2 disabled
+  and a normal map visual check remain for owner review at
+  `https://merkado.datalab.ar/`.

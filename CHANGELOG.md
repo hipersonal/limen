@@ -52,6 +52,10 @@ ongoing and available.
   served by the staging Apache origin now receive the same HSTS policy.
 
 ### Fixed
+- Inicio now keeps text search, category/distance filters and the publication
+  feed available when WebGL2 is missing or MapLibre cannot initialize. A
+  map-only layout falls back to those same database-backed controls and list;
+  the map error stays local to its own block.
 - The open Messages thread now refreshes its conversation and activity every
   10 seconds, and immediately when the browser tab becomes visible again.
   Newly received bubbles appear without leaving the thread; the scroll only

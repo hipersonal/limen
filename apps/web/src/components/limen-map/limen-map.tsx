@@ -120,6 +120,7 @@ interface LimenMapProps {
   onChooseOrigin: (point: MapPoint, remember?: boolean) => void
   originReady: boolean
   originSaveFailed: boolean
+  onUnavailable: () => void
   /** The server's TileJSON; null or omitted uses the default host. */
   tileUrl?: string | null
 }
@@ -143,6 +144,7 @@ export function LimenMap({
   originReady,
   originSaveFailed,
   tileUrl,
+  onUnavailable,
   searchQuery,
   setSearchQuery,
   searchBarRef,
@@ -216,29 +218,41 @@ export function LimenMap({
     const mapContainer = container
     let isDark = document.documentElement.classList.contains("dark")
 
-    const map = new maplibregl.Map({
-      container,
-      style: buildListingLocationStyle(
-        readMapTokens(),
-        isDark,
-        tileUrlRef.current,
-        STREET_LABEL_OPTIONS
-      ),
-      center: initialCityRef.current.center,
-      zoom: initialCityRef.current.zoom,
-      // Start expanded so the map credits are visible, then collapse to
-      // MapLibre's persistent, accessible attribution button after a moment.
-      attributionControl: { compact: true },
-    })
+    let map: maplibregl.Map | null = null
+    try {
+      map = new maplibregl.Map({
+        container,
+        style: buildListingLocationStyle(
+          readMapTokens(),
+          isDark,
+          tileUrlRef.current,
+          STREET_LABEL_OPTIONS
+        ),
+        center: initialCityRef.current.center,
+        zoom: initialCityRef.current.zoom,
+        // Start expanded so the map credits are visible, then collapse to
+        // MapLibre's persistent, accessible attribution button after a moment.
+        attributionControl: { compact: true },
+      })
+      map.addControl(
+        new maplibregl.NavigationControl({ showCompass: false }),
+        "bottom-right"
+      )
+    } catch {
+      map?.remove()
+      onUnavailable()
+      return
+    }
+    if (!map) return
+    const activeMap = map
+    const canvas = activeMap.getCanvas()
+    const handleContextLost = () => onUnavailable()
+    canvas.addEventListener("webglcontextlost", handleContextLost)
     const attribution = mapContainer.querySelector<HTMLElement>(
       ".maplibregl-ctrl-attrib"
     )
     attribution?.classList.add("limen-attribution-intro")
-    map.addControl(
-      new maplibregl.NavigationControl({ showCompass: false }),
-      "bottom-right"
-    )
-    mapRef.current = map
+    mapRef.current = activeMap
     setMapReady((n) => n + 1)
 
     let attributionFadeTimer: ReturnType<typeof setTimeout> | undefined
@@ -260,7 +274,7 @@ export function LimenMap({
         attribution.classList.remove("limen-attribution-fading")
       }, 800)
     }
-    map.once("load", () => {
+    activeMap.once("load", () => {
       attributionFadeTimer = setTimeout(showCompactAttribution, 5000)
     })
 
@@ -270,7 +284,7 @@ export function LimenMap({
       const nextDark = document.documentElement.classList.contains("dark")
       if (nextDark !== isDark) {
         isDark = nextDark
-        map.setStyle(
+        activeMap.setStyle(
           buildListingLocationStyle(
             readMapTokens(),
             nextDark,
@@ -286,40 +300,44 @@ export function LimenMap({
     })
 
     function updateStreetLabels() {
-      if (!map.getLayer("street-labels")) return
-      const { clientWidth, clientHeight } = map.getCanvas()
+      if (!activeMap.getLayer("street-labels")) return
+      const { clientWidth, clientHeight } = activeMap.getCanvas()
       const middle = clientHeight / 2
-      const width = map
+      const width = activeMap
         .unproject([0, middle])
-        .distanceTo(map.unproject([clientWidth, middle]))
+        .distanceTo(activeMap.unproject([clientWidth, middle]))
       const visibility =
         clientWidth > 0 && width <= STREET_LABEL_WIDTH_METERS
           ? "visible"
           : "none"
-      if (map.getLayoutProperty("street-labels", "visibility") !== visibility) {
-        map.setLayoutProperty("street-labels", "visibility", visibility)
+      if (
+        activeMap.getLayoutProperty("street-labels", "visibility") !==
+        visibility
+      ) {
+        activeMap.setLayoutProperty("street-labels", "visibility", visibility)
       }
     }
-    map.on("style.load", updateStreetLabels)
-    map.on("move", updateStreetLabels)
-    map.on("resize", updateStreetLabels)
+    activeMap.on("style.load", updateStreetLabels)
+    activeMap.on("move", updateStreetLabels)
+    activeMap.on("resize", updateStreetLabels)
 
     // Covers grid-track changes that happen without a window resize.
-    const resizeObserver = new ResizeObserver(() => map.resize())
+    const resizeObserver = new ResizeObserver(() => activeMap.resize())
     resizeObserver.observe(container)
 
     return () => {
-      map.off("resize", updateStreetLabels)
-      map.off("move", updateStreetLabels)
-      map.off("style.load", updateStreetLabels)
+      activeMap.off("resize", updateStreetLabels)
+      activeMap.off("move", updateStreetLabels)
+      activeMap.off("style.load", updateStreetLabels)
       if (attributionFadeTimer) clearTimeout(attributionFadeTimer)
       if (attributionCollapseTimer) clearTimeout(attributionCollapseTimer)
       themeObserver.disconnect()
       resizeObserver.disconnect()
+      canvas.removeEventListener("webglcontextlost", handleContextLost)
       mapRef.current = null
-      map.remove()
+      activeMap.remove()
     }
-  }, [])
+  }, [onUnavailable])
 
   // The server usually answers after the map has mounted on the default host.
   // Swap the source only when it names a different one: same layer ids, so

@@ -84,6 +84,8 @@ export interface HomeBlockContext {
   locale: string
   /** The server's TileJSON; null keeps the default tile host. */
   tileUrl: string | null
+  mapUnavailable: boolean
+  setMapUnavailable: (unavailable: boolean) => void
   filteredListings: ListingConfig[]
   nearby: { listing: ListingConfig; km: number }[]
   nearbyTotal: number
@@ -262,6 +264,15 @@ function MapBlockView({
   const [categoriesMinimized, setCategoriesMinimized] = React.useState(
     readMapCategoriesMinimized
   )
+  const webglAvailable = typeof WebGL2RenderingContext !== "undefined"
+  const alreadyUnavailable = ctx.mapUnavailable
+  const reportMapUnavailable = ctx.setMapUnavailable
+
+  React.useEffect(() => {
+    if (webglAvailable || alreadyUnavailable) return
+    const timer = window.setTimeout(() => reportMapUnavailable(true), 0)
+    return () => window.clearTimeout(timer)
+  }, [alreadyUnavailable, reportMapUnavailable, webglAvailable])
 
   const updateDockSide = (side: MapCategoriesDockSide) => {
     setDockSide(side)
@@ -283,6 +294,24 @@ function MapBlockView({
 
   if (!ctx.city || !ctx.searchOrigin) return null
 
+  if (ctx.mapUnavailable || !webglAvailable) {
+    return (
+      <section
+        id="home-map-section"
+        role="status"
+        aria-label={ctx.t("home.view.map")}
+        className="rounded-lg border bg-card p-4"
+      >
+        <h2 className="text-sm font-semibold">
+          {ctx.t("webListing.mapWebglUnavailable")}
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {ctx.t("webListing.mapWebglFallback")}
+        </p>
+      </section>
+    )
+  }
+
   const effectiveDock = showCategories ? dockSide : "none"
   const dockWidth = showCategories ? (categoriesMinimized ? 48 : 256) : 0
 
@@ -300,31 +329,34 @@ function MapBlockView({
     >
       <div className="absolute inset-0" inert={ctx.mapResults !== null}>
         <Suspense>
-          <LimenMap
-            city={ctx.city}
-            nearby={ctx.nearby}
-            nearbyTotal={ctx.nearbyTotal}
-            nearbyLoading={ctx.nearbyLoading}
-            nearbyFailed={ctx.nearbyFailed}
-            heatmapListings={ctx.filteredListings}
-            heatmapPoints={ctx.heatmapPoints ?? undefined}
-            heatmapLoading={ctx.heatmapLoading}
-            heatmapFailed={ctx.heatmapFailed}
-            heatmap={ctx.heatmap}
-            setHeatmap={ctx.setHeatmap}
-            origin={ctx.searchOrigin}
-            radius={ctx.radius}
-            setRadius={ctx.setRadius}
-            onChooseOrigin={ctx.onChooseOrigin}
-            originReady={ctx.originReady}
-            originSaveFailed={ctx.originSaveFailed}
-            tileUrl={ctx.tileUrl}
-            searchQuery={ctx.searchQuery}
-            setSearchQuery={ctx.setSearchQuery}
-            searchBarRef={ctx.floatingSearchRef}
-            onShowResults={() => ctx.setMapResults({})}
-            onShowArea={(areaKeys) => ctx.setMapResults({ areaKeys })}
-          />
+          <MapErrorBoundary onFailure={() => ctx.setMapUnavailable(true)}>
+            <LimenMap
+              city={ctx.city}
+              nearby={ctx.nearby}
+              nearbyTotal={ctx.nearbyTotal}
+              nearbyLoading={ctx.nearbyLoading}
+              nearbyFailed={ctx.nearbyFailed}
+              heatmapListings={ctx.filteredListings}
+              heatmapPoints={ctx.heatmapPoints ?? undefined}
+              heatmapLoading={ctx.heatmapLoading}
+              heatmapFailed={ctx.heatmapFailed}
+              heatmap={ctx.heatmap}
+              setHeatmap={ctx.setHeatmap}
+              origin={ctx.searchOrigin}
+              radius={ctx.radius}
+              setRadius={ctx.setRadius}
+              onChooseOrigin={ctx.onChooseOrigin}
+              originReady={ctx.originReady}
+              originSaveFailed={ctx.originSaveFailed}
+              tileUrl={ctx.tileUrl}
+              searchQuery={ctx.searchQuery}
+              setSearchQuery={ctx.setSearchQuery}
+              searchBarRef={ctx.floatingSearchRef}
+              onShowResults={() => ctx.setMapResults({})}
+              onShowArea={(areaKeys) => ctx.setMapResults({ areaKeys })}
+              onUnavailable={() => ctx.setMapUnavailable(true)}
+            />
+          </MapErrorBoundary>
         </Suspense>
 
         {showCategories && (
@@ -358,6 +390,25 @@ function MapBlockView({
       )}
     </section>
   )
+}
+
+class MapErrorBoundary extends React.Component<
+  { onFailure: () => void; children: React.ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  componentDidCatch() {
+    this.props.onFailure()
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
 }
 
 function renderListingTagDirectory(ctx: HomeBlockContext) {

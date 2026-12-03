@@ -97,7 +97,8 @@ For the December 1 staging work and the handoff to the fork, see the
 [staging handover](docs/STAGING-HANDOVER-2026-12-01.md) and
 [Unreleased changelog](CHANGELOG.md#unreleased).
 The broader product direction and ideas that are not yet implemented are in
-the [Merkado product vision](docs/PRODUCT-VISION.md).
+the [Merkado product vision](docs/PRODUCT-VISION.md). The web UX/UI standard,
+staging audit and prioritized backlog are in [`docs/ux-ui`](docs/ux-ui/RESUMEN-EJECUTIVO.md).
 
 ## Design system
 

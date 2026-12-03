@@ -392,6 +392,8 @@
     "mapExpandCategories": "Expandir panel de categorías",
     "mapNoCity": "El mapa todavía no tiene una localidad configurada.",
     "mapUnavailable": "No se pudo cargar la configuración del mapa.",
+    "mapWebglUnavailable": "El mapa no está disponible.",
+    "mapWebglFallback": "Podés seguir buscando por texto, categoría y distancia en las publicaciones de abajo.",
     "loadErrorFeed": "No se pudieron cargar los anuncios.",
     "loading": "Cargando publicación…",
     "loadError": "No se pudo cargar la publicación."
