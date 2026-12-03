@@ -3563,3 +3563,16 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   abuse controls. These need product decisions before implementation.
 - Documentation only: no code, database, staging or production deployment
   changes were made for this product debt.
+
+### 151. Fade map attribution after five seconds
+
+- The main map now opens with its OpenMapTiles and OpenStreetMap credits
+  expanded. Five seconds after the map finishes loading, the text fades out
+  over 800 ms and the attribution collapses to MapLibre's compact info control.
+- The control remains available to reopen the linked credits, satisfying the
+  providers' attribution requirements while reducing persistent map clutter.
+- Verified web formatting, TypeScript typecheck and production build. The
+  production bundle still reports the existing large MapLibre chunk warning.
+- Published the web build to CT108 without changing the database; the staging
+  page and its main bundle, map bundle and map stylesheet return HTTP 200. A
+  browser-based visual check is still pending.

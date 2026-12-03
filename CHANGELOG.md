@@ -18,6 +18,9 @@ listing notices are marked as interest matches during migration.
 ## [Unreleased]
 
 ### Added
+- The map credits appear expanded on first load, then fade into MapLibre's
+  compact attribution control after five seconds so the source remains
+  accessible without occupying the map continuously.
 - Added private offset-paginated endpoints for member needs, capacities and
   offer interests. Existing list endpoints remain unchanged for compatibility.
 - Added a private paginated barter-history endpoint with an optional contact

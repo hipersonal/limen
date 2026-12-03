@@ -74,6 +74,25 @@
 .limen-map .maplibregl-ctrl-attrib a {
   color: var(--color-primary);
 }
+.limen-map .maplibregl-ctrl-attrib-inner {
+  transition: opacity 800ms ease;
+}
+.limen-map
+  .maplibregl-ctrl-attrib.limen-attribution-intro.maplibregl-compact
+  .maplibregl-ctrl-attrib-inner {
+  display: block;
+  opacity: 1;
+}
+.limen-map
+  .maplibregl-ctrl-attrib.limen-attribution-fading
+  .maplibregl-ctrl-attrib-inner {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .limen-map .maplibregl-ctrl-attrib-inner {
+    transition-duration: 1ms;
+  }
+}
 
 /* Popup */
 .limen-map .limen-popup {

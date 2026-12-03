@@ -213,6 +213,7 @@ export function LimenMap({
   React.useEffect(() => {
     const container = containerRef.current
     if (!container) return
+    const mapContainer = container
     let isDark = document.documentElement.classList.contains("dark")
 
     const map = new maplibregl.Map({
@@ -225,14 +226,43 @@ export function LimenMap({
       ),
       center: initialCityRef.current.center,
       zoom: initialCityRef.current.zoom,
-      attributionControl: { compact: false },
+      // Start expanded so the map credits are visible, then collapse to
+      // MapLibre's persistent, accessible attribution button after a moment.
+      attributionControl: { compact: true },
     })
+    const attribution = mapContainer.querySelector<HTMLElement>(
+      ".maplibregl-ctrl-attrib"
+    )
+    attribution?.classList.add("limen-attribution-intro")
     map.addControl(
       new maplibregl.NavigationControl({ showCompass: false }),
       "bottom-right"
     )
     mapRef.current = map
     setMapReady((n) => n + 1)
+
+    let attributionFadeTimer: ReturnType<typeof setTimeout> | undefined
+    let attributionCollapseTimer: ReturnType<typeof setTimeout> | undefined
+    function showCompactAttribution() {
+      const attribution = mapContainer.querySelector<HTMLElement>(
+        ".maplibregl-ctrl-attrib"
+      )
+      if (!attribution) return
+
+      attribution.classList.add("limen-attribution-fading")
+      attributionCollapseTimer = setTimeout(() => {
+        if (attribution.classList.contains("maplibregl-compact-show")) {
+          attribution
+            .querySelector<HTMLElement>(".maplibregl-ctrl-attrib-button")
+            ?.click()
+        }
+        attribution.classList.remove("limen-attribution-intro")
+        attribution.classList.remove("limen-attribution-fading")
+      }, 800)
+    }
+    map.once("load", () => {
+      attributionFadeTimer = setTimeout(showCompactAttribution, 5000)
+    })
 
     // Tokens must be read inside the callback: the observer fires after the
     // class mutation, so computed styles already resolve to the new theme.
@@ -282,6 +312,8 @@ export function LimenMap({
       map.off("resize", updateStreetLabels)
       map.off("move", updateStreetLabels)
       map.off("style.load", updateStreetLabels)
+      if (attributionFadeTimer) clearTimeout(attributionFadeTimer)
+      if (attributionCollapseTimer) clearTimeout(attributionCollapseTimer)
       themeObserver.disconnect()
       resizeObserver.disconnect()
       mapRef.current = null
