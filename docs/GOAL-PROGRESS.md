@@ -45,7 +45,7 @@ production data was changed.
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map, a publishing wizard, public paginated browsing and detail. Its feed and detail now resolve all assigned category labels from the instance catalog, with slug fallback. OpenAPI exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
-| Operations and quality | CI run `47052995327` passed API tests on Python 3.12/3.14 and PostgreSQL 16, PostgreSQL benchmarks and web/design checks. Public staging redirects HTTP to HTTPS, returns one-year HSTS, and applies `nosniff` and frame denial to static and API responses. | The overall CI run remains red because Neutrality needs the fork's `LIMEN_DENYLIST` variable and Flutter analysis reports pre-existing issues; Flutter work is paused by owner request. `manage.py check --deploy` reports W008 because HTTPS redirect is handled at CT100, and W005/W021 because HSTS does not include subdomains or preload. Those broader HSTS policies remain off pending domain-wide operator decisions. Synthetic CI timings are not staging latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Staging currently stores about 56.7 MB of photo blobs in a 64.1 MB SQLite database; larger/real catalogs still need monitoring. |
+| Operations and quality | CI run `47211736797` passed API tests on Python 3.12/3.14 and PostgreSQL 16, PostgreSQL benchmarks and web/design checks. Public staging redirects HTTP to HTTPS, returns one-year HSTS, and applies `nosniff` and frame denial to static and API responses. A read-only 2026-12-03 audit verified SQLite integrity and measured the real staging catalog/storage. | The overall CI run remains red because this instance repo has not configured the Neutrality job's `LIMEN_DENYLIST` or `LIMEN_INSTANCE=true` variable, and Flutter analysis reports pre-existing issues; Flutter work is paused by owner request. Do not bypass the Neutrality guard in source or change GitHub variables without owner authorization. `manage.py check --deploy` reports W008 because HTTPS redirect is handled at CT100, and W005/W021 because HSTS does not include subdomains or preload. Those broader HSTS policies remain off pending domain-wide operator decisions. Synthetic CI timings are not staging latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Monitor database/media growth as the catalog expands. |
 
 ### Baseline note
 
@@ -4014,3 +4014,23 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - **Next checkpoint:** owner visual review of `/admin` and `/admin/categories`
   at desktop and mobile widths. Hold further UI changes until that review; the
   local environment has no browser for rendered screenshots or keyboard QA.
+
+### 171. Recheck staging catalog and SQLite health
+
+- Read the active staging database with SQLite read-only mode on 2026-12-03.
+  `PRAGMA integrity_check` returned `ok`; it contains 3,000 listing rows,
+  3,001 image rows, 4 barter transactions, 1 cash/service transaction and 7
+  user rows. Only aggregate counts were recorded; no personal fields were
+  queried or displayed.
+- The database file is 64,225,280 bytes, including 56,674,592 bytes of image
+  blobs. SQLite reports 275 free pages of 4,096 bytes each. This is an
+  operational snapshot, not a performance guarantee; the current schema still
+  stores media in SQLite. No writes, checkpoint, vacuum, backup or migration
+  were performed.
+- The recurring CI Neutrality failure is configuration-driven: this
+  instance-specific repository must set `LIMEN_INSTANCE=true` or provide its
+  denylist. No source bypass or remote repository variable change was made;
+  changing that GitHub setting remains for explicit owner authorization.
+- **Next goal step:** preserve the visual-review checkpoint in section 170;
+  meanwhile continue independent backend work only where it does not change
+  the just-deployed UI or require unstated product policy.
