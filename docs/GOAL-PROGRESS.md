@@ -3213,17 +3213,17 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   inbox serialization; a migration test verifies existing delivered notices
   remain interest matches. The full API suite passed against an in-memory
   SQLite test database: 406 passed, 14 skipped; Django's system checks also
-  passed. Python compilation and `git diff --check` pass. Web typecheck, lint,
-  UI tests and root-based production build passed in CI; the known large
-  MapLibre chunk warning remains. The PostgreSQL 16 CI job passed migrations,
-  API tests, listing search benchmarks and opportunity-matching benchmarks;
-  its final message-inbox benchmark was still running when this entry was
-  updated. The previous Python CI attempt caught Ruff formatting in
-  `matching.py`; the exact formatter changes were applied. The new CI run for
-  commit `0cee77b` is queued behind that older benchmark, so the Python Ruff
-  check on the final commit is not yet confirmed. The same run also reports
-  the existing Neutrality configuration failure and paused Flutter analysis
-  failure; no Flutter feature was added.
+  passed. Python compilation and `git diff --check` pass. CI run `47050137127`
+  passed API lint, Ruff format, system checks, migrations and tests on Python
+  3.12/3.14 and PostgreSQL 16; the PostgreSQL search, matching and message
+  inbox benchmarks all passed. Web typecheck, lint, UI tests and the
+  root-based production build passed; the known large MapLibre chunk warning
+  remains. The workflow is red only on Neutrality, because the fork has no
+  `LIMEN_DENYLIST` repository variable, and Flutter analysis. The Flutter
+  findings are pre-existing: the failing generated-client lines and category
+  badge files are unchanged from the parent of this increment. Flutter
+  feature work remains paused; this increment only synchronized its generated
+  API contract.
 - Deployed to CT108 after backing up the database, prior API files and webroot
   at `/srv/limen/backups/20261203T0622Z-community-offers/`. Migration
   `listings.0030_opportunitynotice_is_community_offer_and_more` is applied and
