@@ -2289,6 +2289,9 @@ class MarketTests(TestCase):
     def test_favorites_are_private_and_idempotent(self):
         path = f"/api/market/favorites/{self.listing.pk}"
         self.assertEqual(self.client.put(path).status_code, 401)
+        anonymous_state = self.client.get(path)
+        self.assertEqual(anonymous_state.status_code, 401)
+        self.assertEqual(anonymous_state["Cache-Control"], "private, no-store")
         force_sign_in(self.client, self.buyer)
         for _ in range(2):
             self.assertEqual(self.client.put(path).json(), {"saved": True})

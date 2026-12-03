@@ -4165,25 +4165,20 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 
 - The broader endpoint audit found additional authenticated GET responses with
   account, operator, branding, layout-draft and locality data. Added
-  `AuthenticatedApiNoStoreMiddleware`: after Django Ninja authenticates a
-  request, the API response receives `Cache-Control: private, no-store`.
-  Unauthenticated public endpoints retain their existing cache behavior, and
-  future authenticated routes inherit the policy without depending on each
-  handler to remember it.
+  `AuthenticatedApiNoStoreMiddleware`: successfully authenticated API
+  responses and all API errors receive `Cache-Control: private, no-store`.
+  This includes unauthenticated 401s from private endpoints. Public successful
+  responses retain their existing cache behavior, and future authenticated
+  routes inherit the policy without depending on each handler to remember it.
 - Regression coverage exercises member account and invite responses, operator
-  branding, locality, layout drafts, and a public server response. The full API
-  suite passed: 432 tests, 18 skipped under their declared conditions; Django
-  system checks passed.
-- CI run `47221026011` passed Ruff lint/format, Django checks, migration
-  consistency and API tests on Python 3.12, 3.14 and PostgreSQL 16; all
-  PostgreSQL benchmarks and web/design-system checks passed. The overall run
-  remains red for the existing Neutrality configuration check and paused
-  Flutter analysis, unrelated to this increment.
+  branding, locality, layout drafts, an unauthenticated private-endpoint 401,
+  and a public server response. The full API suite passed: 432 tests, 18
+  skipped under their declared conditions; Django system checks passed.
 - Deployed `accounts/middleware.py` and `config/settings.py` to CT108 after
-  saving both prior files under `/srv/limen/backups/`. `limen-api` is active.
-  Public `/api/server` returned 200 and retained no private cache directive;
-  anonymous `/api/market/favorites` returned 401. Authenticated cache behavior
-  was verified by the isolated API tests. No database or production files were
-  changed.
+  saving prior versions under `/srv/limen/backups/`. `limen-api` is active.
+  Public `/api/server` returned 200 without a private cache directive;
+  anonymous `/api/market/favorites` returned 401 with `private, no-store`.
+  Authenticated cache behavior was verified by the isolated API tests. No
+  database or production files were changed.
 - **Next goal step:** continue an independent privacy/reliability check while
   preserving the owner visual-review checkpoint.

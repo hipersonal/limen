@@ -65,9 +65,10 @@ migrate as ongoing and available; existing barter records are not backfilled.
   served by the staging Apache origin now receive the same HSTS policy.
 
 ### Fixed
-- Authenticated API responses now default to `Cache-Control: private, no-store`,
-  including account, operator, layout and locality endpoints. Public API
-  responses keep their existing cache policy.
+- Authenticated API responses and API errors now default to
+  `Cache-Control: private, no-store`, including account, operator, layout and
+  locality endpoints. Public successful responses keep their existing cache
+  policy.
 - Inicio now keeps text search, category/distance filters and the publication
   feed available when WebGL2 is missing or MapLibre cannot initialize. A
   map-only layout falls back to those same database-backed controls and list;
