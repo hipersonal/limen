@@ -2603,17 +2603,18 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   The staging database is also outside this session's readable filesystem
   permissions, so its synthetic review fixture was not re-queried. No data was
   changed.
-- The Merkado fork review branch still points to
-  `9df1853ede7c93bb905457ce8ae8fcff03b3cc86`; GitHub reports no workflow runs
-  for either `push` or `pull_request` on that commit. PostgreSQL execution is
-  therefore still unverified for the remote review branch, and in particular
-  for the newer uncommitted inbox work.
+- Created local checkpoint `be6bad7` (`Integrate need discussions into shared
+  messages inbox`) and pushed it only to the authorized Merkado fork review
+  branch, `codex/merkado-product-evolution`. GitHub confirms the branch now
+  points to `be6bad7a440d6ea355ae6d9faab85d0dea975ac6`; `origin` was not
+  contacted. No PR was opened.
+- GitHub reports no workflow run for a `push` event on `be6bad7`. PostgreSQL
+  execution is therefore still unverified for this checkpoint.
 - The CI workflow has no `workflow_dispatch` trigger; its PostgreSQL job runs
   for pull requests or pushes to `main`. No pull request currently targets the
-  fork from its review branch, so a CI run cannot be obtained through a
-  read-only check. Opening a PR from that stale remote branch would not test
-  the deployed inbox changes and was not done.
+  fork from its review branch; opening one is the available way to run CI on
+  this checkpoint. It was left unopened to avoid starting repository review
+  before the owner has reviewed the staging inbox.
 - Next: wait for the owner's visual review of the staging inbox. Once that
-  review is closed, the next technical quality increment should establish CI
-  evidence for PostgreSQL on the fork review branch before treating the
-  backend work as portable.
+  review is closed, establish PostgreSQL CI evidence for this fork checkpoint
+  before treating the backend work as portable.
