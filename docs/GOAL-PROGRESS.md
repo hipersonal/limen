@@ -2692,6 +2692,18 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   need stays queued. Both this test and the existing daily-cap test pass.
   Full SQLite API suite: 391 passed, 13 skipped. Django checks, migration
   consistency, Ruff lint and formatting pass. Staging was not modified while
-  verifying this code change.
-- Next: run PostgreSQL CI for the changed queue query, then deploy this
-  backend-only correction to CT108 and smoke-check the API before moving on.
+  verifying the code.
+- CI run `47010944710` passed the API suites on Python 3.12/3.14 and PostgreSQL
+  16, plus web/design checks. PostgreSQL system/migration checks and all 390 API
+  tests (7 skipped) passed. The unrelated neutrality and paused Flutter jobs
+  remain red for the previously documented reasons.
+- Deployed only `listings/api.py` to CT108 and restarted `limen-api`; the
+  previous file is backed up at
+  `/srv/limen/backups/20261203T012432Z-fair-opportunity-notice-delivery/listings/api.py`.
+  The deployed and tested files have the same SHA-256. `limen-api` is active;
+  `/api/server` returned 200 through the Apache vhost and the public HTTPS URL.
+  No database or web assets changed, and no migration was needed.
+- Owner review point: `/opportunities` → **Bandeja**. This change only affects
+  which pending source receives a scarce daily slot; the existing setting and
+  interface are unchanged. Wait for owner feedback before the next
+  user-facing increment.
