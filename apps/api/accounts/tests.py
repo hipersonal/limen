@@ -39,6 +39,17 @@ from .testing import force_sign_in
 PASSWORD = "correct horse battery staple"
 
 
+def _response_payload(response):
+    content_type = response.headers.get("Content-Type", "")
+    if not content_type.startswith("application/json"):
+        return {
+            "error": "non_json_response",
+            "content_type": content_type,
+            "body": response.content[:500].decode("utf-8", errors="replace"),
+        }
+    return response.json()
+
+
 def make_user(email="op@example.com", *, enrolled=True, superuser=False, **extra):
     """A user with a known password; `enrolled` means TOTP is set up."""
     user = User.objects.create_user(
@@ -1437,6 +1448,25 @@ class InviteRedemptionConcurrencyTests(TransactionTestCase):
         self.assertEqual(invite, self.invite)
         self.assertIsNone(reason)
 
+    @skipUnless(connection.vendor == "sqlite", "SQLite shared-cache lock behavior")
+    def test_email_precheck_retries_a_shared_cache_table_lock(self):
+        from accounts import api as accounts_api
+
+        locked = OperationalError("database table is locked")
+        cause = sqlite3.OperationalError("database table is locked")
+        cause.sqlite_errorcode = sqlite3.SQLITE_LOCKED_SHAREDCACHE
+        locked.__cause__ = cause
+        queryset = Mock()
+        queryset.exists.side_effect = [locked, True]
+        with (
+            patch("accounts.api.User.objects.filter", return_value=queryset),
+            patch("accounts.throttling.time.sleep"),
+        ):
+            exists = accounts_api._member_email_exists("member@example.test")
+
+        self.assertEqual(queryset.exists.call_count, 2)
+        self.assertTrue(exists)
+
     def test_one_invite_token_cannot_register_two_accounts_concurrently(self):
         emails = ("invite-first@example.test", "invite-second@example.test")
         barrier = Barrier(len(emails))
@@ -1458,7 +1488,7 @@ class InviteRedemptionConcurrencyTests(TransactionTestCase):
                     ),
                     content_type="application/json",
                 )
-                return response.status_code, response.json()
+                return response.status_code, _response_payload(response)
             finally:
                 close_old_connections()
 
@@ -1507,7 +1537,7 @@ class InviteRedemptionConcurrencyTests(TransactionTestCase):
                     ),
                     content_type="application/json",
                 )
-                return response.status_code, response.json()
+                return response.status_code, _response_payload(response)
             finally:
                 close_old_connections()
 

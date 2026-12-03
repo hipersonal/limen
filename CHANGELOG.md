@@ -33,8 +33,8 @@ messages as already read so they do not create false unread counts.
 ### Fixed
 - Reduced only the right-side gutter beside the message thread scrollbar; chat
   bubble padding remains unchanged.
-- Invite-token lookup during registration now retries transient SQLite shared
-  cache table locks, with a regression test for the locked read.
+- Registration invite and case-insensitive email reads now retry transient
+  SQLite shared-cache table locks, with regression coverage for locked reads.
 - Category filters in the legacy feed, Explorer and map density endpoints now
   match indexed assignment IDs instead of joining every candidate listing to
   category rows. Primary-slug fallback and secondary-category results remain

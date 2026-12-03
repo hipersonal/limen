@@ -557,6 +557,12 @@ def _find_valid_invite(token: str) -> tuple[Invite | None, str | None]:
     return invite, None
 
 
+def _member_email_exists(email: str) -> bool:
+    return throttling.retry_sqlite_table_lock(
+        lambda: User.objects.filter(email__iexact=email).exists()
+    )
+
+
 def _redeem_invite(invite: Invite, user: User) -> tuple[User | None, str | None]:
     """Claim an invite and create its member without allowing double use.
 
@@ -617,7 +623,7 @@ def register(request, payload: RegisterIn, response: HttpResponse):
         return _registration_error(request, response, "email_mismatch")
     if not email:
         return _registration_error(request, response, "email_required")
-    if User.objects.filter(email__iexact=email).exists():
+    if _member_email_exists(email):
         return _registration_error(request, response, "email_taken")
 
     try:
@@ -634,7 +640,7 @@ def register(request, payload: RegisterIn, response: HttpResponse):
     try:
         user, invite_status = _redeem_invite(invite, user)
     except IntegrityError:
-        if User.objects.filter(email__iexact=email).exists():
+        if _member_email_exists(email):
             return _registration_error(request, response, "email_taken")
         raise
     if user is None:

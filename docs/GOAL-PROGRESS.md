@@ -3126,3 +3126,13 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   on CT108; staging configuration remains unchanged pending explicit operator
   approval. `systemd-analyze verify` passed for both unit files. No application
   code or data changed.
+
+### 136. Retry transient SQLite locks on registration email reads
+
+- The previous concurrent-registration failure returned HTML before the retry
+  was extended to the email uniqueness precheck and the post-collision lookup.
+  Wrapped both email reads in the existing bounded SQLite retry, added a test
+  injecting `SQLITE_LOCKED_SHAREDCACHE` on the first email query, and improved
+  concurrent registration test diagnostics to include a short response-body
+  excerpt when the server does not return JSON. Python compilation and
+  `git diff --check` pass; API CI and staging deployment are pending.
