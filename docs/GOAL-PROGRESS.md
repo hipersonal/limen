@@ -3710,3 +3710,21 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   installed, so forced 503→200 recovery and visual inspection remain for owner
   review at `https://merkado.datalab.ar/listings/8` and
   `https://merkado.datalab.ar/opportunities`.
+
+### 157. Restrict PostgreSQL transaction row locks
+
+- CI job `API · PostgreSQL 16` (run 47147837551, job 144400713032) failed in
+  five `ListingTransactionTests`: buyer confirmation, cancellation, restoration,
+  service completion and participant authorization. All failed at
+  `act_on_listing_transaction` because `select_for_update()` included the
+  nullable outer join to `listing`; PostgreSQL rejects locking the nullable
+  side of an outer join.
+- Restricted the lock to `ListingTransaction` with
+  `select_for_update(of=("self",))`. Related seller/buyer rows still load for
+  the response, and the listing remains separately locked when its state must
+  change. This avoids widening the critical section and preserves the intended
+  transition serialization.
+- Local Django/PostgreSQL dependencies and a browser are not installed in
+  CT108. Python syntax and whitespace checks are available; PostgreSQL
+  regression verification must come from the CI job after pushing this fix.
+  Browser-based failure/retry validation for UX-003/004 is still pending.

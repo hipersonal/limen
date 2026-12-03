@@ -3470,7 +3470,9 @@ def act_on_listing_transaction(
     request, transaction_id: int, payload: ListingTransactionActionIn
 ):
     record = (
-        ListingTransaction.objects.select_for_update()
+        # Lock only this row: `listing` is nullable and its select_related()
+        # join is outer, which PostgreSQL does not allow FOR UPDATE to lock.
+        ListingTransaction.objects.select_for_update(of=("self",))
         .filter(pk=transaction_id)
         .filter(Q(seller=request.auth) | Q(buyer=request.auth))
         .select_related("seller", "buyer", "listing")
