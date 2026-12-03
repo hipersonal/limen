@@ -3211,9 +3211,25 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   notices in the inbox. API tests cover radius inclusion/exclusion, delivery
   without saved interests, deduplication, source-preserving opt-out and API
   inbox serialization; a migration test verifies existing delivered notices
-  remain interest matches. Full API suite: 406 passed, 14 skipped. The web
-  typecheck, lint and root-based production build pass; the known large
-  MapLibre chunk warning remains. Django checks, migration consistency,
-  Python compilation pass. Ruff is unavailable in this CT's local
-  venv, so its CI check remains pending. Staging migration/deployment and CI
-  are pending.
+  remain interest matches. The full API suite passed against an in-memory
+  SQLite test database: 406 passed, 14 skipped; Django's system checks also
+  passed. Python compilation and `git diff --check` pass. Web typecheck, lint,
+  UI tests and root-based production build passed in CI; the known large
+  MapLibre chunk warning remains. The PostgreSQL 16 CI job passed migrations,
+  API tests, listing search benchmarks and opportunity-matching benchmarks;
+  its final message-inbox benchmark was still running when this entry was
+  updated. The previous Python CI attempt caught Ruff formatting in
+  `matching.py`; the exact formatter changes were applied. The new CI run for
+  commit `0cee77b` is queued behind that older benchmark, so the Python Ruff
+  check on the final commit is not yet confirmed. The same run also reports
+  the existing Neutrality configuration failure and paused Flutter analysis
+  failure; no Flutter feature was added.
+- Deployed to CT108 after backing up the database, prior API files and webroot
+  at `/srv/limen/backups/20261203T0622Z-community-offers/`. Migration
+  `listings.0030_opportunitynotice_is_community_offer_and_more` is applied and
+  `limen-api` is active. Deployed API and `index.html` hashes match the clone.
+  Local Apache and public staging returned HTTP 200 for `/`, `/opportunities`,
+  `/api/server`, and the new JavaScript and CSS assets. Public OpenAPI contains
+  both community-offer preference fields. Review at
+  `https://merkado.datalab.ar/opportunities` after signing in; the setting is
+  opt-in and defaults off, so it sends no community offers until enabled.
