@@ -2053,8 +2053,11 @@ class MarketTests(TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertIsNone(third.json()["next_offset"])
         self.assertTrue(
-            all(item["title"] != "Oculta" for response in (first, second, third)
-                for item in response.json()["items"])
+            all(
+                item["title"] != "Oculta"
+                for response in (first, second, third)
+                for item in response.json()["items"]
+            )
         )
 
     def test_seller_profile_can_skip_legacy_listing_preview(self):
