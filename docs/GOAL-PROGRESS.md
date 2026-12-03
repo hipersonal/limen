@@ -45,7 +45,7 @@ production data was changed.
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
 | Mobile and channels | Flutter has server discovery, branding, layouts, map, a publishing wizard, public paginated browsing and detail. Its feed and detail now resolve all assigned category labels from the instance catalog, with slug fallback. OpenAPI exposes revocable bearer auth for member endpoints. | Flutter does not yet persist or send member tokens, so favorites, messages, structured exchange and internal notifications are not available in the app. No WhatsApp integration. |
-| Operations and quality | CI run `47033008078` passed the API suite on Python 3.12, Python 3.14 and PostgreSQL 16, plus web/design and migration checks. | The overall CI run remains red because Neutrality requires the missing `LIMEN_DENYLIST` variable and Flutter analysis reports existing issues; Flutter work is paused by owner request. Synthetic CI timings are not staging latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Staging currently stores about 56.7 MB of photo blobs in a 64.1 MB SQLite database; larger/real catalogs still need monitoring. |
+| Operations and quality | CI run `47052995327` passed API tests on Python 3.12/3.14 and PostgreSQL 16, PostgreSQL benchmarks and web/design checks. Public staging redirects HTTP to HTTPS and returns one-year HSTS. | The overall CI run remains red because Neutrality needs the fork's `LIMEN_DENYLIST` variable and Flutter analysis reports pre-existing issues; Flutter work is paused by owner request. `manage.py check --deploy` reports W008 because HTTPS redirect is handled at CT100, and W005/W021 because HSTS does not include subdomains or preload. Those broader HSTS policies remain off pending domain-wide operator decisions. Synthetic CI timings are not staging latency or runtime metrics. Staging has no scheduled `cleanup_auth_throttles` job. Staging currently stores about 56.7 MB of photo blobs in a 64.1 MB SQLite database; larger/real catalogs still need monitoring. |
 
 ### Baseline note
 
@@ -3257,3 +3257,17 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   both community-offer preference fields. Review at
   `https://merkado.datalab.ar/opportunities` after signing in; the setting is
   opt-in and defaults off, so it sends no community offers until enabled.
+
+### 140. Verify staging TLS behavior at the reverse-proxy edge
+
+- Ran `manage.py check --deploy` against CT108's effective settings. Django
+  reports W008 (`SECURE_SSL_REDIRECT` off), W005 (`SECURE_HSTS_INCLUDE_SUBDOMAINS`
+  false) and W021 (`SECURE_HSTS_PRELOAD` false). The app is configured to trust
+  `X-Forwarded-Proto: https`, secure session and CSRF cookies are enabled, and
+  HSTS is one year.
+- Read-only public checks confirmed HTTP returns 301 to the HTTPS hostname and
+  HTTPS returns 200 with `Strict-Transport-Security: max-age=31536000`. This
+  confirms W008 is handled by CT100's edge redirect. HSTS subdomain inclusion
+  and preload remain off because they extend policy to other hostnames and
+  browser preload lists; no domain-wide decision was made. The warnings were
+  not silenced and no server setting changed.
