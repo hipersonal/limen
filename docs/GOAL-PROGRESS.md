@@ -3353,8 +3353,11 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   inbox test so a third party cannot acknowledge a participant's barter event
   or reduce that participant's unread badge.
 - The focused test passed on Python 3.14; Ruff lint and format checks passed.
-  This is test-only coverage and requires no staging deployment. CI will run
-  against Python 3.12/3.14 and PostgreSQL after the checkpoint is pushed.
+  Fork CI run 87 (`47058155714`) passed API tests on Python 3.12/3.14 and
+  PostgreSQL 16, all PostgreSQL search/matching/inbox benchmarks, and web build,
+  UI tests and lint. The full workflow remains red on the known Neutrality and
+  paused Flutter jobs. This is test-only coverage and requires no staging
+  deployment.
 - No authorization flaw was found in the audited message, barter or opportunity
   read and write endpoints. The code already limits records to their sender,
   recipient or transaction participant; this increment protects that contract
