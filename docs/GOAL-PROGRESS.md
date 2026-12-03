@@ -4174,6 +4174,11 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   branding, locality, layout drafts, and a public server response. The full API
   suite passed: 432 tests, 18 skipped under their declared conditions; Django
   system checks passed.
+- CI run `47221026011` passed Ruff lint/format, Django checks, migration
+  consistency and API tests on Python 3.12, 3.14 and PostgreSQL 16; all
+  PostgreSQL benchmarks and web/design-system checks passed. The overall run
+  remains red for the existing Neutrality configuration check and paused
+  Flutter analysis, unrelated to this increment.
 - Deployed `accounts/middleware.py` and `config/settings.py` to CT108 after
   saving both prior files under `/srv/limen/backups/`. `limen-api` is active.
   Public `/api/server` returned 200 and retained no private cache directive;
