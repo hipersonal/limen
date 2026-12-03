@@ -1121,7 +1121,7 @@ class ReadListingTests(TestCase):
     "Set LIMEN_RUN_PERFORMANCE_TESTS=1 to run isolated performance benchmarks.",
 )
 class ListingSearchScaleTests(TestCase):
-    """Reproducible spatial-search load check on the configured test database.
+    """Reproducible listing-search load checks on the configured test database.
 
     TestCase rolls back all fixture writes, so running this test never changes
     the development, staging or production database. Run with
@@ -1188,6 +1188,19 @@ class ListingSearchScaleTests(TestCase):
         self.assertEqual(len(page["items"]), 24)
         self.assertEqual(page["next_offset"], 24)
         self.assertLessEqual(len(queries), 5, [query["sql"] for query in queries])
+        category_started = perf_counter()
+        with CaptureQueriesContext(connection) as category_queries:
+            category_response = self.client.get(
+                "/api/market/listings?city=example&category=goods&kind=goods&limit=24"
+            )
+        category_elapsed_ms = (perf_counter() - category_started) * 1_000
+        self.assertEqual(category_response.status_code, 200, category_response.content)
+        category_page = category_response.json()
+        self.assertEqual(category_page["total"], 3_000)
+        self.assertEqual(len(category_page["items"]), 24)
+        self.assertLessEqual(
+            len(category_queries), 5, [query["sql"] for query in category_queries]
+        )
         text_started = perf_counter()
         with CaptureQueriesContext(connection) as text_queries:
             text_response = self.client.get(
@@ -1203,6 +1216,16 @@ class ListingSearchScaleTests(TestCase):
             len(text_queries), 5, [query["sql"] for query in text_queries]
         )
         if connection.vendor == "postgresql":
+            category_candidate_query = (
+                Listing.objects.filter(
+                    is_published=True,
+                    owner_paused=False,
+                    city="example",
+                    kind=Listing.Kind.GOODS,
+                )
+                .filter(Q(category="goods") | Q(categories__slug="goods"))
+                .distinct()
+            )
             candidate_query = (
                 Listing.objects.filter(
                     is_published=True,
@@ -1217,6 +1240,12 @@ class ListingSearchScaleTests(TestCase):
                 candidate_query, lat=-38, lng=-57.55, radius_km=5
             )
             self.assertEqual(candidates.count(), 3_000)
+            print(
+                "PLAN listing_category_filter\n"
+                + category_candidate_query.values_list("pk", flat=True).explain(
+                    analyze=True, buffers=True
+                )
+            )
             print(
                 "PLAN listing_geo_candidates\n"
                 + candidates.values_list("pk", "lng", "lat").explain(
@@ -1236,6 +1265,12 @@ class ListingSearchScaleTests(TestCase):
             "PERF listing_nearest_search"
             f" backend={connection.vendor} listings=30000 nearby=3000 page=24"
             f" sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
+        )
+        print(
+            "PERF listing_category_filter"
+            f" backend={connection.vendor} listings=30000 matches=3000 page=24"
+            f" sql_queries={len(category_queries)}"
+            f" elapsed_ms={category_elapsed_ms:.1f}"
         )
         print(
             "PERF listing_text_search"
