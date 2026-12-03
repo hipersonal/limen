@@ -2798,3 +2798,24 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   address is not verifiable from CT108's current vhost configuration. Do not
   alter this security-sensitive trust setting until the owner confirms CT100's
   address and authorizes the exact CIDRs. Independent backend work can continue.
+
+### 121. Measure textual refinement at 30,000 listings
+
+- Extended the same synthetic city fixture to time the actual Explorer text
+  refinement and print its PostgreSQL plan. This adds no runtime behavior or
+  schema change.
+- Local SQLite measured 132.1 ms for 30,000 rows / 3,000 matches, 5 queries.
+  PostgreSQL CI run `47016573084` measured 300.7 ms and 5 queries. Its plan
+  reads 30,000 candidates via `listing_kind_feed_idx`, checks text across
+  listing, category, tags and owner fields, and filters out 27,000 rows; the
+  plan records 222,844 shared-buffer hits. The returned page remains bounded
+  to 24 records. The 30k synthetic query is subsecond; future larger catalogs
+  may justify a portable search projection or optional PostgreSQL trigram
+  indexes, but that tradeoff is not needed for the current staging scale.
+- CI passed API Python 3.12/3.14, PostgreSQL 16 and web/design checks. The
+  known neutrality and paused Flutter jobs remain failed for their documented
+  prerequisites. Commit `04f99b8` is on the `merkado` review branch; no
+  staging deploy was needed because this increment changes only the performance
+  test. The working tree has no uncommitted product change.
+- The owner confirmation for the staging trusted-proxy CIDRs is still pending;
+  no sensitive proxy configuration has been changed.
