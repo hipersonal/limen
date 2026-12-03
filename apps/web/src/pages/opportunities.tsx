@@ -26,7 +26,9 @@ import {
   getOpportunityMessages,
   getOpportunityPreferences,
   markOpportunityRead,
+  markOpportunityMessagesRead,
   sendOpportunityMessage,
+  UNREAD_MESSAGES_CHANGED_EVENT,
   setOpportunityPreferences,
   setMarketInterestActive,
   setMemberCapacityActive,
@@ -614,7 +616,25 @@ function OpportunityCard({
     setFailed(false)
     try {
       if (!notice.read_at) await onRead()
-      setMessages(await getOpportunityMessages(notice.need_id))
+      const nextMessages = await getOpportunityMessages(notice.need_id)
+      const throughId = nextMessages.at(-1)?.id
+      const hasUnreadIncoming = nextMessages.some(
+        (message) => message.sender_id !== userId && !message.read_at
+      )
+      if (throughId !== undefined && hasUnreadIncoming) {
+        await markOpportunityMessagesRead(notice.need_id, throughId)
+        const readAt = new Date().toISOString()
+        setMessages(
+          nextMessages.map((message) =>
+            message.sender_id !== userId && !message.read_at
+              ? { ...message, read_at: readAt }
+              : message
+          )
+        )
+        window.dispatchEvent(new Event(UNREAD_MESSAGES_CHANGED_EVENT))
+      } else {
+        setMessages(nextMessages)
+      }
     } catch {
       setFailed(true)
     }

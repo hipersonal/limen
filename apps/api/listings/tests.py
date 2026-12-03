@@ -67,6 +67,54 @@ def form(**overrides):
     return base
 
 
+class OpportunityMessageReadStateMigrationTests(TransactionTestCase):
+    def test_migration_marks_existing_messages_read_without_changing_history(self):
+        from django.db.migrations.executor import MigrationExecutor
+
+        migrate_from = ("listings", "0028_opportunity_exchange_modes")
+        migrate_to = ("listings", "0029_opportunitymessage_read_at")
+        MigrationExecutor(connection).migrate([migrate_from])
+        try:
+            old_apps = (
+                MigrationExecutor(connection).loader.project_state([migrate_from]).apps
+            )
+            old_need = old_apps.get_model("listings", "MarketNeed")
+            old_message = old_apps.get_model("listings", "OpportunityMessage")
+            sender = User.objects.create_user(
+                "opportunity-read-sender", "opportunity-read-sender@example.test"
+            )
+            recipient = User.objects.create_user(
+                "opportunity-read-recipient",
+                "opportunity-read-recipient@example.test",
+            )
+            need = old_need.objects.create(
+                owner_id=recipient.pk,
+                title="Need flour",
+                kind="goods",
+                category="food",
+                expires_at=timezone.now() + timedelta(days=1),
+            )
+            message = old_message.objects.create(
+                need_id=need.pk,
+                sender_id=sender.pk,
+                recipient_id=recipient.pk,
+                body="Historical message",
+            )
+            old_created_at = message.created_at
+
+            MigrationExecutor(connection).migrate([migrate_to])
+            new_apps = (
+                MigrationExecutor(connection).loader.project_state([migrate_to]).apps
+            )
+            migrated = new_apps.get_model("listings", "OpportunityMessage").objects.get(
+                pk=message.pk
+            )
+            self.assertEqual(migrated.created_at, old_created_at)
+            self.assertEqual(migrated.read_at, old_created_at)
+        finally:
+            MigrationExecutor(connection).migrate([migrate_to])
+
+
 class MarketInterestTagMigrationTests(TransactionTestCase):
     def test_migration_backfills_distinct_valid_tags_and_preserves_json(self):
         from django.db.migrations.executor import MigrationExecutor
@@ -3145,6 +3193,7 @@ class OpportunityMatchingTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(first.status_code, 201, first.content)
+        self.assertIsNone(first.json()["read_at"])
         self.assertTrue(
             OpportunityNotice.objects.filter(
                 need=self.need, recipient=self.requester
@@ -3161,9 +3210,11 @@ class OpportunityMatchingTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(reply.status_code, 201, reply.content)
+        self.assertIsNone(reply.json()["read_at"])
         thread = supplier_client.get(f"/api/market/needs/{self.need.pk}/messages")
         self.assertEqual(thread.status_code, 200)
         self.assertEqual(len(thread.json()), 2)
+        self.assertIsNone(thread.json()[1]["read_at"])
 
         stranger_client = Client()
         force_sign_in(stranger_client, self.unrelated)
@@ -3173,6 +3224,146 @@ class OpportunityMatchingTests(TestCase):
             ).status_code,
             404,
         )
+
+    def test_opportunity_message_read_is_recipient_only_and_idempotent(self):
+        message = OpportunityMessage.objects.create(
+            need=self.need,
+            sender=self.supplier,
+            recipient=self.requester,
+            body="Disponible para coordinar.",
+        )
+        requester_client = Client()
+        force_sign_in(requester_client, self.requester)
+        read_url = f"/api/market/needs/{self.need.pk}/messages/{message.pk}/read"
+
+        first_read = requester_client.put(read_url)
+        self.assertEqual(first_read.status_code, 200, first_read.content)
+        self.assertEqual(first_read.json(), {"read": True})
+        message.refresh_from_db()
+        first_read_at = message.read_at
+        self.assertIsNotNone(first_read_at)
+        thread = requester_client.get(
+            f"/api/market/needs/{self.need.pk}/messages"
+        )
+        self.assertEqual(thread.status_code, 200)
+        returned_read_at = parse_datetime(thread.json()[0]["read_at"])
+        self.assertEqual(
+            returned_read_at,
+            first_read_at.replace(microsecond=first_read_at.microsecond // 1000 * 1000),
+        )
+
+        second_read = requester_client.put(read_url)
+        self.assertEqual(second_read.status_code, 200, second_read.content)
+        message.refresh_from_db()
+        self.assertEqual(message.read_at, first_read_at)
+
+        supplier_client = Client()
+        force_sign_in(supplier_client, self.supplier)
+        self.assertEqual(supplier_client.put(read_url).status_code, 404)
+        self.assertEqual(Client().put(read_url).status_code, 401)
+
+        message.is_hidden = True
+        message.save(update_fields=["is_hidden"])
+        self.assertEqual(requester_client.put(read_url).status_code, 404)
+
+    def test_opportunity_messages_join_contact_inbox_and_shared_unread_count(self):
+        earlier = OpportunityMessage.objects.create(
+            need=self.need,
+            sender=self.supplier,
+            recipient=self.requester,
+            body="Puedo acercar harina.",
+        )
+        own_reply = OpportunityMessage.objects.create(
+            need=self.need,
+            sender=self.requester,
+            recipient=self.supplier,
+            body="Gracias, coordinemos.",
+        )
+        latest = OpportunityMessage.objects.create(
+            need=self.need,
+            sender=self.supplier,
+            recipient=self.requester,
+            body="¿Te queda bien mañana?",
+        )
+        requester_client = Client()
+        force_sign_in(requester_client, self.requester)
+
+        count = requester_client.get("/api/market/unread-count")
+        self.assertEqual(count.status_code, 200)
+        self.assertEqual(count.json(), {"messages": 2})
+
+        contacts = requester_client.get("/api/market/messages/conversation-list")
+        self.assertEqual(contacts.status_code, 200, contacts.content)
+        row = next(
+            item
+            for item in contacts.json()["items"]
+            if item["participant_id"] == self.supplier.pk
+        )
+        self.assertEqual(row["last_activity_kind"], "opportunity")
+        self.assertEqual(row["last_activity_need_id"], self.need.pk)
+        self.assertEqual(row["last_activity_need_title"], self.need.title)
+        self.assertEqual(row["last_activity_body"], latest.body)
+        self.assertEqual(row["unread_count"], 2)
+
+        thread_url = (
+            f"/api/market/messages/conversations/{self.supplier.pk}"
+            "/opportunity-messages"
+        )
+        page = requester_client.get(f"{thread_url}?limit=2")
+        self.assertEqual(page.status_code, 200, page.content)
+        self.assertTrue(page.json()["has_more"])
+        self.assertEqual(
+            [item["id"] for item in page.json()["items"]],
+            [own_reply.pk, latest.pk],
+        )
+        self.assertEqual(page.json()["items"][-1]["need_title"], self.need.title)
+        older = requester_client.get(
+            f"{thread_url}?limit=2&before_id={page.json()['next_before_id']}"
+        )
+        self.assertEqual([item["id"] for item in older.json()["items"]], [earlier.pk])
+        self.assertFalse(older.json()["has_more"])
+
+        self.assertEqual(
+            requester_client.put(
+                f"/api/market/needs/{self.need.pk}/messages/{earlier.pk}/read"
+            ).status_code,
+            200,
+        )
+        self.assertEqual(
+            requester_client.get("/api/market/unread-count").json(),
+            {"messages": 1},
+        )
+        bulk_read = requester_client.put(
+            f"/api/market/needs/{self.need.pk}/messages/read",
+            data=json.dumps({"through_id": latest.pk}),
+            content_type="application/json",
+        )
+        self.assertEqual(bulk_read.status_code, 200, bulk_read.content)
+        self.assertEqual(bulk_read.json(), {"read": True})
+        self.assertEqual(
+            requester_client.get("/api/market/unread-count").json(),
+            {"messages": 0},
+        )
+
+        general = requester_client.post(
+            f"/api/market/messages/conversations/{self.supplier.pk}",
+            data=json.dumps({"body": "Cambio de tema."}),
+            content_type="application/json",
+        )
+        self.assertEqual(general.status_code, 201, general.content)
+
+        MemberBlock.objects.create(blocker=self.requester, blocked=self.supplier)
+        blocked_thread = requester_client.get(thread_url)
+        self.assertEqual(blocked_thread.status_code, 200)
+        self.assertEqual(blocked_thread.json()["items"], [])
+        blocked_contact = next(
+            item
+            for item in requester_client.get(
+                "/api/market/messages/conversation-list"
+            ).json()["items"]
+            if item["participant_id"] == self.supplier.pk
+        )
+        self.assertEqual(blocked_contact["unread_count"], 0)
 
     def test_pending_notice_does_not_authorize_a_first_contact(self):
         matching.notify_need(self.need)

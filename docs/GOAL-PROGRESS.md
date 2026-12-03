@@ -40,7 +40,7 @@ production data was changed.
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | The 3,000-row baseline and staging are SQLite. A read-only CT108 SQL microbenchmark found 1.3–2.2 ms catalogue/bounding-box reads at 3,000 listings, but this is not end-to-end request latency. No PostGIS dependency is justified by current evidence. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require active configured slugs. Listings support up to ten category assignments while retaining the primary slug for old clients. The web consumes the catalog API and displays all assigned category labels across discovery surfaces. Tags remain up to eight slug strings in JSON, with a normalized relational projection used for aggregation and matching. | PostgreSQL plans for multi-category joins remain unverified. A first-class, operator-managed tag taxonomy is absent; tags are still free-form validated slugs. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
-| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opted-in published goods and service listings; deduplicated notices and private need replies. Need and capacity creation have configurable daily member limits. Future offer notices use the same capped in-app inbox. Fan-out synchronizes with preference and interest changes to preserve opt-out; pausing/deleting an interest prunes unsupported pending notices while preserving delivered history and notices backed by another active interest. A 3,000-interest fixture asserts bounded query count. | No external/background channel, semantic matching or PostgreSQL execution/benchmark. Matching is synchronous and database-local. A manual report-only cleanup for never-delivered notices from closed/expired needs is available; delivered-history retention remains intentionally undefined. The requester has no visible way to open replies from “Mis necesidades”; opportunity-message rows have no read state and do not contribute to the global unread badge. The notice UI also consumes only the first 100 results. |
+| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opted-in published goods and service listings; deduplicated notices and private need replies. Need and capacity creation have configurable daily member limits. Future offer notices use the same capped in-app inbox. Fan-out synchronizes with preference and interest changes to preserve opt-out; pausing/deleting an interest prunes unsupported pending notices while preserving delivered history and notices backed by another active interest. A 3,000-interest fixture asserts bounded query count. Need discussions are grouped with listing and barter activity in `/messages`, carry per-recipient read state and contribute to the global unread badge. Opportunity cards remain the matching and first-contact path. | No external/background channel, semantic matching or PostgreSQL execution/benchmark. Matching is synchronous and database-local. A manual report-only cleanup for never-delivered notices from closed/expired needs is available; delivered-history retention remains intentionally undefined. The notice UI still consumes only the first 100 results. |
 | Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Members can silence/un-silence other members to stop direct contact and push notices. Listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. | Appeals, member/profile reporting, waitlist, transaction reputation and trust levels are absent. Staging currently leaves `LIMEN_TRUSTED_PROXY_CIDRS` empty, so address limits share the local Gunicorn peer; the exact two-hop client-address policy needs configuration. PostgreSQL concurrency is not yet verified. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
@@ -104,9 +104,11 @@ must include an end-to-end user flow before it is called complete.
    reporting/moderation, abuse controls and reputation based on confirmed
    exchanges. Do not collect identity documents. Verify the new shared
    login/registration/TOTP throttles with PostgreSQL and staging proxy settings.
-7. **Mobile parity.** Add member authentication and then implement browse,
-   search, publishing, messages, opportunity inbox and transactions against the
-   same instance-neutral APIs. Generate and commit API clients from OpenAPI.
+7. **Paused by owner — mobile parity.** Keep Flutter feature work paused until
+   the owner explicitly resumes it. When resumed, add member authentication
+   first, then browse, search, publishing, messages, opportunity inbox and
+   transactions against the same instance-neutral APIs; generate and commit
+   API clients from OpenAPI.
 8. **Optional semantic matching and sustainability hooks.** Listing
    multi-category assignment is implemented; add shadow-tag foundations and a
    provider-neutral optional semantic interface. Keep local/deterministic
@@ -2498,3 +2500,120 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   locking or query plans. The PostgreSQL 16 workflow remains the required
   evidence for runtime compatibility and currently has no run for the latest
   review-branch code.
+
+### 111. Restore the Messages scrollbar gutter
+
+- The owner clarified that the desired spacing change concerned the distance
+  between message bubbles and the scroll area's right edge, not the padding
+  inside each bubble. Restored the prior two-unit right gutter on the scroll
+  area and kept bubble padding at `px-3 py-2`.
+- This is a visual-only correction; no API, database, or user data changes.
+- Built with `VITE_BASE=/` and deployed to CT108; backed up the previous
+  staging `index.html` at
+  `/srv/limen/backups/20261203T000720Z-messages-scrollbar-gutter/`.
+- Apache smoke checks returned HTTP 200 for `/` and `/messages` and confirmed
+  HSTS. External DNS was unavailable from the CT, so checks used its local
+  Apache listener with the Merkado Host header. The owner can now visually
+  review `/messages` in staging.
+
+### 112. Persist read state for private need messages
+
+- Added per-message `read_at` state to `OpportunityMessage`, included it in the
+  private thread response and added `PUT
+  /api/market/needs/{need_id}/messages/{message_id}/read`. Only the recipient
+  can acknowledge a visible message; repeated calls preserve the first read
+  timestamp. Hidden messages and unauthorized members return not found. The
+  web API type now reflects `read_at`; no badge or interface behavior changed.
+- Migration `listings.0029_opportunitymessage_read_at` backfills existing
+  messages as read and adds an index for recipient unread lookups. A migration
+  regression test verifies the old message timestamp is preserved. Staging had
+  zero opportunity messages at deployment, so no conversation rows required
+  backfill.
+- Verification: full API suite passed (389 tests, 13 skipped), Django system
+  check and migration drift check passed, and web typecheck/lint passed. The
+  web app did not change in this increment.
+- Deployed API and migration on CT108 after a consistent SQLite backup at
+  `/srv/limen/backups/20261203T001305Z-opportunity-message-read-state/`; backup
+  `PRAGMA quick_check` returned `ok`. Migration 0029 is applied and the API
+  service is active. `/api/server` and `/api/openapi.json` returned 200 and
+  OpenAPI includes the read endpoint. An anonymous raw PUT returned 403 before
+  endpoint authentication because it had no CSRF token; API auth and
+  recipient-only behavior are verified in Django tests.
+- Follow-up completed in section 113: opportunity conversations are now
+  reachable from the shared `/messages` inbox before being included in the
+  global unread badge.
+
+### 113. Bring need discussions into the shared Messages inbox
+
+- The contact list now merges listing, barter and opportunity activity by
+  member. Opportunity rows retain the latest need context, message preview and
+  unread count; their chronological thread is separately paginated alongside
+  the existing listing-message history. Reply context can target the specific
+  need, while general replies are allowed for contacts established through an
+  opportunity discussion.
+- Incoming opportunity-message bubbles acknowledge a message when it becomes
+  visible in `/messages`. The existing expanded card under `/opportunities`
+  marks its fetched incoming messages read through a cursor-bounded bulk
+  endpoint, so messages created after that fetch remain unread. The global
+  count includes only visible, unblocked incoming messages, and both reading
+  paths dispatch the existing badge-refresh event.
+- Privacy remains participant-scoped; hidden messages and conversations with
+  blocked members are excluded from the opportunity contact aggregation and
+  thread endpoint. Existing opportunities cards remain available as the
+  matching/first-contact entry point.
+- Verification: 390 API tests passed (13 skipped), including shared count,
+  participant grouping, pagination, general reply authorization, block
+  filtering and read-state updates. Django system and migration checks passed;
+  web typecheck, lint and production build passed. Vite still reports the
+  existing large MapLibre bundle warning.
+- Deployed to CT108 without a database schema change. The previous active API
+  files and web index are saved at
+  `/srv/limen/backups/20261203T003524Z-shared-opportunity-messages/`. Apache
+  returned 200 for `/` and `/messages`; `/api/server` and `/api/openapi.json`
+  returned 200 with HSTS, and the new private contact endpoint returns 401
+  anonymously. Both services are active.
+- The staging database initially had no opportunity messages. To make the
+  change immediately reviewable, added one location-free synthetic need and a
+  two-message exchange between the existing staging test users Maria and
+  Pedro. A consistent database backup with `PRAGMA quick_check=ok` is at
+  `/srv/limen/backups/20261203T003720Z-messages-review-fixture/`. Both users now
+  have one unread incoming opportunity message; Maria also had two existing
+  unread activities in that contact, which remain intact.
+- Owner review point: sign in as Maria or Pedro and open `/messages`. The
+  contact thread shows the `[PRUEBA]` need context; opening its incoming bubble
+  should reduce that message's unread count. Wait for owner feedback before
+  beginning another user-facing increment.
+
+### 114. Recheck the deployed inbox artifact and CI evidence
+
+- The Apache `index.html` references an existing JavaScript bundle containing
+  the opportunity-message endpoint and the need-context labels. The deployed
+  API `listings/api.py` has the same SHA-256 as the working clone. This
+  verifies that the inbox implementation is present in the staging artifacts,
+  but does not replace a browser-level interaction check.
+- Re-ran the focused inbox authorization/read-state and shared unread-count
+  tests against a fresh SQLite test database under `/tmp`, using the existing
+  staging virtualenv without loading its environment file. Both tests passed;
+  no staging database or package installation was involved.
+- Re-ran the full API suite the same way: 390 tests passed, 13 skipped, in
+  38.267 seconds; Django's system check passed. The skips include the
+  PostgreSQL-only concurrency cases, so this remains SQLite evidence.
+- A fresh HTTP smoke check could not run from this sandbox: local socket
+  requests are denied, and the web reader cannot access the staging hostname.
+  The staging database is also outside this session's readable filesystem
+  permissions, so its synthetic review fixture was not re-queried. No data was
+  changed.
+- The Merkado fork review branch still points to
+  `9df1853ede7c93bb905457ce8ae8fcff03b3cc86`; GitHub reports no workflow runs
+  for either `push` or `pull_request` on that commit. PostgreSQL execution is
+  therefore still unverified for the remote review branch, and in particular
+  for the newer uncommitted inbox work.
+- The CI workflow has no `workflow_dispatch` trigger; its PostgreSQL job runs
+  for pull requests or pushes to `main`. No pull request currently targets the
+  fork from its review branch, so a CI run cannot be obtained through a
+  read-only check. Opening a PR from that stale remote branch would not test
+  the deployed inbox changes and was not done.
+- Next: wait for the owner's visual review of the staging inbox. Once that
+  review is closed, the next technical quality increment should establish CI
+  evidence for PostgreSQL on the fork review branch before treating the
+  backend work as portable.

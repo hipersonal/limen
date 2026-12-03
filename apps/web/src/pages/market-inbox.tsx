@@ -25,12 +25,15 @@ import {
   getBarterTransactions,
   getMessageConversationListPage,
   getMessageConversation,
+  getOpportunityMessageConversation,
   markBarterEventRead,
   markBarterMessageRead,
   markListingMessageRead,
+  markOpportunityMessageRead,
   sendBarterMessage,
   sendGeneralMessage,
   sendListingMessage,
+  sendOpportunityMessage,
   UNREAD_MESSAGES_CHANGED_EVENT,
   type BarterEvent,
   type BarterListingOption,
@@ -39,6 +42,7 @@ import {
   type BarterTransaction,
   type MessageConversation,
   type ListingMessage,
+  type OpportunityMessage,
 } from "@/lib/api"
 
 export function MarketInboxPage({ kind }: { kind: "favorites" | "messages" }) {
@@ -146,6 +150,12 @@ type ThreadActivity =
       exchange: BarterTransaction
       event: BarterEvent
     }
+  | {
+      key: string
+      kind: "opportunity-message"
+      created_at: string
+      message: OpportunityMessage
+    }
 
 type ReplyContext =
   | { id: "general"; kind: "general"; label: string }
@@ -157,10 +167,18 @@ type ReplyContext =
       replyTo: number
     }
   | { id: string; kind: "barter"; label: string; exchangeId: number }
+  | {
+      id: string
+      kind: "opportunity"
+      label: string
+      needId: number
+      replyTo: number
+    }
 
 function threadActivities(
   messages: ListingMessage[],
-  exchanges: BarterTransaction[]
+  exchanges: BarterTransaction[],
+  opportunityMessages: OpportunityMessage[]
 ): ThreadActivity[] {
   const activities: ThreadActivity[] = messages.map((message) => ({
     key: `listing:${message.id}`,
@@ -207,6 +225,15 @@ function threadActivities(
     }
   }
 
+  for (const message of opportunityMessages) {
+    activities.push({
+      key: `opportunity:${message.id}`,
+      kind: "opportunity-message",
+      created_at: message.created_at,
+      message,
+    })
+  }
+
   return activities.sort(
     (a, b) =>
       new Date(a.created_at).getTime() - new Date(b.created_at).getTime() ||
@@ -232,11 +259,17 @@ function Inbox({ userId }: { userId: number }) {
   const [conversationPageFailed, setConversationPageFailed] = useState(false)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [items, setItems] = useState<ListingMessage[] | null>(null)
+  const [opportunityMessages, setOpportunityMessages] =
+    useState<OpportunityMessage[] | null>(null)
   const [exchanges, setExchanges] = useState<BarterTransaction[] | null>(null)
   const [barterListings, setBarterListings] = useState<
     BarterListingOption[] | null
   >(null)
   const [hasMore, setHasMore] = useState(false)
+  const [opportunityHasMore, setOpportunityHasMore] = useState(false)
+  const [opportunityBeforeId, setOpportunityBeforeId] = useState<number | null>(
+    null
+  )
   const [loadingOlder, setLoadingOlder] = useState(false)
   const [body, setBody] = useState("")
   const [replyContextId, setReplyContextId] = useState("")
@@ -268,6 +301,7 @@ function Inbox({ userId }: { userId: number }) {
           setConversationNextOffset(hasMorePages ? nextOffset : null)
           setItems(null)
           setExchanges(null)
+          setOpportunityMessages(null)
           const requested = data.find(
             (conversation) => conversation.participant_id === requestedContactId
           )
@@ -400,6 +434,28 @@ function Inbox({ userId }: { userId: number }) {
     [selectedId]
   )
 
+  const handleOpportunityRead = useCallback(
+    (message: OpportunityMessage) => {
+      const readAt = new Date().toISOString()
+      setOpportunityMessages(
+        (current) =>
+          current?.map((entry) =>
+            entry.id === message.id ? { ...entry, read_at: readAt } : entry
+          ) ?? null
+      )
+      setConversations(
+        (current) =>
+          current?.map((entry) =>
+            entry.participant_id === selectedId
+              ? { ...entry, unread_count: Math.max(0, entry.unread_count - 1) }
+              : entry
+          ) ?? null
+      )
+      window.dispatchEvent(new Event(UNREAD_MESSAGES_CHANGED_EVENT))
+    },
+    [selectedId]
+  )
+
   const refreshExchange = useCallback(
     async (updated: BarterTransaction) => {
       setExchanges(
@@ -417,6 +473,8 @@ function Inbox({ userId }: { userId: number }) {
         last_activity_kind: "barter",
         last_activity_body: "",
         last_activity_listing_title: updated.target_title,
+        last_activity_need_id: null,
+        last_activity_need_title: "",
       })
     },
     [updateConversationActivity, userId]
@@ -427,6 +485,9 @@ function Inbox({ userId }: { userId: number }) {
       if (selectedId === participantId) return
       setItems(null)
       setExchanges(null)
+      setOpportunityMessages(null)
+      setOpportunityHasMore(false)
+      setOpportunityBeforeId(null)
       setSelectedId(participantId)
       setBody("")
       setReplyContextId("")
@@ -443,6 +504,9 @@ function Inbox({ userId }: { userId: number }) {
   const backToContacts = useCallback(() => {
     setItems(null)
     setExchanges(null)
+    setOpportunityMessages(null)
+    setOpportunityHasMore(false)
+    setOpportunityBeforeId(null)
     setSelectedId(null)
     setBody("")
     setReplyContextId("")
@@ -459,20 +523,38 @@ function Inbox({ userId }: { userId: number }) {
 
   const loadThread = useCallback(
     async (participantId: number, beforeId?: number) => {
-      const [page, barterThreads] = await Promise.all([
-        getMessageConversation(participantId, beforeId),
-        beforeId === undefined
-          ? getBarterTransactions(participantId)
-          : Promise.resolve(null),
+      const [page, opportunityPage] = await Promise.all([
+        hasMore
+          ? getMessageConversation(participantId, beforeId)
+          : Promise.resolve({
+              items: [],
+              has_more: false,
+              next_before_id: null,
+            }),
+        opportunityHasMore
+          ? getOpportunityMessageConversation(
+              participantId,
+              opportunityBeforeId ?? undefined
+            )
+          : Promise.resolve({
+              items: [],
+              has_more: false,
+              next_before_id: null,
+            }),
       ])
       setItems((previous) =>
-        beforeId ? [...page.items, ...(previous ?? [])] : page.items
+        [...page.items, ...(previous ?? [])]
       )
-      if (barterThreads) setExchanges(barterThreads)
       setHasMore(page.has_more)
+      setOpportunityMessages((previous) => [
+        ...opportunityPage.items,
+        ...(previous ?? []),
+      ])
+      setOpportunityHasMore(opportunityPage.has_more)
+      setOpportunityBeforeId(opportunityPage.next_before_id)
       return page
     },
-    []
+    [hasMore, opportunityHasMore, opportunityBeforeId]
   )
 
   useEffect(() => {
@@ -481,12 +563,16 @@ function Inbox({ userId }: { userId: number }) {
     Promise.all([
       getMessageConversation(selectedId),
       getBarterTransactions(selectedId),
+      getOpportunityMessageConversation(selectedId),
     ]).then(
-      ([page, barterThreads]) => {
+      ([page, barterThreads, opportunityPage]) => {
         if (current) {
           setItems(page.items)
           setExchanges(barterThreads)
+          setOpportunityMessages(opportunityPage.items)
           setHasMore(page.has_more)
+          setOpportunityHasMore(opportunityPage.has_more)
+          setOpportunityBeforeId(opportunityPage.next_before_id)
           requestAnimationFrame(() =>
             bottomRef.current?.scrollIntoView({ block: "end" })
           )
@@ -532,7 +618,9 @@ function Inbox({ userId }: { userId: number }) {
     timeStyle: "short",
   })
   const activities =
-    items && exchanges ? threadActivities(items, exchanges) : null
+    items && exchanges && opportunityMessages
+      ? threadActivities(items, exchanges, opportunityMessages)
+      : null
   const replyOptions: ReplyContext[] = [
     {
       id: "general",
@@ -566,6 +654,20 @@ function Inbox({ userId }: { userId: number }) {
       })
     }
   }
+  if (opportunityMessages) {
+    const seenNeeds = new Set<number>()
+    for (const message of [...opportunityMessages].reverse()) {
+      if (seenNeeds.has(message.need_id)) continue
+      seenNeeds.add(message.need_id)
+      replyOptions.push({
+        id: `opportunity:${message.need_id}`,
+        kind: "opportunity",
+        label: `${t("market.opportunityActivity")} · ${message.need_title}`,
+        needId: message.need_id,
+        replyTo: message.id,
+      })
+    }
+  }
   const latestActivity = activities?.at(-1)
   let defaultReplyId = "general"
   if (
@@ -573,6 +675,8 @@ function Inbox({ userId }: { userId: number }) {
     latestActivity.message.listing_id !== null
   ) {
     defaultReplyId = `listing:${latestActivity.message.listing_id}`
+  } else if (latestActivity?.kind === "opportunity-message") {
+    defaultReplyId = `opportunity:${latestActivity.message.need_id}`
   } else if (
     latestActivity &&
     latestActivity.kind !== "listing" &&
@@ -605,6 +709,8 @@ function Inbox({ userId }: { userId: number }) {
             const preview =
               conversation.last_activity_kind === "barter"
                 ? `${t("market.barterActivity")} · ${conversation.last_activity_listing_title}`
+                : conversation.last_activity_kind === "opportunity"
+                  ? `${t("market.opportunityActivity")} · ${conversation.last_activity_need_title}: ${conversation.last_activity_body}`
                 : `${last?.sender_id === userId ? `${t("market.you")}: ` : ""}${conversation.last_activity_body}`
             return (
               <button
@@ -701,12 +807,15 @@ function Inbox({ userId }: { userId: number }) {
                     ? t("market.conversationAbout", {
                         listing: selected.last_activity_listing_title,
                       })
-                    : t("market.barterActivity")}
+                    : selected.last_activity_kind === "opportunity"
+                      ? `${t("market.opportunityActivity")} · ${selected.last_activity_need_title}`
+                      : t("market.barterActivity")}
                 </p>
               </div>
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto bg-muted/20 py-4 ps-3 pe-0 sm:ps-5 sm:pe-0">
-              {hasMore && items?.length ? (
+            <div className="min-h-0 flex-1 overflow-y-auto bg-muted/20 py-4 ps-3 pe-2 sm:ps-5 sm:pe-2">
+              {(hasMore || opportunityHasMore) &&
+              (Boolean(items?.length) || Boolean(opportunityMessages?.length)) ? (
                 <div className="mb-4 text-center">
                   <Button
                     type="button"
@@ -716,7 +825,7 @@ function Inbox({ userId }: { userId: number }) {
                     onClick={async () => {
                       setLoadingOlder(true)
                       try {
-                        await loadThread(selected.participant_id, items[0]?.id)
+                        await loadThread(selected.participant_id, items?.[0]?.id)
                       } finally {
                         setLoadingOlder(false)
                       }
@@ -774,6 +883,14 @@ function Inbox({ userId }: { userId: number }) {
                         onRead={handleBarterRead}
                         onUpdate={refreshExchange}
                       />
+                    ) : activity.kind === "opportunity-message" ? (
+                      <OpportunityMessageBubble
+                        key={activity.key}
+                        message={activity.message}
+                        userId={userId}
+                        date={date}
+                        onRead={handleOpportunityRead}
+                      />
                     ) : (
                       <BarterEventBubble
                         key={activity.key}
@@ -822,6 +939,26 @@ function Inbox({ userId }: { userId: number }) {
                       last_activity_kind: "barter",
                       last_activity_body: "",
                       last_activity_listing_title: exchange?.target_title ?? "",
+                      last_activity_need_id: null,
+                      last_activity_need_title: "",
+                    })
+                  } else if (replyContext.kind === "opportunity") {
+                    const sent = await sendOpportunityMessage(
+                      replyContext.needId,
+                      text,
+                      replyContext.replyTo
+                    )
+                    setOpportunityMessages((current) => [
+                      ...(current ?? []),
+                      sent,
+                    ])
+                    updateConversationActivity(selected.participant_id, {
+                      last_activity_at: sent.created_at,
+                      last_activity_kind: "opportunity",
+                      last_activity_body: sent.body,
+                      last_activity_listing_title: "",
+                      last_activity_need_id: sent.need_id,
+                      last_activity_need_title: sent.need_title,
                     })
                   } else if (replyContext.kind === "general") {
                     const sent = await sendGeneralMessage(
@@ -835,6 +972,8 @@ function Inbox({ userId }: { userId: number }) {
                       last_activity_kind: "listing",
                       last_activity_body: sent.body,
                       last_activity_listing_title: sent.listing_title,
+                      last_activity_need_id: null,
+                      last_activity_need_title: "",
                     })
                   } else {
                     const sent = await sendListingMessage(
@@ -849,6 +988,8 @@ function Inbox({ userId }: { userId: number }) {
                       last_activity_kind: "listing",
                       last_activity_body: sent.body,
                       last_activity_listing_title: sent.listing_title,
+                      last_activity_need_id: null,
+                      last_activity_need_title: "",
                     })
                   }
                   setBody("")
@@ -973,6 +1114,55 @@ function useReadWhenVisible(
       observer.disconnect()
     }
   }, [markRead, ref, shouldRead])
+}
+
+function OpportunityMessageBubble({
+  message,
+  userId,
+  date,
+  onRead,
+}: {
+  message: OpportunityMessage
+  userId: number
+  date: Intl.DateTimeFormat
+  onRead: (message: OpportunityMessage) => void
+}) {
+  const { t } = useI18n()
+  const rowRef = useRef<HTMLDivElement>(null)
+  const mine = message.sender_id === userId
+  const markRead = useCallback(async () => {
+    const result = await markOpportunityMessageRead(message.need_id, message.id)
+    if (result.read) onRead(message)
+  }, [message, onRead])
+  useReadWhenVisible(rowRef, !mine && !message.read_at, markRead)
+
+  return (
+    <div
+      ref={rowRef}
+      className={`flex ${mine ? "justify-end" : "justify-start"}`}
+    >
+      <article
+        className={`max-w-[88%] rounded-2xl px-3 py-2 shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm border bg-background"}`}
+      >
+        <p
+          className={`mb-1 flex flex-wrap items-center gap-1 text-[11px] font-medium ${mine ? "text-primary-foreground/80" : "text-primary"}`}
+        >
+          <span>{t("market.opportunityActivity")}</span>
+          <span aria-hidden="true">·</span>
+          <span>{message.need_title}</span>
+        </p>
+        <p className="text-sm break-words whitespace-pre-wrap">{message.body}</p>
+        <div
+          className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-primary-foreground/70" : "text-muted-foreground"}`}
+        >
+          <time dateTime={message.created_at}>
+            {date.format(new Date(message.created_at))}
+          </time>
+        </div>
+        <MessageReportForm target="opportunity" messageId={message.id} />
+      </article>
+    </div>
+  )
 }
 
 function BarterMessageBubble({

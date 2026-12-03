@@ -959,6 +959,7 @@ class OpportunityMessage(models.Model):
     )
     body = models.CharField(max_length=1000)
     is_hidden = models.BooleanField(default=False)
+    read_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -966,6 +967,10 @@ class OpportunityMessage(models.Model):
         indexes = [
             models.Index(fields=["need", "created_at"]),
             models.Index(fields=["sender", "created_at"]),
+            models.Index(
+                fields=["recipient", "read_at", "is_hidden"],
+                name="op_msg_unread_idx",
+            ),
         ]
 
     def __str__(self):

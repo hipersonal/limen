@@ -108,6 +108,8 @@ from .schemas import (
     MessageReportReviewIn,
     OfferNoticeOut,
     OpportunityMessageOut,
+    OpportunityMessagePageOut,
+    OpportunityMessageReadIn,
     OpportunityNoticeOut,
     OpportunityPreferenceIn,
     OpportunityPreferenceOut,
@@ -1723,7 +1725,7 @@ def _opportunity_messages_for(need: MarketNeed, user: User):
     return (
         OpportunityMessage.objects.filter(need=need, is_hidden=False)
         .filter(Q(sender=user) | Q(recipient=user))
-        .select_related("sender", "recipient")
+        .select_related("need", "sender", "recipient")
     )
 
 
@@ -1731,10 +1733,13 @@ def _opportunity_message_payload(message: OpportunityMessage) -> dict:
     return {
         "id": message.pk,
         "need_id": message.need_id,
+        "need_title": message.need.title,
         "sender_id": message.sender_id,
+        "recipient_id": message.recipient_id,
         "sender": _public_name(message.sender),
         "recipient": _public_name(message.recipient),
         "body": message.body,
+        "read_at": message.read_at,
         "created_at": message.created_at,
     }
 
@@ -1770,6 +1775,47 @@ def opportunity_messages(request, response: HttpResponse, need_id: int):
         _opportunity_message_payload(message)
         for message in _opportunity_messages_for(need, request.auth)[:200]
     ]
+
+
+@market_router.put(
+    "/needs/{need_id}/messages/{message_id}/read",
+    auth=session_auth,
+    response={200: OpportunityReadOut, 404: ErrorOut},
+)
+def mark_opportunity_message_read(request, need_id: int, message_id: int):
+    message = OpportunityMessage.objects.filter(
+        pk=message_id,
+        need_id=need_id,
+        recipient=request.auth,
+        is_hidden=False,
+    ).select_related("need").first()
+    if message is None or not _can_view_need(message.need, request.auth):
+        return 404, {"detail": "not_found"}
+    OpportunityMessage.objects.filter(pk=message.pk, read_at__isnull=True).update(
+        read_at=timezone.now()
+    )
+    return {"read": True}
+
+
+@market_router.put(
+    "/needs/{need_id}/messages/read",
+    auth=session_auth,
+    response={200: OpportunityReadOut, 404: ErrorOut},
+)
+def mark_opportunity_messages_read(
+    request, need_id: int, payload: OpportunityMessageReadIn
+):
+    need = MarketNeed.objects.filter(pk=need_id).first()
+    if need is None or not _can_view_need(need, request.auth):
+        return 404, {"detail": "not_found"}
+    OpportunityMessage.objects.filter(
+        need=need,
+        recipient=request.auth,
+        pk__lte=payload.through_id,
+        read_at__isnull=True,
+        is_hidden=False,
+    ).update(read_at=timezone.now())
+    return {"read": True}
 
 
 @market_router.post(
@@ -1851,6 +1897,32 @@ def _messages_for(user):
     ).select_related("sender", "recipient")
 
 
+def _opportunity_messages_with_participant(user):
+    blocked_members = (
+        MemberBlock.objects.filter(Q(blocker=user) | Q(blocked=user))
+        .annotate(
+            other_id=Case(
+                When(blocker=user, then=F("blocked_id")),
+                default=F("blocker_id"),
+                output_field=IntegerField(),
+            )
+        )
+        .values("other_id")
+    )
+    return (
+        OpportunityMessage.objects.filter(Q(sender=user) | Q(recipient=user))
+        .filter(is_hidden=False)
+        .annotate(
+            participant_id=Case(
+                When(sender=user, then=F("recipient_id")),
+                default=F("sender_id"),
+                output_field=IntegerField(),
+            )
+        )
+        .exclude(participant_id__in=Subquery(blocked_members))
+    )
+
+
 def _message_payload(message):
     return {
         "id": message.pk,
@@ -1892,6 +1964,9 @@ def unread_message_count(request, response: HttpResponse):
             read_at__isnull=True,
         )
         .exclude(actor=request.auth)
+        .count()
+        + _opportunity_messages_with_participant(request.auth)
+        .filter(recipient=request.auth, read_at__isnull=True)
         .count()
     }
 
@@ -1959,6 +2034,8 @@ def _message_conversation_rows(user, candidate_limit: int):
             "last_activity_kind": "listing",
             "last_activity_body": _message_payload(last_message)["body"],
             "last_activity_listing_title": last_message.listing_title,
+            "last_activity_need_id": None,
+            "last_activity_need_title": "",
             "unread_count": conversation["unread_count"],
         }
 
@@ -2040,6 +2117,8 @@ def _message_conversation_rows(user, candidate_limit: int):
                 "last_activity_kind": "barter",
                 "last_activity_body": "",
                 "last_activity_listing_title": exchange.target_title,
+                "last_activity_need_id": None,
+                "last_activity_need_title": "",
                 "unread_count": 0,
             }
             result_by_participant[participant_id] = row
@@ -2054,6 +2133,77 @@ def _message_conversation_rows(user, candidate_limit: int):
                 last_activity_kind="barter",
                 last_activity_body="",
                 last_activity_listing_title=exchange.target_title,
+                last_activity_need_id=None,
+                last_activity_need_title="",
+            )
+
+    opportunity_messages = _opportunity_messages_with_participant(user)
+    opportunity_activity = list(
+        opportunity_messages.values("participant_id")
+        .annotate(
+            last_created_at=Max("created_at"),
+            unread_opportunity_count=Count(
+                "pk", filter=Q(recipient=user, read_at__isnull=True)
+            ),
+        )
+        .order_by("-last_created_at", "-participant_id")[:candidate_limit]
+    )
+    opportunity_participant_ids = [
+        activity["participant_id"] for activity in opportunity_activity
+    ]
+    latest_opportunity_message_ids = (
+        opportunity_messages.filter(participant_id__in=opportunity_participant_ids)
+        .annotate(
+            conversation_position=Window(
+                expression=RowNumber(),
+                partition_by=[F("participant_id")],
+                order_by=[F("created_at").desc(), F("pk").desc()],
+            )
+        )
+        .filter(conversation_position=1)
+        .values("pk")
+    )
+    latest_opportunity_messages = OpportunityMessage.objects.filter(
+        pk__in=Subquery(latest_opportunity_message_ids)
+    ).select_related("need", "sender")
+    latest_opportunity_by_participant = {}
+    for message in latest_opportunity_messages:
+        participant_id = (
+            message.recipient_id if message.sender_id == user.pk else message.sender_id
+        )
+        latest_opportunity_by_participant[participant_id] = message
+
+    participants = User.objects.in_bulk(opportunity_participant_ids)
+    for activity in opportunity_activity:
+        participant_id = activity["participant_id"]
+        message = latest_opportunity_by_participant.get(participant_id)
+        participant = participants.get(participant_id)
+        if participant is None or message is None:
+            continue
+        row = result_by_participant.get(participant_id)
+        if row is None:
+            row = {
+                "participant_id": participant.pk,
+                "participant": _public_name(participant),
+                "last_message": None,
+                "last_activity_at": message.created_at,
+                "last_activity_kind": "opportunity",
+                "last_activity_body": message.body,
+                "last_activity_listing_title": "",
+                "last_activity_need_id": message.need_id,
+                "last_activity_need_title": message.need.title,
+                "unread_count": 0,
+            }
+            result_by_participant[participant_id] = row
+        row["unread_count"] += activity["unread_opportunity_count"]
+        if message.created_at > row["last_activity_at"]:
+            row.update(
+                last_activity_at=message.created_at,
+                last_activity_kind="opportunity",
+                last_activity_body=message.body,
+                last_activity_listing_title="",
+                last_activity_need_id=message.need_id,
+                last_activity_need_title=message.need.title,
             )
 
     return sorted(
@@ -2132,6 +2282,44 @@ def message_conversation(
     }
 
 
+@market_router.get(
+    "/messages/conversations/{participant_id}/opportunity-messages",
+    auth=session_auth,
+    response=OpportunityMessagePageOut,
+)
+def opportunity_message_conversation(
+    request,
+    response: HttpResponse,
+    participant_id: int,
+    before_id: int | None = None,
+    limit: int = Query(50, ge=1, le=100),
+):
+    """Return one participant's need discussions, newest page first."""
+    response["Cache-Control"] = "private, no-store"
+    if (
+        participant_id == request.auth.pk
+        or not User.objects.filter(pk=participant_id).exists()
+        or _members_blocked_between(request.auth.pk, participant_id)
+    ):
+        return {"items": [], "has_more": False, "next_before_id": None}
+    query = _opportunity_messages_with_participant(request.auth).filter(
+        participant_id=participant_id
+    )
+    if before_id is not None:
+        query = query.filter(pk__lt=before_id)
+    rows = list(query.select_related("need", "sender", "recipient").order_by(
+        "-created_at", "-pk"
+    )[: limit + 1])
+    has_more = len(rows) > limit
+    rows = rows[:limit]
+    rows.reverse()
+    return {
+        "items": [_opportunity_message_payload(message) for message in rows],
+        "has_more": has_more,
+        "next_before_id": rows[0].pk if has_more and rows else None,
+    }
+
+
 @market_router.post(
     "/messages/conversations/{participant_id}",
     auth=session_auth,
@@ -2164,7 +2352,16 @@ def send_general_message(
         Q(requester=sender, listing_owner=recipient)
         | Q(requester=recipient, listing_owner=sender)
     ).exists()
-    if not has_message_history and not has_barter_history:
+    has_opportunity_history = OpportunityMessage.objects.filter(
+        Q(sender=sender, recipient=recipient)
+        | Q(sender=recipient, recipient=sender),
+        is_hidden=False,
+    ).exists()
+    if (
+        not has_message_history
+        and not has_barter_history
+        and not has_opportunity_history
+    ):
         return 404, {"detail": "not_found"}
 
     message = ListingMessage.objects.create(

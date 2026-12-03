@@ -10,10 +10,9 @@ schema, a design token a deployment overrides. A deployment that tracks Limen
 reads those before merging a release tag (see
 [docs/INSTANCES.md](docs/INSTANCES.md)).
 
-The upcoming database migration `listings.0028_opportunity_exchange_modes`
-adds exchange modes to needs, capacities and saved offer interests. Existing
-records and older clients default to `both`, preserving their previous broad
-matching behavior.
+The latest database migration, `listings.0029_opportunitymessage_read_at`,
+adds recipient read state to private need conversations and marks historical
+messages as already read so they do not create false unread counts.
 
 ## [Unreleased]
 
@@ -39,10 +38,17 @@ matching behavior.
   need closes.
 - Pending opportunity notices can no longer be marked read before delivery,
   preserving the unread count until the member receives the notice.
+- Private need messages now expose recipient read state and have an
+  idempotent, recipient-only acknowledgement endpoint. Existing messages are
+  backfilled as read; the web inbox behavior is unchanged in this increment.
+- Need discussions now join the shared Messages contact list and unread
+  counter. Their bubbles retain the need context and mark incoming messages
+  read when visible; the Opportunities page also acknowledges messages it
+  expands.
 
 ### Changed
-- The Messages scroll area no longer adds right-side padding beside its
-  scrollbar; message bubbles retain their original internal padding.
+- Messages retain a small right-side gutter beside the scrollbar; bubbles keep
+  their internal padding (`px-3 py-2`).
 - The staging web index again references root-based `/assets/` bundles, which
   Apache serves correctly, instead of the stale `/demo/assets/` paths.
 

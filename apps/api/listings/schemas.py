@@ -177,6 +177,8 @@ class MessageConversationOut(Schema):
     last_activity_kind: str
     last_activity_body: str
     last_activity_listing_title: str
+    last_activity_need_id: int | None = None
+    last_activity_need_title: str = ""
     unread_count: int
 
 
@@ -447,14 +449,27 @@ class OpportunityReadOut(Schema):
     read: bool
 
 
+class OpportunityMessageReadIn(Schema):
+    through_id: int = Field(gt=0)
+
+
 class OpportunityMessageOut(Schema):
     id: int
     need_id: int
+    need_title: str
     sender_id: int
+    recipient_id: int
     sender: str
     recipient: str
     body: str
+    read_at: datetime | None = None
     created_at: datetime
+
+
+class OpportunityMessagePageOut(Schema):
+    items: list[OpportunityMessageOut]
+    has_more: bool
+    next_before_id: int | None
 
 
 class OpportunityPreferenceIn(Schema):

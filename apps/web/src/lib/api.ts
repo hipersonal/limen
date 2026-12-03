@@ -597,9 +597,11 @@ export interface MessageConversation {
   participant: string
   last_message: ListingMessage | null
   last_activity_at: string
-  last_activity_kind: "listing" | "barter"
+  last_activity_kind: "listing" | "barter" | "opportunity"
   last_activity_body: string
   last_activity_listing_title: string
+  last_activity_need_id: number | null
+  last_activity_need_title: string
   unread_count: number
 }
 
@@ -611,6 +613,12 @@ export interface MessageConversationListPage {
 
 export interface MessageConversationPage {
   items: ListingMessage[]
+  has_more: boolean
+  next_before_id: number | null
+}
+
+export interface OpportunityMessagePage {
+  items: OpportunityMessage[]
   has_more: boolean
   next_before_id: number | null
 }
@@ -696,6 +704,18 @@ export function getMessageConversation(
   const suffix = params.size ? `?${params}` : ""
   return api<MessageConversationPage>(
     `/market/messages/conversations/${participantId}${suffix}`
+  )
+}
+
+export function getOpportunityMessageConversation(
+  participantId: number,
+  beforeId?: number
+) {
+  const params = new URLSearchParams()
+  if (beforeId !== undefined) params.set("before_id", String(beforeId))
+  const suffix = params.size ? `?${params}` : ""
+  return api<OpportunityMessagePage>(
+    `/market/messages/conversations/${participantId}/opportunity-messages${suffix}`
   )
 }
 
@@ -1112,10 +1132,13 @@ export type MarketInterestInput = Pick<
 export interface OpportunityMessage {
   id: number
   need_id: number
+  need_title: string
   sender_id: number
+  recipient_id: number
   sender: string
   recipient: string
   body: string
+  read_at: string | null
   created_at: string
 }
 
@@ -1217,6 +1240,20 @@ export function setOpportunityPreferences(
 export function markOpportunityRead(id: number) {
   return api<{ read: boolean }>(`/market/opportunities/${id}/read`, {
     method: "PUT",
+  })
+}
+
+export function markOpportunityMessageRead(needId: number, messageId: number) {
+  return api<{ read: boolean }>(
+    `/market/needs/${needId}/messages/${messageId}/read`,
+    { method: "PUT" }
+  )
+}
+
+export function markOpportunityMessagesRead(needId: number, throughId: number) {
+  return api<{ read: boolean }>(`/market/needs/${needId}/messages/read`, {
+    method: "PUT",
+    body: { through_id: throughId },
   })
 }
 

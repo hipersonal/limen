@@ -181,6 +181,7 @@
     "barterSent": "Offer sent. Continue the negotiation in Messages.",
     "goToMessages": "Open conversation",
     "barterActivity": "Barter",
+    "opportunityActivity": "Need",
     "barterOfferCard": "Barter offer",
     "barterOfferVerb": "offers",
     "barterTargetLabel": "For",

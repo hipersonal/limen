@@ -46,9 +46,10 @@ before you start.
   and optional arrangement details; member sign-in is still unavailable.
 - **Web marketplace**: regular members sign in with a password, browse real
   listings and seller profiles, edit their own listings, save favorites and
-  send private messages. The inbox groups direct messages and barter activity
-  by contact, pages the contact list and thread history, shows listing context
-  inside the thread and maintains unread counts. Contact rows are bounded to
+  send private messages. The inbox groups listing, barter and need discussions
+  by contact, pages the contact list and thread history, shows the related
+  listing or need context inside the thread and maintains unread counts across
+  all three message types. Contact rows are bounded to
   each requested page in the API; a local 3,000-transaction SQLite fixture
   measured 5 queries / 22.4 ms. The database still aggregates each member's
   barter history, and PostgreSQL performance remains to be verified. The
@@ -63,10 +64,9 @@ before you start.
   `offset`/`limit` pages of up to 100 while preserving the existing list
   response by default. The web client still loads only its first 100 entries,
   so older notices remain inaccessible in the UI until it consumes further
-  pages. Need conversations are currently shown only on incoming-notice cards;
-  the requester cannot open replies from the list of their own needs. These
-  messages also lack read state and are absent from the global unread count.
-  No external push channel is used.
+  pages. Need discussions are available in the shared `/messages` inbox with
+  recipient read state and unread counts; opportunity notice cards remain an
+  entry point for matching and first contact. No external push channel is used.
 - **Community invitations**: members can issue a configured number of
   single-use invitation links per rolling 30-day window. The system records
   inviter and redeemer, lets inviters revoke pending links and keeps member
