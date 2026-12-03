@@ -5,6 +5,7 @@ apps/flutter/lib/api (generated from /api/openapi.json).
 """
 
 from datetime import datetime
+from decimal import Decimal
 
 from ninja import Field, Schema
 
@@ -574,6 +575,49 @@ class OpportunityPreferenceOut(Schema):
     receive_offers: bool
     receive_community_offers: bool
     community_offer_radius_km: int
+
+
+class CommunityPushOfferIn(Schema):
+    listing_id: int | None = Field(None, gt=0)
+    title: str = ""
+    description: str = ""
+    kind: str = "goods"
+    mode: str = "both"
+    price: Decimal | None = None
+    category: str = ""
+    tags: list[str] = []
+    city: str = ""
+    lng: float | None = None
+    lat: float | None = None
+
+
+class CommunityPushOfferOut(Schema):
+    id: int
+    title: str
+    description: str
+    kind: str
+    mode: str
+    price: Decimal | None
+    category: str
+    tags: list[str]
+    city: str
+    lng: float | None
+    lat: float | None
+    location_radius_m: int | None = None
+    owner_id: int
+    owner: str
+    listing_id: int | None
+    created_at: datetime
+    read_at: datetime | None = None
+
+
+class CommunityPushActionOut(Schema):
+    accepted: bool = True
+    message_id: int | None = None
+
+
+class CommunityPushResponseIn(Schema):
+    body: str
 
 
 class MarketInterestIn(Schema):

@@ -8,6 +8,7 @@ import {
   LogIn,
   LogOut,
   Plus,
+  Settings2,
   Smartphone,
   User,
   UserPlus,
@@ -106,6 +107,10 @@ export function AccountMenu() {
               <DropdownMenuItem render={<Link to="/favorites" />}>
                 <Bookmark aria-hidden="true" />
                 {t("nav.favorites")}
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link to="/account" />}>
+                <Settings2 aria-hidden="true" />
+                {t("memberAccount.title")}
               </DropdownMenuItem>
               <DropdownMenuItem render={<Link to="/opportunities" />}>
                 <BellRing aria-hidden="true" />

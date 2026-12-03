@@ -36,9 +36,10 @@ narrow tagged listing candidates before checking approximate distance; offers
 without tags remain eligible. Offer-interest subscriptions have a matching
 `MarketInterestTag` projection; migration `listings.0022_marketinteresttag`
 backfills it, and saves keep it current. Direct-offer matching narrows tagged
-interests in SQL while preserving untagged interests. Offer, supplier-opt-in
-and capacity fan-out collect notices in batches and check member blocks in
-SQL, avoiding one set of database round trips per matched need.
+interests in SQL while preserving untagged interests. Explicit community Push
+fan-out collects compatible interest holders in batches and checks blocks and
+preferences in SQL, avoiding one set of round trips per recipient. Ordinary
+listing creation and editing do not notify interest holders.
 `MarketNeedTag` and `MemberCapacityTag` similarly index demand and declared
 capacity tags; migration `listings.0023_marketneedtag_membercapacitytag`
 backfills both, and tag changes keep them synchronized. Reverse-push and
@@ -164,10 +165,11 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `GET /market/message-reports/admin`, `POST /market/message-reports/{id}/admin` | Superuser-only message moderation, showing only the reported message and minimal context. Hide/dismiss/restore actions are audited; restore reverses only this report's hide. |
 | `GET/POST /market/needs`, `GET /market/needs/page`, `POST /market/needs/{id}/close` | A member's private need requests, matching on creation, and owner-only closure. Needs expire after a member-selected 1–30 days; matching uses compatible published goods/service listings and explicit capacities, exchange mode, category, optional tags, city and approximate public-grid distance. The legacy GET remains a list capped at 100; `/page` accepts `offset` and `limit` (1–100) and returns `items`, `offset`, `limit` and `next_offset`. |
 | `GET/POST /market/capacities`, `GET /market/capacities/page`, `PATCH /market/capacities/{id}/active` | A member's private, explicit goods/service capacities, exchange mode and pause/reactivation controls. Active capacities receive compatible open needs; creation is limited per member per rolling 24 hours (`429 opportunity_capacity_rate_limited` when exceeded). The legacy GET remains a list capped at 100; `/page` returns bounded pages. |
-| `GET/POST/DELETE /market/interests`, `GET /market/interests/page`, `PATCH /market/interests/{id}/active` | Private member subscriptions for future offers by type, exchange mode, category, optional tags, city and approximate-area radius. At most the configured number may be stored per member. The legacy GET remains a list capped at 100; `/page` returns bounded pages. |
-| `GET/PUT /market/opportunity-preferences` | Independent opt-ins for matching open needs to the member's existing listings, receiving future offers matching saved interests, and receiving broader community offers near saved map centers. The broad-offer radius is configurable from 1–50 km and defaults to 5 km. All are off by default; switching a source off removes only notices no longer backed by another active source, while delivered history remains. Fan-out serializes against preference changes so concurrent matching cannot recreate pending notices after opt-out. |
+| `GET/POST/DELETE /market/interests`, `GET /market/interests/page`, `PATCH /market/interests/{id}/active` | Private member interests for direct Push by type, exchange mode, category, optional tags, city and approximate-area radius. The profile owns these filters. At most the configured number may be stored per member. The legacy GET remains a list capped at 100; `/page` returns bounded pages. |
+| `GET/PUT /market/opportunity-preferences` | Reception opt-in and compatibility settings. Active interests plus `receive_offers` gate direct Push. `receive_listing_matches`, `receive_community_offers` and its radius remain for compatibility with historical/reverse matching; broad map-area offers are not used for new direct-offer delivery. Preference changes serialize with matching so an opt-out cannot recreate a pending notice. |
+| `POST /market/push`, `GET /market/push/received`, `POST /market/push/{notice_id}/ignore`, `POST /market/push/{notice_id}/respond` | The offerer explicitly sends a standalone offer or reuses an active listing. The server matches opted-in members by active interests, goods/services, exchange mode, category, tags, city and approximate distance. Recipients see only their own notices and may dismiss or respond once; a response starts a private Messages thread. Delivery is deduplicated, blocked pairs are excluded, and the shared rolling 24-hour cap applies. The sender receives no recipient identities or count. |
 | `GET /market/opportunities`, `PUT /market/opportunities/{id}/read` | A private inbox endpoint for open need matches. Notices deduplicate per recipient/need; delivery is capped per rolling 24 hours. The GET accepts `offset` and `limit` (1–100); its default first page remains a list of up to 100 notices. Only delivered notices can be acknowledged as read. |
-| `GET /market/offers` | A private inbox endpoint for new offer notices, merged with needs by the web client. Notices deduplicate per recipient/listing and share the same rolling 24-hour cap. GET accepts the same `offset`/`limit` pagination. No external push channel is used. |
+| `GET /market/offers` | Compatibility endpoint for previously delivered listing notices. New direct Push uses `/market/push/received`; ordinary listing publication no longer queues offers here. No external push channel is used. |
 | `GET/POST /market/needs/{id}/messages`, `PUT /market/needs/{id}/messages/{message_id}/read`, `PUT /market/needs/{id}/messages/read` | Private replies between a requester and a member matched to that need. A pending match does not authorize a first contact until its notice is delivered; existing conversations remain readable after a need closes. Participants are checked on every read and write. Only the recipient can acknowledge messages; acknowledgements are idempotent, and the bulk endpoint accepts a visible-message cursor. |
 | `GET /market/messages/conversations/{participant_id}/opportunity-messages` | Chronological, paginated need discussions for one contact. Hidden or blocked-member discussions are excluded; read state is returned for each message. These messages share the conversation contact and unread-count endpoints with listing and barter conversations. |
 | `GET /market/listing-transactions/conversations/{participant_id}` | Private paginated history of seller-reported listing closures for a contact. The timeline is ordered oldest first and includes participant-attributed events and read state. |
@@ -243,25 +245,24 @@ radius. A city-wide need can match a located listing, while a located need does
 not match a provider with no location. Exact listing, need and interest points
 are never returned in notifications. Publishing a need or an active capacity
 is the member's explicit request/supply signal. Existing listing owners receive
-need matches only after enabling that preference. Separately, a member can save
-private interests and opt into notices for future offers; both preferences are
-off by default, and enabling them does not send historical matches. Broader
-community offers use each recipient's private saved map center for the offer's
-city and include every category inside that member's selected radius. Members
-without a saved center for that city are not included, and centers are never
-returned in notices. Both offer sources respect member blocks and share the
-same deduplicated recipient/listing notice; the notice records which source or
-sources qualified. Disabling a source, pausing an interest or deleting an
-interest removes only pending notices no longer backed by another active
-source, while delivered history remains. Offer-notice inbox queries preload
-listing categories and image metadata to avoid one query per offer.
-Need notices expire with their request;
-offer notices disappear when the listing is unpublished or deleted. All notices
-are queued in the internal inbox. The configurable
+need matches only after enabling that preference. Direct community Push is
+created only by an explicit offerer action at `POST /market/push`; it can
+reference an active listing or store its own offer details. Active member
+interests and the `receive_offers` preference determine eligible recipients;
+the server checks kind, category, exchange mode, tags, city and approximate
+public-grid distance. A regular listing remains in the marketplace without
+silently notifying subscribers. Exact member and offer coordinates are not
+returned in notices; blocks, deduplication and daily delivery caps apply.
+Pausing/removing an interest or opting out removes undelivered Push notices
+that no longer qualify; delivered history remains. The previous broad saved-map
+area preference and old listing notices remain for compatibility/history but
+do not receive new direct-offer deliveries. Need notices expire with their
+request; a Push notice can be dismissed or answered once. All current need and
+Push notices are delivered through the internal inbox. The configurable
 `LIMEN_OPPORTUNITY_DAILY_LIMIT` (default 10) controls how many are delivered to
-each member per rolling 24 hours across need and offer notices; pending notices
-are delivered oldest first, so either source can make progress. Need and
-capacity creation are limited per member per rolling 24 hours by
+each member per rolling 24 hours across need and Push notices; pending notices
+are delivered oldest first. Need, Push offer and capacity creation are limited
+per member per rolling 24 hours by
 `LIMEN_OPPORTUNITY_NEEDS_PER_DAY` and
 `LIMEN_OPPORTUNITY_CAPACITIES_PER_DAY` (default 10 each). Opportunity messages
 are limited by `LIMEN_OPPORTUNITY_MESSAGES_PER_HOUR` (default 20). Saved

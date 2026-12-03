@@ -67,9 +67,11 @@ before you start.
   dashboard reads database counts and recent listings. Member sign-in has its
   own `/login` route and returns to the page that requested it; operator
   sign-in and second-factor verification remain under `/admin/login`.
-- **Needs and capacities**: members can request goods/services, declare what
-  they can provide, receive deterministic opt-in matches in a rate-limited
-  internal inbox and reply privately. Needs, capacities and saved interests
+- **Needs and capacities (reverse push, UX deferred)**: the backend can match
+  member requests to compatible listings and declared capacities, subject to
+  deterministic filters and rate limits. The older request/capacity screens
+  are retained in code and data, but are outside the corrected direct-offer UX
+  until the owner reviews that separate flow. Needs, capacities and interests
   distinguish cash, barter or either, and matching respects overlap. New needs
   match compatible published goods/service listings and explicit capacities.
   Matching has reproducible 3,000-record PostgreSQL benchmarks: compatible
@@ -85,24 +87,28 @@ before you start.
   the synthetic fixtures make every row relevant; no index change is justified
   without more representative data. Both opportunity-notice
   endpoints now accept `offset`/`limit` pages of up to 100 while preserving the
-  existing list response by default. The web inbox progressively loads pages
-  from both streams and merge them chronologically. Need discussions are
-  available in the shared `/messages` inbox with
-  recipient read state and unread counts; opportunity notice cards remain an
-  entry point for matching and first contact. No external push channel is used.
+  existing list response by default. Existing reverse-need discussions remain
+  available in `/messages`; the simplified member-facing Offers page does not
+  expose needs, capacities or interests as separate submenus. No external push
+  channel is used.
 - **Community invitations**: members can issue a configured number of
   single-use invitation links per rolling 30-day window. The system records
   inviter and redeemer, lets inviters revoke pending links and keeps member
   history private. No automated email, waitlist or cascading trust-level
   policy exists yet.
-- **Offer circulation**: members can subscribe privately to future offers by
-  type, category, tags and city/radius. Notices are opt-in, deduplicated, and
-  share the internal inbox's daily cap. Members can also opt into all new
-  community offers within a configurable radius of map centers they saved for
-  each city; this does not require an active search or saved interest. Both
-  sources respect blocks and track their matching reasons separately, so
-  disabling one keeps a pending notice if the other still qualifies. Delivered
-  history is retained.
+- **Direct Push**: an offerer must explicitly choose «Ofrecer a la comunidad»;
+  ordinary catalogue publication does not notify members. `/market/push`
+  stores an offer that may reuse an active listing or contain its own details,
+  then the backend selects only members with active, compatible interests and
+  enabled reception. Category, goods/services, exchange mode, city, tags and
+  approximate distance are checked server-side. Recipient interests and exact
+  points are not exposed to the sender; blocks, opt-outs, deduplication and the
+  shared daily cap apply. Recipients can ignore the offer or respond once,
+  opening an existing private Messages conversation. The profile at `/account`
+  owns reception preferences and interests; `/opportunities` is now the single
+  Offers inbox/send surface. Legacy broader map-area subscriptions and
+  automatic listing notices remain readable in storage but no longer receive
+  new deliveries. Paid promotion remains future work.
 - **Web map and Explorer**: proximity and text filtering, saved search points,
   clustered counts, approximate public listing locations and an optional
   heatmap. The Explorer supports photos, list and card formats with sorting,
@@ -119,12 +125,14 @@ points and published category-tag aggregates. All homepage layouts page their
 feed through the API, and composed layouts can use the map search endpoints.
 The Flutter app has a partial public browse path but does not have marketplace
 parity. The web/API now support
-private needs and capacities, deterministic matching, a rate-limited internal
-opportunities inbox and private replies. Members can opt into matching needs
-against their existing listings, subscribe for future offers by explicit
-interest, or opt into broader community offers near their saved map centers;
-all use the shared in-app inbox and delivery cap. No external push channel is
-configured.
+private needs and capacities, deterministic reverse matching and private
+replies. Direct Push now requires an explicit offerer action and delivers only
+to members who opted into compatible interests; ordinary listings and saved
+map centers alone do not trigger direct-offer notices. Reception settings and
+interests live in `/account`; one `/opportunities` surface handles incoming
+offers and sending. The legacy broad-area preference and notice records remain
+for compatibility/history but are not used for new direct-offer delivery. No
+external push channel is configured.
 Structured barter proposals,
 counteroffers, private negotiation and bilateral completion confirmation are
 implemented on the web and API. Member listing reports and a superuser
@@ -184,8 +192,9 @@ paused by the owner.
    calculates distance against approximate public-grid positions in Python.
    Public seller profiles now use server pagination and a visible continuation
    control. Private need, capacity and interest collections now have additive
-   offset-paginated API routes; Oportunidades reads these in batches of 50 and
-   exposes an in-place continuation control for each collection.
+   offset-paginated API routes. Direct-offer interests are managed from Cuenta;
+   the older need/capacity management screens are retained in code/data but
+   hidden pending separate product review.
    The Messages and Exchanges web views now traverse paginated barter history;
    the legacy endpoint remains available to older clients.
 3. **Native session completion and browser-origin policy.** The bearer API
@@ -239,9 +248,11 @@ after serializing notification opt-outs measured 44 statements / 262 ms on
 in-memory SQLite; earlier runs recorded 41–42 statements. PostgreSQL CI
 created 3,000 notices in 29 statements (409 ms) and verified the bounded-batch
 path; these synthetic timings do not establish production latency.
-Opt-in direct-offer interests now have a separately backfilled tag projection;
-matching prunes 3,000 synthetic interests to 150 candidates across 150 members
-in four SQL queries. Both indexes keep the existing JSON API shape.
+Private interests have a separately backfilled tag projection; explicit Push
+matching prunes candidates by tag and checks the remaining filters in the
+backend. Ordinary listing publish/edit endpoints now invoke only reverse-need
+matching. Direct offer notices are created solely by `/market/push`, with
+recipient deduplication and current preference/block rechecks.
 Need and capacity tags use the same approach: the local 3,000-capacity fixture
 narrows to 150 candidates in six SQLite queries and eight PostgreSQL CI
 queries. Existing needs and capacities are backfilled by migration

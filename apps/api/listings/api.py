@@ -45,6 +45,7 @@ from .models import (
     BarterMessage,
     BarterOffer,
     BarterTransaction,
+    CommunityPushOffer,
     Favorite,
     Listing,
     ListingCategory,
@@ -76,6 +77,10 @@ from .schemas import (
     BarterProposalIn,
     BarterTransactionOut,
     BarterTransactionPageOut,
+    CommunityPushActionOut,
+    CommunityPushOfferIn,
+    CommunityPushOfferOut,
+    CommunityPushResponseIn,
     FavoriteStateOut,
     ListingAvailabilityIn,
     ListingCategoryCatalogIn,
@@ -564,7 +569,7 @@ def create_listing(
             )
             for position, item in enumerate(processed)
         )
-    matching.notify_listing(listing, reconcile_pending=False)
+    matching.notify_listing_needs(listing, reconcile_pending=False)
     return 201, _payload(_visible().get(pk=listing.pk), owner_location=True)
 
 
@@ -691,7 +696,7 @@ def edit_listing(
             updated = _listing_details(owned).get()
     except (rules.ListingError, images.ImageError) as exc:
         return 400, {"detail": str(exc)}
-    matching.notify_listing(updated)
+    matching.notify_listing_needs(updated)
     return 200, _payload(updated, owner_location=True)
 
 
@@ -719,7 +724,7 @@ def update_listing_location(request, listing_id: int, payload: ListingLocationIn
     listing = listings.first()
     if listing is None:
         return 404, {"detail": "not_found"}
-    matching.notify_listing(listing)
+    matching.notify_listing_needs(listing)
     return 200, _payload(listing, owner_location=True)
 
 
@@ -807,7 +812,7 @@ def set_listing_paused(request, listing_id: int, payload: ListingAvailabilityIn)
         return 409, {"detail": "listing_in_transaction"}
     Listing.objects.filter(pk=listing.pk).update(owner_paused=paused)
     listing.owner_paused = paused
-    matching.notify_listing(listing)
+    matching.notify_listing_needs(listing)
     return 200, _payload(listing, owner_location=True)
 
 
@@ -1031,6 +1036,8 @@ def _exclude_blocked_notice_pairs(queryset, user):
         | Q(need__owner_id__in=blocking_user)
         | Q(listing__owner_id__in=blocked_by_user)
         | Q(listing__owner_id__in=blocking_user)
+        | Q(push_offer__owner_id__in=blocked_by_user)
+        | Q(push_offer__owner_id__in=blocking_user)
     )
 
 
@@ -1097,6 +1104,8 @@ def block_member(request, member_id: int, response: HttpResponse):
             | Q(recipient_id=target.pk, need__owner_id=request.auth.pk)
             | Q(recipient_id=request.auth.pk, listing__owner_id=target.pk)
             | Q(recipient_id=target.pk, listing__owner_id=request.auth.pk)
+            | Q(recipient_id=request.auth.pk, push_offer__owner_id=target.pk)
+            | Q(recipient_id=target.pk, push_offer__owner_id=request.auth.pk)
         ).delete()
     return {"blocked": True}
 
@@ -1625,6 +1634,7 @@ def set_interest_active(
     interest.save(update_fields=["is_active"])
     if not interest.is_active:
         matching.prune_pending_offer_notices(request.auth.pk)
+        matching.prune_pending_community_pushes(request.auth.pk)
     return 200, _interest_payload(interest)
 
 
@@ -1646,6 +1656,7 @@ def delete_interest(request, interest_id: int, response: HttpResponse):
         return 404, {"detail": "not_found"}
     interest.delete()
     matching.prune_pending_offer_notices(request.auth.pk)
+    matching.prune_pending_community_pushes(request.auth.pk)
     return 204, None
 
 
@@ -1755,6 +1766,7 @@ def set_opportunity_preferences(
         ).delete()
     if old_offer_matches and not preference.receive_offers:
         matching.reset_pending_interest_offers(request.auth.pk)
+        matching.prune_pending_community_pushes(request.auth.pk)
     if (
         old_community_offers != preference.receive_community_offers
         or old_community_radius != preference.community_offer_radius_km
@@ -1766,6 +1778,188 @@ def set_opportunity_preferences(
         "receive_community_offers": preference.receive_community_offers,
         "community_offer_radius_km": preference.community_offer_radius_km,
     }
+
+
+def _push_offer_payload(offer, notice=None):
+    lng, lat = offer.lng, offer.lat
+    if lng is not None and lat is not None:
+        lng, lat = approximate_location(lng, lat)
+    return {
+        "id": notice.pk if notice else offer.pk,
+        "title": offer.title,
+        "description": offer.description,
+        "kind": offer.kind,
+        "mode": offer.mode,
+        "price": str(offer.price) if offer.price is not None else None,
+        "category": offer.category,
+        "tags": offer.tags,
+        "city": offer.city,
+        "lng": lng,
+        "lat": lat,
+        "location_radius_m": ZONE_RADIUS_METERS if lng is not None else None,
+        "owner_id": offer.owner_id,
+        "owner": _public_name(offer.owner),
+        "listing_id": offer.listing_id,
+        "created_at": offer.created_at,
+        "read_at": notice.read_at if notice else None,
+    }
+
+
+@market_router.post(
+    "/push", auth=session_auth,
+    response={201: CommunityPushActionOut, 400: ErrorOut, 404: ErrorOut, 429: ErrorOut},
+)
+@transaction.atomic
+def send_community_push(request, payload: CommunityPushOfferIn, response: HttpResponse):
+    response["Cache-Control"] = "private, no-store"
+    User.objects.select_for_update().get(pk=request.auth.pk)
+    if CommunityPushOffer.objects.filter(
+        owner=request.auth,
+        created_at__gte=timezone.now() - timedelta(days=1),
+    ).count() >= settings.LIMEN_OPPORTUNITY_NEEDS_PER_DAY:
+        return 429, {"detail": "community_push_rate_limited"}
+
+    listing = None
+    if payload.listing_id is not None:
+        listing = Listing.objects.filter(
+            pk=payload.listing_id, owner=request.auth, is_published=True,
+            owner_paused=False,
+            transaction_state=Listing.TransactionState.AVAILABLE,
+        ).first()
+        if listing is None:
+            return 404, {"detail": "listing_not_available"}
+        values = {
+            "title": listing.title, "description": listing.description,
+            "kind": listing.kind, "mode": listing.mode,
+            "price": listing.price,
+            "category": listing.category, "tags": listing.tags,
+            "city": listing.city, "lng": listing.lng, "lat": listing.lat,
+        }
+    else:
+        title, description = payload.title.strip(), payload.description.strip()
+        if not title or len(title) > 80 or len(description) > 500:
+            return 400, {"detail": "invalid_title_or_description"}
+        if payload.kind not in Listing.Kind.values:
+            return 400, {"detail": "invalid_kind"}
+        if payload.mode not in Listing.Mode.values:
+            return 400, {"detail": "invalid_mode"}
+        try:
+            price = rules._clean_price(
+                str(payload.price) if payload.price is not None else "", payload.mode
+            )
+        except rules.ListingError as exc:
+            return 400, {"detail": str(exc)}
+        if not ListingCategory.objects.filter(slug=payload.category, is_active=True).exists():
+            return 400, {"detail": "invalid_category"}
+        if len(payload.tags) > 8:
+            return 400, {"detail": "too_many_tags"}
+        tags = []
+        for tag in payload.tags:
+            tag = tag.strip()
+            if not tag or len(tag) > 30 or not rules._SLUG.fullmatch(tag):
+                return 400, {"detail": "invalid_tag"}
+            if tag not in tags:
+                tags.append(tag)
+        try:
+            city, lng, lat = rules.clean_location(payload.city, payload.lng, payload.lat)
+        except rules.ListingError as exc:
+            return 400, {"detail": str(exc)}
+        values = {
+            "title": title, "description": description, "kind": payload.kind,
+            "mode": payload.mode, "price": price, "category": payload.category, "tags": tags,
+            "city": city, "lng": lng, "lat": lat,
+        }
+    offer = CommunityPushOffer.objects.create(owner=request.auth, listing=listing, **values)
+    matching.send_community_push(offer)
+    return 201, {"accepted": True}
+
+
+@market_router.get("/push/received", auth=session_auth, response=list[CommunityPushOfferOut])
+def received_community_pushes(
+    request, response: HttpResponse,
+    offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=100),
+):
+    response["Cache-Control"] = "private, no-store"
+    _deliver_pending_notices(request.auth, now=timezone.now())
+    blocked = MemberBlock.objects.filter(
+        Q(blocker_id=request.auth.pk, blocked_id=OuterRef("push_offer__owner_id"))
+        | Q(blocked_id=request.auth.pk, blocker_id=OuterRef("push_offer__owner_id"))
+    )
+    notices = (
+        OpportunityNotice.objects.filter(
+            recipient=request.auth, push_offer__isnull=False,
+            delivered_at__isnull=False, dismissed_at__isnull=True,
+            responded_at__isnull=True,
+            push_offer__status=CommunityPushOffer.Status.ACTIVE,
+        )
+        .annotate(_blocked=Exists(blocked)).filter(_blocked=False)
+        .select_related("push_offer", "push_offer__owner")
+        .order_by("-created_at", "-pk")[offset : offset + limit]
+    )
+    return [_push_offer_payload(row.push_offer, row) for row in notices]
+
+
+@market_router.post(
+    "/push/{notice_id}/ignore", auth=session_auth,
+    response={200: OpportunityReadOut, 404: ErrorOut},
+)
+def ignore_community_push(request, notice_id: int):
+    query = OpportunityNotice.objects.filter(
+        pk=notice_id, recipient=request.auth, push_offer__isnull=False,
+        delivered_at__isnull=False, dismissed_at__isnull=True,
+    )
+    if not query.exists():
+        return 404, {"detail": "not_found"}
+    query.update(read_at=timezone.now(), dismissed_at=timezone.now())
+    return {"read": True}
+
+
+@market_router.post(
+    "/push/{notice_id}/respond", auth=session_auth,
+    response={201: CommunityPushActionOut, 400: ErrorOut, 404: ErrorOut, 409: ErrorOut, 429: ErrorOut},
+)
+@transaction.atomic
+def respond_to_community_push(
+    request, notice_id: int, payload: CommunityPushResponseIn, response: HttpResponse
+):
+    response["Cache-Control"] = "private, no-store"
+    body = payload.body.strip()
+    if not 1 <= len(body) <= 1000:
+        return 400, {"detail": "invalid_message"}
+    notice = (
+        OpportunityNotice.objects.select_for_update().select_related("push_offer", "push_offer__owner")
+        .filter(
+            pk=notice_id, recipient=request.auth, push_offer__isnull=False,
+            delivered_at__isnull=False, dismissed_at__isnull=True,
+            push_offer__status=CommunityPushOffer.Status.ACTIVE,
+        ).first()
+    )
+    if notice is None:
+        return 404, {"detail": "not_found"}
+    if notice.responded_at is not None:
+        return 409, {"detail": "push_already_answered"}
+    if _members_blocked_between(request.auth.pk, notice.push_offer.owner_id):
+        return 404, {"detail": "not_found"}
+    sent_last_hour = (
+        ListingMessage.objects.filter(
+            sender=request.auth,
+            created_at__gte=timezone.now() - timedelta(hours=1),
+        ).count()
+        + OpportunityMessage.objects.filter(
+            sender=request.auth,
+            created_at__gte=timezone.now() - timedelta(hours=1),
+        ).count()
+    )
+    if sent_last_hour >= settings.LIMEN_OPPORTUNITY_MESSAGES_PER_HOUR:
+        return 429, {"detail": "opportunity_message_rate_limited"}
+    message = ListingMessage.objects.create(
+        listing=None, listing_title=f"Push: {notice.push_offer.title}",
+        sender=request.auth, recipient=notice.push_offer.owner, body=body,
+    )
+    notice.read_at = timezone.now()
+    notice.responded_at = timezone.now()
+    notice.save(update_fields=["read_at", "responded_at"])
+    return 201, {"accepted": True, "message_id": message.pk}
 
 
 @market_router.get(
@@ -1839,24 +2033,9 @@ def _deliver_pending_notices(user, *, now):
                     need__status=MarketNeed.Status.OPEN,
                     need__expires_at__gt=now,
                 )
-                | (
-                    Q(
-                        listing__is_published=True,
-                        listing__owner_paused=False,
-                        listing__transaction_state=Listing.TransactionState.AVAILABLE,
-                    )
-                    & (
-                        Q(
-                            is_interest_offer=True,
-                            recipient__opportunity_preferences__receive_offers=True,
-                        )
-                        | (
-                            Q(is_community_offer=True)
-                            & Q(
-                                recipient__opportunity_preferences__receive_community_offers=True,
-                            )
-                        )
-                    )
+                | Q(
+                    push_offer__status=CommunityPushOffer.Status.ACTIVE,
+                    recipient__opportunity_preferences__receive_offers=True,
                 )
             )
             pending = _exclude_blocked_notice_pairs(pending, user)
@@ -3281,7 +3460,7 @@ def barter_action(request, exchange_id: int, action: str):
             for listing in reserved_listings:
                 listing.transaction_state = Listing.TransactionState.RESERVED
                 listing.save(update_fields=["transaction_state"])
-                matching.notify_listing(listing)
+                matching.notify_listing_needs(listing)
     elif action == "cancel":
         if exchange.status not in {
             BarterTransaction.Status.PENDING,
@@ -3308,7 +3487,7 @@ def barter_action(request, exchange_id: int, action: str):
                 if listing.fulfillment_mode == Listing.FulfillmentMode.ONE_TIME:
                     listing.transaction_state = Listing.TransactionState.AVAILABLE
                     listing.save(update_fields=["transaction_state"])
-                    matching.notify_listing(listing)
+                    matching.notify_listing_needs(listing)
             exchange.listings_reserved = False
         exchange.status = BarterTransaction.Status.CANCELLED
     elif action == "confirm":
@@ -3350,7 +3529,7 @@ def barter_action(request, exchange_id: int, action: str):
             for listing in one_time_listings:
                 listing.transaction_state = Listing.TransactionState.SOLD
                 listing.save(update_fields=["transaction_state"])
-                matching.notify_listing(listing)
+                matching.notify_listing_needs(listing)
             exchange.listings_reserved = False
     else:
         return 400, {"detail": "invalid_action"}
@@ -3690,7 +3869,7 @@ def report_listing_transaction(
     if listing.fulfillment_mode == Listing.FulfillmentMode.ONE_TIME:
         listing.transaction_state = Listing.TransactionState.RESERVED
         listing.save(update_fields=["transaction_state"])
-        matching.notify_listing(listing)
+        matching.notify_listing_needs(listing)
     ListingTransactionEvent.objects.create(
         transaction=record,
         actor=seller,
@@ -3752,7 +3931,7 @@ def act_on_listing_transaction(
             else Listing.TransactionState.AVAILABLE
         )
         listing.save(update_fields=["transaction_state"])
-        matching.notify_listing(listing)
+        matching.notify_listing_needs(listing)
     ListingTransactionEvent.objects.create(
         transaction=record,
         actor=request.auth,
@@ -3966,7 +4145,7 @@ def review_listing_report(request, report_id: int, payload: ListingReportReviewI
         Listing.objects.filter(pk=report.listing_id).update(is_published=True)
         listing = Listing.objects.filter(pk=report.listing_id).first()
         if listing is not None:
-            matching.notify_listing(listing)
+            matching.notify_listing_needs(listing)
         report.listing_hidden_by_report = False
         report.status = ListingReport.Status.RESTORED
     elif report.status != ListingReport.Status.OPEN:
@@ -3979,7 +4158,7 @@ def review_listing_report(request, report_id: int, payload: ListingReportReviewI
             report.listing_hidden_by_report = hidden > 0
             if hidden:
                 listing = Listing.objects.get(pk=report.listing_id)
-                matching.notify_listing(listing)
+                matching.notify_listing_needs(listing)
         report.status = ListingReport.Status.ACTIONED
     else:
         report.status = ListingReport.Status.DISMISSED

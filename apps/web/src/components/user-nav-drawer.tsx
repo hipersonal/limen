@@ -67,6 +67,11 @@ export function UserNavDrawer() {
               {t("market.mobileSessions.title")}
             </Link>
           )}
+          {user && (
+            <Link to="/account" onClick={() => setIsOpen(false)}>
+              {t("memberAccount.title")}
+            </Link>
+          )}
           <Link to="/messages" onClick={() => setIsOpen(false)}>
             {t("nav.messages")}
           </Link>

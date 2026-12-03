@@ -9,6 +9,7 @@ from django.utils import timezone
 from accounts.models import MapSearchOrigin, User
 
 from .models import (
+    CommunityPushOffer,
     Listing,
     ListingCategoryAssignment,
     ListingTag,
@@ -25,6 +26,117 @@ from .privacy import approximate_location
 # Pair lookups use two bound parameters per row, staying below SQLite's
 # traditional 999-parameter ceiling while reducing round trips on fan-out.
 NOTICE_BATCH_SIZE = 400
+
+
+def _fits_push_interest(interest: MarketInterest, offer: CommunityPushOffer) -> bool:
+    if (
+        interest.kind != offer.kind
+        or not _exchange_modes_overlap(interest.mode, offer.mode)
+        or interest.category != offer.category
+        or (interest.city and interest.city != offer.city)
+    ):
+        return False
+    if interest.tags and offer.tags and not set(interest.tags).intersection(offer.tags):
+        return False
+    has_interest_point = interest.lng is not None and interest.lat is not None
+    has_offer_point = offer.lng is not None and offer.lat is not None
+    if has_interest_point and not has_offer_point:
+        return False
+    if has_interest_point and has_offer_point:
+        first = approximate_location(interest.lng, interest.lat)
+        second = approximate_location(offer.lng, offer.lat)
+        if _distance_km(first, second) > interest.radius_km:
+            return False
+    return True
+
+
+@transaction.atomic
+def send_community_push(offer: CommunityPushOffer) -> int:
+    """Fan out an explicit offer only to opted-in members with a matching interest."""
+    candidates = MarketInterest.objects.filter(
+        owner__opportunity_preferences__receive_offers=True,
+        owner__is_active=True,
+        is_active=True,
+        kind=offer.kind,
+        mode__in=_compatible_exchange_modes(offer.mode),
+        category=offer.category,
+        city__in=["", offer.city],
+    ).exclude(owner_id=offer.owner_id)
+    if offer.tags:
+        matching_tags = MarketInterestTag.objects.filter(
+            interest_id=OuterRef("pk"), tag__in=offer.tags
+        )
+        candidates = candidates.filter(Q(tags=[]) | Exists(matching_tags))
+
+    recipient_ids = set()
+    for interest in candidates.select_related("owner").iterator(chunk_size=500):
+        if _fits_push_interest(interest, offer):
+            recipient_ids.add(interest.owner_id)
+    if not recipient_ids:
+        return 0
+
+    blocks = MemberBlock.objects.filter(
+        Q(blocker_id=offer.owner_id, blocked_id=OuterRef("owner_id"))
+        | Q(blocked_id=offer.owner_id, blocker_id=OuterRef("owner_id"))
+    )
+    eligible_ids = set(
+        MarketInterest.objects.filter(owner_id__in=recipient_ids, is_active=True)
+        .annotate(_blocked=Exists(blocks))
+        .filter(_blocked=False)
+        .values_list("owner_id", flat=True)
+    )
+    # Match again after acquiring recipient row locks so an opt-out or block
+    # committed concurrently cannot recreate an undelivered notice.
+    eligible_ids = _lock_interest_recipients(eligible_ids)
+    if not eligible_ids:
+        return 0
+    allowed = set(
+        OpportunityPreference.objects.select_for_update()
+        .filter(user_id__in=eligible_ids, receive_offers=True)
+        .values_list("user_id", flat=True)
+    )
+    matching_ids = {
+        interest.owner_id
+        for interest in candidates.filter(owner_id__in=allowed).iterator(chunk_size=500)
+        if _fits_push_interest(interest, offer)
+    }
+    if not matching_ids:
+        return 0
+    existing = set(
+        OpportunityNotice.objects.filter(
+            push_offer=offer, recipient_id__in=matching_ids
+        ).values_list("recipient_id", flat=True)
+    )
+    OpportunityNotice.objects.bulk_create(
+        [
+            OpportunityNotice(recipient_id=recipient_id, push_offer=offer)
+            for recipient_id in matching_ids - existing
+        ],
+        ignore_conflicts=True,
+    )
+    return len(matching_ids - existing)
+
+
+@transaction.atomic
+def prune_pending_community_pushes(owner_id: int) -> int:
+    """Remove undelivered pushes after an opt-out or an interest change."""
+    pending = OpportunityNotice.objects.filter(
+        recipient_id=owner_id, push_offer__isnull=False, delivered_at__isnull=True
+    )
+    if not OpportunityPreference.objects.filter(
+        user_id=owner_id, receive_offers=True
+    ).exists():
+        return pending.delete()[0]
+    interests = list(MarketInterest.objects.filter(owner_id=owner_id, is_active=True))
+    stale_ids = []
+    for notice in pending.select_related("push_offer").iterator(chunk_size=500):
+        if not any(
+            interest.kind == notice.push_offer.kind
+            and _fits_push_interest(interest, notice.push_offer)
+            for interest in interests
+        ):
+            stale_ids.append(notice.pk)
+    return OpportunityNotice.objects.filter(pk__in=stale_ids).delete()[0] if stale_ids else 0
 
 
 def _clear_notice_source(queryset, *, source_field: str, other_field: str) -> int:
@@ -252,16 +364,18 @@ def notify_need(need: MarketNeed) -> int:
     )
 
 
-def notify_listing(listing: Listing, *, reconcile_pending: bool = True) -> int:
-    """Circulate an offer to matching needs, interests and local members."""
+def notify_listing_needs(listing: Listing, *, reconcile_pending: bool = True) -> int:
+    """Match a published listing against members who explicitly asked for a need."""
+    # Clean up any queued notices created by the retired automatic-offer path.
+    # Already delivered notices remain private history.
+    OpportunityNotice.objects.filter(
+        listing_id=listing.pk, delivered_at__isnull=True
+    ).delete()
     if (
         not listing.is_published
         or listing.owner_paused
         or listing.transaction_state != Listing.TransactionState.AVAILABLE
     ):
-        # Drop stale queued offer notices when the listing is no longer active.
-        notify_listing_interests(listing, reconcile_pending=True)
-        notify_listing_community(listing, reconcile_pending=True)
         return 0
     categories = _listing_categories(listing)
     needs = MarketNeed.objects.filter(
@@ -284,6 +398,20 @@ def notify_listing(listing: Listing, *, reconcile_pending: bool = True) -> int:
         lng=listing.lng,
         lat=listing.lat,
     )
+    return created
+
+
+def notify_listing(listing: Listing, *, reconcile_pending: bool = True) -> int:
+    """Legacy matching helper retained for migration compatibility and tests.
+
+    Production listing workflows call ``notify_listing_needs``. Direct offer
+    circulation must use ``send_community_push`` after an explicit sender action.
+    """
+    if not listing.is_published or listing.owner_paused or listing.transaction_state != Listing.TransactionState.AVAILABLE:
+        notify_listing_interests(listing, reconcile_pending=True)
+        notify_listing_community(listing, reconcile_pending=True)
+        return 0
+    created = notify_listing_needs(listing, reconcile_pending=reconcile_pending)
     created += notify_listing_interests(listing, reconcile_pending=reconcile_pending)
     created += notify_listing_community(listing, reconcile_pending=reconcile_pending)
     return created

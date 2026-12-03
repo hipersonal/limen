@@ -4205,6 +4205,46 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Messages also show the latest offer as cancelled when its barter exchange is
   cancelled. This applies to existing exchanges and was deployed previously.
 
+### 181. Restore direct Push as an offerer-initiated action
+
+- Synchronized the local review branch with `merkado/codex/merkado-product-evolution`
+  through `00502d4f3ff9c5765e075b7b9da5d1c4ac8afb52` and read the updated
+  `docs/PRODUCT-VISION.md`. Its distinction is now reflected in the product
+  flow: publishing a listing remains marketplace behavior; a member must
+  explicitly send a Push to the community.
+- Reworked Push matching so the sender's category, type, exchange mode, tags,
+  city and approximate location are compared server-side against recipients'
+  active interests and `receive_offers` preference. Recipient identities and
+  match counts are not disclosed to the sender. A recipient can ignore an
+  offer or reply; replying creates a normal private Messages thread. Existing
+  listings and historical opportunity records are preserved. Reverse matching
+  of members' needs remains a separate, later product decision.
+- Replaced the old member-facing Opportunities route with one Offers inbox and
+  explicit send flow. Added interest and offer-reception controls to the member
+  Account page. The former needs, capacities and interests data remain in the
+  database; their separate navigation is no longer presented as a second
+  marketplace. No promoted Push monetization was introduced.
+- Added migrations `0033_explicit_community_push` through
+  `0036_record_push_response`. Staging SQLite was backed up and integrity
+  checked at
+  `/srv/limen/backups/merkado-before-explicit-push-20261203-204431.sqlite3`
+  before migration. The deployment backup of the prior API source and web
+  index is `/srv/limen/backups/explicit-push-20261203-204526/`.
+- Verification: the full API suite passed (434 passed, 18 skipped); Django
+  checks and migration consistency passed; web lint and production build
+  passed. Migrations 0033–0036 are applied on CT108 and `limen-api` is active.
+  Local CT HTTP checks returned 200 for `/api/server`, `/opportunities` and
+  `/account`; anonymous `/api/market/push/received` returned 401 as expected.
+  This shell cannot resolve or open the public staging domain, and its local
+  HTTP harness could not complete browser-style CSRF/session login, so an
+  authenticated live HTTP walkthrough and browser/responsive visual review
+  remain unverified. The authenticated matching, ignore/reply and privacy
+  behaviors are covered by the API test suite.
+- **Owner review:** inspect `https://merkado.datalab.ar/opportunities` for the
+  single inbox/send experience and `https://merkado.datalab.ar/account` for
+  reception preferences and interests. Next, adjust this first visible Push
+  flow from the owner's review before adding more opportunity functionality.
+
 ### 181. Keep map results stable while changing the search radius
 
 - The map starts at the selected search radius and keeps its canvas through

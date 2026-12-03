@@ -10,12 +10,12 @@ schema, a design token a deployment overrides. A deployment that tracks Limen
 reads those before merging a release tag (see
 [docs/INSTANCES.md](docs/INSTANCES.md)).
 
-The latest database migrations,
-`listings.0031_listing_fulfillment_mode_listing_transaction_state_and_more` and
-`listings.0032_bartertransaction_listings_reserved`, add configurable one-time
-versus ongoing listing fulfillment, private transaction/event history, and a
-marker for listing reservations made by an accepted barter. Existing listings
-migrate as ongoing and available; existing barter records are not backfilled.
+The latest database migrations, `listings.0033_explicit_community_push`
+through `listings.0036_record_push_response`, add standalone explicit community
+offers, recipient notices, dismissal and one-time response state. They preserve
+existing listings, interests and delivered notices; legacy automatic listing
+notices are no longer queued or delivered. Back up the SQLite database before
+applying these migrations.
 
 ## [Unreleased]
 
@@ -47,10 +47,15 @@ migrate as ongoing and available; existing barter records are not backfilled.
 - Added a private paginated barter-history endpoint with an optional contact
   filter; Messages and Exchanges now traverse it beyond the legacy 100-item
   cap, while the existing list endpoint remains unchanged for compatibility.
-- Members can opt in to new community offers near map centers they saved, with
-  a 1–50 km radius, an inbox label and no requirement to create saved interests.
-  These notices share the daily cap and respect member blocks; disabling this
-  source preserves any still-valid saved-interest notice.
+- Corrected direct Push so ordinary listings never notify members by
+  themselves. A member explicitly sends an offer; the backend delivers it only
+  to opted-in members with matching private interests, while honoring blocks,
+  opt-outs and the daily cap. Offers can reuse an active listing or carry their
+  own details, and recipients can ignore or respond once through Messages.
+- Simplified the member-facing Offers surface to one received-offer inbox and
+  one explicit send action. Moved reception settings and interest management
+  into Cuenta; removed the old need/capacity/interest submenus from this route
+  while preserving their backend records and routes for compatibility.
 - Added optional systemd service and daily timer templates for cleaning
   authentication throttle buckets after their retention period.
 - Added a report-only-by-default command for pruning undelivered opportunity

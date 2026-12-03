@@ -28,6 +28,7 @@ from .models import (
     BarterMessage,
     BarterOffer,
     BarterTransaction,
+    CommunityPushOffer,
     Favorite,
     Listing,
     ListingCategory,
@@ -2855,6 +2856,97 @@ class OpportunityMatchingTests(TestCase):
             user=self.supplier, receive_listing_matches=True
         )
 
+    def test_explicit_push_only_reaches_matching_members_and_opens_messages(self):
+        OpportunityPreference.objects.create(user=self.requester, receive_offers=True)
+        OpportunityPreference.objects.create(user=self.unrelated, receive_offers=True)
+        MarketInterest.objects.create(
+            owner=self.requester, kind=Listing.Kind.GOODS, mode=Listing.Mode.PESOS,
+            category="food", tags=["flour"], city="example",
+            lng=-57.54901, lat=-38.00111, radius_km=5,
+        )
+        MarketInterest.objects.create(
+            owner=self.unrelated, kind=Listing.Kind.GOODS, mode=Listing.Mode.PESOS,
+            category="clothing", city="example",
+        )
+        ListingCategory.objects.get_or_create(
+            slug="food",
+            defaults={"name_es": "Comida", "name_en": "Food", "icon": "🥖"},
+        )
+        sender = Client()
+        force_sign_in(sender, self.supplier)
+        response = sender.post(
+            "/api/market/push",
+            data=json.dumps({
+                "title": "Harina integral a buen precio",
+                "description": "Bolsa de 5 kg, también acepto trueque.",
+                "kind": "goods", "mode": "pesos", "price": "1800", "category": "food",
+                "tags": ["flour"], "city": "example",
+                "lng": -57.54901, "lat": -38.00111,
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        offer = CommunityPushOffer.objects.get(owner=self.supplier)
+        self.assertEqual(
+            list(OpportunityNotice.objects.filter(push_offer=offer).values_list("recipient_id", flat=True)),
+            [self.requester.pk],
+        )
+
+        recipient = Client()
+        force_sign_in(recipient, self.requester)
+        inbox = recipient.get("/api/market/push/received")
+        self.assertEqual(inbox.status_code, 200, inbox.content)
+        self.assertEqual(len(inbox.json()), 1)
+        notice = inbox.json()[0]
+        self.assertNotEqual((notice["lng"], notice["lat"]), (offer.lng, offer.lat))
+        response = recipient.post(
+            f"/api/market/push/{notice['id']}/respond",
+            data=json.dumps({"body": "Me interesa, ¿podemos conversar?"}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        message = ListingMessage.objects.get(pk=response.json()["message_id"])
+        self.assertEqual(message.sender_id, self.requester.pk)
+        self.assertEqual(message.recipient_id, self.supplier.pk)
+        self.assertEqual(message.listing_title, f"Push: {offer.title}")
+        duplicate = recipient.post(
+            f"/api/market/push/{notice['id']}/respond",
+            data=json.dumps({"body": "Vuelvo a responder"}),
+            content_type="application/json",
+        )
+        self.assertEqual(duplicate.status_code, 409, duplicate.content)
+        self.assertEqual(
+            ListingMessage.objects.filter(
+                sender=self.requester, recipient=self.supplier
+            ).count(),
+            1,
+        )
+
+        ignored_offer = CommunityPushOffer.objects.create(
+            owner=self.supplier, title="Otra oferta", description="Detalle",
+            kind=Listing.Kind.GOODS, mode=Listing.Mode.PESOS, price="900",
+            category="food", tags=["flour"], city="example",
+            lng=-57.54901, lat=-38.00111,
+        )
+        self.assertEqual(matching.send_community_push(ignored_offer), 1)
+        inbox = recipient.get("/api/market/push/received")
+        self.assertEqual(len(inbox.json()), 1)
+        ignored_id = inbox.json()[0]["id"]
+        ignored = recipient.post(f"/api/market/push/{ignored_id}/ignore")
+        self.assertEqual(ignored.status_code, 200, ignored.content)
+        self.assertEqual(recipient.get("/api/market/push/received").json(), [])
+
+    def test_ordinary_listing_publication_does_not_push_to_interest_members(self):
+        OpportunityPreference.objects.create(user=self.requester, receive_offers=True)
+        MarketInterest.objects.create(
+            owner=self.requester, kind=Listing.Kind.GOODS, mode=Listing.Mode.PESOS,
+            category="food", tags=["flour"], city="mar-del-plata",
+        )
+        matching.notify_listing_needs(self.listing)
+        self.assertFalse(
+            OpportunityNotice.objects.filter(recipient=self.requester, listing=self.listing).exists()
+        )
+
     def test_opportunity_and_offer_inboxes_page_beyond_one_hundred(self):
         now = timezone.now()
         needs = MarketNeed.objects.bulk_create(
@@ -3358,7 +3450,7 @@ class OpportunityMatchingTests(TestCase):
             ).exists()
         )
 
-    def test_members_opt_into_deduplicated_private_offer_notices(self):
+    def test_listing_publication_does_not_create_or_deliver_direct_pushes(self):
         self.listing.city = ""
         self.listing.save(update_fields=["city"])
         client = Client()
@@ -3417,41 +3509,11 @@ class OpportunityMatchingTests(TestCase):
             lng=self.need.lng,
             lat=self.need.lat,
         )
-        self.assertEqual(matching.notify_listing(new_listing), 1)
-        self.assertEqual(
-            OpportunityNotice.objects.filter(
-                recipient=self.requester, listing=new_listing
-            ).count(),
-            1,
-        )
-        self.assertEqual(matching.notify_listing_interests(new_listing), 0)
-        self.assertEqual(
-            OpportunityNotice.objects.filter(
-                recipient=self.requester,
-                listing=new_listing,
-                delivered_at__isnull=True,
-            ).count(),
-            1,
-        )
+        self.assertEqual(matching.notify_listing_needs(new_listing), 0)
+        self.assertFalse(OpportunityNotice.objects.filter(listing=new_listing).exists())
         inbox = client.get("/api/market/offers")
         self.assertEqual(inbox.status_code, 200)
-        self.assertEqual(
-            OpportunityNotice.objects.filter(
-                recipient=self.requester,
-                listing=new_listing,
-                delivered_at__isnull=False,
-            ).count(),
-            1,
-        )
-        self.assertEqual(len(inbox.json()), 1, inbox.content)
-        notice = inbox.json()[0]
-        self.assertEqual(notice["listing_id"], new_listing.pk)
-        self.assertNotEqual(notice["lng"], new_listing.lng)
-        self.assertEqual(notice["location_radius_m"], ZONE_RADIUS_METERS)
-        self.assertEqual(
-            client.put(f"/api/market/opportunities/{notice['id']}/read").status_code,
-            200,
-        )
+        self.assertEqual(inbox.json(), [])
         pending_offer = Listing.objects.create(
             owner=self.supplier,
             title="Another flour offer",
@@ -3464,7 +3526,7 @@ class OpportunityMatchingTests(TestCase):
             lng=self.need.lng,
             lat=self.need.lat,
         )
-        self.assertEqual(matching.notify_listing(pending_offer), 1)
+        self.assertEqual(matching.notify_listing_needs(pending_offer), 0)
         disabled = client.put(
             preference_url,
             data=json.dumps(
@@ -3473,70 +3535,22 @@ class OpportunityMatchingTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(disabled.status_code, 200, disabled.content)
-        self.assertFalse(
-            OpportunityNotice.objects.filter(
-                recipient=self.requester,
-                listing=pending_offer,
-                delivered_at__isnull=True,
-            ).exists()
-        )
+        self.assertFalse(OpportunityNotice.objects.filter(listing=pending_offer).exists())
 
-    def test_community_offers_use_saved_area_radius_and_deliver_without_interests(self):
-        OpportunityPreference.objects.create(
-            user=self.requester,
-            receive_community_offers=True,
-            community_offer_radius_km=5,
-        )
+    def test_saved_area_opt_in_alone_does_not_trigger_a_push(self):
         OpportunityPreference.objects.create(
             user=self.unrelated,
             receive_community_offers=True,
             community_offer_radius_km=2,
         )
-        MapSearchOrigin.objects.create(
-            user=self.requester,
-            city=self.listing.city,
-            lng=self.listing.lng,
-            lat=self.listing.lat,
-        )
-        private_center = (self.listing.lng + 0.04, self.listing.lat)
-        MapSearchOrigin.objects.create(
-            user=self.unrelated,
-            city=self.listing.city,
-            lng=private_center[0],
-            lat=private_center[1],
-        )
 
-        self.assertEqual(matching.notify_listing(self.listing), 2)
-        nearby_notice = OpportunityNotice.objects.get(
-            listing=self.listing, recipient=self.requester
-        )
-        self.assertTrue(nearby_notice.is_community_offer)
-        self.assertFalse(nearby_notice.is_interest_offer)
-        self.assertFalse(
-            OpportunityNotice.objects.filter(
-                listing=self.listing, recipient=self.unrelated
-            ).exists()
-        )
-
-        preference = OpportunityPreference.objects.get(user=self.unrelated)
-        preference.community_offer_radius_km = 5
-        preference.save(update_fields=["community_offer_radius_km"])
-        self.assertEqual(matching.notify_listing(self.listing), 1)
-        self.assertEqual(matching.notify_listing(self.listing), 0)
-
+        matching.notify_listing_needs(self.listing)
+        self.assertFalse(OpportunityNotice.objects.filter(listing=self.listing).exists())
         client = Client()
         force_sign_in(client, self.unrelated)
-        inbox = client.get("/api/market/offers")
+        inbox = client.get("/api/market/push/received")
         self.assertEqual(inbox.status_code, 200, inbox.content)
-        self.assertEqual(len(inbox.json()), 1)
-        notice = inbox.json()[0]
-        self.assertTrue(notice["is_community_offer"])
-        self.assertEqual(
-            (notice["lng"], notice["lat"]),
-            approximate_location(self.listing.lng, self.listing.lat),
-        )
-        self.assertNotEqual((notice["lng"], notice["lat"]), private_center)
-        self.assertNotIn("search_origin", notice)
+        self.assertEqual(inbox.json(), [])
 
     def test_community_opt_out_removes_only_community_only_pending_notices(self):
         OpportunityPreference.objects.create(
@@ -3712,7 +3726,7 @@ class OpportunityMatchingTests(TestCase):
         )
         delivered.refresh_from_db()
         self.assertIsNotNone(delivered.delivered_at)
-        self.assertTrue(
+        self.assertFalse(
             OpportunityNotice.objects.filter(
                 recipient=destination_member,
                 listing=self.listing,
@@ -3739,7 +3753,7 @@ class OpportunityMatchingTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(resumed.status_code, 200, resumed.content)
-        self.assertTrue(
+        self.assertFalse(
             OpportunityNotice.objects.filter(
                 recipient=destination_member,
                 listing=self.listing,
@@ -4576,34 +4590,30 @@ class OpportunityMatchingTests(TestCase):
             tags=["flour"],
             city=self.need.city,
         )
-        offer = Listing.objects.create(
+        offer = CommunityPushOffer.objects.create(
             owner=self.requester,
             title="Fresh flour offer",
-            category="food",
-            tags=["flour"],
+            description="Harina para cocinar.",
+            kind=Listing.Kind.GOODS,
             mode=Listing.Mode.PESOS,
             price="1900",
-            availability=Listing.Availability.NOW,
+            category="food",
+            tags=["flour"],
             city=self.need.city,
         )
-        self.assertEqual(matching.notify_listing_interests(offer), 1)
-        offer_notice = OpportunityNotice.objects.get(
-            recipient=self.supplier, listing=offer
-        )
-        OpportunityNotice.objects.filter(pk=offer_notice.pk).update(
-            created_at=timezone.now() - timedelta(minutes=1)
-        )
+        self.assertEqual(matching.send_community_push(offer), 1)
+        offer_notice = OpportunityNotice.objects.get(recipient=self.supplier, push_offer=offer)
 
         client = Client()
         force_sign_in(client, self.supplier)
         needs_page = client.get("/api/market/opportunities")
-        offers_page = client.get("/api/market/offers")
+        offers_page = client.get("/api/market/push/received")
 
         offer_notice.refresh_from_db()
         self.assertEqual(needs_page.status_code, 200, needs_page.content)
         self.assertEqual(offers_page.status_code, 200, offers_page.content)
-        self.assertIsNotNone(offer_notice.delivered_at)
-        self.assertEqual([row["listing_id"] for row in offers_page.json()], [offer.pk])
+        self.assertIsNone(offer_notice.delivered_at)
+        self.assertEqual(offers_page.json(), [])
         self.assertEqual(
             OpportunityNotice.objects.filter(
                 recipient=self.supplier, delivered_at__isnull=False
@@ -4616,6 +4626,14 @@ class OpportunityMatchingTests(TestCase):
             ).count(),
             1,
         )
+        OpportunityNotice.objects.filter(need=self.need, recipient=self.supplier).update(
+            delivered_at=timezone.now() - timedelta(days=2)
+        )
+        offers_page = client.get("/api/market/push/received")
+        self.assertEqual(offers_page.status_code, 200, offers_page.content)
+        offer_notice.refresh_from_db()
+        self.assertIsNotNone(offer_notice.delivered_at)
+        self.assertEqual([row["title"] for row in offers_page.json()], [offer.title])
 
     @override_settings(LIMEN_OPPORTUNITY_NEEDS_PER_DAY=1)
     def test_need_creation_is_rate_limited_by_instance_policy(self):

@@ -1288,6 +1288,51 @@ export interface MarketInterest {
   created_at: string
 }
 
+export interface CommunityPushOffer {
+  id: number
+  title: string
+  description: string
+  kind: ListingKind
+  mode: ExchangeMode
+  price: string | null
+  category: string
+  tags: string[]
+  city: string
+  lng: number | null
+  lat: number | null
+  location_radius_m: number | null
+  owner_id: number
+  owner: string
+  listing_id: number | null
+  created_at: string
+  read_at: string | null
+}
+
+export type CommunityPushInput = Pick<
+  CommunityPushOffer,
+  "title" | "description" | "kind" | "mode" | "price" | "category" | "tags" | "city" | "lng" | "lat"
+> & { listing_id?: number | null }
+
+export function sendCommunityPush(body: CommunityPushInput) {
+  return api<{ accepted: boolean }>("/market/push", { method: "POST", body })
+}
+
+export function getReceivedCommunityPushes(offset = 0, limit = 50) {
+  return api<CommunityPushOffer[]>(
+    `/market/push/received?offset=${offset}&limit=${limit}`
+  )
+}
+
+export function ignoreCommunityPush(id: number) {
+  return api<{ read: boolean }>(`/market/push/${id}/ignore`, { method: "POST" })
+}
+
+export function respondToCommunityPush(id: number, body: string) {
+  return api<{ accepted: boolean; message_id: number }>(
+    `/market/push/${id}/respond`, { method: "POST", body: { body } }
+  )
+}
+
 export type MarketInterestInput = Pick<
   MarketInterest,
   | "kind"

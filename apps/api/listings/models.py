@@ -1007,11 +1007,16 @@ class OpportunityNotice(models.Model):
     listing = models.ForeignKey(
         Listing, on_delete=models.CASCADE, null=True, blank=True
     )
+    push_offer = models.ForeignKey(
+        "CommunityPushOffer", on_delete=models.CASCADE, null=True, blank=True
+    )
     is_interest_offer = models.BooleanField(default=False)
     is_community_offer = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
     read_at = models.DateTimeField(null=True, blank=True)
+    dismissed_at = models.DateTimeField(null=True, blank=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-created_at", "-pk"]
@@ -1026,10 +1031,16 @@ class OpportunityNotice(models.Model):
                 condition=models.Q(listing__isnull=False),
                 name="unique_listing_notice_recipient",
             ),
+            models.UniqueConstraint(
+                fields=["recipient", "push_offer"],
+                condition=models.Q(push_offer__isnull=False),
+                name="unique_push_offer_notice_recipient",
+            ),
             models.CheckConstraint(
                 condition=(
-                    models.Q(need__isnull=False, listing__isnull=True)
-                    | models.Q(need__isnull=True, listing__isnull=False)
+                    models.Q(need__isnull=False, listing__isnull=True, push_offer__isnull=True)
+                    | models.Q(need__isnull=True, listing__isnull=False, push_offer__isnull=True)
+                    | models.Q(need__isnull=True, listing__isnull=True, push_offer__isnull=False)
                 ),
                 name="opportunity_notice_one_source",
             ),
@@ -1044,7 +1055,7 @@ class OpportunityNotice(models.Model):
 
 
 class OpportunityPreference(models.Model):
-    """Separate member opt-ins and reach for opportunity and offer notices."""
+    """Member opt-ins for matching and private offer notifications."""
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -1059,6 +1070,46 @@ class OpportunityPreference(models.Model):
 
     def __str__(self):
         return f"Opportunity preferences for user {self.user_id}"
+
+
+class CommunityPushOffer(models.Model):
+    """An intentional offer sent to members whose private interests match."""
+
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Active"
+        CLOSED = "closed", "Closed"
+
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="community_push_offers",
+    )
+    listing = models.ForeignKey(
+        Listing,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="community_push_offers",
+    )
+    title = models.CharField(max_length=80)
+    description = models.CharField(max_length=500, blank=True)
+    kind = models.CharField(max_length=8, choices=Listing.Kind.choices, default=Listing.Kind.GOODS)
+    mode = models.CharField(max_length=8, choices=Listing.Mode.choices, default=Listing.Mode.BOTH)
+    price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    category = models.SlugField(max_length=40)
+    tags = models.JSONField(default=list, blank=True)
+    city = models.CharField(max_length=40, blank=True)
+    lng = models.FloatField(null=True, blank=True)
+    lat = models.FloatField(null=True, blank=True)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.ACTIVE)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        indexes = [models.Index(fields=["owner", "created_at"])]
+
+    def __str__(self):
+        return self.title
 
 
 class OpportunityMessage(models.Model):

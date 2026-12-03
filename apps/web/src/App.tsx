@@ -17,7 +17,8 @@ import { AdminRegisterPage } from "@/pages/admin/register"
 import { ListingDetailPage } from "@/pages/listing-detail"
 import { HomePage } from "@/pages/home"
 import { MarketInboxPage } from "@/pages/market-inbox"
-import { OpportunitiesPage } from "@/pages/opportunities"
+import { CommunityPushPage } from "@/pages/community-push"
+import { MemberAccountPage } from "@/pages/member-account"
 import { VendorProfilePage } from "@/pages/vendor-profile"
 
 const AdminAccountsPage = lazy(() =>
@@ -103,6 +104,7 @@ export function App() {
           <Route path="/my-reports" element={<MyReportsPage />} />
           <Route path="/my-invites" element={<MyInvitesPage />} />
           <Route path="/my-devices" element={<MyDevicesPage />} />
+          <Route path="/account" element={<MemberAccountPage />} />
           <Route
             path="/exchanges"
             element={<Navigate to="/messages" replace />}
@@ -116,7 +118,7 @@ export function App() {
             path="/messages"
             element={<MarketInboxPage kind="messages" />}
           />
-          <Route path="/opportunities" element={<OpportunitiesPage />} />
+          <Route path="/opportunities" element={<CommunityPushPage />} />
           <Route path="/vendors/:slug" element={<VendorProfilePage />} />
           <Route
             path="/kitchen-sink"
