@@ -4925,9 +4925,9 @@ class ListingTransactionTests(TestCase):
         self.assertEqual(buyer_items[0]["role"], "requester")
 
         other_client = self.clients[self.other.pk][0]
-        other_items = other_client.get(
-            "/api/market/my-transactions/page"
-        ).json()["items"]
+        other_items = other_client.get("/api/market/my-transactions/page").json()[
+            "items"
+        ]
         self.assertEqual(
             [(item["kind"], item["id"]) for item in other_items],
             [("sale", sale.pk)],
