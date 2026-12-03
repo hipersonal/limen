@@ -3241,6 +3241,13 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   Python 3.12/3.14 and PostgreSQL 16, plus all three PostgreSQL benchmarks and
   web/design checks. Overall CI remains red only on the missing
   `LIMEN_DENYLIST` variable and the pre-existing paused Flutter analysis.
+- Extended the daily-delivery-cap test to include a community-only offer. With
+  a cap of one notice per day, reading both opportunity inbox endpoints leaves
+  that offer pending after the need notice consumes the shared slot. The
+  focused SQLite test passed; CI run `47052622822` passed API tests on Python
+  3.12/3.14 and PostgreSQL 16, the PostgreSQL scale benchmarks and web/design
+  checks. The overall run remains red on the same Neutrality and paused
+  Flutter findings. This is test-only coverage; staging was not changed.
 - Deployed to CT108 after backing up the database, prior API files and webroot
   at `/srv/limen/backups/20261203T0622Z-community-offers/`. Migration
   `listings.0030_opportunitynotice_is_community_offer_and_more` is applied and
