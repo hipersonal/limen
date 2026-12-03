@@ -93,17 +93,13 @@ class UnsafeConfigurationTests(SimpleTestCase):
 
 class HstsMiddlewareTests(SimpleTestCase):
     def test_hsts_is_returned_for_https_terminated_at_the_trusted_proxy(self):
-        request = RequestFactory().get(
-            "/api/server", HTTP_X_FORWARDED_PROTO="https"
-        )
+        request = RequestFactory().get("/api/server", HTTP_X_FORWARDED_PROTO="https")
 
         with override_settings(SECURE_HSTS_SECONDS=31536000):
             middleware = SecurityMiddleware(lambda _request: HttpResponse("ok"))
             response = middleware(request)
 
-        self.assertEqual(
-            response["Strict-Transport-Security"], "max-age=31536000"
-        )
+        self.assertEqual(response["Strict-Transport-Security"], "max-age=31536000")
 
     def test_hsts_is_not_returned_for_plain_http(self):
         request = RequestFactory().get("/api/server")
@@ -115,9 +111,7 @@ class HstsMiddlewareTests(SimpleTestCase):
         self.assertNotIn("Strict-Transport-Security", response)
 
     def test_hsts_can_be_disabled_by_instance_policy(self):
-        request = RequestFactory().get(
-            "/api/server", HTTP_X_FORWARDED_PROTO="https"
-        )
+        request = RequestFactory().get("/api/server", HTTP_X_FORWARDED_PROTO="https")
 
         with override_settings(SECURE_HSTS_SECONDS=0):
             middleware = SecurityMiddleware(lambda _request: HttpResponse("ok"))

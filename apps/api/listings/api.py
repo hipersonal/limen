@@ -178,7 +178,9 @@ def _payload(listing: Listing, *, owner_location: bool = False) -> dict:
         "images": [
             {
                 "id": image.pk,
-                "url": _image_url(image, listing.is_published and not listing.owner_paused),
+                "url": _image_url(
+                    image, listing.is_published and not listing.owner_paused
+                ),
                 "width": image.width,
                 "height": image.height,
             }
@@ -1580,18 +1582,20 @@ def my_opportunities(
     response["Cache-Control"] = "private, no-store"
     now = timezone.now()
     _deliver_pending_notices(request.auth, source="need", now=now)
-    notices = _exclude_blocked_notice_pairs(
-        OpportunityNotice.objects.filter(
-            recipient=request.auth,
-            need__isnull=False,
-            delivered_at__isnull=False,
-            need__status=MarketNeed.Status.OPEN,
-            need__expires_at__gt=now,
-        ),
-        request.auth,
-    ).select_related("need", "need__owner").order_by(
-        "-created_at", "-pk"
-    )[offset : offset + limit]
+    notices = (
+        _exclude_blocked_notice_pairs(
+            OpportunityNotice.objects.filter(
+                recipient=request.auth,
+                need__isnull=False,
+                delivered_at__isnull=False,
+                need__status=MarketNeed.Status.OPEN,
+                need__expires_at__gt=now,
+            ),
+            request.auth,
+        )
+        .select_related("need", "need__owner")
+        .order_by("-created_at", "-pk")[offset : offset + limit]
+    )
     output = []
     for notice in notices:
         need = _need_payload(notice.need, owner_location=False)
@@ -1664,19 +1668,24 @@ def my_offer_notices(
     response["Cache-Control"] = "private, no-store"
     now = timezone.now()
     _deliver_pending_notices(request.auth, source="listing", now=now)
-    notices = _exclude_blocked_notice_pairs(
-        OpportunityNotice.objects.filter(
-            recipient=request.auth,
-            listing__isnull=False,
-            delivered_at__isnull=False,
-            listing__is_published=True,
-            listing__owner_paused=False,
-        ),
-        request.auth,
-    ).select_related("listing", "listing__owner").prefetch_related(
-        Prefetch("listing__images", queryset=ListingImage.objects.defer("data")),
-        "listing__categories",
-    ).order_by("-created_at", "-pk")[offset : offset + limit]
+    notices = (
+        _exclude_blocked_notice_pairs(
+            OpportunityNotice.objects.filter(
+                recipient=request.auth,
+                listing__isnull=False,
+                delivered_at__isnull=False,
+                listing__is_published=True,
+                listing__owner_paused=False,
+            ),
+            request.auth,
+        )
+        .select_related("listing", "listing__owner")
+        .prefetch_related(
+            Prefetch("listing__images", queryset=ListingImage.objects.defer("data")),
+            "listing__categories",
+        )
+        .order_by("-created_at", "-pk")[offset : offset + limit]
+    )
     output = []
     for notice in notices:
         listing = notice.listing
@@ -1756,9 +1765,11 @@ def _can_view_need(need: MarketNeed, user: User) -> bool:
     # Keep an existing discussion available even if its need later closes or
     # its historical notice predates delivery tracking. Pending matches alone
     # must not reveal a need before the daily delivery cap allows it.
-    return OpportunityMessage.objects.filter(need=need).filter(
-        Q(sender=user) | Q(recipient=user)
-    ).exists()
+    return (
+        OpportunityMessage.objects.filter(need=need)
+        .filter(Q(sender=user) | Q(recipient=user))
+        .exists()
+    )
 
 
 @market_router.get(
@@ -1783,12 +1794,16 @@ def opportunity_messages(request, response: HttpResponse, need_id: int):
     response={200: OpportunityReadOut, 404: ErrorOut},
 )
 def mark_opportunity_message_read(request, need_id: int, message_id: int):
-    message = OpportunityMessage.objects.filter(
-        pk=message_id,
-        need_id=need_id,
-        recipient=request.auth,
-        is_hidden=False,
-    ).select_related("need").first()
+    message = (
+        OpportunityMessage.objects.filter(
+            pk=message_id,
+            need_id=need_id,
+            recipient=request.auth,
+            is_hidden=False,
+        )
+        .select_related("need")
+        .first()
+    )
     if message is None or not _can_view_need(message.need, request.auth):
         return 404, {"detail": "not_found"}
     OpportunityMessage.objects.filter(pk=message.pk, read_at__isnull=True).update(
@@ -1986,13 +2001,10 @@ def _message_conversation_rows(user, candidate_limit: int):
         )
     )
     conversations = list(
-        messages_with_participant
-        .values("participant_id")
+        messages_with_participant.values("participant_id")
         .annotate(
             last_created_at=Max("created_at"),
-            unread_count=Count(
-                "pk", filter=Q(recipient=user, read_at__isnull=True)
-            ),
+            unread_count=Count("pk", filter=Q(recipient=user, read_at__isnull=True)),
         )
         .order_by("-last_created_at", "-participant_id")[:candidate_limit]
     )
@@ -2040,9 +2052,7 @@ def _message_conversation_rows(user, candidate_limit: int):
         }
 
     barter_activity = list(
-        BarterTransaction.objects.filter(
-            Q(requester=user) | Q(listing_owner=user)
-        )
+        BarterTransaction.objects.filter(Q(requester=user) | Q(listing_owner=user))
         .annotate(
             participant_id=Case(
                 When(requester=user, then=F("listing_owner_id")),
@@ -2123,8 +2133,7 @@ def _message_conversation_rows(user, candidate_limit: int):
             }
             result_by_participant[participant_id] = row
         row["unread_count"] += (
-            activity["unread_barter_count"]
-            + activity["unread_barter_event_count"]
+            activity["unread_barter_count"] + activity["unread_barter_event_count"]
         )
         if exchange.updated_at > row["last_activity_at"]:
             row.update(
@@ -2261,9 +2270,10 @@ def message_conversation(
 ):
     """Read one person's chronological message history, newest page first."""
     response["Cache-Control"] = "private, no-store"
-    if participant_id == request.auth.pk or not User.objects.filter(
-        pk=participant_id
-    ).exists():
+    if (
+        participant_id == request.auth.pk
+        or not User.objects.filter(pk=participant_id).exists()
+    ):
         return {"items": [], "has_more": False, "next_before_id": None}
     query = _messages_for(request.auth).filter(
         Q(sender_id=request.auth.pk, recipient_id=participant_id)
@@ -2307,9 +2317,11 @@ def opportunity_message_conversation(
     )
     if before_id is not None:
         query = query.filter(pk__lt=before_id)
-    rows = list(query.select_related("need", "sender", "recipient").order_by(
-        "-created_at", "-pk"
-    )[: limit + 1])
+    rows = list(
+        query.select_related("need", "sender", "recipient").order_by(
+            "-created_at", "-pk"
+        )[: limit + 1]
+    )
     has_more = len(rows) > limit
     rows = rows[:limit]
     rows.reverse()
@@ -2344,17 +2356,20 @@ def send_general_message(
     if _members_blocked_between(sender.pk, recipient.pk):
         return 404, {"detail": "not_found"}
 
-    has_message_history = _messages_for(sender).filter(
-        Q(sender=sender, recipient=recipient)
-        | Q(sender=recipient, recipient=sender)
-    ).exists()
+    has_message_history = (
+        _messages_for(sender)
+        .filter(
+            Q(sender=sender, recipient=recipient)
+            | Q(sender=recipient, recipient=sender)
+        )
+        .exists()
+    )
     has_barter_history = BarterTransaction.objects.filter(
         Q(requester=sender, listing_owner=recipient)
         | Q(requester=recipient, listing_owner=sender)
     ).exists()
     has_opportunity_history = OpportunityMessage.objects.filter(
-        Q(sender=sender, recipient=recipient)
-        | Q(sender=recipient, recipient=sender),
+        Q(sender=sender, recipient=recipient) | Q(sender=recipient, recipient=sender),
         is_hidden=False,
     ).exists()
     if (
@@ -2610,9 +2625,7 @@ def _barter_for_user(exchange_id, user, *, lock=False):
 
 
 @market_router.get("/barters", auth=session_auth, response=list[BarterTransactionOut])
-def barters(
-    request, response: HttpResponse, participant_id: int | None = None
-):
+def barters(request, response: HttpResponse, participant_id: int | None = None):
     response["Cache-Control"] = "private, no-store"
     participant_filter = Q(requester=request.auth) | Q(listing_owner=request.auth)
     if participant_id is not None:
@@ -2638,21 +2651,31 @@ def barters(
     response={200: MessageReadOut, 404: ErrorOut},
 )
 def mark_barter_message_read(request, message_id: int):
-    updated = BarterMessage.objects.filter(
-        pk=message_id,
-        is_hidden=False,
-        read_at__isnull=True,
-    ).filter(
-        Q(transaction__requester=request.auth)
-        | Q(transaction__listing_owner=request.auth)
-    ).exclude(sender=request.auth).update(read_at=timezone.now())
-    exists = BarterMessage.objects.filter(
-        pk=message_id,
-        is_hidden=False,
-    ).filter(
-        Q(transaction__requester=request.auth)
-        | Q(transaction__listing_owner=request.auth)
-    ).exclude(sender=request.auth).exists()
+    updated = (
+        BarterMessage.objects.filter(
+            pk=message_id,
+            is_hidden=False,
+            read_at__isnull=True,
+        )
+        .filter(
+            Q(transaction__requester=request.auth)
+            | Q(transaction__listing_owner=request.auth)
+        )
+        .exclude(sender=request.auth)
+        .update(read_at=timezone.now())
+    )
+    exists = (
+        BarterMessage.objects.filter(
+            pk=message_id,
+            is_hidden=False,
+        )
+        .filter(
+            Q(transaction__requester=request.auth)
+            | Q(transaction__listing_owner=request.auth)
+        )
+        .exclude(sender=request.auth)
+        .exists()
+    )
     if not exists:
         return 404, {"detail": "not_found"}
     return {"read": bool(updated) or exists}
@@ -2664,19 +2687,29 @@ def mark_barter_message_read(request, message_id: int):
     response={200: MessageReadOut, 404: ErrorOut},
 )
 def mark_barter_event_read(request, event_id: int):
-    updated = BarterEvent.objects.filter(
-        pk=event_id,
-        read_at__isnull=True,
-    ).filter(
-        Q(transaction__requester=request.auth)
-        | Q(transaction__listing_owner=request.auth)
-    ).exclude(actor=request.auth).update(read_at=timezone.now())
-    exists = BarterEvent.objects.filter(
-        pk=event_id,
-    ).filter(
-        Q(transaction__requester=request.auth)
-        | Q(transaction__listing_owner=request.auth)
-    ).exclude(actor=request.auth).exists()
+    updated = (
+        BarterEvent.objects.filter(
+            pk=event_id,
+            read_at__isnull=True,
+        )
+        .filter(
+            Q(transaction__requester=request.auth)
+            | Q(transaction__listing_owner=request.auth)
+        )
+        .exclude(actor=request.auth)
+        .update(read_at=timezone.now())
+    )
+    exists = (
+        BarterEvent.objects.filter(
+            pk=event_id,
+        )
+        .filter(
+            Q(transaction__requester=request.auth)
+            | Q(transaction__listing_owner=request.auth)
+        )
+        .exclude(actor=request.auth)
+        .exists()
+    )
     if not exists:
         return 404, {"detail": "not_found"}
     return {"read": bool(updated) or exists}

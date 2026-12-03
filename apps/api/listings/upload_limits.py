@@ -58,9 +58,7 @@ class ListingUploadLimitMiddleware:
             ):
                 request._limen_listing_upload_too_large = True
                 return _too_large_response()
-            request.upload_handlers.insert(
-                0, ListingUploadSizeLimitHandler(request)
-            )
+            request.upload_handlers.insert(0, ListingUploadSizeLimitHandler(request))
 
         response = self.get_response(request)
         if getattr(request, "_limen_listing_upload_too_large", False):

@@ -2636,7 +2636,35 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   by owner instruction, so no Flutter files were changed. The neutrality check
   also failed because the repository has no `LIMEN_DENYLIST` configuration;
   no repository policy variable was invented or changed.
-- The PostgreSQL and Ruff corrections are not yet committed or pushed. The
-  next CI run must verify them, including the PostgreSQL suite. The staging app
-  was not changed in this technical increment; a live API bug fix, if deployed,
-  must first be backed up and smoke-checked under the staging workflow.
+- The first PostgreSQL rerun verified that the nullable barter-lock error was
+  gone, but found that historical schema tests and PostgreSQL quota tests
+  depended on category seed rows surviving a `TransactionTestCase` flush. The
+  migration test now creates/gets its historical category explicitly, and the
+  quota tests create their required active categories in `setUp`.
+- That run also surfaced five Ruff format mismatches in touched Python files.
+  Applied Ruff 0.17.6 formatting to those five files; formatting and lint now
+  pass locally. A focused SQLite migration test passes, as does the complete
+  SQLite API suite (390 tests, 13 skipped), Django system checks, and migration
+  drift check. PostgreSQL concurrency cases remain unverified until the next
+  CI run.
+- The technical fixes have not been deployed to staging. The inbox review
+  requested above remains the current owner review point; no new interface
+  change was made.
+
+### 116. Stabilize PostgreSQL test fixtures and formatting
+
+- Historical listing-category migration coverage no longer assumes the seed
+  data migration has left a `food` row in place. Its fixture works whether
+  that row survived a migration rollback or a previous `TransactionTestCase`
+  flush.
+- PostgreSQL quota-concurrency tests explicitly create the active `food` and
+  `services` taxonomy entries they submit. This prevents unrelated test order
+  or prior flushes from returning HTTP 400 before the quota lock is exercised.
+- Applied Ruff 0.17.6 formatting to the five files reported by CI. Ruff lint
+  and format checks pass locally; full SQLite API tests pass (390, 13 skipped),
+  as do Django system and migration checks. No PostgreSQL run has yet validated
+  these latest fixture changes. No staging or production data was touched.
+- Next: commit this repair and push only to the `merkado` review branch to
+  trigger PostgreSQL CI. Inspect failures and continue fixing verified defects;
+  keep Flutter feature work paused and do not start another user-facing change
+  before the owner reviews `/messages`.

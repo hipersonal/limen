@@ -398,9 +398,7 @@ def prune_pending_offer_notices(owner_id: int) -> int:
 
     stale_ids = []
     deleted = 0
-    notices = pending.select_related("listing").prefetch_related(
-        "listing__categories"
-    )
+    notices = pending.select_related("listing").prefetch_related("listing__categories")
     for notice in notices.order_by("pk").iterator(chunk_size=500):
         listing = notice.listing
         still_matches = (
@@ -438,9 +436,9 @@ def notify_listing_interests(listing: Listing) -> int:
         return 0
     recipient_ids = {
         interest.owner_id
-        for interest in _interest_candidates(listing).filter(
-            owner_id__in=locked_ids
-        ).iterator(chunk_size=500)
+        for interest in _interest_candidates(listing)
+        .filter(owner_id__in=locked_ids)
+        .iterator(chunk_size=500)
         if _fits_interest(interest, listing)
     }
     if not recipient_ids:

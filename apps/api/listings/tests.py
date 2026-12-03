@@ -237,10 +237,19 @@ class ListingCategoriesMigrationTests(TransactionTestCase):
             )
             old_listing = old_apps.get_model("listings", "Listing")
             old_category = old_apps.get_model("listings", "ListingCategory")
+            category, _ = old_category.objects.get_or_create(
+                slug="food",
+                defaults={
+                    "name_es": "Comida",
+                    "name_en": "Food",
+                    "icon": "🍕",
+                    "position": 0,
+                },
+            )
             owner = User.objects.create_user(
                 "category-migration", "category-migration@example.test"
             )
-            category_id = old_category.objects.get(slug="food").pk
+            category_id = category.pk
             listing = old_listing.objects.create(
                 owner_id=owner.pk,
                 title="Migration listing",
@@ -412,9 +421,7 @@ class CreateListingTests(TestCase):
             response = self.post(photos=[photo()])
 
         self.assertEqual(response.status_code, 413, response.content)
-        self.assertEqual(
-            response.json(), {"detail": "listing_upload_too_large"}
-        )
+        self.assertEqual(response.json(), {"detail": "listing_upload_too_large"})
         self.assertEqual(Listing.objects.count(), 0)
         self.assertEqual(ListingImage.objects.count(), 0)
 
@@ -439,9 +446,7 @@ class CreateListingTests(TestCase):
             )
 
         self.assertEqual(response.status_code, 413, response.content)
-        self.assertEqual(
-            response.json(), {"detail": "listing_upload_too_large"}
-        )
+        self.assertEqual(response.json(), {"detail": "listing_upload_too_large"})
         listing.refresh_from_db()
         self.assertEqual(listing.title, "Original title")
         self.assertEqual(ListingImage.objects.filter(listing=listing).count(), 0)
@@ -610,26 +615,46 @@ class ReadListingTests(TestCase):
 
     def test_owner_can_pause_and_reactivate_without_changing_moderation_state(self):
         url = f"/api/listings/{self.listing.pk}/availability"
-        self.assertEqual(self.client.patch(url, data='{"paused":true}', content_type="application/json").status_code, 401)
+        self.assertEqual(
+            self.client.patch(
+                url, data='{"paused":true}', content_type="application/json"
+            ).status_code,
+            401,
+        )
         other = User.objects.create_user("other", "other@example.test")
         force_sign_in(self.client, other)
-        self.assertEqual(self.client.patch(url, data='{"paused":true}', content_type="application/json").status_code, 404)
+        self.assertEqual(
+            self.client.patch(
+                url, data='{"paused":true}', content_type="application/json"
+            ).status_code,
+            404,
+        )
 
         force_sign_in(self.client, self.ana)
-        paused = self.client.patch(url, data='{"paused":true}', content_type="application/json")
+        paused = self.client.patch(
+            url, data='{"paused":true}', content_type="application/json"
+        )
         self.assertEqual(paused.status_code, 200, paused.content)
         self.assertTrue(paused.json()["owner_paused"])
         self.assertTrue(paused.json()["is_published"])
-        self.assertEqual(self.client.get("/api/market/my-listings").json()[0]["id"], self.listing.pk)
-        self.assertEqual(self.client.get(f"/api/listings/{self.listing.pk}").status_code, 404)
+        self.assertEqual(
+            self.client.get("/api/market/my-listings").json()[0]["id"], self.listing.pk
+        )
+        self.assertEqual(
+            self.client.get(f"/api/listings/{self.listing.pk}").status_code, 404
+        )
         self.assertEqual(self.client.get("/api/market/listings").json()["total"], 0)
 
         Listing.objects.filter(pk=self.listing.pk).update(is_published=False)
-        resumed = self.client.patch(url, data='{"paused":false}', content_type="application/json")
+        resumed = self.client.patch(
+            url, data='{"paused":false}', content_type="application/json"
+        )
         self.assertEqual(resumed.status_code, 200)
         self.assertFalse(resumed.json()["owner_paused"])
         self.assertFalse(resumed.json()["is_published"])
-        self.assertEqual(self.client.get(f"/api/listings/{self.listing.pk}").status_code, 404)
+        self.assertEqual(
+            self.client.get(f"/api/listings/{self.listing.pk}").status_code, 404
+        )
 
     def test_old_editor_preserves_saved_categories_and_new_editor_can_replace_them(
         self,
@@ -1498,9 +1523,7 @@ class OpportunityMatchingScaleTests(TestCase):
             for offset in (0, 700, 1400):
                 with CaptureQueriesContext(connection) as queries:
                     started = perf_counter()
-                    response = client.get(
-                        f"{path}?offset={offset}&limit=100"
-                    )
+                    response = client.get(f"{path}?offset={offset}&limit=100")
                     elapsed_ms.append((perf_counter() - started) * 1_000)
                 self.assertEqual(response.status_code, 200, response.content)
                 page = response.json()
@@ -1511,9 +1534,7 @@ class OpportunityMatchingScaleTests(TestCase):
             self.assertLessEqual(max(query_counts), 20, query_counts)
             return query_counts, elapsed_ms
 
-        need_queries, need_elapsed_ms = measure_pages(
-            "/api/market/opportunities"
-        )
+        need_queries, need_elapsed_ms = measure_pages("/api/market/opportunities")
         offer_queries, offer_elapsed_ms = measure_pages("/api/market/offers")
 
         self.assertEqual(
@@ -1732,9 +1753,7 @@ class MarketTests(TestCase):
         )
         Favorite.objects.create(user=self.other, listing=other_favorite)
 
-        self.assertEqual(
-            Client().get("/api/market/favorites/page").status_code, 401
-        )
+        self.assertEqual(Client().get("/api/market/favorites/page").status_code, 401)
         force_sign_in(self.client, self.buyer)
         first = self.client.get("/api/market/favorites/page?limit=100&sort=oldest")
         self.assertEqual(first.status_code, 200, first.content)
@@ -1749,7 +1768,9 @@ class MarketTests(TestCase):
         self.assertEqual(second.status_code, 200, second.content)
         self.assertEqual(len(second.json()["items"]), 5)
         self.assertIsNone(second.json()["next_offset"])
-        all_ids = [item["id"] for item in first.json()["items"] + second.json()["items"]]
+        all_ids = [
+            item["id"] for item in first.json()["items"] + second.json()["items"]
+        ]
         self.assertEqual(len(set(all_ids)), 105)
         self.assertNotIn(hidden.pk, all_ids)
         self.assertNotIn(other_favorite.pk, all_ids)
@@ -1759,9 +1780,7 @@ class MarketTests(TestCase):
         )
         self.assertEqual(searched.status_code, 200, searched.content)
         self.assertEqual(searched.json()["total"], 1)
-        self.assertEqual(
-            searched.json()["items"][0]["title"], "Favorite item 104"
-        )
+        self.assertEqual(searched.json()["items"][0]["title"], "Favorite item 104")
 
         expensive = self.client.get(
             "/api/market/favorites/page?sort=price_desc&limit=2"
@@ -1806,7 +1825,8 @@ class MarketTests(TestCase):
         buyer = Client()
         force_sign_in(buyer, self.buyer)
         first = buyer.post(
-            self.url, {"body": "Consulta por herramientas"},
+            self.url,
+            {"body": "Consulta por herramientas"},
             content_type="application/json",
         )
         second_listing = Listing.objects.create(owner=self.seller, title="Bicicleta")
@@ -1880,9 +1900,7 @@ class MarketTests(TestCase):
             for offset in (0, 50, 100)
         ]
         self.assertTrue(all(page.status_code == 200 for page in pages))
-        self.assertEqual(
-            [len(page.json()["items"]) for page in pages], [50, 50, 5]
-        )
+        self.assertEqual([len(page.json()["items"]) for page in pages], [50, 50, 5])
         self.assertEqual(
             [page.json()["has_more"] for page in pages], [True, True, False]
         )
@@ -1890,9 +1908,7 @@ class MarketTests(TestCase):
             [page.json()["next_offset"] for page in pages], [50, 100, None]
         )
         participant_ids = [
-            row["participant_id"]
-            for page in pages
-            for row in page.json()["items"]
+            row["participant_id"] for page in pages for row in page.json()["items"]
         ]
         self.assertEqual(len(set(participant_ids)), 105)
         self.assertEqual(set(participant_ids), {contact.pk for contact in contacts})
@@ -1919,9 +1935,7 @@ class MarketTests(TestCase):
         self.assertEqual(sent.json()["listing_title"], "")
         self.assertEqual(sent.json()["body"], "Hola, ¿seguís vendiendo miel?")
 
-        history = buyer.get(
-            f"/api/market/messages/conversations/{self.seller.pk}"
-        )
+        history = buyer.get(f"/api/market/messages/conversations/{self.seller.pk}")
         self.assertEqual(history.status_code, 200)
         self.assertEqual(
             [item["listing_id"] for item in history.json()["items"]],
@@ -1933,7 +1947,9 @@ class MarketTests(TestCase):
         path = f"/api/market/messages/conversations/{self.other.pk}"
         payload = {"body": "Hola"}
         self.assertEqual(
-            self.client.post(path, payload, content_type="application/json").status_code,
+            self.client.post(
+                path, payload, content_type="application/json"
+            ).status_code,
             404,
         )
 
@@ -1946,7 +1962,9 @@ class MarketTests(TestCase):
         self.assertEqual(started.status_code, 201)
         MemberBlock.objects.create(blocker=self.buyer, blocked=self.other)
         self.assertEqual(
-            self.client.post(path, payload, content_type="application/json").status_code,
+            self.client.post(
+                path, payload, content_type="application/json"
+            ).status_code,
             404,
         )
 
@@ -2318,9 +2336,7 @@ class OpportunityMatchingTests(TestCase):
             with self.subTest(path=path):
                 default_response = client.get(path)
                 self.assertEqual(default_response.status_code, 200)
-                self.assertEqual(
-                    default_response["Cache-Control"], "private, no-store"
-                )
+                self.assertEqual(default_response["Cache-Control"], "private, no-store")
                 self.assertIsInstance(default_response.json(), list)
                 self.assertEqual(len(default_response.json()), 100)
                 expected_location = approximate_location(-57.54891, -38.00121)
@@ -3166,9 +3182,7 @@ class OpportunityMatchingTests(TestCase):
 
     def test_pending_opportunity_notice_cannot_be_marked_read_before_delivery(self):
         matching.notify_need(self.need)
-        notice = OpportunityNotice.objects.get(
-            need=self.need, recipient=self.supplier
-        )
+        notice = OpportunityNotice.objects.get(need=self.need, recipient=self.supplier)
         client = Client()
         force_sign_in(client, self.supplier)
         read_url = f"/api/market/opportunities/{notice.pk}/read"
@@ -3249,9 +3263,7 @@ class OpportunityMatchingTests(TestCase):
         message.refresh_from_db()
         first_read_at = message.read_at
         self.assertIsNotNone(first_read_at)
-        thread = requester_client.get(
-            f"/api/market/needs/{self.need.pk}/messages"
-        )
+        thread = requester_client.get(f"/api/market/needs/{self.need.pk}/messages")
         self.assertEqual(thread.status_code, 200)
         returned_read_at = parse_datetime(thread.json()[0]["read_at"])
         self.assertEqual(
@@ -3387,8 +3399,9 @@ class OpportunityMatchingTests(TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertFalse(OpportunityMessage.objects.filter(need=self.need).exists())
         self.assertIsNone(
-            OpportunityNotice.objects.get(need=self.need, recipient=self.supplier)
-            .delivered_at
+            OpportunityNotice.objects.get(
+                need=self.need, recipient=self.supplier
+            ).delivered_at
         )
 
         inbox = supplier_client.get("/api/market/opportunities")
@@ -3415,9 +3428,7 @@ class OpportunityMatchingTests(TestCase):
         supplier_client = Client()
         force_sign_in(supplier_client, self.supplier)
 
-        response = supplier_client.get(
-            f"/api/market/needs/{self.need.pk}/messages"
-        )
+        response = supplier_client.get(f"/api/market/needs/{self.need.pk}/messages")
         self.assertEqual(response.status_code, 200)
         self.assertEqual([row["id"] for row in response.json()], [message.pk])
 
@@ -3578,9 +3589,7 @@ class OpportunityMatchingTests(TestCase):
 
         self.assertEqual(first.status_code, 201, first.content)
         self.assertEqual(second.status_code, 429, second.content)
-        self.assertEqual(
-            second.json(), {"detail": "opportunity_capacity_rate_limited"}
-        )
+        self.assertEqual(second.json(), {"detail": "opportunity_capacity_rate_limited"})
         self.assertEqual(MemberCapacity.objects.filter(owner=self.supplier).count(), 1)
 
     @override_settings(LIMEN_OPPORTUNITY_CAPACITIES_PER_DAY=0)
@@ -3724,6 +3733,14 @@ class OpportunityMatchingTests(TestCase):
 )
 class OpportunityCreationQuotaConcurrencyTests(TransactionTestCase):
     def setUp(self):
+        ListingCategory.objects.get_or_create(
+            slug="food",
+            defaults={"name_es": "Comida", "name_en": "Food", "icon": "🍕"},
+        )
+        ListingCategory.objects.get_or_create(
+            slug="services",
+            defaults={"name_es": "Servicios", "name_en": "Services", "icon": "🔧"},
+        )
         owner = User.objects.create_user("parallel-capacity", "parallel@example.test")
         authenticated = Client()
         force_sign_in(authenticated, owner)
@@ -3762,9 +3779,7 @@ class OpportunityCreationQuotaConcurrencyTests(TransactionTestCase):
         )
 
         self.assertCountEqual(statuses, [201, 429])
-        self.assertEqual(
-            MemberCapacity.objects.filter(owner=self.owner).count(), 1
-        )
+        self.assertEqual(MemberCapacity.objects.filter(owner=self.owner).count(), 1)
 
     def test_parallel_need_creates_cannot_exceed_member_quota(self):
         statuses = self.post_simultaneously(
@@ -3787,9 +3802,7 @@ class OpportunityCreationQuotaConcurrencyTests(TransactionTestCase):
         def observe_preference_lock(user_ids, *, preference_field):
             if preference_field == expected_preference_field:
                 entered_lock.set()
-            recipients = lock_recipients(
-                user_ids, preference_field=preference_field
-            )
+            recipients = lock_recipients(user_ids, preference_field=preference_field)
             if preference_field == expected_preference_field:
                 acquired_lock.set()
             return recipients
@@ -3905,9 +3918,7 @@ class OpportunityCreationQuotaConcurrencyTests(TransactionTestCase):
             # Release the row lock before waiting for the worker to finish.
             with transaction.atomic():  # noqa: SIM117
                 User.objects.select_for_update().get(pk=self.owner.pk)
-                MarketInterest.objects.filter(pk=interest.pk).update(
-                    is_active=False
-                )
+                MarketInterest.objects.filter(pk=interest.pk).update(is_active=False)
                 fan_out_result = pool.submit(fan_out)
                 self.assertTrue(entered_lock.wait(timeout=5))
                 self.assertFalse(acquired_lock.wait(timeout=1))
@@ -4047,9 +4058,7 @@ class BarterTransactionTests(TestCase):
         self.assertEqual(sent.status_code, 201, sent.content)
         message_id = sent.json()["id"]
 
-        inbox = self.clients[self.owner.pk][0].get(
-            "/api/market/messages/conversations"
-        )
+        inbox = self.clients[self.owner.pk][0].get("/api/market/messages/conversations")
         self.assertEqual(inbox.status_code, 200, inbox.content)
         self.assertEqual(len(inbox.json()), 1)
         row = inbox.json()[0]
