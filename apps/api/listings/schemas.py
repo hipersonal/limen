@@ -373,6 +373,13 @@ class BarterTransactionOut(Schema):
     updated_at: datetime
 
 
+class BarterTransactionPageOut(Schema):
+    items: list[BarterTransactionOut]
+    offset: int
+    limit: int
+    next_offset: int | None
+
+
 class MarketNeedIn(Schema):
     title: str
     description: str = ""

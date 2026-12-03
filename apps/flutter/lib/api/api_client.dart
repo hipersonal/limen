@@ -892,6 +892,22 @@ class LimenApiClient {
     return MessageReportOut.fromJson(response.data!);
   }
 
+  /// Barter Page
+  /// `GET /api/market/barters/page`
+  Future<BarterTransactionPageOut> barterPage({
+    int? participantId,
+    int? offset,
+    int? limit,
+  }) async {
+    final query = <String, dynamic>{
+      'participant_id': ?participantId,
+      'offset': ?offset,
+      'limit': ?limit,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/barters/page', queryParameters: query);
+    return BarterTransactionPageOut.fromJson(response.data!);
+  }
+
   /// Barters
   /// `GET /api/market/barters`
   Future<List<BarterTransactionOut>> barters({

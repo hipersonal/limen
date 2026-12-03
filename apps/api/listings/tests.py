@@ -4855,6 +4855,68 @@ class BarterTransactionTests(TestCase):
             HTTP_X_CSRFTOKEN=token,
         )
 
+    def test_barter_history_can_be_paged_without_exposing_other_members(self):
+        transactions = [
+            BarterTransaction.objects.create(
+                target_listing=self.target,
+                target_title=f"Bicycle {index:03}",
+                requester=self.requester,
+                listing_owner=self.owner,
+            )
+            for index in range(101)
+        ]
+        other_transaction = BarterTransaction.objects.create(
+            target_listing=self.target,
+            target_title="Other exchange",
+            requester=self.other,
+            listing_owner=self.owner,
+        )
+        endpoint = "/api/market/barters/page"
+        self.assertEqual(Client().get(endpoint).status_code, 401)
+
+        client = self.clients[self.requester.pk][0]
+        legacy = client.get(f"/api/market/barters?participant_id={self.owner.pk}")
+        self.assertEqual(legacy.status_code, 200, legacy.content)
+        self.assertIsInstance(legacy.json(), list)
+        self.assertEqual(len(legacy.json()), 100)
+
+        pages = [
+            client.get(
+                f"{endpoint}?participant_id={self.owner.pk}&limit=40&offset={offset}"
+            )
+            for offset in (0, 40, 80)
+        ]
+        for response in pages:
+            self.assertEqual(response.status_code, 200, response.content)
+            self.assertEqual(response["Cache-Control"], "private, no-store")
+        self.assertEqual(pages[0].json()["next_offset"], 40)
+        self.assertEqual(pages[1].json()["next_offset"], 80)
+        self.assertIsNone(pages[2].json()["next_offset"])
+
+        returned = [item for page in pages for item in page.json()["items"]]
+        returned_ids = [item["id"] for item in returned]
+        self.assertEqual(len(returned_ids), 101)
+        self.assertEqual(set(returned_ids), {exchange.pk for exchange in transactions})
+        self.assertEqual(len(returned_ids), len(set(returned_ids)))
+        self.assertNotIn(other_transaction.pk, returned_ids)
+        self.assertTrue(all(item["offers"] == [] for item in returned))
+
+        from .api import _barter_payload, _barter_transactions_for
+
+        with CaptureQueriesContext(connection) as queries:
+            exchanges = list(
+                _barter_transactions_for(self.requester, self.owner.pk)[:50]
+            )
+            serialized = [_barter_payload(exchange) for exchange in exchanges]
+        self.assertEqual(len(serialized), 50)
+        self.assertEqual(len(queries), 4)
+
+        unrelated_client = self.clients[self.other.pk][0]
+        unrelated = unrelated_client.get(
+            f"{endpoint}?participant_id={self.owner.pk}"
+        ).json()
+        self.assertEqual([item["id"] for item in unrelated["items"]], [other_transaction.pk])
+
     def test_barter_activity_joins_messages_inbox_and_unread_badges(self):
         created = self.post(
             self.requester,

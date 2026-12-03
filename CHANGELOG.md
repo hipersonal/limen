@@ -20,6 +20,8 @@ listing notices are marked as interest matches during migration.
 ### Added
 - Added private offset-paginated endpoints for member needs, capacities and
   offer interests. Existing list endpoints remain unchanged for compatibility.
+- Added a private paginated barter-history endpoint with an optional contact
+  filter; the existing list endpoint remains unchanged for compatibility.
 - Members can opt in to new community offers near map centers they saved, with
   a 1–50 km radius, an inbox label and no requirement to create saved interests.
   These notices share the daily cap and respect member blocks; disabling this

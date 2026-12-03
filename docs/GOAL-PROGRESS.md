@@ -3503,3 +3503,34 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   staging change is limited to the API; existing web consumers continue using
   the compatible legacy list endpoints. A later UI switch to the page routes
   should be a separately reviewable increment.
+
+### 149. Add pagination to private barter history
+
+- The private barter-history endpoint returned at most 100 transactions, even
+  when filtered to one contact. Added `/market/barters/page` with bounded
+  offset pages, stable newest-activity-first ordering, optional participant
+  filtering, owner/participant scoping and private no-store caching.
+- Kept the legacy list endpoint and response shape. The new query prefetches
+  only visible messages and their senders, along with events and offers. A
+  query-count regression test verifies that serializing 50 transactions uses
+  four queries, rather than querying child records separately per transaction.
+  Added a typed web helper and regenerated OpenAPI and Dart API output; no
+  Flutter feature work or UI change is included.
+- Added regression coverage for 101 transactions, three pages without
+  duplicates, legacy compatibility, anonymous rejection and participant
+  isolation. A query-count assertion confirms the 50-transaction serialization
+  uses four queries, independent of the number of transactions on the page.
+- The focused test passed; all nine `BarterTransactionTests` passed; the full
+  API suite passed (412 tests, 15 skipped). Django system and migration checks
+  passed. Web typecheck, lint and production build passed. The local Python
+  environment does not include Ruff; CI is the formatter/linter authority.
+- Deployed `listings/api.py` and `listings/schemas.py` to CT108 and restarted
+  `limen-api`; both API and Apache are active. OpenAPI returns HTTP 200 and
+  includes `GET /api/market/barters/page`; an anonymous request returns HTTP
+  401. No migration, database backup or data mutation was needed. Existing web
+  pages still call the legacy route; adopting the new page API in the interface
+  is a separate reviewable step.
+- Fork CI run 100 passed API formatting, lint, Python 3.12/3.14 tests,
+  PostgreSQL 16 tests and benchmarks, and web/design checks for the preceding
+  member-opportunity pagination increment. It does not verify this barter
+  change. The CI run triggered by this increment is pending.

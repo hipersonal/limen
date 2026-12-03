@@ -883,6 +883,13 @@ export interface BarterTransaction {
   updated_at: string
 }
 
+export interface BarterTransactionPage {
+  items: BarterTransaction[]
+  offset: number
+  limit: number
+  next_offset: number | null
+}
+
 export interface BarterListingOption {
   id: number
   title: string
@@ -903,6 +910,21 @@ export async function getBarterListingOptions() {
 export function getBarterTransactions(participantId?: number) {
   const query = participantId ? `?participant_id=${participantId}` : ""
   return api<BarterTransaction[]>(`/market/barters${query}`)
+}
+
+export function getBarterTransactionPage(
+  params: {
+    participantId?: number
+    offset?: number
+    limit?: number
+  } = {}
+) {
+  const query = new URLSearchParams()
+  if (params.participantId !== undefined)
+    query.set("participant_id", String(params.participantId))
+  if (params.offset !== undefined) query.set("offset", String(params.offset))
+  if (params.limit !== undefined) query.set("limit", String(params.limit))
+  return api<BarterTransactionPage>(`/market/barters/page?${query}`)
 }
 
 export function markBarterMessageRead(id: number) {

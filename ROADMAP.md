@@ -166,8 +166,8 @@ paused by the owner.
    Public seller profiles now use server pagination and a visible continuation
    control. Private need, capacity and interest collections now have additive
    offset-paginated API routes; their current web consumers still use the
-   compatible legacy list routes. Per-contact barter histories remain capped
-   and should be re-evaluated as staging data grows.
+   compatible legacy list routes. Barter histories now also have a paginated
+   API route; current clients retain the legacy list until separately moved.
 3. **Native session completion and browser-origin policy.** The bearer API
    groundwork is in place. Add exact-origin CORS only if a browser client is
    actually deployed cross-origin; native Flutter does not require CORS.

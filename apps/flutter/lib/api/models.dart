@@ -2646,6 +2646,35 @@ class BarterTransactionOut {
       };
 }
 
+/// Generated from the `BarterTransactionPageOut` OpenAPI schema.
+class BarterTransactionPageOut {
+  const BarterTransactionPageOut({
+    required this.items,
+    required this.offset,
+    required this.limit,
+    this.nextOffset,
+  });
+
+  final List<BarterTransactionOut> items;
+  final int offset;
+  final int limit;
+  final int? nextOffset;
+
+  factory BarterTransactionPageOut.fromJson(Map<String, dynamic> json) => BarterTransactionPageOut(
+        items: (json['items'] as List<dynamic>).map((e) => BarterTransactionOut.fromJson(e as Map<String, dynamic>)).toList(),
+        offset: json['offset'] as int,
+        limit: json['limit'] as int,
+        nextOffset: json['next_offset'] == null ? null : json['next_offset'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+        'offset': offset,
+        'limit': limit,
+        if (nextOffset != null) 'next_offset': nextOffset,
+      };
+}
+
 /// Generated from the `BarterListingOut` OpenAPI schema.
 class BarterListingOut {
   const BarterListingOut({

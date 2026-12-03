@@ -70,6 +70,7 @@ from .schemas import (
     BarterMessageIn,
     BarterMessageOut,
     BarterProposalIn,
+    BarterTransactionPageOut,
     BarterTransactionOut,
     FavoriteStateOut,
     ListingAvailabilityIn,
@@ -2707,6 +2708,12 @@ def _barter_payload(exchange):
     events = exchange.events.all()
     if "events" not in getattr(exchange, "_prefetched_objects_cache", {}):
         events = events.select_related("actor")
+    offers = getattr(exchange, "visible_offers", None)
+    if offers is None:
+        offers = exchange.offers.select_related("proposed_by").all()
+    messages = getattr(exchange, "visible_messages", None)
+    if messages is None:
+        messages = exchange.messages.filter(is_hidden=False).select_related("sender")
     return {
         "id": exchange.pk,
         "target_listing_id": exchange.target_listing_id,
@@ -2728,7 +2735,7 @@ def _barter_payload(exchange):
                 "status": offer.status,
                 "created_at": offer.created_at,
             }
-            for offer in exchange.offers.select_related("proposed_by").all()
+            for offer in offers
         ],
         "events": [
             {
@@ -2753,9 +2760,7 @@ def _barter_payload(exchange):
                 "created_at": message.created_at,
                 "read_at": message.read_at,
             }
-            for message in exchange.messages.filter(is_hidden=False).select_related(
-                "sender"
-            )
+            for message in messages
         ],
         "created_at": exchange.created_at,
         "updated_at": exchange.updated_at,
@@ -2775,24 +2780,65 @@ def _barter_for_user(exchange_id, user, *, lock=False):
     return exchanges.first()
 
 
+def _barter_transactions_for(user, participant_id):
+    participant_filter = Q(requester=user) | Q(listing_owner=user)
+    if participant_id is not None:
+        if participant_id == user.pk:
+            return BarterTransaction.objects.none()
+        participant_filter &= Q(
+            Q(requester=user, listing_owner_id=participant_id)
+            | Q(listing_owner=user, requester_id=participant_id)
+        )
+    return (
+        BarterTransaction.objects.filter(participant_filter)
+        .select_related("requester", "listing_owner", "target_listing")
+        .prefetch_related(
+            Prefetch(
+                "offers",
+                queryset=BarterOffer.objects.select_related("proposed_by"),
+                to_attr="visible_offers",
+            ),
+            "events__actor",
+            Prefetch(
+                "messages",
+                queryset=BarterMessage.objects.filter(is_hidden=False).select_related(
+                    "sender"
+                ),
+                to_attr="visible_messages",
+            ),
+        )
+    )
+
+
+@market_router.get(
+    "/barters/page", auth=session_auth, response=BarterTransactionPageOut
+)
+def barter_page(
+    request,
+    response: HttpResponse,
+    participant_id: int | None = None,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=PAGE_SIZE_MAX),
+):
+    response["Cache-Control"] = "private, no-store"
+    page = list(
+        _barter_transactions_for(request.auth, participant_id)[
+            offset : offset + limit + 1
+        ]
+    )
+    items = page[:limit]
+    return {
+        "items": [_barter_payload(exchange) for exchange in items],
+        "offset": offset,
+        "limit": limit,
+        "next_offset": offset + limit if len(page) > limit else None,
+    }
+
+
 @market_router.get("/barters", auth=session_auth, response=list[BarterTransactionOut])
 def barters(request, response: HttpResponse, participant_id: int | None = None):
     response["Cache-Control"] = "private, no-store"
-    participant_filter = Q(requester=request.auth) | Q(listing_owner=request.auth)
-    if participant_id is not None:
-        if participant_id == request.auth.pk:
-            return []
-        participant_filter &= Q(
-            Q(requester=request.auth, listing_owner_id=participant_id)
-            | Q(listing_owner=request.auth, requester_id=participant_id)
-        )
-    exchanges = (
-        BarterTransaction.objects.filter(participant_filter)
-        .select_related("requester", "listing_owner", "target_listing")
-        .prefetch_related("offers__proposed_by", "events__actor", "messages__sender")[
-            :100
-        ]
-    )
+    exchanges = _barter_transactions_for(request.auth, participant_id)[:100]
     return [_barter_payload(exchange) for exchange in exchanges]
 
 
