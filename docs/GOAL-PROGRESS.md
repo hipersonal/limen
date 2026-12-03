@@ -2735,3 +2735,30 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Next: continue backend and data-integrity improvements that do not alter the
   reviewed staging experience. Keep Flutter paused and wait for owner feedback
   on `/messages` before another user-facing increment.
+
+### 119. Retry SQLite invite-claim lock collisions
+
+- Extending the invite race test to SQLite reproduced `SQLITE_LOCKED` when two
+  registrations attempted the conditional claim together. This is distinct
+  from PostgreSQL's row-level serialization and mattered because staging uses
+  SQLite.
+- Password hashing now happens before opening the write transaction. Invite
+  claim and account creation remain atomic; when SQLite reports its
+  `SQLITE_LOCKED` table-lock code, the whole transaction rolls back and retries
+  up to five times with short backoff. Other database errors still surface.
+  The concurrency test now runs on SQLite and PostgreSQL.
+- Local SQLite file-backed full API suite passed: 392 tests, 13 skipped.
+  Ruff, Django system checks and migration drift check passed. CI run
+  `47013532211` passed SQLite/API Python 3.12 and 3.14, PostgreSQL 16 including
+  invite concurrency and performance suites, and web/design checks. The
+  neutrality check still lacks `LIMEN_DENYLIST`; Flutter remains paused and
+  its analysis job failed. Commit `81ef0b7` is on the `merkado` review branch;
+  `origin` was not changed.
+- Deployed `accounts/api.py` to CT108 after backing up the prior file at
+  `/srv/limen/backups/20261203T014225Z-sqlite-invite-lock-retry/accounts/api.py`.
+  The deployed file hash matches the tested clone, `limen-api` is active, and
+  both local Apache and public `https://merkado.datalab.ar/api/server` returned
+  HTTP 200. No database, web assets, or migrations changed.
+- Next: continue backend and data-integrity improvements without changing the
+  reviewed staging experience. Keep Flutter paused and wait for owner feedback
+  on `/messages` before another user-facing increment.
