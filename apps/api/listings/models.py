@@ -406,6 +406,9 @@ class ListingTransactionEvent(models.Model):
             ),
         ]
 
+    def __str__(self):
+        return f"Listing transaction event {self.pk}: {self.action}"
+
 
 class MessageReport(models.Model):
     """Member report of one private message in any supported conversation type."""

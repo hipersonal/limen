@@ -3728,3 +3728,7 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   CT108. Python syntax and whitespace checks are available; PostgreSQL
   regression verification must come from the CI job after pushing this fix.
   Browser-based failure/retry validation for UX-003/004 is still pending.
+- The first CI run for this fix also surfaced Ruff import ordering and a
+  missing `__str__` method on `ListingTransactionEvent`; both are corrected.
+  The unrelated neutrality check cannot run because the repository variable
+  `LIMEN_DENYLIST` is empty in Actions. No GitHub settings were changed.
