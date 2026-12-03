@@ -176,10 +176,15 @@ export function LimenMap({
     locationRequest.current++
   }, [])
   const mapLimit = nearbyMapLimit(radius)
-  const areas = React.useMemo(
+  const nextAreas = React.useMemo(
     () => listingAreas(nearby.slice(0, mapLimit).map(({ listing }) => listing)),
     [nearby, mapLimit]
   )
+  const [areas, setAreas] = React.useState(nextAreas)
+  const resultsPending = React.useRef(false)
+  React.useLayoutEffect(() => {
+    resultsPending.current = nearbyLoading || areas !== nextAreas
+  }, [nearbyLoading, areas, nextAreas])
   const heatAreas = React.useMemo(
     () =>
       heatmapPoints ??
@@ -206,9 +211,7 @@ export function LimenMap({
   }, [activeKeys, areas])
   const popupContainer = React.useMemo(() => document.createElement("div"), [])
 
-  // Initial camera only — city *changes* are handled by the jumpTo effect,
-  // and this mount-once effect must not re-run on city switch.
-  const initialCityRef = React.useRef(city)
+  const initialBounds = React.useRef(boundsAround(origin, radius * 1.5))
   // Read by the theme observer, which outlives any one render.
   const tileUrlRef = React.useRef(tileUrl ?? DEFAULT_TILE_URL)
 
@@ -228,8 +231,7 @@ export function LimenMap({
           tileUrlRef.current,
           STREET_LABEL_OPTIONS
         ),
-        center: initialCityRef.current.center,
-        zoom: initialCityRef.current.zoom,
+        bounds: initialBounds.current,
         // Start expanded so the map credits are visible, then collapse to
         // MapLibre's persistent, accessible attribution button after a moment.
         attributionControl: { compact: true },
@@ -370,6 +372,22 @@ export function LimenMap({
       duration: 450,
     })
   }, [origin, radius, mapReady, heatmap])
+
+  React.useEffect(() => {
+    const map = mapRef.current
+    if (!map || nearbyLoading) return
+
+    // Group the complete result set at the final zoom.
+    const showResults = () => setAreas(nextAreas)
+    if (!map.isMoving()) {
+      showResults()
+      return
+    }
+    map.once("moveend", showResults)
+    return () => {
+      map.off("moveend", showResults)
+    }
+  }, [nextAreas, nearbyLoading, mapReady])
 
   React.useEffect(
     () => invalidateLocationRequests,
@@ -676,12 +694,16 @@ export function LimenMap({
       )
     }
 
+    function regroupMarkers() {
+      if (!resultsPending.current) renderMarkers()
+    }
+
     renderMarkers()
-    map.on("moveend", renderMarkers)
-    map.on("resize", renderMarkers)
+    map.on("moveend", regroupMarkers)
+    map.on("resize", regroupMarkers)
     return () => {
-      map.off("moveend", renderMarkers)
-      map.off("resize", renderMarkers)
+      map.off("moveend", regroupMarkers)
+      map.off("resize", regroupMarkers)
       markers.forEach((marker) => marker.remove())
     }
   }, [areas, heatmap, origin, picking, t, locale, mapReady])

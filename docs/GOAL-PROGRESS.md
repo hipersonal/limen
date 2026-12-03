@@ -4204,3 +4204,13 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   Visual verification in a browser remains pending.
 - Messages also show the latest offer as cancelled when its barter exchange is
   cancelled. This applies to existing exchanges and was deployed previously.
+
+### 181. Keep map results stable while changing the search radius
+
+- The map starts at the selected search radius and keeps its canvas through
+  radius changes. It keeps existing result circles during the transition and
+  replaces them together once the camera settles and all result pages arrive.
+- Chromium on staging measured 3.0 km to the nearest edge on initial load
+  with 2 km selected, 1.5 km at 1 km, and 30.0 km at 20 km. The dropdown
+  sequence 1 → 20 → 1 km updated the result circles once per change without
+  replacing the canvas or briefly clearing the circles.

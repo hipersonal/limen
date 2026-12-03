@@ -195,14 +195,6 @@ export function HomePage() {
             offset: 0,
           })
           const items = [...first.items]
-          if (current)
-            setRemoteNearby({
-              key: mapSearchKey,
-              listings: items.map(fromPublishedListing),
-              total: first.total,
-              failed: false,
-            })
-
           let offset = first.next_offset
           while (current && offset !== null && items.length < target) {
             const offsets = []
@@ -226,14 +218,14 @@ export function HomePage() {
             )
             pages.forEach((page) => items.push(...page.items))
             offset = pages.at(-1)?.next_offset ?? null
-            if (current)
-              setRemoteNearby({
-                key: mapSearchKey,
-                listings: items.slice(0, target).map(fromPublishedListing),
-                total: first.total,
-                failed: false,
-              })
           }
+          if (current)
+            setRemoteNearby({
+              key: mapSearchKey,
+              listings: items.slice(0, target).map(fromPublishedListing),
+              total: first.total,
+              failed: false,
+            })
         } catch {
           if (current)
             setRemoteNearby({

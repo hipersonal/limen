@@ -260,6 +260,10 @@ function MapBlockView({
   ctx: HomeBlockContext
   showCategories: boolean
 }) {
+  const onMapUnavailable = React.useCallback(
+    () => ctx.setMapUnavailable(true),
+    [ctx.setMapUnavailable]
+  )
   const [dockSide, setDockSide] = React.useState(readMapCategoriesDockSide)
   const [categoriesMinimized, setCategoriesMinimized] = React.useState(
     readMapCategoriesMinimized
@@ -329,7 +333,7 @@ function MapBlockView({
     >
       <div className="absolute inset-0" inert={ctx.mapResults !== null}>
         <Suspense>
-          <MapErrorBoundary onFailure={() => ctx.setMapUnavailable(true)}>
+          <MapErrorBoundary onFailure={onMapUnavailable}>
             <LimenMap
               city={ctx.city}
               nearby={ctx.nearby}
@@ -354,7 +358,7 @@ function MapBlockView({
               searchBarRef={ctx.floatingSearchRef}
               onShowResults={() => ctx.setMapResults({})}
               onShowArea={(areaKeys) => ctx.setMapResults({ areaKeys })}
-              onUnavailable={() => ctx.setMapUnavailable(true)}
+              onUnavailable={onMapUnavailable}
             />
           </MapErrorBoundary>
         </Suspense>
