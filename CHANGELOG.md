@@ -51,6 +51,9 @@ messages as already read so they do not create false unread counts.
 - A concurrent registration that loses the unique-email race now returns
   `email_taken` and rolls back its invite claim instead of surfacing an
   integrity error.
+- Member invitation quota checks and invite creation now retry SQLite table
+  locks as one transaction, so concurrent requests cannot exceed the configured
+  rolling limit.
 - Private need messages now expose recipient read state and have an
   idempotent, recipient-only acknowledgement endpoint. Existing messages are
   backfilled as read; the web inbox behavior is unchanged in this increment.

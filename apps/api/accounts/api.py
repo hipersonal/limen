@@ -429,33 +429,41 @@ def create_member_invite(request, payload: InviteCreateIn, response: HttpRespons
         return error
 
     window_start = timezone.now() - timedelta(days=30)
-    with transaction.atomic():
-        User.objects.select_for_update().get(pk=request.auth.pk)
-        used = Invite.objects.filter(
-            created_by=request.auth, created_at__gte=window_start
-        ).count()
-        if used >= limit:
-            oldest = (
-                Invite.objects.filter(
-                    created_by=request.auth, created_at__gte=window_start
-                )
-                .order_by("created_at")
-                .values_list("created_at", flat=True)
-                .first()
-            )
-            retry_after = max(
-                1, int((oldest + timedelta(days=30) - timezone.now()).total_seconds())
-            )
-            response["Retry-After"] = str(retry_after)
-            return 429, {"detail": "member_invite_limit_reached"}
 
-        raw, token_hash = security.new_invite_token()
-        invite = Invite.objects.create(
-            email=email,
-            token_hash=token_hash,
-            created_by=request.auth,
-            expires_at=timezone.now() + security.INVITE_TTL,
-        )
+    def issue_invite():
+        with transaction.atomic():
+            User.objects.select_for_update().get(pk=request.auth.pk)
+            used = Invite.objects.filter(
+                created_by=request.auth, created_at__gte=window_start
+            ).count()
+            if used >= limit:
+                oldest = (
+                    Invite.objects.filter(
+                        created_by=request.auth, created_at__gte=window_start
+                    )
+                    .order_by("created_at")
+                    .values_list("created_at", flat=True)
+                    .first()
+                )
+                retry_after = max(
+                    1,
+                    int((oldest + timedelta(days=30) - timezone.now()).total_seconds()),
+                )
+                return None, None, retry_after
+
+            raw, token_hash = security.new_invite_token()
+            invite = Invite.objects.create(
+                email=email,
+                token_hash=token_hash,
+                created_by=request.auth,
+                expires_at=timezone.now() + security.INVITE_TTL,
+            )
+        return invite, raw, None
+
+    invite, raw, retry_after = throttling.retry_sqlite_table_lock(issue_invite)
+    if retry_after is not None:
+        response["Retry-After"] = str(retry_after)
+        return 429, {"detail": "member_invite_limit_reached"}
     response["Cache-Control"] = "no-store"
     return 201, _invite_payload(invite, raw)
 

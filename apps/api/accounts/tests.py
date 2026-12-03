@@ -1329,6 +1329,42 @@ class MemberInviteTests(AccountsTestCase):
         self.assertEqual(disabled.json()["detail"], "member_invites_disabled")
 
 
+@override_settings(LIMEN_MEMBER_INVITES_PER_30_DAYS=1)
+class MemberInviteQuotaConcurrencyTests(TransactionTestCase):
+    def setUp(self):
+        self.member = make_user("invite-quota-concurrency@example.test", enrolled=False)
+        signed_in = Client()
+        force_sign_in(signed_in, self.member)
+        self.session_cookie = signed_in.cookies["sessionid"].value
+
+    def test_concurrent_invite_creation_cannot_exceed_the_member_quota(self):
+        barrier = Barrier(2)
+
+        def create_invite():
+            close_old_connections()
+            try:
+                client = Client()
+                client.cookies["sessionid"] = self.session_cookie
+                barrier.wait(timeout=5)
+                response = client.post(
+                    "/api/auth/me/invites",
+                    data=json.dumps({"email": ""}),
+                    content_type="application/json",
+                )
+                return response.status_code, response.json(), response.headers
+            finally:
+                close_old_connections()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            responses = list(pool.map(lambda _: create_invite(), range(2)))
+
+        self.assertCountEqual([status for status, _, _ in responses], [201, 429])
+        limited = next(item for item in responses if item[0] == 429)
+        self.assertEqual(limited[1]["detail"], "member_invite_limit_reached")
+        self.assertGreater(int(limited[2]["Retry-After"]), 0)
+        self.assertEqual(Invite.objects.filter(created_by=self.member).count(), 1)
+
+
 @override_settings(LIMEN_REGISTRATION_FAILURES_PER_ADDRESS=100)
 class InviteRedemptionConcurrencyTests(TransactionTestCase):
     def setUp(self):

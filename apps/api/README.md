@@ -101,6 +101,9 @@ transaction that creates the member, so concurrent requests cannot redeem one
 single-use token twice. Short SQLite table-lock collisions are retried after
 the transaction rolls back. If two invites race to register the same email,
 the losing request returns `email_taken` and leaves its invite pending.
+Member invite quota counting and creation also run under the same locked-member
+transaction; SQLite table-lock collisions retry that transaction before any
+new invitation is committed.
 
 **Never use ninja's `django_auth`.** It accepts any authenticated Django
 session. The classes in `accounts/auth.py` require a verified password session
