@@ -141,6 +141,14 @@ jobs:
           uv run python manage.py test listings.tests.MessageInboxScaleTests
           --keepdb --verbosity 2
 
+      - name: Member transaction history benchmarks (3,000 and 30,000 mixed transactions)
+        env:
+          LIMEN_RUN_PERFORMANCE_TESTS: "1"
+        run: >-
+          uv run python manage.py test
+          listings.tests.MemberTransactionHistoryScaleTests
+          --keepdb --verbosity 2
+
   web:
     name: Web and design system
     runs-on: ubuntu-latest
