@@ -45,6 +45,9 @@ messages as already read so they do not create false unread counts.
   database update inside the account-creation transaction, preventing two
   concurrent registrations from redeeming the same token. SQLite table-lock
   collisions are retried after rolling back the transaction.
+- Authentication failure counters and the post-registration session step now
+  retry transient SQLite table-lock collisions, avoiding a failed signup when
+  parallel requests briefly contend for the database.
 - Private need messages now expose recipient read state and have an
   idempotent, recipient-only acknowledgement endpoint. Existing messages are
   backfilled as read; the web inbox behavior is unchanged in this increment.

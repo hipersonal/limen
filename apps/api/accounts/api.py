@@ -4,8 +4,6 @@ contract; security.py for the pre-auth session mechanics."""
 
 import hashlib
 import secrets
-import sqlite3
-import time
 from datetime import timedelta
 from uuid import UUID
 
@@ -14,7 +12,7 @@ from django.contrib.auth import authenticate, logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db import OperationalError, connection, transaction
+from django.db import transaction
 from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.utils import timezone
@@ -545,41 +543,30 @@ def _find_valid_invite(token: str) -> tuple[Invite | None, str | None]:
 def _redeem_invite(invite: Invite, user: User) -> tuple[User | None, str | None]:
     """Claim an invite and create its member without allowing double use.
 
-    SQLite's shared-cache table locks are reported as SQLITE_LOCKED and do not
-    honor busy_timeout. Retry those short write collisions after rolling back
-    the whole transaction. PostgreSQL serializes the conditional UPDATE itself.
+    PostgreSQL serializes the conditional UPDATE. On SQLite, retrying a lock
+    retries this entire transaction, so the invite and account stay atomic.
     """
-    for attempt in range(5):
-        try:
-            with transaction.atomic():
-                claimed_at = timezone.now()
-                claimed = Invite.objects.filter(
-                    pk=invite.pk,
-                    used_at__isnull=True,
-                    revoked_at__isnull=True,
-                    expires_at__gt=claimed_at,
-                ).update(used_at=claimed_at)
-                if not claimed:
-                    current = Invite.objects.filter(pk=invite.pk).first()
-                    return None, (
-                        current.status if current is not None else "invalid_token"
-                    )
-                user.save(force_insert=True)
-                invite.used_by = user
-                invite.save(update_fields=["used_by"])
-            return user, None
-        except OperationalError as exc:
-            cause = exc.__cause__
-            error_code = getattr(cause, "sqlite_errorcode", None)
-            is_sqlite_table_lock = (
-                connection.vendor == "sqlite"
-                and error_code is not None
-                and error_code & 0xFF == sqlite3.SQLITE_LOCKED
-            )
-            if not is_sqlite_table_lock or attempt == 4:
-                raise
-            time.sleep(0.05 * (2**attempt))
-    raise AssertionError("Invite redemption retry loop exhausted unexpectedly")
+
+    def redeem_once():
+        with transaction.atomic():
+            claimed_at = timezone.now()
+            claimed = Invite.objects.filter(
+                pk=invite.pk,
+                used_at__isnull=True,
+                revoked_at__isnull=True,
+                expires_at__gt=claimed_at,
+            ).update(used_at=claimed_at)
+            if not claimed:
+                current = Invite.objects.filter(pk=invite.pk).first()
+                return None, (
+                    current.status if current is not None else "invalid_token"
+                )
+            user.save(force_insert=True)
+            invite.used_by = user
+            invite.save(update_fields=["used_by"])
+        return user, None
+
+    return throttling.retry_sqlite_table_lock(redeem_once)
 
 
 @api.get("/register/validate", response={200: RegisterValidateOut, 429: ErrorOut})
@@ -635,5 +622,7 @@ def register(request, payload: RegisterIn, response: HttpResponse):
             invite_status or "invalid_token",
         )
 
-    security.complete_password_login(request, user)
+    throttling.retry_sqlite_table_lock(
+        lambda: security.complete_password_login(request, user)
+    )
     return 200, {"status": "authenticated", "user": user}

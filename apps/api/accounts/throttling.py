@@ -6,14 +6,35 @@ peer is in an explicitly configured trusted proxy network.
 """
 
 import ipaddress
+import sqlite3
+import time
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import transaction
+from django.db import OperationalError, connection, transaction
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
 from .models import AuthThrottleBucket
+
+
+def retry_sqlite_table_lock(operation):
+    """Retry a brief SQLite shared-cache lock, which ignores busy_timeout."""
+    for attempt in range(5):
+        try:
+            return operation()
+        except OperationalError as exc:
+            cause = exc.__cause__
+            error_code = getattr(cause, "sqlite_errorcode", None)
+            is_sqlite_table_lock = (
+                connection.vendor == "sqlite"
+                and error_code is not None
+                and error_code & 0xFF == sqlite3.SQLITE_LOCKED
+            )
+            if not is_sqlite_table_lock or attempt == 4:
+                raise
+            time.sleep(0.05 * (2**attempt))
+    raise AssertionError("SQLite retry loop exhausted unexpectedly")
 
 
 def client_address(request) -> str:
@@ -142,7 +163,12 @@ def record_failure(scope: str, value: str, *, now=None) -> int | None:
 
 def record_failure_for_all(scopes: list[tuple[str, str]], *, now=None) -> int | None:
     """Record all relevant keys; return the largest active lockout duration."""
-    durations = [record_failure(scope, value, now=now) for scope, value in scopes]
+    durations = [
+        retry_sqlite_table_lock(
+            lambda scope=scope, value=value: record_failure(scope, value, now=now)
+        )
+        for scope, value in scopes
+    ]
     active = [duration for duration in durations if duration is not None]
     return max(active) if active else None
 

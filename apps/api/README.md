@@ -110,7 +110,9 @@ shared across sessions and workers. Account identifiers and network addresses
 are HMACed before storage. Configure the `LIMEN_*_FAILURES_*` and
 `LIMEN_*_RATE_WINDOW_SECONDS` settings in `.env.example` per community. By
 default the limiter uses Django's direct `REMOTE_ADDR` and ignores forwarded
-headers. Set `LIMEN_TRUSTED_PROXY_CIDRS` to every trusted proxy hop between
+headers. SQLite shared-cache table-lock collisions during failure recording
+and the login session step are retried; other database errors are not hidden.
+Set `LIMEN_TRUSTED_PROXY_CIDRS` to every trusted proxy hop between
 Gunicorn and the client, and only when those proxies append `X-Forwarded-For`
 correctly. If Apache proxies locally to Gunicorn, its loopback address is also
 a hop. Run `uv run python manage.py cleanup_auth_throttles` daily to prune keys

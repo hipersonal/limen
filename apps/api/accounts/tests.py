@@ -1361,14 +1361,18 @@ class InviteRedemptionConcurrencyTests(TransactionTestCase):
                     ),
                     content_type="application/json",
                 )
-                return response.status_code
+                return response.status_code, response.json()
             finally:
                 close_old_connections()
 
         with ThreadPoolExecutor(max_workers=len(emails)) as pool:
             statuses = list(pool.map(redeem, emails))
 
-        self.assertCountEqual(statuses, [200, 400])
+        self.assertCountEqual(
+            [status for status, _ in statuses],
+            [200, 400],
+            msg=f"Concurrent registration responses: {statuses!r}",
+        )
         self.assertEqual(User.objects.filter(email__in=emails).count(), 1)
         self.invite.refresh_from_db()
         self.assertIsNotNone(self.invite.used_at)

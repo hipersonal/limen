@@ -119,7 +119,7 @@ jobs:
       - name: Tests
         run: uv run python manage.py test
 
-      - name: Spatial listing search benchmark (3,000 listings)
+      - name: Spatial listing search benchmark (30,000 rows, 3,000 nearby)
         env:
           LIMEN_RUN_PERFORMANCE_TESTS: "1"
         run: >-
