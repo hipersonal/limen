@@ -4219,7 +4219,16 @@ class OpportunityMatchingTests(TestCase):
         matching.notify_need(another)
         preference = OpportunityPreference.objects.get(user=self.supplier)
         preference.receive_offers = True
-        preference.save(update_fields=["receive_offers"])
+        preference.receive_community_offers = True
+        preference.save(
+            update_fields=["receive_offers", "receive_community_offers"]
+        )
+        MapSearchOrigin.objects.create(
+            user=self.supplier,
+            city=self.listing.city,
+            lng=self.listing.lng,
+            lat=self.listing.lat,
+        )
         MarketInterest.objects.create(
             owner=self.supplier,
             kind=Listing.Kind.GOODS,
@@ -4238,11 +4247,26 @@ class OpportunityMatchingTests(TestCase):
             city=self.listing.city,
         )
         self.assertEqual(matching.notify_listing_interests(new_offer), 1)
+        community_offer = Listing.objects.create(
+            owner=self.requester,
+            title="Community-only pet offer",
+            category="pets",
+            mode=Listing.Mode.PESOS,
+            price="2500",
+            availability=Listing.Availability.NOW,
+            city=self.listing.city,
+            lng=self.listing.lng,
+            lat=self.listing.lat,
+        )
+        self.assertEqual(matching.notify_listing_community(community_offer), 1)
         client = Client()
         force_sign_in(client, self.supplier)
         response = client.get("/api/market/opportunities")
+        offers_response = client.get("/api/market/offers")
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(offers_response.status_code, 200)
         self.assertEqual(len(response.json()), 1)
+        self.assertEqual(offers_response.json(), [])
         self.assertEqual(
             OpportunityNotice.objects.filter(
                 recipient=self.supplier, delivered_at__isnull=False
@@ -4253,7 +4277,15 @@ class OpportunityMatchingTests(TestCase):
             OpportunityNotice.objects.filter(
                 recipient=self.supplier, delivered_at__isnull=True
             ).count(),
-            2,
+            3,
+        )
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                recipient=self.supplier,
+                listing=community_offer,
+                is_community_offer=True,
+                delivered_at__isnull=True,
+            ).exists()
         )
 
     @override_settings(LIMEN_OPPORTUNITY_DAILY_LIMIT=1)
