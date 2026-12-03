@@ -3847,3 +3847,17 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   smoke checks remain pending; staging data has not been changed yet.
 - Next: push this checkpoint only to `merkado`; require the PostgreSQL test job
   to pass before backing up and migrating the staging SQLite database.
+
+### 164. Make plain-language usability a concrete design acceptance check
+
+- Clarified that usability, ergonomics and minimalism apply across the whole
+  member experience and that common tasks must not require technical
+  knowledge. Added a screen review prompt for location, available actions,
+  outcome and a predictable way back, plus guidance against shrinking or
+  replacing useful labels with icon-only controls to save space.
+- Updated the UX/UI change checklist to check whether a non-technical member
+  can identify the primary action, understand feedback and recover from an
+  error without help. Minimalism continues to preserve necessary guidance,
+  privacy, status and recovery paths.
+- Documentation-only change; no app behavior, data, API, database or Flutter
+  files changed. `git diff --check` passed.

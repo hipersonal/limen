@@ -20,6 +20,10 @@ migrate as ongoing and available; existing barter records are not backfilled.
 ## [Unreleased]
 
 ### Added
+- Clarified the UX/UI standard as a product-wide requirement: member flows
+  must work without technical knowledge, use plain language, and make the
+  current task, outcome and return path easy to identify. The review checklist
+  now includes those usability and recovery checks.
 - Sellers can report a cash sale or service fulfillment in its listing-linked
   Messages conversation. Buyers confirm or report that it did not happen;
   sellers can cancel pending reports. One-time goods are reserved pending the

@@ -7,7 +7,9 @@ Merkado ayuda a que alguien encuentre, ofrezca o intercambie bienes y servicios 
 
 Orden de decisión: **privacidad y accesibilidad → integridad de la operación → claridad y consistencia → estética**. Conservar identidad, paleta, voseo y componentes actuales salvo un problema verificable. No adoptar ninguna biblioteca visual nueva como requisito.
 
-La experiencia está dirigida a personas con distintos niveles de familiaridad digital; no se debe presuponer conocimiento técnico. Usabilidad, ergonomía y minimalismo son criterios permanentes: cada pantalla debe ayudar a reconocer qué se puede hacer, qué ocurrió y cuál es el siguiente paso, con el menor esfuerzo razonable. Preferir palabras cotidianas, acciones visibles y consistentes, agrupación por tarea y revelación progresiva de opciones secundarias. Evitar jerga, abreviaturas sin explicar, controles redundantes y adornos que compitan con el contenido. Minimalismo no significa quitar instrucciones necesarias, estados, privacidad ni caminos de recuperación.
+La experiencia está dirigida a personas con distintos niveles de familiaridad digital; se debe poder usar sin conocimientos técnicos ni vocabulario informático. Usabilidad, ergonomía y minimalismo son criterios permanentes y transversales a toda Merkado, no un acabado visual para algunas pantallas. Cada pantalla debe ayudar a reconocer qué se puede hacer, qué ocurrió y cuál es el siguiente paso, con el menor esfuerzo razonable. Preferir palabras cotidianas, acciones visibles y consistentes, agrupación por tarea y revelación progresiva de opciones secundarias. Evitar jerga, abreviaturas sin explicar, controles redundantes y adornos que compitan con el contenido. Minimalismo no significa quitar instrucciones necesarias, estados, privacidad ni caminos de recuperación.
+
+Antes de cerrar una interfaz, comprobar que una persona que no conoce la aplicación pueda responder sin adivinar: «¿dónde estoy?», «¿qué puedo hacer aquí?», «¿qué pasó?» y «¿cómo vuelvo?». Los nombres de acciones deben describir su resultado; los términos propios del sistema se explican donde aparecen. Mantener las decisiones relacionadas juntas, limitar las opciones visibles a las necesarias para la tarea actual y hacer que los controles frecuentes sean cómodos de tocar y fáciles de reconocer. No usar menor tamaño, menor contraste o iconos solos como atajo para compactar. Si una pantalla requiere una explicación verbal para completar una tarea habitual, revisar primero su jerarquía, sus rótulos y el orden de los pasos.
 
 ## 2. Arquitectura y recorrido
 
@@ -53,7 +55,7 @@ Estándar de aceptación **WCAG 2.2 AA**, que incluye criterios A. Revisar 1.3.1
 
 ## 6. Cómo se acepta un cambio
 
-Para cada entrada del backlog: registrar ruta, estado y fixture; probar casos exitoso/error/vacío, visitante/miembro cuando aplique, 390 y 1366 px, teclado y claro/oscuro. Capturas antes/después sin credenciales ni datos privados. Probar render de componentes y recorrido E2E representativo. Informar qué quedó sin probar; no presentar una revisión heurística como test de usuarios ni como certificación. Contrastar después con personas reales en tareas cortas, no por encuesta estética.
+Para cada entrada del backlog: registrar ruta, estado y fixture; probar casos exitoso/error/vacío, visitante/miembro cuando aplique, 390 y 1366 px, teclado y claro/oscuro. Revisar también si una persona sin conocimientos informáticos identifica la acción principal, entiende los mensajes y puede recuperarse de un error sin ayuda. Capturas antes/después sin credenciales ni datos privados. Probar render de componentes y recorrido E2E representativo. Informar qué quedó sin probar; no presentar una revisión heurística como test de usuarios ni como certificación. Contrastar después con personas reales en tareas cortas, no por encuesta estética.
 
 ## 7. Referencias de origen y aplicación
 
