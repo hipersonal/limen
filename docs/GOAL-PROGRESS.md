@@ -3957,3 +3957,23 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   data changed.
 - Browser interaction and responsive/theme/keyboard rendering remain for the
   owner to review; HTTP checks prove delivery, not visual acceptance.
+
+### 168. Measure unified transaction-history pagination at scale
+
+- Added opt-in performance coverage for the real private history endpoint. It
+  seeds mixed barter and cash/service rows in the isolated test database, then
+  measures the first and midpoint pages at 3,000 and 30,000 total rows. Each
+  page returns 100 items in three SQL queries on both tested backends.
+- Local in-memory SQLite measured 11.7/61.5 ms for first pages and 11.5/64.7
+  ms for midpoint pages at 3,000/30,000 rows respectively. PostgreSQL 16 CI
+  measured 11.0/38.0 ms for first pages and 10.6/41.2 ms for midpoint pages.
+  These are synthetic CI/local measurements, not staging latency guarantees.
+- Added a dedicated opt-in performance step to CI. Run `47209520709` passed
+  API lint, formatting, system checks, migrations, tests, and all four new
+  history benchmarks on PostgreSQL 16; the Python 3.12/3.14 and Web/design
+  system jobs also passed. The overall run remains red for the existing
+  Neutrality configuration check and the owner's paused Flutter analysis.
+- No application behavior, database schema/data, or staging deployment
+  changed. The benchmark uses transactional test databases only. Commit
+  `2bb289b` adds the test and `6f26047` wires it into CI; both were pushed only
+  to `merkado`.

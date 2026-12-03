@@ -53,8 +53,14 @@ before you start.
   each requested page in the API; a local 3,000-transaction SQLite fixture
   measured 5 queries / 22.4 ms. PostgreSQL 16 CI measured 6 queries for a
   page of 50 at both 3,000 transactions / 24.5 ms and 30,000 / 81.3 ms. These
-  are synthetic figures; the database still aggregates each member's barter
-  history, so larger histories need further measurement. The operator
+  are synthetic figures. The private `/my-transactions` feed now has a
+  repeatable mixed-sale/barter benchmark: pages of 100 used 3 SQL queries on
+  SQLite at 3,000 and 30,000 rows (11.7 and 61.5 ms for the first page; 11.5
+  and 64.7 ms at the midpoint). PostgreSQL 16 CI also used 3 queries (11.0 and
+  38.0 ms for the first page; 10.6 and 41.2 ms at the midpoint). These figures
+  use synthetic data and are not staging latency guarantees. The inbox still
+  aggregates each member's barter history separately, so larger histories
+  need further measurement. The operator
   dashboard reads database counts and recent listings. Member sign-in has its
   own `/login` route and returns to the page that requested it; operator
   sign-in and second-factor verification remain under `/admin/login`.
