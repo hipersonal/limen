@@ -3307,6 +3307,11 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   5.2.20. Source comparison found only an irrelevant Ruff-formatting difference
   in the deployed upload-limit middleware; the deployed manifest and every
   locked package other than Django matched the clone before this update.
+- Fork CI run 84 (`47056921244`) completed. API tests, lint, format, checks and
+  migrations passed on Python 3.12/3.14 and PostgreSQL 16; PostgreSQL search,
+  opportunity and inbox benchmarks passed; web typecheck, build, UI tests and
+  lint passed. The overall workflow remains red on Neutrality's deployment-name
+  gate and Flutter analysis; no Flutter files changed in this increment.
 - Targeted primary-source checks found the listed Pillow 13.0.0 release is the
   patched version for advisories affecting releases through 12.3.0. The listed
   Vite 8.4.0 does not fall in the published affected ranges for
