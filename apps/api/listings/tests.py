@@ -4220,9 +4220,7 @@ class OpportunityMatchingTests(TestCase):
         preference = OpportunityPreference.objects.get(user=self.supplier)
         preference.receive_offers = True
         preference.receive_community_offers = True
-        preference.save(
-            update_fields=["receive_offers", "receive_community_offers"]
-        )
+        preference.save(update_fields=["receive_offers", "receive_community_offers"])
         MapSearchOrigin.objects.create(
             user=self.supplier,
             city=self.listing.city,
