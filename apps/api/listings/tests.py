@@ -1793,9 +1793,7 @@ class MessageInboxScaleTests(TestCase):
         self.assertLessEqual(len(queries), 12, [query["sql"] for query in queries])
         if connection.vendor == "postgresql":
             with connection.cursor() as cursor:
-                cursor.execute(
-                    "EXPLAIN (ANALYZE, BUFFERS) " + barter_group_query
-                )
+                cursor.execute("EXPLAIN (ANALYZE, BUFFERS) " + barter_group_query)
                 plan = "\n".join(row[0] for row in cursor.fetchall())
             print(f"PLAN message_contact_page transactions={len(transactions)}\n{plan}")
         print(

@@ -3054,7 +3054,8 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   message and event tables, which contain only relevant transactions in this
   fixture. The measurement does not justify a new index for more selective,
   real-world data; revisit with representative staging volume and distribution.
-- The PostgreSQL test job and benchmarks passed. The API Python jobs stopped at
-  Ruff formatting before running tests; corrected the formatting locally and
-  will verify it in the next CI run. No production code, staging files, data or
+- The PostgreSQL test job and benchmarks passed in run `47031094369`, including
+  the diagnostic plan above. The API Python jobs stopped at Ruff formatting
+  before running tests; adjusted the line to Ruff's exact format and will
+  verify it in the next CI run. No production code, staging files, data or
   services changed. Django is unavailable in the clone.
