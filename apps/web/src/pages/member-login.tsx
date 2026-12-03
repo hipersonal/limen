@@ -25,42 +25,7 @@ import {
 import { useI18n } from "@/i18n"
 import { useAdminAuth } from "@/lib/admin-auth"
 import { api, ApiError, type LoginResult } from "@/lib/api"
-
-interface ReturnLocation {
-  pathname: string
-  search?: string
-  hash?: string
-  state?: unknown
-}
-
-interface MemberLoginState {
-  from?: ReturnLocation
-}
-
-function getMemberReturnLocation(value: unknown): ReturnLocation {
-  if (!value || typeof value !== "object") return { pathname: "/" }
-  const from = (value as MemberLoginState).from
-  if (!from || typeof from.pathname !== "string") return { pathname: "/" }
-
-  const pathname = from.pathname
-  if (
-    !pathname.startsWith("/") ||
-    pathname.startsWith("//") ||
-    pathname.includes("\\") ||
-    pathname === "/login" ||
-    pathname === "/admin" ||
-    pathname.startsWith("/admin/")
-  ) {
-    return { pathname: "/" }
-  }
-
-  return {
-    pathname,
-    search: typeof from.search === "string" ? from.search : "",
-    hash: typeof from.hash === "string" ? from.hash : "",
-    state: from.state,
-  }
-}
+import { getMemberReturnLocation } from "@/lib/member-login-return"
 
 function returnLabel(pathname: string, t: (key: string) => string) {
   const destinations: Record<string, string> = {

@@ -176,6 +176,9 @@ jobs:
       - name: UI tests
         run: npm test --workspace @workspace/ui
 
+      - name: Web flow tests
+        run: npm test --workspace web
+
       # Not the root `npm run lint`: that also runs `flutter analyze`.
       - name: Lint
         run: npm run lint --workspace web --workspace @workspace/ui

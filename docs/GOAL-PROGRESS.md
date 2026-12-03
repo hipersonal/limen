@@ -3897,3 +3897,17 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   workflow remains red: Neutrality reports that `LIMEN_DENYLIST` is unset,
   and Flutter analysis reports 24 issues in the paused Flutter code/tests.
   No Flutter files or repository settings were changed.
+- Extracted the return-target validator and added 17 Vitest cases for valid
+  internal routes/context, external and malformed paths, encoded separators,
+  dot segments, operator destinations and login loops. The web workspace now
+  runs these tests in CI. Local web lint, TypeScript/build and tests pass; the
+  test command passed all 17 cases.
+- Published the hardened bundle to staging. One intermediate build used the
+  default `/demo/` base; inspection caught it, and it was immediately replaced
+  with the root-based build before final verification. The live JS/CSS hashes
+  match the root-based build and routes return HTTP 200. The temporary index
+  has a backup at
+  `/srv/limen/backups/member-login-return-corrected-20261203T180506/www-before/index.html`;
+  the prior known-good root index remains backed up at
+  `/srv/limen/backups/member-login-final-20261203T175347/www-before/index.html`.
+  No API, database, staging account or Flutter files changed.
