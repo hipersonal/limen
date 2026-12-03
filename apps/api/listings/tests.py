@@ -5096,9 +5096,7 @@ class BarterTransactionTests(TestCase):
         )
 
     def act_on_barter(self, user, exchange_id, action):
-        return self.post(
-            user, f"/api/market/barters/{exchange_id}/actions/{action}"
-        )
+        return self.post(user, f"/api/market/barters/{exchange_id}/actions/{action}")
 
     def test_one_time_barter_reserves_then_consumes_both_listings(self):
         self.target.fulfillment_mode = Listing.FulfillmentMode.ONE_TIME
@@ -5119,11 +5117,11 @@ class BarterTransactionTests(TestCase):
             self.assertEqual(
                 listing.transaction_state, Listing.TransactionState.RESERVED
             )
-            self.assertEqual(Client().get(f"/api/listings/{listing.pk}").status_code, 404)
+            self.assertEqual(
+                Client().get(f"/api/listings/{listing.pk}").status_code, 404
+            )
 
-        requester_confirmed = self.act_on_barter(
-            self.requester, exchange_id, "confirm"
-        )
+        requester_confirmed = self.act_on_barter(self.requester, exchange_id, "confirm")
         self.assertEqual(requester_confirmed.status_code, 200)
         self.assertEqual(requester_confirmed.json()["status"], "accepted")
         for listing in (self.target, self.offer):
@@ -5141,7 +5139,9 @@ class BarterTransactionTests(TestCase):
         for listing in (self.target, self.offer):
             listing.refresh_from_db()
             self.assertEqual(listing.transaction_state, Listing.TransactionState.SOLD)
-            self.assertEqual(Client().get(f"/api/listings/{listing.pk}").status_code, 404)
+            self.assertEqual(
+                Client().get(f"/api/listings/{listing.pk}").status_code, 404
+            )
 
     def test_cancelling_accepted_one_time_barter_releases_its_listings(self):
         for listing in (self.target, self.offer):
@@ -5545,9 +5545,7 @@ class BarterTransactionTests(TestCase):
         )
         self.assertEqual(response.json()["status"], "accepted")
         self.assertEqual(response.json()["events"][-1]["action"], "accepted")
-        self.assertTrue(
-            BarterTransaction.objects.get(pk=exchange_id).listings_reserved
-        )
+        self.assertTrue(BarterTransaction.objects.get(pk=exchange_id).listings_reserved)
         for listing in (self.target, self.counter):
             listing.refresh_from_db()
             self.assertEqual(

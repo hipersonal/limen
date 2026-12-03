@@ -2937,9 +2937,7 @@ def _lock_barter_listing_pair(exchange, offer, *, require_both):
     if require_both and (not target_id or not offered_id or len(listing_ids) != 2):
         return None
     listings = list(
-        Listing.objects.select_for_update()
-        .filter(pk__in=listing_ids)
-        .order_by("pk")
+        Listing.objects.select_for_update().filter(pk__in=listing_ids).order_by("pk")
     )
     if require_both and {listing.pk for listing in listings} != listing_ids:
         return None
@@ -3187,13 +3185,17 @@ def barter_offer_action(request, exchange_id: int, payload: BarterActionIn):
     current = exchange.offers.filter(status=BarterOffer.Status.PENDING).last()
     if current is None or current.proposed_by_id == request.auth.pk:
         return 400, {"detail": "invalid_barter_state"}
-    offered = Listing.objects.select_for_update().filter(
-        pk=payload.offered_listing_id,
-        owner=request.auth,
-        is_published=True,
-        owner_paused=False,
-        transaction_state=Listing.TransactionState.AVAILABLE,
-    ).first()
+    offered = (
+        Listing.objects.select_for_update()
+        .filter(
+            pk=payload.offered_listing_id,
+            owner=request.auth,
+            is_published=True,
+            owner_paused=False,
+            transaction_state=Listing.TransactionState.AVAILABLE,
+        )
+        .first()
+    )
     if offered is None or offered.pk == exchange.target_listing_id:
         return 400, {"detail": "invalid_listing"}
     current.status = BarterOffer.Status.SUPERSEDED
@@ -3279,7 +3281,10 @@ def barter_action(request, exchange_id: int, action: str):
             BarterTransaction.Status.ACCEPTED,
         }:
             return 400, {"detail": "invalid_barter_state"}
-        if exchange.status == BarterTransaction.Status.ACCEPTED and exchange.listings_reserved:
+        if (
+            exchange.status == BarterTransaction.Status.ACCEPTED
+            and exchange.listings_reserved
+        ):
             accepted_offer = exchange.offers.filter(
                 status=BarterOffer.Status.ACCEPTED
             ).last()
