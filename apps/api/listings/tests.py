@@ -1274,6 +1274,19 @@ class ListingSearchScaleTests(TestCase):
         self.assertLessEqual(
             len(text_queries), 5, [query["sql"] for query in text_queries]
         )
+        density_started = perf_counter()
+        with CaptureQueriesContext(connection) as density_queries:
+            density_response = self.client.get(
+                "/api/market/listing-density?city=example&category=pets"
+            )
+        density_elapsed_ms = (perf_counter() - density_started) * 1_000
+        self.assertEqual(density_response.status_code, 200, density_response.content)
+        density_cells = density_response.json()["items"]
+        self.assertEqual(sum(cell["count"] for cell in density_cells), 30_000)
+        self.assertGreater(len(density_cells), 0)
+        self.assertLessEqual(
+            len(density_queries), 2, [query["sql"] for query in density_queries]
+        )
         if connection.vendor == "postgresql":
             category_candidate_query = filter_by_category(
                 Listing.objects.filter(
@@ -1334,6 +1347,12 @@ class ListingSearchScaleTests(TestCase):
             "PERF listing_text_search"
             f" backend={connection.vendor} listings=30000 matches=3000 page=24"
             f" sql_queries={len(text_queries)} elapsed_ms={text_elapsed_ms:.1f}"
+        )
+        print(
+            "PERF listing_density"
+            f" backend={connection.vendor} listings=30000"
+            f" cells={len(density_cells)} sql_queries={len(density_queries)}"
+            f" elapsed_ms={density_elapsed_ms:.1f}"
         )
 
 

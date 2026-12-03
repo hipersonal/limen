@@ -3062,3 +3062,15 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   passed. The overall run remains red on the known Neutrality configuration
   and paused Flutter analysis jobs. No production code, staging files, data or
   services changed. Django is unavailable in the clone.
+
+### 132. Measure heatmap aggregation at 30,000 listings
+
+- Extended the existing 30,000-listing opt-in PostgreSQL/SQLite search fixture
+  to call the public density endpoint, assert that all 30,000 published rows
+  are represented in the returned privacy cells, and record elapsed time,
+  query count and cell count. This measures the current Python-side aggregation
+  before deciding whether database-side grouping is warranted.
+- This changes only the performance test and does not modify the API, database,
+  staging experience or deployment. Python compilation and `git diff --check`
+  are the available local checks; Django is absent from the clone, so the
+  density measurement awaits CI.
