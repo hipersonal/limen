@@ -2707,3 +2707,31 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   which pending source receives a scarce daily slot; the existing setting and
   interface are unchanged. Wait for owner feedback before the next
   user-facing increment.
+
+### 118. Make single-use invite redemption atomic
+
+- Registration previously validated an invite before entering the account
+  creation transaction, then marked it used without a conditional claim. Two
+  concurrent requests could both pass the initial read and redeem the same
+  invite.
+- Registration now claims the invite through a conditional database update
+  (`unused`, not revoked, not expired) inside the same transaction that creates
+  the account. Only one request can claim it; a losing request receives the
+  invite's current status. If account creation fails, the transaction rolls
+  the claim back. No schema or policy change.
+- Added a PostgreSQL-only concurrent registration regression test. The local
+  complete SQLite API suite passed: 392 tests, 14 skipped (including the
+  PostgreSQL-only case). Ruff lint and format checks passed. CI run
+  `47012559202` passed API Python 3.12/3.14, PostgreSQL 16 (including this
+  concurrency test and performance suites), and web/design checks. The known
+  neutrality check still lacks `LIMEN_DENYLIST`; Flutter remains paused and
+  its analysis job failed. Commit `fd5b1d2` is on the `merkado` review branch;
+  `origin` was not changed.
+- Deployed only `accounts/api.py` to CT108 after backing it up at
+  `/srv/limen/backups/20261203T013545Z-atomic-invite-redemption/accounts/api.py`.
+  The deployed file SHA-256 matches the tested clone; `limen-api` is active.
+  Local Apache and public `https://merkado.datalab.ar/api/server` both returned
+  HTTP 200. No database, web assets, or migrations changed.
+- Next: continue backend and data-integrity improvements that do not alter the
+  reviewed staging experience. Keep Flutter paused and wait for owner feedback
+  on `/messages` before another user-facing increment.
