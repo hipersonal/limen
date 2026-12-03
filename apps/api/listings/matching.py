@@ -31,8 +31,10 @@ def _clear_notice_source(queryset, *, source_field: str, other_field: str) -> in
     """Clear one matching reason and delete notices with no remaining source."""
     deleted = 0
     batch: list[int] = []
-    for notice_id in queryset.order_by().values_list("pk", flat=True).iterator(
-        chunk_size=NOTICE_BATCH_SIZE
+    for notice_id in (
+        queryset.order_by()
+        .values_list("pk", flat=True)
+        .iterator(chunk_size=NOTICE_BATCH_SIZE)
     ):
         batch.append(notice_id)
         if len(batch) == NOTICE_BATCH_SIZE:
@@ -664,11 +666,7 @@ def notify_listing_community(
     candidates = _community_offer_candidates(listing)
     if recipient_ids is not None:
         candidates = candidates.filter(user_id__in=recipient_ids)
-    owner_ids = (
-        set(candidates.values_list("user_id", flat=True))
-        if create_new
-        else set()
-    )
+    owner_ids = set(candidates.values_list("user_id", flat=True)) if create_new else set()
     owner_ids |= pending_owner_ids
     eligible = _lock_preference_recipients(
         owner_ids, preference_field="receive_community_offers"
@@ -680,13 +678,15 @@ def notify_listing_community(
     )
     matching_ids = set()
     if offer_point:
-        for origin in _community_offer_candidates(listing).filter(
-            user_id__in=eligible
-        ).values_list(
-            "user_id",
-            "lng",
-            "lat",
-            "user__opportunity_preferences__community_offer_radius_km",
+        for origin in (
+            _community_offer_candidates(listing)
+            .filter(user_id__in=eligible)
+            .values_list(
+                "user_id",
+                "lng",
+                "lat",
+                "user__opportunity_preferences__community_offer_radius_km",
+            )
         ):
             user_id, lng, lat, radius_km = origin
             origin_point = approximate_location(lng, lat)
