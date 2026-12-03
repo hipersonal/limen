@@ -19,6 +19,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from PIL import Image
 
+from accounts.models import MapSearchOrigin
 from accounts.testing import force_sign_in
 
 from . import images, matching
@@ -120,6 +121,51 @@ class OpportunityMessageReadStateMigrationTests(TransactionTestCase):
             )
             self.assertEqual(migrated.created_at, old_created_at)
             self.assertEqual(migrated.read_at, old_created_at)
+        finally:
+            _restore_latest_migrations()
+
+
+class CommunityOfferNoticeMigrationTests(TransactionTestCase):
+    def test_migration_marks_existing_offer_notices_as_interest_matches(self):
+        from django.db.migrations.executor import MigrationExecutor
+
+        migrate_from = ("listings", "0029_opportunitymessage_read_at")
+        migrate_to = ("listings", "0030_opportunitynotice_is_community_offer_and_more")
+        MigrationExecutor(connection).migrate([migrate_from])
+        try:
+            old_apps = (
+                MigrationExecutor(connection).loader.project_state([migrate_from]).apps
+            )
+            owner = User.objects.create_user(
+                "community-migration-owner", "community-migration-owner@example.test"
+            )
+            recipient = User.objects.create_user(
+                "community-migration-recipient",
+                "community-migration-recipient@example.test",
+            )
+            listing = old_apps.get_model("listings", "Listing").objects.create(
+                owner_id=owner.pk,
+                title="Old offer",
+                category="food",
+                mode="pesos",
+                availability="today",
+            )
+            old_notice = old_apps.get_model("listings", "OpportunityNotice")
+            notice = old_notice.objects.create(
+                recipient_id=recipient.pk,
+                listing_id=listing.pk,
+                delivered_at=timezone.now(),
+            )
+
+            MigrationExecutor(connection).migrate([migrate_to])
+            new_apps = (
+                MigrationExecutor(connection).loader.project_state([migrate_to]).apps
+            )
+            migrated = new_apps.get_model("listings", "OpportunityNotice").objects.get(
+                pk=notice.pk
+            )
+            self.assertTrue(migrated.is_interest_offer)
+            self.assertFalse(migrated.is_community_offer)
         finally:
             _restore_latest_migrations()
 
@@ -2965,7 +3011,12 @@ class OpportunityMatchingTests(TestCase):
         preference_url = "/api/market/opportunity-preferences"
         self.assertEqual(
             client.get(preference_url).json(),
-            {"receive_listing_matches": False, "receive_offers": False},
+            {
+                "receive_listing_matches": False,
+                "receive_offers": False,
+                "receive_community_offers": False,
+                "community_offer_radius_km": 5,
+            },
         )
         interest_response = client.post(
             "/api/market/interests",
@@ -3074,6 +3125,178 @@ class OpportunityMatchingTests(TestCase):
                 delivered_at__isnull=True,
             ).exists()
         )
+
+    def test_community_offers_use_saved_area_radius_and_deliver_without_interests(self):
+        OpportunityPreference.objects.create(
+            user=self.requester,
+            receive_community_offers=True,
+            community_offer_radius_km=5,
+        )
+        OpportunityPreference.objects.create(
+            user=self.unrelated,
+            receive_community_offers=True,
+            community_offer_radius_km=2,
+        )
+        MapSearchOrigin.objects.create(
+            user=self.requester,
+            city=self.listing.city,
+            lng=self.listing.lng,
+            lat=self.listing.lat,
+        )
+        MapSearchOrigin.objects.create(
+            user=self.unrelated,
+            city=self.listing.city,
+            lng=self.listing.lng + 0.04,
+            lat=self.listing.lat,
+        )
+
+        self.assertEqual(matching.notify_listing(self.listing), 2)
+        nearby_notice = OpportunityNotice.objects.get(
+            listing=self.listing, recipient=self.requester
+        )
+        self.assertTrue(nearby_notice.is_community_offer)
+        self.assertFalse(nearby_notice.is_interest_offer)
+        self.assertFalse(
+            OpportunityNotice.objects.filter(
+                listing=self.listing, recipient=self.unrelated
+            ).exists()
+        )
+
+        preference = OpportunityPreference.objects.get(user=self.unrelated)
+        preference.community_offer_radius_km = 5
+        preference.save(update_fields=["community_offer_radius_km"])
+        self.assertEqual(matching.notify_listing(self.listing), 1)
+        self.assertEqual(matching.notify_listing(self.listing), 0)
+
+        client = Client()
+        force_sign_in(client, self.unrelated)
+        inbox = client.get("/api/market/offers")
+        self.assertEqual(inbox.status_code, 200, inbox.content)
+        self.assertEqual(len(inbox.json()), 1)
+        self.assertTrue(inbox.json()[0]["is_community_offer"])
+
+    def test_community_opt_out_removes_only_community_only_pending_notices(self):
+        OpportunityPreference.objects.create(
+            user=self.requester,
+            receive_offers=True,
+            receive_community_offers=True,
+        )
+        OpportunityPreference.objects.create(
+            user=self.unrelated, receive_community_offers=True
+        )
+        MapSearchOrigin.objects.create(
+            user=self.requester,
+            city=self.listing.city,
+            lng=self.listing.lng,
+            lat=self.listing.lat,
+        )
+        MapSearchOrigin.objects.create(
+            user=self.unrelated,
+            city=self.listing.city,
+            lng=self.listing.lng,
+            lat=self.listing.lat,
+        )
+        MarketInterest.objects.create(
+            owner=self.requester,
+            category="food",
+            city=self.listing.city,
+            lng=self.listing.lng,
+            lat=self.listing.lat,
+        )
+
+        matching.notify_listing(self.listing)
+        self.assertTrue(
+            OpportunityNotice.objects.get(
+                listing=self.listing, recipient=self.requester
+            ).is_interest_offer
+        )
+        self.assertTrue(
+            OpportunityNotice.objects.get(
+                listing=self.listing, recipient=self.unrelated
+            ).is_community_offer
+        )
+
+        client = Client()
+        force_sign_in(client, self.requester)
+        response = client.put(
+            "/api/market/opportunity-preferences",
+            data=json.dumps(
+                {
+                    "receive_listing_matches": False,
+                    "receive_offers": True,
+                    "receive_community_offers": False,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        retained = OpportunityNotice.objects.get(
+            listing=self.listing, recipient=self.requester
+        )
+        self.assertTrue(retained.is_interest_offer)
+        self.assertFalse(retained.is_community_offer)
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                listing=self.listing, recipient=self.unrelated
+            ).exists()
+        )
+        other_client = Client()
+        force_sign_in(other_client, self.unrelated)
+        other_response = other_client.put(
+            "/api/market/opportunity-preferences",
+            data=json.dumps(
+                {
+                    "receive_listing_matches": False,
+                    "receive_community_offers": False,
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(other_response.status_code, 200, other_response.content)
+        self.assertFalse(
+            OpportunityNotice.objects.filter(
+                listing=self.listing, recipient=self.unrelated
+            ).exists()
+        )
+
+    def test_moving_a_saved_map_center_keeps_only_other_valid_notice_sources(self):
+        OpportunityPreference.objects.create(
+            user=self.requester,
+            receive_offers=True,
+            receive_community_offers=True,
+            community_offer_radius_km=2,
+        )
+        interest = MarketInterest.objects.create(
+            owner=self.requester,
+            category="food",
+            city=self.listing.city,
+            lng=self.listing.lng,
+            lat=self.listing.lat,
+            radius_km=5,
+        )
+        origin = MapSearchOrigin.objects.create(
+            user=self.requester,
+            city=self.listing.city,
+            lng=self.listing.lng,
+            lat=self.listing.lat,
+        )
+
+        matching.notify_listing(self.listing)
+        notice = OpportunityNotice.objects.get(
+            listing=self.listing, recipient=self.requester
+        )
+        self.assertTrue(notice.is_interest_offer)
+        self.assertTrue(notice.is_community_offer)
+
+        origin.lng += 0.04
+        origin.save(update_fields=["lng"])
+        matching.reconcile_community_offers_for_origin(
+            self.requester.pk, self.listing.city
+        )
+        notice.refresh_from_db()
+        self.assertTrue(notice.is_interest_offer)
+        self.assertFalse(notice.is_community_offer)
+        self.assertTrue(interest.is_active)
 
     def test_moving_a_listing_reconciles_pending_offer_notices(self):
         self.listing.city = ""
@@ -4033,7 +4256,12 @@ class OpportunityMatchingTests(TestCase):
         response = client.get("/api/market/opportunity-preferences")
         self.assertEqual(
             response.json(),
-            {"receive_listing_matches": False, "receive_offers": False},
+            {
+                "receive_listing_matches": False,
+                "receive_offers": False,
+                "receive_community_offers": False,
+                "community_offer_radius_km": 5,
+            },
         )
         preference = OpportunityPreference.objects.get(user=self.supplier)
         preference.receive_offers = True

@@ -84,12 +84,16 @@ Both mechanisms should respect notification preferences, geographic reach and
 frequency limits to avoid overwhelming people. The current in-app mechanism
 matches new needs to opted-in members' existing listings and capacities, and
 can deliver new published offers to members with private, explicit interests.
-Delivery is deterministic, deduplicated and capped per rolling day. Members
-control separate opt-ins. Notifications are synchronous and in-app; broad
-interest inference, background delivery, external channels and direct offer
-broadcasts beyond matching saved interests remain future work. Fan-out locks
-and rechecks the member's preference so a concurrent opt-out cannot recreate
-an undelivered notice after the member switches it off.
+Members can also opt into broader community offers, choose a 1–50 km reach,
+and receive new listings near map centers they saved for a city without
+creating a matching interest. Both offer paths honor member blocks and share a
+rolling daily delivery cap; matching is deterministic, deduplicated and
+synchronous in the app. Members control separate opt-ins, and notices retain
+whether an active interest, community preference or both caused the match.
+Exact member map centers remain private. Category-specific community reach,
+background delivery, external channels and semantic matching remain future
+work. Fan-out locks and rechecks preferences so a concurrent opt-out cannot
+recreate an undelivered notice after the member switches it off.
 
 ## 5. Identity, trust and community
 

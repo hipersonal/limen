@@ -1091,6 +1091,7 @@ export interface OpportunityNotice {
   radius_km: number | null
   owner_id: number
   owner: string
+  is_community_offer: boolean
   created_at: string
   read_at: string | null
 }
@@ -1145,6 +1146,8 @@ export interface OpportunityMessage {
 export interface OpportunityPreference {
   receive_listing_matches: boolean
   receive_offers: boolean
+  receive_community_offers: boolean
+  community_offer_radius_km: number
 }
 
 export function getMyInterests() {
@@ -1252,14 +1255,28 @@ export function getOpportunityPreferences() {
 
 export function setOpportunityPreferences(
   receiveListingMatches: boolean,
-  receiveOffers: boolean
+  receiveOffers: boolean,
+  receiveCommunityOffers?: boolean,
+  communityOfferRadiusKm?: number
 ) {
+  const body: {
+    receive_listing_matches: boolean
+    receive_offers: boolean
+    receive_community_offers?: boolean
+    community_offer_radius_km?: number
+  } = {
+    receive_listing_matches: receiveListingMatches,
+    receive_offers: receiveOffers,
+  }
+  if (receiveCommunityOffers !== undefined) {
+    body.receive_community_offers = receiveCommunityOffers
+  }
+  if (communityOfferRadiusKm !== undefined) {
+    body.community_offer_radius_km = communityOfferRadiusKm
+  }
   return api<OpportunityPreference>("/market/opportunity-preferences", {
     method: "PUT",
-    body: {
-      receive_listing_matches: receiveListingMatches,
-      receive_offers: receiveOffers,
-    },
+    body,
   })
 }
 

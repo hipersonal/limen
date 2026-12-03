@@ -59,6 +59,8 @@ export function OpportunitiesPage() {
   const [loadingMoreOpportunities, setLoadingMoreOpportunities] = React.useState(false)
   const [receiveListingMatches, setReceiveListingMatches] = React.useState(false)
   const [receiveOffers, setReceiveOffers] = React.useState(false)
+  const [receiveCommunityOffers, setReceiveCommunityOffers] = React.useState(false)
+  const [communityOfferRadiusKm, setCommunityOfferRadiusKm] = React.useState(5)
   const [savingPreferences, setSavingPreferences] = React.useState(false)
   const [preferencesLoaded, setPreferencesLoaded] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
@@ -85,6 +87,8 @@ export function OpportunitiesPage() {
       setNextOfferOffset(nextOpportunityPage.nextOfferOffset)
       setReceiveListingMatches(preferences.receive_listing_matches)
       setReceiveOffers(preferences.receive_offers)
+      setReceiveCommunityOffers(preferences.receive_community_offers)
+      setCommunityOfferRadiusKm(preferences.community_offer_radius_km)
       setInterests(nextInterests)
       setPreferencesLoaded(true)
     } catch {
@@ -180,7 +184,12 @@ export function OpportunitiesPage() {
                   const enabled = event.target.checked
                   setReceiveListingMatches(enabled)
                   setSavingPreferences(true)
-                    setOpportunityPreferences(enabled, receiveOffers)
+                  setOpportunityPreferences(
+                    enabled,
+                    receiveOffers,
+                    receiveCommunityOffers,
+                    communityOfferRadiusKm
+                  )
                     .catch(() => {
                       setReceiveListingMatches(!enabled)
                       setFailed(true)
@@ -200,7 +209,12 @@ export function OpportunitiesPage() {
                   const enabled = event.target.checked
                   setReceiveOffers(enabled)
                   setSavingPreferences(true)
-                  setOpportunityPreferences(receiveListingMatches, enabled)
+                  setOpportunityPreferences(
+                    receiveListingMatches,
+                    enabled,
+                    receiveCommunityOffers,
+                    communityOfferRadiusKm
+                  )
                     .catch(() => {
                       setReceiveOffers(!enabled)
                       setFailed(true)
@@ -210,6 +224,70 @@ export function OpportunitiesPage() {
               />
               <span>{t("opportunities.offerMatchPreference")}</span>
             </label>
+
+            <label className="flex items-start gap-2 rounded-md border bg-card p-3 text-sm">
+              <input
+                type="checkbox"
+                checked={receiveCommunityOffers}
+                disabled={!preferencesLoaded || savingPreferences}
+                onChange={(event) => {
+                  const enabled = event.target.checked
+                  setReceiveCommunityOffers(enabled)
+                  setSavingPreferences(true)
+                  setOpportunityPreferences(
+                    receiveListingMatches,
+                    receiveOffers,
+                    enabled,
+                    communityOfferRadiusKm
+                  )
+                    .catch(() => {
+                      setReceiveCommunityOffers(!enabled)
+                      setFailed(true)
+                    })
+                    .finally(() => setSavingPreferences(false))
+                }}
+              />
+              <span>{t("opportunities.communityOfferPreference")}</span>
+            </label>
+
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <label htmlFor="community-offer-radius" className="text-muted-foreground">
+                {t("opportunities.communityOfferRadius")}
+              </label>
+              <select
+                id="community-offer-radius"
+                className="h-9 rounded-md border bg-background px-2"
+                value={communityOfferRadiusKm}
+                disabled={!preferencesLoaded || savingPreferences}
+                onChange={(event) => {
+                  const nextRadius = Number(event.target.value)
+                  const previousRadius = communityOfferRadiusKm
+                  setCommunityOfferRadiusKm(nextRadius)
+                  setSavingPreferences(true)
+                  setOpportunityPreferences(
+                    receiveListingMatches,
+                    receiveOffers,
+                    receiveCommunityOffers,
+                    nextRadius
+                  )
+                    .catch(() => {
+                      setCommunityOfferRadiusKm(previousRadius)
+                      setFailed(true)
+                    })
+                    .finally(() => setSavingPreferences(false))
+                }}
+              >
+                {[1, 2, 5, 10, 20, 50].map((radius) => (
+                  <option key={radius} value={radius}>{radius} km</option>
+                ))}
+              </select>
+              <span className="text-xs text-muted-foreground">
+                {t("opportunities.communityOfferPrivacy")} {" "}
+                <Link className="text-primary underline" to="/">
+                  {t("opportunities.communityOfferMapLink")}
+                </Link>
+              </span>
+            </div>
 
             {view === "inbox" && (
               <section className="space-y-3" role="tabpanel" aria-labelledby="opportunities-tab-inbox">
@@ -710,6 +788,7 @@ function OpportunityCard({
             {notice.source_type === "listing" ? t("opportunities.offerFrom", { name: notice.owner }) : notice.owner}
             {` · ${notice.category} · ${t(`opportunities.mode${notice.mode === "pesos" ? "Pesos" : notice.mode === "trueque" ? "Trueque" : "Both"}`)} · ${notice.city || t("opportunities.anywhereInCity")}`}
             {notice.radius_km !== null && ` · ${notice.radius_km} km`}
+            {notice.is_community_offer && ` · ${t("opportunities.communityOfferBadge")}`}
           </p>
         </div>
         {!notice.read_at && <span className="rounded-full bg-primary/10 px-2 py-1 text-xs text-primary">{t("opportunities.new")}</span>}

@@ -875,7 +875,7 @@ post_save.connect(
 
 
 class OpportunityNotice(models.Model):
-    """Private, deduplicated in-app notice for a need or matching new offer."""
+    """Private, deduplicated notice for a need or one or more offer sources."""
 
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -888,6 +888,8 @@ class OpportunityNotice(models.Model):
     listing = models.ForeignKey(
         Listing, on_delete=models.CASCADE, null=True, blank=True
     )
+    is_interest_offer = models.BooleanField(default=False)
+    is_community_offer = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
     read_at = models.DateTimeField(null=True, blank=True)
@@ -923,7 +925,7 @@ class OpportunityNotice(models.Model):
 
 
 class OpportunityPreference(models.Model):
-    """Member opt-in for matching their existing published listings to needs."""
+    """Separate member opt-ins and reach for opportunity and offer notices."""
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -932,6 +934,8 @@ class OpportunityPreference(models.Model):
     )
     receive_listing_matches = models.BooleanField(default=False)
     receive_offers = models.BooleanField(default=False)
+    receive_community_offers = models.BooleanField(default=False)
+    community_offer_radius_km = models.PositiveSmallIntegerField(default=5)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):

@@ -165,7 +165,7 @@ Return a short snake_case code a client can switch on, not a sentence.
 | `GET/POST /market/needs` and `POST /market/needs/{id}/close` | A member's private need requests, matching on creation, and owner-only closure. Needs expire after a member-selected 1–30 days; matching uses compatible published goods/service listings and explicit capacities, exchange mode, category, optional tags, city and approximate public-grid distance. |
 | `GET/POST /market/capacities` and `PATCH /market/capacities/{id}/active` | A member's private, explicit goods/service capacities, exchange mode and pause/reactivation controls. Active capacities receive compatible open needs; creation is limited per member per rolling 24 hours (`429 opportunity_capacity_rate_limited` when exceeded). |
 | `GET/POST/DELETE /market/interests`, `PATCH /market/interests/{id}/active` | Private member subscriptions for future offers by type, exchange mode, category, optional tags, city and approximate-area radius. At most the configured number may be stored per member. |
-| `GET/PUT /market/opportunity-preferences` | Independent opt-ins for matching open needs to the member's existing listings and for receiving future offers matching saved interests. Both are off by default; switching either off deletes its undelivered notices while preserving delivered history. Fan-out serializes against preference changes so concurrent matching cannot recreate pending notices after opt-out. |
+| `GET/PUT /market/opportunity-preferences` | Independent opt-ins for matching open needs to the member's existing listings, receiving future offers matching saved interests, and receiving broader community offers near saved map centers. The broad-offer radius is configurable from 1–50 km and defaults to 5 km. All are off by default; switching a source off removes only notices no longer backed by another active source, while delivered history remains. Fan-out serializes against preference changes so concurrent matching cannot recreate pending notices after opt-out. |
 | `GET /market/opportunities`, `PUT /market/opportunities/{id}/read` | A private inbox endpoint for open need matches. Notices deduplicate per recipient/need; delivery is capped per rolling 24 hours. The GET accepts `offset` and `limit` (1–100); its default first page remains a list of up to 100 notices. Only delivered notices can be acknowledged as read. |
 | `GET /market/offers` | A private inbox endpoint for new offer notices, merged with needs by the web client. Notices deduplicate per recipient/listing and share the same rolling 24-hour cap. GET accepts the same `offset`/`limit` pagination. No external push channel is used. |
 | `GET/POST /market/needs/{id}/messages`, `PUT /market/needs/{id}/messages/{message_id}/read`, `PUT /market/needs/{id}/messages/read` | Private replies between a requester and a member matched to that need. A pending match does not authorize a first contact until its notice is delivered; existing conversations remain readable after a need closes. Participants are checked on every read and write. Only the recipient can acknowledge messages; acknowledgements are idempotent, and the bulk endpoint accepts a visible-message cursor. |
@@ -240,11 +240,16 @@ are never returned in notifications. Publishing a need or an active capacity
 is the member's explicit request/supply signal. Existing listing owners receive
 need matches only after enabling that preference. Separately, a member can save
 private interests and opt into notices for future offers; both preferences are
-off by default, and enabling them does not send historical matches. Notices are
-deduplicated per recipient/source. Disabling offer notices, pausing an interest
-or deleting an interest removes pending offers no longer backed by an active
-matching interest, while delivered history remains. Offer-notice inbox queries
-preload listing categories and image metadata to avoid one query per offer.
+off by default, and enabling them does not send historical matches. Broader
+community offers use each recipient's private saved map center for the offer's
+city and include every category inside that member's selected radius. Members
+without a saved center for that city are not included, and centers are never
+returned in notices. Both offer sources respect member blocks and share the
+same deduplicated recipient/listing notice; the notice records which source or
+sources qualified. Disabling a source, pausing an interest or deleting an
+interest removes only pending notices no longer backed by another active
+source, while delivered history remains. Offer-notice inbox queries preload
+listing categories and image metadata to avoid one query per offer.
 Need notices expire with their request;
 offer notices disappear when the listing is unpublished or deleted. All notices
 are queued in the internal inbox. The configurable

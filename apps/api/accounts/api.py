@@ -380,6 +380,9 @@ def save_map_origin(request, city: str, payload: MapOriginPoint):
     MapSearchOrigin.objects.update_or_create(
         user=request.auth, city=city, defaults=payload.model_dump()
     )
+    from listings.matching import reconcile_community_offers_for_origin
+
+    reconcile_community_offers_for_origin(request.auth.pk, city)
     return 204, None
 
 

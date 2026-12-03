@@ -86,9 +86,12 @@ before you start.
   policy exists yet.
 - **Offer circulation**: members can subscribe privately to future offers by
   type, category, tags and city/radius. Notices are opt-in, deduplicated, and
-  share the internal inbox's daily cap. Pausing or deleting an interest prunes
-  pending notices that no longer match an active interest; delivered history
-  is retained, and another matching interest keeps the pending notice.
+  share the internal inbox's daily cap. Members can also opt into all new
+  community offers within a configurable radius of map centers they saved for
+  each city; this does not require an active search or saved interest. Both
+  sources respect blocks and track their matching reasons separately, so
+  disabling one keeps a pending notice if the other still qualifies. Delivered
+  history is retained.
 - **Web map and Explorer**: proximity and text filtering, saved search points,
   clustered counts, approximate public listing locations and an optional
   heatmap. The Explorer supports photos, list and card formats with sorting,
@@ -107,9 +110,10 @@ The Flutter app has a partial public browse path but does not have marketplace
 parity. The web/API now support
 private needs and capacities, deterministic matching, a rate-limited internal
 opportunities inbox and private replies. Members can opt into matching needs
-against their existing listings or subscribe for future offers by explicit
-interest; both use the shared in-app inbox and delivery cap. No external push
-channel is configured.
+against their existing listings, subscribe for future offers by explicit
+interest, or opt into broader community offers near their saved map centers;
+all use the shared in-app inbox and delivery cap. No external push channel is
+configured.
 Structured barter proposals,
 counteroffers, private negotiation and bilateral completion confirmation are
 implemented on the web and API. Member listing reports and a superuser

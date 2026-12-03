@@ -10,13 +10,18 @@ schema, a design token a deployment overrides. A deployment that tracks Limen
 reads those before merging a release tag (see
 [docs/INSTANCES.md](docs/INSTANCES.md)).
 
-The latest database migration, `listings.0029_opportunitymessage_read_at`,
-adds recipient read state to private need conversations and marks historical
-messages as already read so they do not create false unread counts.
+The latest database migration, `listings.0030_opportunitynotice_is_community_offer_and_more`,
+adds opt-in community-offer reach and records whether each pending offer notice
+matches a saved interest, the broader community preference, or both. Existing
+listing notices are marked as interest matches during migration.
 
 ## [Unreleased]
 
 ### Added
+- Members can opt in to new community offers near map centers they saved, with
+  a 1–50 km radius, an inbox label and no requirement to create saved interests.
+  These notices share the daily cap and respect member blocks; disabling this
+  source preserves any still-valid saved-interest notice.
 - Added optional systemd service and daily timer templates for cleaning
   authentication throttle buckets after their retention period.
 - Added a report-only-by-default command for pruning undelivered opportunity
@@ -375,6 +380,10 @@ messages as already read so they do not create false unread counts.
   accounts and conversations are unchanged; blocks start empty.
 - Apply `listings.0020_memberblock_member_block_reverse_idx` for indexed reverse
   block lookups used by contact enforcement and opportunity matching.
+- Apply `listings.0030_opportunitynotice_is_community_offer_and_more` before
+  enabling broad community offers. Existing offer notices are marked as saved-
+  interest matches; community delivery remains disabled for every member until
+  they opt in. Its radius defaults to 5 km.
 
 ### Changed
 

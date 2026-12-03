@@ -1185,6 +1185,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "Content Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
           }
         },
         "description": "Publish a listing with its photos, in one request so a failed upload\nnever leaves a half-published listing behind. Photos arrive in display\norder; the first is the cover.",
@@ -1404,6 +1414,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Content Too Large",
             "content": {
               "application/json": {
                 "schema": {
@@ -3427,7 +3447,31 @@
       "get": {
         "operationId": "listings_api_my_opportunities",
         "summary": "My Opportunities",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -3461,7 +3505,31 @@
       "get": {
         "operationId": "listings_api_my_offer_notices",
         "summary": "My Offer Notices",
-        "parameters": [],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -3658,6 +3726,125 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/MessageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/needs/{need_id}/messages/{message_id}/read": {
+      "put": {
+        "operationId": "listings_api_mark_opportunity_message_read",
+        "summary": "Mark Opportunity Message Read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "need_id",
+            "schema": {
+              "title": "Need Id",
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "schema": {
+              "title": "Message Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityReadOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/needs/{need_id}/messages/read": {
+      "put": {
+        "operationId": "listings_api_mark_opportunity_messages_read",
+        "summary": "Mark Opportunity Messages Read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "need_id",
+            "schema": {
+              "title": "Need Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityReadOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "market"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpportunityMessageReadIn"
               }
             }
           },
@@ -3953,6 +4140,75 @@
           },
           "required": true
         },
+        "security": [
+          {
+            "MfaSessionAuth": []
+          },
+          {
+            "MobileBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/market/messages/conversations/{participant_id}/opportunity-messages": {
+      "get": {
+        "operationId": "listings_api_opportunity_message_conversation",
+        "summary": "Opportunity Message Conversation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "participant_id",
+            "schema": {
+              "title": "Participant Id",
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "before_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityMessagePageOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Return one participant's need discussions, newest page first.",
+        "tags": [
+          "market"
+        ],
         "security": [
           {
             "MfaSessionAuth": []
@@ -7944,11 +8200,21 @@
           "receive_offers": {
             "title": "Receive Offers",
             "type": "boolean"
+          },
+          "receive_community_offers": {
+            "title": "Receive Community Offers",
+            "type": "boolean"
+          },
+          "community_offer_radius_km": {
+            "title": "Community Offer Radius Km",
+            "type": "integer"
           }
         },
         "required": [
           "receive_listing_matches",
-          "receive_offers"
+          "receive_offers",
+          "receive_community_offers",
+          "community_offer_radius_km"
         ],
         "title": "OpportunityPreferenceOut",
         "type": "object"
@@ -7969,6 +8235,30 @@
               }
             ],
             "title": "Receive Offers"
+          },
+          "receive_community_offers": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receive Community Offers"
+          },
+          "community_offer_radius_km": {
+            "anyOf": [
+              {
+                "maximum": 50,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Community Offer Radius Km"
           }
         },
         "required": [
@@ -8080,6 +8370,11 @@
               }
             ],
             "title": "Read At"
+          },
+          "is_community_offer": {
+            "default": false,
+            "title": "Is Community Offer",
+            "type": "boolean"
           }
         },
         "required": [
@@ -8201,6 +8496,11 @@
               }
             ],
             "title": "Read At"
+          },
+          "is_community_offer": {
+            "default": false,
+            "title": "Is Community Offer",
+            "type": "boolean"
           }
         },
         "required": [
@@ -8245,8 +8545,16 @@
             "title": "Need Id",
             "type": "integer"
           },
+          "need_title": {
+            "title": "Need Title",
+            "type": "string"
+          },
           "sender_id": {
             "title": "Sender Id",
+            "type": "integer"
+          },
+          "recipient_id": {
+            "title": "Recipient Id",
             "type": "integer"
           },
           "sender": {
@@ -8261,6 +8569,18 @@
             "title": "Body",
             "type": "string"
           },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -8270,7 +8590,9 @@
         "required": [
           "id",
           "need_id",
+          "need_title",
           "sender_id",
+          "recipient_id",
           "sender",
           "recipient",
           "body",
@@ -8301,6 +8623,20 @@
           "body"
         ],
         "title": "MessageIn",
+        "type": "object"
+      },
+      "OpportunityMessageReadIn": {
+        "properties": {
+          "through_id": {
+            "exclusiveMinimum": 0,
+            "title": "Through Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "through_id"
+        ],
+        "title": "OpportunityMessageReadIn",
         "type": "object"
       },
       "UnreadMessageCountOut": {
@@ -8421,6 +8757,22 @@
             "title": "Last Activity Listing Title",
             "type": "string"
           },
+          "last_activity_need_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity Need Id"
+          },
+          "last_activity_need_title": {
+            "default": "",
+            "title": "Last Activity Need Title",
+            "type": "string"
+          },
           "unread_count": {
             "title": "Unread Count",
             "type": "integer"
@@ -8503,6 +8855,39 @@
           "next_before_id"
         ],
         "title": "MessageConversationPageOut",
+        "type": "object"
+      },
+      "OpportunityMessagePageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OpportunityMessageOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "next_before_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before Id"
+          }
+        },
+        "required": [
+          "items",
+          "has_more",
+          "next_before_id"
+        ],
+        "title": "OpportunityMessagePageOut",
         "type": "object"
       },
       "MessageReadOut": {

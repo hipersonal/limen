@@ -40,7 +40,7 @@ production data was changed.
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. The public staging density endpoint read 3,000 listings, returned 616 privacy cells and measured a 23.0 ms median over five requests through the public proxy. | Staging and its database remain SQLite. The staging request timing includes the public network/proxy path; it is not an isolated API-server measurement. A read-only CT108 SQL microbenchmark found 1.3–2.2 ms catalogue/bounding-box reads at 3,000 listings. No PostGIS dependency is justified by current evidence. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require active configured slugs. Listings support up to ten category assignments while retaining the primary slug for old clients. The web consumes the catalog API and displays all assigned category labels across discovery surfaces. Tags remain up to eight slug strings in JSON, with a normalized relational projection used for aggregation and matching. PostgreSQL CI now runs migrations and the API suite. A 30,000-listing PostgreSQL fixture measured category filtering and informed an indexed candidate-ID subquery. | Staging latency and larger real-catalog behavior remain unmeasured. A first-class, operator-managed tag taxonomy is absent; tags are still free-form validated slugs. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
-| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opted-in published goods and service listings; deduplicated notices and private need replies. Need and capacity creation have configurable daily member limits. Future offer notices use the same capped in-app inbox. Fan-out synchronizes with preference and interest changes; listing edits, location changes, pause/resume and moderation hide/restore reconcile pending notices while preserving delivered history. PostgreSQL CI verifies bounded 3,000-record matching and notification fan-out. Need discussions are grouped with listing and barter activity in `/messages`, carry per-recipient read state and contribute to the global unread badge. Opportunity cards remain the matching and first-contact path; the web inbox progressively loads pages from both notice streams. | Offer delivery is limited to a member's explicit saved interests; broader direct offers to opted-in community members who are not searching or subscribed to a matching interest are not implemented. There is no external/background channel or semantic matching. Matching is synchronous and database-local. A manual report-only cleanup for never-delivered notices from closed/expired needs is available; delivered-history retention remains intentionally undefined. |
+| Direct/reverse push | Private needs, capacities and explicit interests; deterministic type/category/cash-or-barter/tag/city/approximate-radius matching; opted-in published goods and service listings; deduplicated notices and private need replies. A separate community-offer opt-in reaches members with saved map centers within their configured 1–50 km radius, without requiring a saved interest. Both offer paths honor blocks and share the rolling daily cap. Notices track their matching sources separately so opt-outs and listing changes preserve any still-valid reason while delivered notices remain history. Need and capacity creation have configurable daily member limits. PostgreSQL CI verifies bounded 3,000-record matching and notification fan-out. Need discussions are grouped with listing and barter activity in `/messages`, carry per-recipient read state and contribute to the global unread badge. Opportunity cards remain the matching and first-contact path; the web inbox progressively loads pages from both notice streams. | Community offers currently cover all categories in configured cities where a member saved a map center; category-specific community campaigns, background delivery and semantic matching are not implemented. Matching remains synchronous and database-local. A manual report-only cleanup for never-delivered notices from closed/expired needs is available; delivered-history retention remains intentionally undefined. |
 | Community and trust | Operator and member invitations are single-use, hashed, expiring and revocable; member inviter/redeemer relations are tracked with a configurable rolling quota. Members can silence/un-silence other members to stop direct contact and push notices. Listing reports and private reports for listing, barter and opportunity messages have superuser hide/dismiss/restore moderation with audit history. Auth failures use shared DB-backed limits. PostgreSQL 16 CI verifies API tests and row-lock concurrency cases. | Appeals, member/profile reporting, waitlist, transaction reputation and trust levels are absent. Staging currently leaves `LIMEN_TRUSTED_PROXY_CIDRS` empty, so address limits share the local Gunicorn peer; the exact two-hop client-address policy needs configuration. |
 | Karma | No model or API. | Reward rules and abuse controls depend on completed exchanges; economic value is intentionally undecided. |
 | Semantic discovery | Text matching and refinement run in the API; visible tags and multiple persisted categories support deterministic search and matching. | Private shadow tags, a semantic matching provider interface and local-model integration are absent. Basic exchange must remain independent of AI. |
@@ -93,9 +93,10 @@ must include an end-to-end user flow before it is called complete.
    end-to-end layer is implemented: needs/capacities, deterministic matching,
    opt-in listing matches, queued in-app notices with expiry/deduplication and
    private replies. Three-thousand-row SQLite fan-out fixtures now cover the
-   main matching directions. Remaining: broader direct-offer audiences and
-   configurable category/territory preferences. External notifications remain
-   off.
+   main matching directions. Broad direct offers now use member opt-in, saved
+   map centers, a configurable radius and the shared delivery cap. Remaining:
+   category-specific community campaigns and external notifications, which
+   remain off.
 5. **Structured barter and transaction lifecycle.** Build explicit offers,
    counter-offers, valid state transitions, bilateral completion and private
    message context. Add transaction history and ratings only after both sides
@@ -3189,3 +3190,30 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   `limen-api` is active, deployed hashes match the clone, and local/public
   `/api/server` both returned HTTP 200. No migration or frontend change was
   needed.
+
+### 139. Circulate new offers to opted-in members in their saved areas
+
+- Added a separate, off-by-default opt-in for new community offers, with a
+  member-configurable 1, 2, 5, 10, 20 or 50 km radius. Matching uses each
+  member's private saved map center for the listing's city and compares it to
+  the listing's public approximate point. No saved interest is required; no
+  member center is returned to another user. Members without a saved center in
+  a listing's city are not included.
+- Community offers match every configured category inside that radius. They
+  respect member blocks and share the existing rolling daily notice limit.
+  Opportunity notices now track saved-interest and community matching sources
+  separately, so disabling one source preserves an undelivered notice if the
+  other source still qualifies. Existing delivered notices remain history.
+  Changing an audience radius or saved map center re-evaluates that member's
+  still-pending notices without replaying older offers to the new area; enabling
+  the opt-in does not send historical offers.
+- The web **Oportunidades** page exposes the opt-in and radius and labels these
+  notices in the inbox. API tests cover radius inclusion/exclusion, delivery
+  without saved interests, deduplication, source-preserving opt-out and API
+  inbox serialization; a migration test verifies existing delivered notices
+  remain interest matches. Full API suite: 406 passed, 14 skipped. The web
+  typecheck, lint and root-based production build pass; the known large
+  MapLibre chunk warning remains. Django checks, migration consistency,
+  Python compilation pass. Ruff is unavailable in this CT's local
+  venv, so its CI check remains pending. Staging migration/deployment and CI
+  are pending.

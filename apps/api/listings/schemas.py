@@ -477,11 +477,15 @@ class OpportunityPreferenceIn(Schema):
     # Older web/mobile clients send only the original preference. Omission
     # preserves the stored value; new clients can explicitly enable/disable it.
     receive_offers: bool | None = None
+    receive_community_offers: bool | None = None
+    community_offer_radius_km: int | None = Field(None, ge=1, le=50)
 
 
 class OpportunityPreferenceOut(Schema):
     receive_listing_matches: bool
     receive_offers: bool
+    receive_community_offers: bool
+    community_offer_radius_km: int
 
 
 class MarketInterestIn(Schema):
@@ -532,6 +536,7 @@ class OpportunityNoticeOut(Schema):
     owner: str
     created_at: datetime
     read_at: datetime | None
+    is_community_offer: bool = False
 
 
 class OfferNoticeOut(Schema):
@@ -551,3 +556,4 @@ class OfferNoticeOut(Schema):
     owner: str
     created_at: datetime
     read_at: datetime | None
+    is_community_offer: bool = False

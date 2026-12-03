@@ -1492,6 +1492,12 @@ def get_opportunity_preferences(request, response: HttpResponse):
             preference and preference.receive_listing_matches
         ),
         "receive_offers": bool(preference and preference.receive_offers),
+        "receive_community_offers": bool(
+            preference and preference.receive_community_offers
+        ),
+        "community_offer_radius_km": (
+            preference.community_offer_radius_km if preference else 5
+        ),
     }
 
 
@@ -1513,28 +1519,48 @@ def set_opportunity_preferences(
     )
     old_listing_matches = bool(previous and previous.receive_listing_matches)
     old_offer_matches = bool(previous and previous.receive_offers)
+    old_community_offers = bool(previous and previous.receive_community_offers)
+    old_community_radius = previous.community_offer_radius_km if previous else 5
     requested_offer_matches = (
         payload.receive_offers
         if payload.receive_offers is not None
         else old_offer_matches
+    )
+    requested_community_offers = (
+        payload.receive_community_offers
+        if payload.receive_community_offers is not None
+        else old_community_offers
+    )
+    requested_community_radius = (
+        payload.community_offer_radius_km
+        if payload.community_offer_radius_km is not None
+        else old_community_radius
     )
     preference, created = OpportunityPreference.objects.get_or_create(
         user=request.auth,
         defaults={
             "receive_listing_matches": payload.receive_listing_matches,
             "receive_offers": requested_offer_matches,
+            "receive_community_offers": requested_community_offers,
+            "community_offer_radius_km": requested_community_radius,
         },
     )
     if not created and (
         preference.receive_listing_matches != payload.receive_listing_matches
         or preference.receive_offers != requested_offer_matches
+        or preference.receive_community_offers != requested_community_offers
+        or preference.community_offer_radius_km != requested_community_radius
     ):
         preference.receive_listing_matches = payload.receive_listing_matches
         preference.receive_offers = requested_offer_matches
+        preference.receive_community_offers = requested_community_offers
+        preference.community_offer_radius_km = requested_community_radius
         preference.save(
             update_fields=[
                 "receive_listing_matches",
                 "receive_offers",
+                "receive_community_offers",
+                "community_offer_radius_km",
                 "updated_at",
             ]
         )
@@ -1555,14 +1581,17 @@ def set_opportunity_preferences(
             delivered_at__isnull=True,
         ).delete()
     if old_offer_matches and not preference.receive_offers:
-        OpportunityNotice.objects.filter(
-            recipient=request.auth,
-            listing__isnull=False,
-            delivered_at__isnull=True,
-        ).delete()
+        matching.reset_pending_interest_offers(request.auth.pk)
+    if (
+        old_community_offers != preference.receive_community_offers
+        or old_community_radius != preference.community_offer_radius_km
+    ):
+        matching.reset_pending_community_offers(request.auth.pk)
     return {
         "receive_listing_matches": preference.receive_listing_matches,
         "receive_offers": preference.receive_offers,
+        "receive_community_offers": preference.receive_community_offers,
+        "community_offer_radius_km": preference.community_offer_radius_km,
     }
 
 
@@ -1614,6 +1643,7 @@ def my_opportunities(
                 "owner": need["owner"],
                 "created_at": notice.created_at,
                 "read_at": notice.read_at,
+                "is_community_offer": False,
             }
         )
     return output
@@ -1636,10 +1666,23 @@ def _deliver_pending_notices(user, *, now):
                     need__status=MarketNeed.Status.OPEN,
                     need__expires_at__gt=now,
                 )
-                | Q(
-                    listing__is_published=True,
-                    listing__owner_paused=False,
-                    recipient__opportunity_preferences__receive_offers=True,
+                | (
+                    Q(
+                        listing__is_published=True,
+                        listing__owner_paused=False,
+                    )
+                    & (
+                        Q(
+                            is_interest_offer=True,
+                            recipient__opportunity_preferences__receive_offers=True,
+                        )
+                        | (
+                            Q(is_community_offer=True)
+                            & Q(
+                                recipient__opportunity_preferences__receive_community_offers=True,
+                            )
+                        )
+                    )
                 )
             )
             pending = _exclude_blocked_notice_pairs(pending, user)
@@ -1704,6 +1747,7 @@ def my_offer_notices(
                 "owner": offer["author"],
                 "created_at": notice.created_at,
                 "read_at": notice.read_at,
+                "is_community_offer": notice.is_community_offer,
             }
         )
     return output

@@ -6,7 +6,7 @@ from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import MapSearchOrigin, User
 
 from .models import (
     Listing,
@@ -25,6 +25,26 @@ from .privacy import approximate_location
 # Pair lookups use two bound parameters per row, staying below SQLite's
 # traditional 999-parameter ceiling while reducing round trips on fan-out.
 NOTICE_BATCH_SIZE = 400
+
+
+def _clear_notice_source(queryset, *, source_field: str, other_field: str) -> int:
+    """Clear one matching reason and delete notices with no remaining source."""
+    deleted = 0
+    batch: list[int] = []
+    for notice_id in queryset.order_by().values_list("pk", flat=True).iterator(
+        chunk_size=NOTICE_BATCH_SIZE
+    ):
+        batch.append(notice_id)
+        if len(batch) == NOTICE_BATCH_SIZE:
+            rows = OpportunityNotice.objects.filter(pk__in=batch)
+            rows.update(**{source_field: False})
+            deleted += rows.filter(**{other_field: False}).delete()[0]
+            batch.clear()
+    if batch:
+        rows = OpportunityNotice.objects.filter(pk__in=batch)
+        rows.update(**{source_field: False})
+        deleted += rows.filter(**{other_field: False}).delete()[0]
+    return deleted
 
 
 def _compatible_exchange_modes(mode: str) -> list[str]:
@@ -230,10 +250,11 @@ def notify_need(need: MarketNeed) -> int:
 
 
 def notify_listing(listing: Listing, *, reconcile_pending: bool = True) -> int:
-    """Circulate an offer to matching needs and opted-in member interests."""
+    """Circulate an offer to matching needs, interests and local members."""
     if not listing.is_published or listing.owner_paused:
         # Drop stale queued offer notices when the listing is no longer active.
         notify_listing_interests(listing, reconcile_pending=True)
+        notify_listing_community(listing, reconcile_pending=True)
         return 0
     categories = _listing_categories(listing)
     needs = MarketNeed.objects.filter(
@@ -257,6 +278,7 @@ def notify_listing(listing: Listing, *, reconcile_pending: bool = True) -> int:
         lat=listing.lat,
     )
     created += notify_listing_interests(listing, reconcile_pending=reconcile_pending)
+    created += notify_listing_community(listing, reconcile_pending=reconcile_pending)
     return created
 
 
@@ -386,18 +408,30 @@ def prune_pending_offer_notices(owner_id: int) -> int:
     pending = OpportunityNotice.objects.filter(
         recipient_id=owner_id,
         listing__isnull=False,
+        is_interest_offer=True,
         delivered_at__isnull=True,
     )
     if not OpportunityPreference.objects.filter(
         user_id=owner_id, receive_offers=True
     ).exists():
-        return pending.delete()[0]
+        return _clear_notice_source(
+            pending,
+            source_field="is_interest_offer",
+            other_field="is_community_offer",
+        )
 
     interests = list(
         MarketInterest.objects.filter(owner_id=owner_id, is_active=True).order_by()
     )
     if not interests:
-        return pending.delete()[0]
+        return _clear_notice_source(
+            pending,
+            source_field="is_interest_offer",
+            other_field="is_community_offer",
+        )
+    community_opted_in = OpportunityPreference.objects.filter(
+        user_id=owner_id, receive_community_offers=True
+    ).exists()
 
     stale_ids = []
     deleted = 0
@@ -412,16 +446,30 @@ def prune_pending_offer_notices(owner_id: int) -> int:
         )
         if still_matches:
             continue
+        if notice.is_community_offer and community_opted_in:
+            notice.is_interest_offer = False
+            notice.save(update_fields=["is_interest_offer"])
+            continue
         stale_ids.append(notice.pk)
         if len(stale_ids) >= NOTICE_BATCH_SIZE:
-            deleted += OpportunityNotice.objects.filter(
+            stale = OpportunityNotice.objects.filter(
                 pk__in=stale_ids, delivered_at__isnull=True
-            ).delete()[0]
+            )
+            deleted += _clear_notice_source(
+                stale,
+                source_field="is_interest_offer",
+                other_field="is_community_offer",
+            )
             stale_ids.clear()
     if stale_ids:
-        deleted += OpportunityNotice.objects.filter(
+        stale = OpportunityNotice.objects.filter(
             pk__in=stale_ids, delivered_at__isnull=True
-        ).delete()[0]
+        )
+        deleted += _clear_notice_source(
+            stale,
+            source_field="is_interest_offer",
+            other_field="is_community_offer",
+        )
     return deleted
 
 
@@ -435,11 +483,18 @@ def notify_listing_interests(
     if reconcile_pending:
         pending = OpportunityNotice.objects.filter(
             listing_id=listing.pk,
+            is_interest_offer=True,
             delivered_at__isnull=True,
         )
         pending_owner_ids = set(pending.values_list("recipient_id", flat=True))
     if not listing.is_published or listing.owner_paused:
-        return pending.delete()[0] if pending is not None else 0
+        if pending is None:
+            return 0
+        return _clear_notice_source(
+            pending,
+            source_field="is_interest_offer",
+            other_field="is_community_offer",
+        )
 
     candidate_owners = _interest_candidates(listing)
     if reconcile_pending:
@@ -449,7 +504,10 @@ def notify_listing_interests(
         candidate_owners = candidate_owners.values("owner_id")
     locked_ids = _lock_interest_recipients(candidate_owners)
     if not locked_ids:
-        return pending.delete()[0] if pending is not None else 0
+        if pending is None:
+            return 0
+        pending.update(is_interest_offer=False)
+        return pending.filter(is_community_offer=False).delete()[0]
 
     matching_owner_ids = {
         interest.owner_id
@@ -461,7 +519,12 @@ def notify_listing_interests(
     if pending is not None:
         stale_owner_ids = pending_owner_ids - matching_owner_ids
         if stale_owner_ids:
-            pending.filter(recipient_id__in=stale_owner_ids).delete()
+            stale = pending.filter(recipient_id__in=stale_owner_ids)
+            _clear_notice_source(
+                stale,
+                source_field="is_interest_offer",
+                other_field="is_community_offer",
+            )
 
     recipient_ids = matching_owner_ids
     if not recipient_ids:
@@ -479,11 +542,21 @@ def notify_listing_interests(
     ).count()
     OpportunityNotice.objects.bulk_create(
         [
-            OpportunityNotice(listing=listing, recipient_id=user_id)
+            OpportunityNotice(
+                listing=listing,
+                recipient_id=user_id,
+                is_interest_offer=True,
+            )
             for user_id in recipient_ids
         ],
         ignore_conflicts=True,
     )
+    if before:
+        OpportunityNotice.objects.filter(
+            listing=listing,
+            recipient_id__in=recipient_ids,
+            is_interest_offer=False,
+        ).update(is_interest_offer=True)
     after = OpportunityNotice.objects.filter(
         listing=listing, recipient_id__in=recipient_ids
     ).count()
@@ -514,6 +587,263 @@ def _interest_candidates(listing: Listing):
         .filter(_blocked=False)
         .order_by()
     )
+
+
+def _community_offer_candidates(listing: Listing):
+    """Find opted-in members whose private saved map origin is near an offer."""
+    if not listing.city or listing.lng is None or listing.lat is None:
+        return MapSearchOrigin.objects.none()
+
+    offer_lng, offer_lat = approximate_location(listing.lng, listing.lat)
+    latitude_delta = 50 / 110.574
+    longitude_delta = min(
+        180,
+        50 / max(11.0, 111.320 * cos(radians(offer_lat))),
+    )
+    blocks_between = MemberBlock.objects.filter(
+        Q(blocker_id=listing.owner_id, blocked_id=OuterRef("user_id"))
+        | Q(blocked_id=listing.owner_id, blocker_id=OuterRef("user_id"))
+    )
+    return (
+        MapSearchOrigin.objects.filter(
+            city=listing.city,
+            user__opportunity_preferences__receive_community_offers=True,
+            lat__gte=max(-90, offer_lat - latitude_delta),
+            lat__lte=min(90, offer_lat + latitude_delta),
+            lng__gte=max(-180, offer_lng - longitude_delta),
+            lng__lte=min(180, offer_lng + longitude_delta),
+        )
+        .exclude(user_id=listing.owner_id)
+        .annotate(_blocked=Exists(blocks_between))
+        .filter(_blocked=False)
+        .order_by()
+    )
+
+
+def _matching_interest_owners(listing: Listing, owner_ids: set[int]) -> set[int]:
+    if not owner_ids:
+        return set()
+    return {
+        interest.owner_id
+        for interest in _interest_candidates(listing)
+        .filter(owner_id__in=owner_ids)
+        .iterator(chunk_size=500)
+        if _fits_interest(interest, listing)
+    }
+
+
+@transaction.atomic
+def notify_listing_community(
+    listing: Listing,
+    *,
+    reconcile_pending: bool = False,
+    recipient_ids: set[int] | None = None,
+    create_new: bool = True,
+) -> int:
+    """Notify opted-in members near a new offer, without saved interests."""
+    pending = None
+    pending_owner_ids: set[int] = set()
+    if reconcile_pending:
+        pending = OpportunityNotice.objects.filter(
+            listing_id=listing.pk,
+            is_community_offer=True,
+            delivered_at__isnull=True,
+        )
+        if recipient_ids is not None:
+            pending = pending.filter(recipient_id__in=recipient_ids)
+        pending_owner_ids = set(pending.values_list("recipient_id", flat=True))
+    if not listing.is_published or listing.owner_paused:
+        if pending is None:
+            return 0
+        return _clear_notice_source(
+            pending,
+            source_field="is_community_offer",
+            other_field="is_interest_offer",
+        )
+
+    candidates = _community_offer_candidates(listing)
+    if recipient_ids is not None:
+        candidates = candidates.filter(user_id__in=recipient_ids)
+    owner_ids = (
+        set(candidates.values_list("user_id", flat=True))
+        if create_new
+        else set()
+    )
+    owner_ids |= pending_owner_ids
+    eligible = _lock_preference_recipients(
+        owner_ids, preference_field="receive_community_offers"
+    )
+    offer_point = (
+        approximate_location(listing.lng, listing.lat)
+        if listing.lng is not None and listing.lat is not None
+        else None
+    )
+    matching_ids = set()
+    if offer_point:
+        for origin in _community_offer_candidates(listing).filter(
+            user_id__in=eligible
+        ).values_list(
+            "user_id",
+            "lng",
+            "lat",
+            "user__opportunity_preferences__community_offer_radius_km",
+        ):
+            user_id, lng, lat, radius_km = origin
+            origin_point = approximate_location(lng, lat)
+            if _distance_km(origin_point, offer_point) <= radius_km:
+                matching_ids.add(user_id)
+
+    if pending is not None:
+        stale_ids = pending_owner_ids - matching_ids
+        if stale_ids:
+            still_interested = _matching_interest_owners(listing, stale_ids)
+            if still_interested:
+                pending.filter(recipient_id__in=still_interested).update(
+                    is_community_offer=False
+                )
+            stale_without_interest = pending.filter(
+                recipient_id__in=stale_ids - still_interested
+            )
+            _clear_notice_source(
+                stale_without_interest,
+                source_field="is_community_offer",
+                other_field="is_interest_offer",
+            )
+
+    if not matching_ids:
+        return 0
+    before = OpportunityNotice.objects.filter(
+        listing=listing, recipient_id__in=matching_ids
+    ).count()
+    OpportunityNotice.objects.bulk_create(
+        [
+            OpportunityNotice(
+                listing=listing,
+                recipient_id=user_id,
+                is_community_offer=True,
+            )
+            for user_id in matching_ids
+        ],
+        ignore_conflicts=True,
+    )
+    # A notice can qualify through both an explicit interest and the wider
+    # community opt-in. Keep the broader provenance visible in the inbox.
+    if before:
+        OpportunityNotice.objects.filter(
+            listing=listing,
+            recipient_id__in=matching_ids,
+            is_community_offer=False,
+        ).update(is_community_offer=True)
+    after = OpportunityNotice.objects.filter(
+        listing=listing, recipient_id__in=matching_ids
+    ).count()
+    return max(0, after - before)
+
+
+@transaction.atomic
+def reset_pending_community_offers(owner_id: int) -> None:
+    """Remove broad pending notices and restore any still-matching interests."""
+    listing_ids = list(
+        OpportunityNotice.objects.filter(
+            recipient_id=owner_id,
+            listing__isnull=False,
+            is_community_offer=True,
+            delivered_at__isnull=True,
+        )
+        .order_by()
+        .values_list("listing_id", flat=True)
+        .distinct()
+    )
+    pending = OpportunityNotice.objects.filter(
+        recipient_id=owner_id,
+        listing__isnull=False,
+        is_community_offer=True,
+        delivered_at__isnull=True,
+    )
+    _clear_notice_source(
+        pending,
+        source_field="is_community_offer",
+        other_field="is_interest_offer",
+    )
+    for listing in (
+        Listing.objects.filter(
+            pk__in=listing_ids,
+            is_published=True,
+            owner_paused=False,
+        )
+        .prefetch_related("categories")
+        .order_by("pk")
+    ):
+        notify_listing_interests(listing)
+        if OpportunityPreference.objects.filter(
+            user_id=owner_id, receive_community_offers=True
+        ).exists():
+            notify_listing_community(listing, recipient_ids={owner_id})
+
+
+@transaction.atomic
+def reset_pending_interest_offers(owner_id: int) -> None:
+    """Remove saved-interest provenance while preserving community matches."""
+    listing_ids = list(
+        OpportunityNotice.objects.filter(
+            recipient_id=owner_id,
+            listing__isnull=False,
+            is_interest_offer=True,
+            delivered_at__isnull=True,
+        )
+        .order_by()
+        .values_list("listing_id", flat=True)
+        .distinct()
+    )
+    pending = OpportunityNotice.objects.filter(
+        recipient_id=owner_id,
+        listing__isnull=False,
+        is_interest_offer=True,
+        delivered_at__isnull=True,
+    )
+    _clear_notice_source(
+        pending,
+        source_field="is_interest_offer",
+        other_field="is_community_offer",
+    )
+    for listing in (
+        Listing.objects.filter(
+            pk__in=listing_ids,
+            is_published=True,
+            owner_paused=False,
+        )
+        .prefetch_related("categories")
+        .order_by("pk")
+    ):
+        notify_listing_community(listing, recipient_ids={owner_id})
+
+
+@transaction.atomic
+def reconcile_community_offers_for_origin(owner_id: int, city: str) -> None:
+    """Recheck this member's queued local offers after they move a saved center."""
+    listing_ids = OpportunityNotice.objects.filter(
+        recipient_id=owner_id,
+        listing__isnull=False,
+        is_community_offer=True,
+        delivered_at__isnull=True,
+        listing__city=city,
+    ).values_list("listing_id", flat=True)
+    listings = (
+        Listing.objects.filter(
+            pk__in=listing_ids,
+            is_published=True,
+            owner_paused=False,
+        )
+        .prefetch_related("categories")
+        .order_by("pk")
+    )
+    for listing in listings.iterator(chunk_size=250):
+        notify_listing_community(
+            listing,
+            reconcile_pending=True,
+            recipient_ids={owner_id},
+            create_new=False,
+        )
 
 
 @transaction.atomic

@@ -633,15 +633,29 @@ class LimenApiClient {
 
   /// My Opportunities
   /// `GET /api/market/opportunities`
-  Future<List<OpportunityNoticeOut>> myOpportunities() async {
-    final response = await _dio.get<List<dynamic>>('/api/market/opportunities');
+  Future<List<OpportunityNoticeOut>> myOpportunities({
+    int? offset,
+    int? limit,
+  }) async {
+    final query = <String, dynamic>{
+      'offset': ?offset,
+      'limit': ?limit,
+    };
+    final response = await _dio.get<List<dynamic>>('/api/market/opportunities', queryParameters: query);
     return response.data!.map((e) => OpportunityNoticeOut.fromJson(e as Map<String, dynamic>)).toList();
   }
 
   /// My Offer Notices
   /// `GET /api/market/offers`
-  Future<List<OfferNoticeOut>> myOfferNotices() async {
-    final response = await _dio.get<List<dynamic>>('/api/market/offers');
+  Future<List<OfferNoticeOut>> myOfferNotices({
+    int? offset,
+    int? limit,
+  }) async {
+    final query = <String, dynamic>{
+      'offset': ?offset,
+      'limit': ?limit,
+    };
+    final response = await _dio.get<List<dynamic>>('/api/market/offers', queryParameters: query);
     return response.data!.map((e) => OfferNoticeOut.fromJson(e as Map<String, dynamic>)).toList();
   }
 
@@ -671,6 +685,26 @@ class LimenApiClient {
   }) async {
     final response = await _dio.post<Map<String, dynamic>>('/api/market/needs/$needId/messages', data: body.toJson());
     return OpportunityMessageOut.fromJson(response.data!);
+  }
+
+  /// Mark Opportunity Message Read
+  /// `PUT /api/market/needs/{need_id}/messages/{message_id}/read`
+  Future<OpportunityReadOut> markOpportunityMessageRead({
+    required int needId,
+    required int messageId,
+  }) async {
+    final response = await _dio.put<Map<String, dynamic>>('/api/market/needs/$needId/messages/$messageId/read');
+    return OpportunityReadOut.fromJson(response.data!);
+  }
+
+  /// Mark Opportunity Messages Read
+  /// `PUT /api/market/needs/{need_id}/messages/read`
+  Future<OpportunityReadOut> markOpportunityMessagesRead({
+    required int needId,
+    required OpportunityMessageReadIn body,
+  }) async {
+    final response = await _dio.put<Map<String, dynamic>>('/api/market/needs/$needId/messages/read', data: body.toJson());
+    return OpportunityReadOut.fromJson(response.data!);
   }
 
   /// Unread Message Count
@@ -731,6 +765,21 @@ class LimenApiClient {
   }) async {
     final response = await _dio.post<Map<String, dynamic>>('/api/market/messages/conversations/$participantId', data: body.toJson());
     return MessageOut.fromJson(response.data!);
+  }
+
+  /// Opportunity Message Conversation
+  /// `GET /api/market/messages/conversations/{participant_id}/opportunity-messages`
+  Future<OpportunityMessagePageOut> opportunityMessageConversation({
+    required int participantId,
+    int? beforeId,
+    int? limit,
+  }) async {
+    final query = <String, dynamic>{
+      'before_id': ?beforeId,
+      'limit': ?limit,
+    };
+    final response = await _dio.get<Map<String, dynamic>>('/api/market/messages/conversations/$participantId/opportunity-messages', queryParameters: query);
+    return OpportunityMessagePageOut.fromJson(response.data!);
   }
 
   /// Mark Message Read

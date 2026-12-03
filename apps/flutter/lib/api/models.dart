@@ -1800,19 +1800,27 @@ class OpportunityPreferenceOut {
   const OpportunityPreferenceOut({
     required this.receiveListingMatches,
     required this.receiveOffers,
+    required this.receiveCommunityOffers,
+    required this.communityOfferRadiusKm,
   });
 
   final bool receiveListingMatches;
   final bool receiveOffers;
+  final bool receiveCommunityOffers;
+  final int communityOfferRadiusKm;
 
   factory OpportunityPreferenceOut.fromJson(Map<String, dynamic> json) => OpportunityPreferenceOut(
         receiveListingMatches: json['receive_listing_matches'] as bool,
         receiveOffers: json['receive_offers'] as bool,
+        receiveCommunityOffers: json['receive_community_offers'] as bool,
+        communityOfferRadiusKm: json['community_offer_radius_km'] as int,
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'receive_listing_matches': receiveListingMatches,
         'receive_offers': receiveOffers,
+        'receive_community_offers': receiveCommunityOffers,
+        'community_offer_radius_km': communityOfferRadiusKm,
       };
 }
 
@@ -1821,19 +1829,27 @@ class OpportunityPreferenceIn {
   const OpportunityPreferenceIn({
     required this.receiveListingMatches,
     this.receiveOffers,
+    this.receiveCommunityOffers,
+    this.communityOfferRadiusKm,
   });
 
   final bool receiveListingMatches;
   final bool? receiveOffers;
+  final bool? receiveCommunityOffers;
+  final int? communityOfferRadiusKm;
 
   factory OpportunityPreferenceIn.fromJson(Map<String, dynamic> json) => OpportunityPreferenceIn(
         receiveListingMatches: json['receive_listing_matches'] as bool,
         receiveOffers: json['receive_offers'] == null ? null : json['receive_offers'] as bool,
+        receiveCommunityOffers: json['receive_community_offers'] == null ? null : json['receive_community_offers'] as bool,
+        communityOfferRadiusKm: json['community_offer_radius_km'] == null ? null : json['community_offer_radius_km'] as int,
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'receive_listing_matches': receiveListingMatches,
         if (receiveOffers != null) 'receive_offers': receiveOffers,
+        if (receiveCommunityOffers != null) 'receive_community_offers': receiveCommunityOffers,
+        if (communityOfferRadiusKm != null) 'community_offer_radius_km': communityOfferRadiusKm,
       };
 }
 
@@ -1857,6 +1873,7 @@ class OpportunityNoticeOut {
     required this.owner,
     required this.createdAt,
     this.readAt,
+    this.isCommunityOffer,
   });
 
   final int id;
@@ -1876,6 +1893,7 @@ class OpportunityNoticeOut {
   final String owner;
   final DateTime createdAt;
   final DateTime? readAt;
+  final bool? isCommunityOffer;
 
   factory OpportunityNoticeOut.fromJson(Map<String, dynamic> json) => OpportunityNoticeOut(
         id: json['id'] as int,
@@ -1895,6 +1913,7 @@ class OpportunityNoticeOut {
         owner: json['owner'] as String,
         createdAt: DateTime.parse(json['created_at'] as String),
         readAt: json['read_at'] == null ? null : DateTime.parse(json['read_at'] as String),
+        isCommunityOffer: json['is_community_offer'] == null ? null : json['is_community_offer'] as bool,
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -1915,6 +1934,7 @@ class OpportunityNoticeOut {
         'owner': owner,
         'created_at': createdAt.toIso8601String(),
         if (readAt != null) 'read_at': readAt?.toIso8601String(),
+        if (isCommunityOffer != null) 'is_community_offer': isCommunityOffer,
       };
 }
 
@@ -1937,6 +1957,7 @@ class OfferNoticeOut {
     required this.owner,
     required this.createdAt,
     this.readAt,
+    this.isCommunityOffer,
   });
 
   final int id;
@@ -1955,6 +1976,7 @@ class OfferNoticeOut {
   final String owner;
   final DateTime createdAt;
   final DateTime? readAt;
+  final bool? isCommunityOffer;
 
   factory OfferNoticeOut.fromJson(Map<String, dynamic> json) => OfferNoticeOut(
         id: json['id'] as int,
@@ -1973,6 +1995,7 @@ class OfferNoticeOut {
         owner: json['owner'] as String,
         createdAt: DateTime.parse(json['created_at'] as String),
         readAt: json['read_at'] == null ? null : DateTime.parse(json['read_at'] as String),
+        isCommunityOffer: json['is_community_offer'] == null ? null : json['is_community_offer'] as bool,
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -1992,6 +2015,7 @@ class OfferNoticeOut {
         'owner': owner,
         'created_at': createdAt.toIso8601String(),
         if (readAt != null) 'read_at': readAt?.toIso8601String(),
+        if (isCommunityOffer != null) 'is_community_offer': isCommunityOffer,
       };
 }
 
@@ -2017,38 +2041,50 @@ class OpportunityMessageOut {
   const OpportunityMessageOut({
     required this.id,
     required this.needId,
+    required this.needTitle,
     required this.senderId,
+    required this.recipientId,
     required this.sender,
     required this.recipient,
     required this.body,
+    this.readAt,
     required this.createdAt,
   });
 
   final int id;
   final int needId;
+  final String needTitle;
   final int senderId;
+  final int recipientId;
   final String sender;
   final String recipient;
   final String body;
+  final DateTime? readAt;
   final DateTime createdAt;
 
   factory OpportunityMessageOut.fromJson(Map<String, dynamic> json) => OpportunityMessageOut(
         id: json['id'] as int,
         needId: json['need_id'] as int,
+        needTitle: json['need_title'] as String,
         senderId: json['sender_id'] as int,
+        recipientId: json['recipient_id'] as int,
         sender: json['sender'] as String,
         recipient: json['recipient'] as String,
         body: json['body'] as String,
+        readAt: json['read_at'] == null ? null : DateTime.parse(json['read_at'] as String),
         createdAt: DateTime.parse(json['created_at'] as String),
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'id': id,
         'need_id': needId,
+        'need_title': needTitle,
         'sender_id': senderId,
+        'recipient_id': recipientId,
         'sender': sender,
         'recipient': recipient,
         'body': body,
+        if (readAt != null) 'read_at': readAt?.toIso8601String(),
         'created_at': createdAt.toIso8601String(),
       };
 }
@@ -2071,6 +2107,23 @@ class MessageIn {
   Map<String, dynamic> toJson() => <String, dynamic>{
         'body': body,
         if (replyTo != null) 'reply_to': replyTo,
+      };
+}
+
+/// Generated from the `OpportunityMessageReadIn` OpenAPI schema.
+class OpportunityMessageReadIn {
+  const OpportunityMessageReadIn({
+    required this.throughId,
+  });
+
+  final int throughId;
+
+  factory OpportunityMessageReadIn.fromJson(Map<String, dynamic> json) => OpportunityMessageReadIn(
+        throughId: json['through_id'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'through_id': throughId,
       };
 }
 
@@ -2150,6 +2203,8 @@ class MessageConversationOut {
     required this.lastActivityKind,
     required this.lastActivityBody,
     required this.lastActivityListingTitle,
+    this.lastActivityNeedId,
+    this.lastActivityNeedTitle,
     required this.unreadCount,
   });
 
@@ -2160,6 +2215,8 @@ class MessageConversationOut {
   final String lastActivityKind;
   final String lastActivityBody;
   final String lastActivityListingTitle;
+  final int? lastActivityNeedId;
+  final String? lastActivityNeedTitle;
   final int unreadCount;
 
   factory MessageConversationOut.fromJson(Map<String, dynamic> json) => MessageConversationOut(
@@ -2170,6 +2227,8 @@ class MessageConversationOut {
         lastActivityKind: json['last_activity_kind'] as String,
         lastActivityBody: json['last_activity_body'] as String,
         lastActivityListingTitle: json['last_activity_listing_title'] as String,
+        lastActivityNeedId: json['last_activity_need_id'] == null ? null : json['last_activity_need_id'] as int,
+        lastActivityNeedTitle: json['last_activity_need_title'] == null ? null : json['last_activity_need_title'] as String,
         unreadCount: json['unread_count'] as int,
       );
 
@@ -2181,6 +2240,8 @@ class MessageConversationOut {
         'last_activity_kind': lastActivityKind,
         'last_activity_body': lastActivityBody,
         'last_activity_listing_title': lastActivityListingTitle,
+        if (lastActivityNeedId != null) 'last_activity_need_id': lastActivityNeedId,
+        if (lastActivityNeedTitle != null) 'last_activity_need_title': lastActivityNeedTitle,
         'unread_count': unreadCount,
       };
 }
@@ -2224,6 +2285,31 @@ class MessageConversationPageOut {
 
   factory MessageConversationPageOut.fromJson(Map<String, dynamic> json) => MessageConversationPageOut(
         items: (json['items'] as List<dynamic>).map((e) => MessageOut.fromJson(e as Map<String, dynamic>)).toList(),
+        hasMore: json['has_more'] as bool,
+        nextBeforeId: json['next_before_id'] == null ? null : json['next_before_id'] as int,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'items': items.map((e) => e.toJson()).toList(),
+        'has_more': hasMore,
+        if (nextBeforeId != null) 'next_before_id': nextBeforeId,
+      };
+}
+
+/// Generated from the `OpportunityMessagePageOut` OpenAPI schema.
+class OpportunityMessagePageOut {
+  const OpportunityMessagePageOut({
+    required this.items,
+    required this.hasMore,
+    this.nextBeforeId,
+  });
+
+  final List<OpportunityMessageOut> items;
+  final bool hasMore;
+  final int? nextBeforeId;
+
+  factory OpportunityMessagePageOut.fromJson(Map<String, dynamic> json) => OpportunityMessagePageOut(
+        items: (json['items'] as List<dynamic>).map((e) => OpportunityMessageOut.fromJson(e as Map<String, dynamic>)).toList(),
         hasMore: json['has_more'] as bool,
         nextBeforeId: json['next_before_id'] == null ? null : json['next_before_id'] as int,
       );
