@@ -2762,3 +2762,39 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Next: continue backend and data-integrity improvements without changing the
   reviewed staging experience. Keep Flutter paused and wait for owner feedback
   on `/messages` before another user-facing increment.
+
+### 120. Measure spatial search plans at 30,000 listings
+
+- The nearest-listing benchmark now creates 30,000 listings in one city, with
+  3,000 inside the 5 km query area and the rest outside it. The production
+  bounding-box narrowing was extracted to a small queryset helper so the
+  benchmark can run PostgreSQL `EXPLAIN ANALYZE` on the same candidate filter.
+  This is measurement-only; the search behavior and schema did not change.
+- Local SQLite performance test: 30,000 rows / 3,000 nearby, 4 queries,
+  30.9 ms endpoint time. PostgreSQL CI run `47015864778`: 30,000 rows / 3,000
+  nearby, `listing_city_geo_idx` used, 3,000 candidate rows in 1.26 ms for the
+  index scan and 56.9 ms for the complete request across 4 queries. The test
+  also asserts that the candidate box yields the expected 3,000 rows.
+- CI initially exposed a SQLite concurrency failure in the invite test. The
+  failing request also writes the shared authentication throttle bucket, and
+  successful registration updates login/session state. Centralized bounded
+  retries for SQLite `SQLITE_LOCKED` now cover those short database writes as
+  well as the atomic invite transaction. Ten consecutive local concurrency
+  runs passed. The full SQLite API suite passed: 392 tests, 13 skipped; Ruff,
+  Django checks and migration drift checks passed. CI run `47015864778` passed
+  API Python 3.12/3.14, PostgreSQL 16 (tests and all performance suites), and
+  web/design checks. Neutrality still needs `LIMEN_DENYLIST`; Flutter remains
+  paused and its analysis job failed.
+- Commits `0a5565f` and `80f0528` are on the `merkado` review branch; `origin`
+  was not changed. Deployed `accounts/api.py`, `accounts/throttling.py` and
+  `listings/search.py` to CT108. Previous versions are backed up under
+  `/srv/limen/backups/20261203T020017Z-sqlite-auth-locks-and-spatial-plan/`.
+  Deployed hashes match the tested clone; `limen-api` is active, and local and
+  public `/api/server` smoke checks returned HTTP 200. No migration, staging
+  database write, or web asset changed.
+- The next hardening item is the still-empty `LIMEN_TRUSTED_PROXY_CIDRS` in
+  staging. The API trusts forwarded addresses only when every proxy hop is
+  configured. CT108's Apache forwards to Gunicorn over loopback; the edge CT100
+  address is not verifiable from CT108's current vhost configuration. Do not
+  alter this security-sensitive trust setting until the owner confirms CT100's
+  address and authorizes the exact CIDRs. Independent backend work can continue.
