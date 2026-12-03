@@ -17,6 +17,7 @@ from unittest import skipUnless
 from unittest.mock import Mock, patch
 
 import pyotp
+from django.contrib.sessions.backends.base import UpdateError
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import OperationalError, close_old_connections, connection
@@ -1466,6 +1467,22 @@ class InviteRedemptionConcurrencyTests(TransactionTestCase):
 
         self.assertEqual(queryset.exists.call_count, 2)
         self.assertTrue(exists)
+
+    @skipUnless(connection.vendor == "sqlite", "SQLite shared-cache lock behavior")
+    def test_session_save_retries_a_lock_wrapped_by_django(self):
+        from accounts.middleware import _save_session_with_sqlite_retry
+
+        locked = OperationalError("database table is locked")
+        cause = sqlite3.OperationalError("database table is locked")
+        cause.sqlite_errorcode = sqlite3.SQLITE_LOCKED_SHAREDCACHE
+        locked.__cause__ = cause
+        update_error = UpdateError()
+        update_error.__context__ = locked
+        save = Mock(side_effect=[update_error, None])
+        with patch("accounts.middleware.time.sleep"):
+            _save_session_with_sqlite_retry(save)
+
+        self.assertEqual(save.call_count, 2)
 
     def test_one_invite_token_cannot_register_two_accounts_concurrently(self):
         emails = ("invite-first@example.test", "invite-second@example.test")

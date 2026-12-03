@@ -234,7 +234,7 @@ MIDDLEWARE = [
     # WhiteNoise serves Django's own admin static in-process, so nginx needs
     # no rule for /static — one less thing to keep in sync on deploy.
     "whitenoise.middleware.WhiteNoiseMiddleware",
-    "django.contrib.sessions.middleware.SessionMiddleware",
+    "accounts.middleware.SQLiteSessionLockRetryMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",

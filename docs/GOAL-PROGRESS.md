@@ -3135,4 +3135,24 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   injecting `SQLITE_LOCKED_SHAREDCACHE` on the first email query, and improved
   concurrent registration test diagnostics to include a short response-body
   excerpt when the server does not return JSON. Python compilation and
-  `git diff --check` pass; API CI and staging deployment are pending.
+  `git diff --check` passed. CI run `47039750504` passed API tests on Python
+  3.12, Python 3.14 and PostgreSQL 16, plus web/design checks. A repeated local
+  stress run then reproduced the HTML 400 despite those passing checks. The
+  response trace showed `SessionInterrupted`: Django's database session save
+  had hit a SQLite table lock while the concurrent losing registration was
+  recording its rejected attempt. This established that retrying invite/email
+  reads alone did not fix the race.
+
+### 137. Retry transient SQLite locks during session persistence
+
+- Replaced Django's session middleware with a small subclass that preserves
+  normal behavior and retries session writes only when an `OperationalError`
+  or wrapped `UpdateError` contains a SQLite `SQLITE_LOCKED` cause. Unrelated
+  database errors and genuine missing sessions still fail normally. Added a
+  regression test for Django's wrapped error and retained the
+  concurrent-registration integration test.
+- All 111 account tests passed against a fresh in-memory SQLite database. The
+  concurrent single-invite registration test then passed 20 consecutive
+  isolated runs. `compileall` and `git diff --check` also pass. This middleware
+  change has not yet passed CI or been deployed to staging; no staging files
+  or data have changed for this increment.
