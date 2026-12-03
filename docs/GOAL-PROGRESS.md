@@ -3623,3 +3623,25 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   `https://merkado.datalab.ar/messages` and the home map.
 - Regenerated the committed OpenAPI snapshot and Dart API client to keep the
   generated contract synchronized. Flutter UI/features remain paused.
+
+### 153. Refresh an open Messages conversation
+
+- The Messages inbox previously loaded a contact's thread only when opening or
+  switching contacts, so incoming activity stayed invisible until the member
+  navigated away and returned. The active thread now refreshes every 10 seconds
+  while its browser tab is visible and refreshes immediately when the tab
+  becomes visible again.
+- Polling merges new listing messages, barter activity, listing-transaction
+  events and opportunity messages into the existing history. It also updates
+  the contact preview and shared unread badge. Existing history remains loaded;
+  the viewport follows a new message only if it was already near the bottom.
+- This uses bounded polling rather than a persistent connection, so no new
+  infrastructure or dependency is required. If a refresh fails temporarily,
+  the open thread stays usable and the next refresh retries.
+- Verification: web TypeScript, ESLint and production build passed. The build
+  retains the existing large MapLibre chunk warning. Published the static
+  build to CT108; HTTPS returned 200 for `/messages` and the new JS bundle,
+  whose compiled code contains the 10-second interval and visibility-change
+  refresh. Apache and `limen-api` remain active. No database migration or data
+  change was needed. The owner can review the live conversation at
+  `https://merkado.datalab.ar/messages`.

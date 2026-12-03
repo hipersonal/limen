@@ -52,6 +52,10 @@ ongoing and available.
   served by the staging Apache origin now receive the same HSTS policy.
 
 ### Fixed
+- The open Messages thread now refreshes its conversation and activity every
+  10 seconds, and immediately when the browser tab becomes visible again.
+  Newly received bubbles appear without leaving the thread; the scroll only
+  follows new activity when the reader was already near the bottom.
 - Reduced only the right-side gutter beside the message thread scrollbar; chat
   bubble padding remains unchanged.
 - Registration invite and case-insensitive email reads now retry transient

@@ -313,6 +313,7 @@ function Inbox({ userId }: { userId: number }) {
   const [transactionReportFailed, setTransactionReportFailed] = useState(false)
   const [failed, setFailed] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const threadScrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let current = true
@@ -678,6 +679,125 @@ function Inbox({ userId }: { userId: number }) {
   }, [selectedId])
 
   useEffect(() => {
+    if (selectedId === null) return
+    let current = true
+    let refreshing = false
+
+    const refreshThread = async () => {
+      if (refreshing || document.visibilityState === "hidden") return
+      refreshing = true
+      const scrollContainer = threadScrollRef.current
+      const wasNearBottom =
+        !scrollContainer ||
+        scrollContainer.scrollHeight -
+          scrollContainer.scrollTop -
+          scrollContainer.clientHeight <
+          120
+
+      try {
+        const [
+          contacts,
+          page,
+          barterThreads,
+          transactionThreads,
+          opportunityPage,
+        ] = await Promise.all([
+          getMessageConversationListPage(),
+          getMessageConversation(selectedId),
+          getBarterTransactions(selectedId),
+          getListingTransactions(selectedId),
+          getOpportunityMessageConversation(selectedId),
+        ])
+        if (!current) return
+
+        setConversations((previous) => {
+          const byParticipant = new Map(
+            (previous ?? []).map((conversation) => [
+              conversation.participant_id,
+              conversation,
+            ])
+          )
+          contacts.items.forEach((conversation) =>
+            byParticipant.set(conversation.participant_id, conversation)
+          )
+          return [...byParticipant.values()].sort(
+            (a, b) =>
+              Date.parse(b.last_activity_at) - Date.parse(a.last_activity_at) ||
+              b.participant_id - a.participant_id
+          )
+        })
+        setItems((previous) => {
+          const byId = new Map(
+            (previous ?? []).map((message) => [message.id, message])
+          )
+          page.items.forEach((message) => byId.set(message.id, message))
+          return [...byId.values()].sort(
+            (a, b) =>
+              Date.parse(a.created_at) - Date.parse(b.created_at) || a.id - b.id
+          )
+        })
+        setExchanges((previous) => {
+          const byId = new Map(
+            (previous ?? []).map((exchange) => [exchange.id, exchange])
+          )
+          barterThreads.forEach((exchange) => byId.set(exchange.id, exchange))
+          return [...byId.values()]
+        })
+        setListingTransactions((previous) => {
+          const byId = new Map(
+            (previous ?? []).map((record) => [record.id, record])
+          )
+          transactionThreads.forEach((record) => byId.set(record.id, record))
+          return [...byId.values()].sort(
+            (a, b) =>
+              Date.parse(a.created_at) - Date.parse(b.created_at) || a.id - b.id
+          )
+        })
+        setOpportunityMessages((previous) => {
+          const byId = new Map(
+            (previous ?? []).map((message) => [message.id, message])
+          )
+          opportunityPage.items.forEach((message) =>
+            byId.set(message.id, message)
+          )
+          return [...byId.values()].sort(
+            (a, b) =>
+              Date.parse(a.created_at) - Date.parse(b.created_at) || a.id - b.id
+          )
+        })
+        // The initial load and explicit "load earlier" action own these
+        // cursors. The newest page's `has_more` flags could reopen pagination
+        // after the member had reached the oldest loaded message.
+        setOpportunityBeforeId(
+          (beforeId) => beforeId ?? opportunityPage.next_before_id
+        )
+        window.dispatchEvent(new Event(UNREAD_MESSAGES_CHANGED_EVENT))
+
+        if (wasNearBottom) {
+          requestAnimationFrame(() =>
+            bottomRef.current?.scrollIntoView({ block: "end" })
+          )
+        }
+      } catch {
+        // Keep the open conversation usable during brief connectivity failures.
+      } finally {
+        refreshing = false
+      }
+    }
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") void refreshThread()
+    }
+    const timer = window.setInterval(() => void refreshThread(), 10_000)
+    document.addEventListener("visibilitychange", onVisibilityChange)
+    return () => {
+      current = false
+      window.clearInterval(timer)
+      document.removeEventListener("visibilitychange", onVisibilityChange)
+    }
+  }, [selectedId])
+
+  useEffect(() => {
     if (
       barterListings !== null ||
       !exchanges?.some((exchange) => exchange.status === "pending")
@@ -934,7 +1054,10 @@ function Inbox({ userId }: { userId: number }) {
                 </p>
               </div>
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto bg-muted/20 py-4 ps-3 pe-0 sm:ps-5 sm:pe-0">
+            <div
+              ref={threadScrollRef}
+              className="min-h-0 flex-1 overflow-y-auto bg-muted/20 py-4 ps-3 pe-0 sm:ps-5 sm:pe-0"
+            >
               {(hasMore || opportunityHasMore) &&
               (Boolean(items?.length) ||
                 Boolean(opportunityMessages?.length)) ? (
