@@ -1226,6 +1226,21 @@ class ListingSearchScaleTests(TestCase):
                 .filter(Q(category="goods") | Q(categories__slug="goods"))
                 .distinct()
             )
+            category_assignment_ids = ListingCategoryAssignment.objects.filter(
+                category__slug="goods",
+                listing__is_published=True,
+                listing__owner_paused=False,
+                listing__city="example",
+                listing__kind=Listing.Kind.GOODS,
+            ).values("listing_id")
+            category_subquery_candidate_query = Listing.objects.filter(
+                is_published=True,
+                owner_paused=False,
+                city="example",
+                kind=Listing.Kind.GOODS,
+            ).filter(
+                Q(category="goods") | Q(pk__in=category_assignment_ids)
+            )
             candidate_query = (
                 Listing.objects.filter(
                     is_published=True,
@@ -1240,11 +1255,18 @@ class ListingSearchScaleTests(TestCase):
                 candidate_query, lat=-38, lng=-57.55, radius_km=5
             )
             self.assertEqual(candidates.count(), 3_000)
+            self.assertEqual(category_subquery_candidate_query.count(), 3_000)
             print(
                 "PLAN listing_category_filter\n"
                 + category_candidate_query.values_list("pk", flat=True).explain(
                     analyze=True, buffers=True
                 )
+            )
+            print(
+                "PLAN listing_category_filter_subquery\n"
+                + category_subquery_candidate_query.values_list(
+                    "pk", flat=True
+                ).explain(analyze=True, buffers=True)
             )
             print(
                 "PLAN listing_geo_candidates\n"
