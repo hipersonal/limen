@@ -1680,6 +1680,88 @@ class OpportunityMatchingScaleTests(TestCase):
             f" recipients=150 sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
         )
 
+    def test_community_offer_fanout_over_three_thousand_saved_origins(self):
+        owner = User.objects.create_user(
+            "community-scale-owner", "community-scale-owner@example.test"
+        )
+        members = User.objects.bulk_create(
+            [
+                User(
+                    username=f"community-scale-member-{index}",
+                    email=f"community-scale-member-{index}@example.test",
+                    password="!",
+                )
+                for index in range(3000)
+            ],
+            batch_size=500,
+        )
+        OpportunityPreference.objects.bulk_create(
+            [
+                OpportunityPreference(
+                    user=member,
+                    receive_community_offers=True,
+                    community_offer_radius_km=5,
+                )
+                for member in members
+            ],
+            batch_size=500,
+        )
+        MapSearchOrigin.objects.bulk_create(
+            [
+                MapSearchOrigin(
+                    user=member,
+                    city="example",
+                    lng=-57.55 + (index % 50) * 0.0001,
+                    lat=-38.0 + (index // 50) * 0.0001,
+                )
+                for index, member in enumerate(members)
+            ],
+            batch_size=500,
+        )
+        listing = Listing.objects.create(
+            owner=owner,
+            title="Community-scale offer",
+            category="goods",
+            kind=Listing.Kind.GOODS,
+            mode=Listing.Mode.PESOS,
+            price="100",
+            availability=Listing.Availability.NOW,
+            city="example",
+            lng=-57.55,
+            lat=-38.0,
+        )
+
+        candidates = matching._community_offer_candidates(listing)
+        self.assertEqual(candidates.count(), 3000)
+        started = perf_counter()
+        with CaptureQueriesContext(connection) as queries:
+            created = matching.notify_listing_community(listing)
+        elapsed_ms = (perf_counter() - started) * 1_000
+
+        self.assertEqual(created, 3000)
+        self.assertEqual(
+            OpportunityNotice.objects.filter(
+                listing=listing,
+                is_community_offer=True,
+                is_interest_offer=False,
+            ).count(),
+            3000,
+        )
+        # SQLite splits large bulk inserts at its bind-parameter limit; this
+        # bound catches per-recipient queries without hiding backend batching.
+        self.assertLessEqual(len(queries), 40, f"observed {len(queries)} queries")
+        if connection.vendor == "postgresql":
+            print(
+                "PLAN community_offer_candidates\n"
+                + candidates.explain(analyze=True, buffers=True)
+            )
+        print(
+            "PERF community_offer_fanout"
+            f" backend={connection.vendor} saved_origins=3000"
+            f" candidates=3000 notices={created}"
+            f" sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
+        )
+
     def test_opportunity_inbox_lists_large_delivered_cohort(self):
         recipient = User.objects.create_user(
             "inbox-scale-recipient", "inbox-recipient@example.test"
