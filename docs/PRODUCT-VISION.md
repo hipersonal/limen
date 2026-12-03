@@ -59,7 +59,38 @@ completion confirmation, with an auditable transaction history. Offer,
 acceptance, rejection, cancellation and each completion confirmation record the
 acting member and timestamp. Members can choose one of their own published
 listings as the offer. Post-transaction ratings and reputation remain future
-work.
+work. The existing `/exchanges` view covers barter negotiations only; it does
+not provide a unified history of cash sales, service fulfillments and barters,
+or reciprocal ratings.
+
+### Closing a sale or service (product debt)
+
+A conversation tied to a listing should provide a clear way to record that the
+sale or service fulfillment took place. The seller should be able to signal
+the outcome from that conversation, with a future decision on whether the
+buyer must confirm it before the transaction is considered complete. A chat
+message alone should not silently change listing or transaction state.
+
+The close action must also handle what remains available to the community:
+
+- A one-off good with one unit can be marked sold and removed from active
+  public results without deleting its history.
+- A service or a repeatable offer can remain published and available for new
+  clients after one transaction closes.
+- Quantity, replenishable goods, partial fulfillment, cancellation and
+  corrections to an accidental close still need an explicit policy and state
+  model. The platform should not assume every good is unique or every service
+  is indefinitely available.
+
+Both buyer and seller should then see the completed transaction in a private
+**My transactions** history, linked to the listing and the relevant
+conversation. Once completion is verified, each participant could rate the
+other once for that transaction. Eligibility, visibility, moderation,
+retention and abuse controls for ratings must be designed before public
+reputation is shown. This history and rating flow could provide verifiable
+events for Karma, but Karma's issuance and benefits remain separate product
+decisions. None of these sale-closure, unified-history or rating behaviors is
+implemented today.
 
 ## 4. Direct and reverse push
 
@@ -118,7 +149,9 @@ require a separate privacy, security and legal design before implementation.
 
 Karma is envisioned as recognition for positive community participation. It
 could be earned through successful transactions, completed exchanges and
-ratings.
+ratings. A future transaction history should supply auditable events for this
+calculation; a conversation or an unconfirmed seller signal alone should not
+award Karma.
 
 In discussions during 2025, the original community-currency idea evolved
 toward benefits granted by the platform. Karma might unlock discounts,

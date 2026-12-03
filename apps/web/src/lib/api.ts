@@ -907,9 +907,20 @@ export async function getBarterListingOptions() {
   }
 }
 
-export function getBarterTransactions(participantId?: number) {
-  const query = participantId ? `?participant_id=${participantId}` : ""
-  return api<BarterTransaction[]>(`/market/barters${query}`)
+export async function getBarterTransactions(participantId?: number) {
+  const pageSize = 50
+  const exchanges: BarterTransaction[] = []
+  let offset = 0
+  while (true) {
+    const page = await getBarterTransactionPage({
+      participantId,
+      offset,
+      limit: pageSize,
+    })
+    exchanges.push(...page.items)
+    if (page.next_offset === null) return exchanges
+    offset = page.next_offset
+  }
 }
 
 export function getBarterTransactionPage(

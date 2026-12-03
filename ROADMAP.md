@@ -119,8 +119,10 @@ counteroffers, private negotiation and bilateral completion confirmation are
 implemented on the web and API. Member listing reports and a superuser
 moderation queue support hide, restore and dismiss actions with an audit
 history. Report submitters can see their own paginated status and resolution
-date. Ratings, reservation/withdrawal, public email sign-up and moderation of
-user-to-user messages remain unimplemented. The
+date. A unified buyer/seller transaction history, cash-sale/service fulfillment
+closure, sold-vs-available listing handling and reciprocal post-transaction
+ratings remain unimplemented. Public email sign-up and moderation of
+user-to-user messages also remain unimplemented. The
 [staging handover](docs/STAGING-HANDOVER-2026-12-01.md) records the current
 behavior and limits. The [product vision](docs/PRODUCT-VISION.md) records the
 remaining concepts, including broader direct offers, community trust, karma,
@@ -166,18 +168,24 @@ paused by the owner.
    Public seller profiles now use server pagination and a visible continuation
    control. Private need, capacity and interest collections now have additive
    offset-paginated API routes; their current web consumers still use the
-   compatible legacy list routes. Barter histories now also have a paginated
-   API route; current clients retain the legacy list until separately moved.
+   compatible legacy list routes, so the UI still needs to adopt those pages.
+   The Messages and Exchanges web views now traverse paginated barter history;
+   the legacy endpoint remains available to older clients.
 3. **Native session completion and browser-origin policy.** The bearer API
    groundwork is in place. Add exact-origin CORS only if a browser client is
    actually deployed cross-origin; native Flutter does not require CORS.
 4. **Barter follow-through and media.** Owner pause/reactivation is now
    available from My listings and remains separate from moderation hides.
-   Implement member ratings only after defining abuse controls and criteria;
-   and consider a pluggable storage backend for photos (currently stored in
-   the database). The web/API already support proposal, counteroffer, private
-   conversation, explicit states, bilateral completion confirmation and an
-   actor-attributed lifecycle event history.
+   Define how a seller closes a cash sale or service fulfillment from its
+   listing-linked conversation, whether the buyer confirms, and how that
+   outcome changes one-off goods versus continuing services or replenishable
+   inventory. Then add a private transaction history for both participants
+   and reciprocal ratings only after defining eligibility and abuse controls.
+   Keep Karma based on verified events and defer its issuance/benefits policy.
+   Also consider a pluggable storage backend for photos (currently stored in
+   the database). The web/API already support barter proposals, counteroffers,
+   private conversation, explicit states, bilateral completion confirmation
+   and an actor-attributed lifecycle event history.
 5. **Consumer sign-up with an emailed one-time code.** Needs an email backend
    setting.
 6. **Moderation follow-through.** Listing reports and reports for private
@@ -236,6 +244,13 @@ Your view is welcome on any of these; open or join the issue.
   Where should the line between the operator console and in-app roles sit?
 - **Media storage** for production: which backends should be supported first?
 - **Geo:** are plain coordinates enough, or should PostGIS be required?
+- **Closing a transaction:** is the seller's report enough, or must the buyer
+  confirm? How should one-off goods, quantities, replenishable goods, services,
+  partial fulfillment, cancellation and mistaken closure affect listing
+  availability?
+- **Ratings and Karma:** who can rate whom after closure, when are ratings
+  visible, how are disputes and manipulation handled, and which verified events
+  may contribute to non-transferable platform Karma?
 
 ## How we decide
 

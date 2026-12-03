@@ -4915,7 +4915,9 @@ class BarterTransactionTests(TestCase):
         unrelated = unrelated_client.get(
             f"{endpoint}?participant_id={self.owner.pk}"
         ).json()
-        self.assertEqual([item["id"] for item in unrelated["items"]], [other_transaction.pk])
+        self.assertEqual(
+            [item["id"] for item in unrelated["items"]], [other_transaction.pk]
+        )
 
     def test_barter_activity_joins_messages_inbox_and_unread_badges(self):
         created = self.post(

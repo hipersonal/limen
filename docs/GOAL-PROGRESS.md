@@ -3502,7 +3502,7 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - No schema migration, database backup or database write was needed. The
   staging change is limited to the API; existing web consumers continue using
   the compatible legacy list endpoints. A later UI switch to the page routes
-  should be a separately reviewable increment.
+  is still needed before this groundwork is a user-visible improvement.
 
 ### 149. Add pagination to private barter history
 
@@ -3515,11 +3515,14 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   query-count regression test verifies that serializing 50 transactions uses
   four queries, rather than querying child records separately per transaction.
   Added a typed web helper and regenerated OpenAPI and Dart API output; no
-  Flutter feature work or UI change is included.
+  Flutter feature work or UI redesign is included.
 - Added regression coverage for 101 transactions, three pages without
   duplicates, legacy compatibility, anonymous rejection and participant
   isolation. A query-count assertion confirms the 50-transaction serialization
   uses four queries, independent of the number of transactions on the page.
+- Connected the Messages and Exchanges web consumers to the new page route.
+  Both continue to receive the same transaction objects, but now traverse all
+  pages instead of silently stopping after the legacy first 100.
 - The focused test passed; all nine `BarterTransactionTests` passed; the full
   API suite passed (412 tests, 15 skipped). Django system and migration checks
   passed. Web typecheck, lint and production build passed. The local Python
@@ -3527,15 +3530,36 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Deployed `listings/api.py` and `listings/schemas.py` to CT108 and restarted
   `limen-api`; both API and Apache are active. OpenAPI returns HTTP 200 and
   includes `GET /api/market/barters/page`; an anonymous request returns HTTP
-  401. No migration, database backup or data mutation was needed. Existing web
-  pages still call the legacy route; adopting the new page API in the interface
-  is a separate reviewable step.
+  401. No migration, database backup or data mutation was needed. The first
+  web build used Vite's default `/demo/` base, which staging does not serve; a
+  smoke test caught it and the previous index was restored. Rebuilt with
+  `VITE_BASE=/` and published the root-based build. HTTPS GETs to `/messages`
+  and `/exchanges` returned HTTP 200, and their JavaScript bundle returned 200
+  and contains the paginated API route. Old assets were kept in place; no
+  database data changed.
 - Fork CI run 100 passed API formatting, lint, Python 3.12/3.14 tests,
   PostgreSQL 16 tests and benchmarks, and web/design checks for the preceding
   member-opportunity pagination increment. It does not verify this barter
   change. CI run 102's PostgreSQL 16 tests/benchmarks and web/design checks
   passed. The Python 3.12/3.14 jobs stopped at lint on an import-order issue;
   that import was corrected, synchronized to staging and its focused test
-  passed locally. The Neutrality job still lacks the fork's `LIMEN_DENYLIST`
-  setting, while the paused Flutter analysis has pre-existing failures. A new
-  CI run for the correction awaits permission to checkpoint it to the fork.
+  passed locally. CI run 103 then passed PostgreSQL 16 and web/design checks,
+  but Ruff format flagged a long assertion in the test; that formatting is
+  corrected locally. The Neutrality job still lacks the fork's
+  `LIMEN_DENYLIST` setting, while the paused Flutter analysis has pre-existing
+  failures. A new CI run for the correction is pending.
+
+### 150. Record sale closure, transaction history and rating debt
+
+- Recorded the product debt requested by the owner: a seller needs a way to
+  report a completed sale or service from its listing-linked conversation;
+  one-off goods may leave public results while continuing services and
+  replenishable offers can remain available.
+- Added the intended private transaction history for both buyer and seller,
+  reciprocal post-completion ratings, and the relationship between verified
+  transaction events and future Karma.
+- Left unresolved whether buyer confirmation is required, plus stock/quantity,
+  partial fulfillment, cancellation, accidental closure, rating visibility and
+  abuse controls. These need product decisions before implementation.
+- Documentation only: no code, database, staging or production deployment
+  changes were made for this product debt.
