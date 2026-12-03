@@ -1973,6 +1973,88 @@ class MessageInboxScaleTests(TestCase):
         self._measure_contact_page(contact_count=15000)
 
 
+@tag("performance")
+@skipUnless(
+    os.environ.get("LIMEN_RUN_PERFORMANCE_TESTS") == "1",
+    "Set LIMEN_RUN_PERFORMANCE_TESTS=1 to run isolated performance benchmarks.",
+)
+class MemberTransactionHistoryScaleTests(TestCase):
+    """Measure unified transaction history pages over mixed transaction types."""
+
+    def _measure_history_page(self, rows_per_type):
+        owner = User.objects.create_user(
+            "history-scale-owner", "history-scale-owner@example.test"
+        )
+        counterpart = User.objects.create_user(
+            "history-scale-member", "history-scale-member@example.test"
+        )
+        listing = Listing.objects.create(
+            owner=owner,
+            title="Synthetic history listing",
+            category="goods",
+            mode=Listing.Mode.PESOS,
+            price="100",
+            availability=Listing.Availability.NOW,
+        )
+        now = timezone.now()
+        BarterTransaction.objects.bulk_create(
+            [
+                BarterTransaction(
+                    requester=counterpart,
+                    listing_owner=owner,
+                    target_listing=listing,
+                    target_title=f"Synthetic barter {index}",
+                )
+                for index in range(rows_per_type)
+            ],
+            batch_size=500,
+        )
+        ListingTransaction.objects.bulk_create(
+            [
+                ListingTransaction(
+                    listing=listing,
+                    listing_title=f"Synthetic sale {index}",
+                    fulfillment_mode=Listing.FulfillmentMode.ONE_TIME,
+                    seller=owner,
+                    buyer=counterpart,
+                    seller_confirmed_at=now,
+                    status=ListingTransaction.Status.COMPLETED,
+                )
+                for index in range(rows_per_type)
+            ],
+            batch_size=500,
+        )
+
+        client = Client()
+        force_sign_in(client, owner)
+        total = rows_per_type * 2
+        for offset in (0, total // 2):
+            started = perf_counter()
+            with CaptureQueriesContext(connection) as queries:
+                response = client.get(
+                    f"/api/market/my-transactions/page?offset={offset}&limit=100"
+                )
+            elapsed_ms = (perf_counter() - started) * 1_000
+
+            self.assertEqual(response.status_code, 200, response.content)
+            page = response.json()
+            self.assertEqual(len(page["items"]), 100)
+            self.assertEqual(page["offset"], offset)
+            self.assertIsNotNone(page["next_offset"])
+            self.assertLessEqual(len(queries), 5, [query["sql"] for query in queries])
+            print(
+                "PERF member_transaction_history"
+                f" backend={connection.vendor} rows={total} offset={offset}"
+                f" page=100 sql_queries={len(queries)} elapsed_ms={elapsed_ms:.1f}"
+            )
+
+    def test_first_and_middle_pages_over_three_thousand_transactions(self):
+        self._measure_history_page(rows_per_type=1_500)
+
+    def test_first_and_middle_pages_over_thirty_thousand_transactions(self):
+        self._measure_history_page(rows_per_type=15_000)
+
+
 class DeleteListingTests(TestCase):
     def setUp(self):
         self.ana = User.objects.create_user("ana", "ana@example.test", "x")
