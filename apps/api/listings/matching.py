@@ -229,9 +229,11 @@ def notify_need(need: MarketNeed) -> int:
     )
 
 
-def notify_listing(listing: Listing) -> int:
+def notify_listing(listing: Listing, *, reconcile_pending: bool = True) -> int:
     """Circulate an offer to matching needs and opted-in member interests."""
-    if not listing.is_published:
+    if not listing.is_published or listing.owner_paused:
+        # Drop stale queued offer notices when the listing is no longer active.
+        notify_listing_interests(listing, reconcile_pending=True)
         return 0
     categories = _listing_categories(listing)
     needs = MarketNeed.objects.filter(
@@ -254,7 +256,7 @@ def notify_listing(listing: Listing) -> int:
         lng=listing.lng,
         lat=listing.lat,
     )
-    created += notify_listing_interests(listing)
+    created += notify_listing_interests(listing, reconcile_pending=reconcile_pending)
     return created
 
 
@@ -378,7 +380,8 @@ def prune_pending_offer_notices(owner_id: int) -> int:
 
     Delivered notices are history and are intentionally retained. A listing
     that still matches another active interest keeps its single deduplicated
-    pending notice.
+    pending notice. Listing edits, location changes, pause/resume and moderation
+    hide/restore also reconcile pending notices against current criteria.
     """
     pending = OpportunityNotice.objects.filter(
         recipient_id=owner_id,
@@ -423,24 +426,44 @@ def prune_pending_offer_notices(owner_id: int) -> int:
 
 
 @transaction.atomic
-def notify_listing_interests(listing: Listing) -> int:
-    """Create pending notices for members who opted into matching new offers."""
-    if not listing.is_published:
-        return 0
-    # Interest edits lock the owner row before changing interests. Take those
-    # same locks before re-reading interests so a concurrent pause/delete is
-    # serialized with notice creation without reversing lock order.
-    candidate_owners = _interest_candidates(listing).values("owner_id")
+def notify_listing_interests(
+    listing: Listing, *, reconcile_pending: bool = False
+) -> int:
+    """Sync queued offer notices with members' current opt-in interests."""
+    pending = None
+    pending_owner_ids = set()
+    if reconcile_pending:
+        pending = OpportunityNotice.objects.filter(
+            listing_id=listing.pk,
+            delivered_at__isnull=True,
+        )
+        pending_owner_ids = set(pending.values_list("recipient_id", flat=True))
+    if not listing.is_published or listing.owner_paused:
+        return pending.delete()[0] if pending is not None else 0
+
+    candidate_owners = _interest_candidates(listing)
+    if reconcile_pending:
+        candidate_owners = set(candidate_owners.values_list("owner_id", flat=True))
+        candidate_owners |= pending_owner_ids
+    else:
+        candidate_owners = candidate_owners.values("owner_id")
     locked_ids = _lock_interest_recipients(candidate_owners)
     if not locked_ids:
-        return 0
-    recipient_ids = {
+        return pending.delete()[0] if pending is not None else 0
+
+    matching_owner_ids = {
         interest.owner_id
         for interest in _interest_candidates(listing)
         .filter(owner_id__in=locked_ids)
         .iterator(chunk_size=500)
         if _fits_interest(interest, listing)
     }
+    if pending is not None:
+        stale_owner_ids = pending_owner_ids - matching_owner_ids
+        if stale_owner_ids:
+            pending.filter(recipient_id__in=stale_owner_ids).delete()
+
+    recipient_ids = matching_owner_ids
     if not recipient_ids:
         return 0
     # Preference changes take this same row lock. If opt-out wins the race,

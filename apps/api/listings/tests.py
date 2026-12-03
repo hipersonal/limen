@@ -3075,6 +3075,92 @@ class OpportunityMatchingTests(TestCase):
             ).exists()
         )
 
+    def test_moving_a_listing_reconciles_pending_offer_notices(self):
+        self.listing.city = ""
+        self.listing.save(update_fields=["city"])
+        destination_member = User.objects.create_user(
+            "destination-recipient", "destination-recipient@example.test"
+        )
+        for member in (self.requester, self.unrelated, destination_member):
+            OpportunityPreference.objects.create(user=member, receive_offers=True)
+        original_interest = {
+            "kind": Listing.Kind.GOODS,
+            "category": "food",
+            "city": self.listing.city,
+            "lng": self.listing.lng,
+            "lat": self.listing.lat,
+            "radius_km": 2,
+        }
+        for member in (self.requester, self.unrelated):
+            MarketInterest.objects.create(owner=member, **original_interest)
+        MarketInterest.objects.create(
+            owner=destination_member,
+            **{
+                **original_interest,
+                "lng": -57.70,
+                "lat": -38.0,
+            },
+        )
+        self.assertEqual(matching.notify_listing_interests(self.listing), 2)
+        delivered = OpportunityNotice.objects.get(
+            recipient=self.unrelated, listing=self.listing
+        )
+        delivered.delivered_at = timezone.now()
+        delivered.save(update_fields=["delivered_at"])
+
+        client = Client()
+        force_sign_in(client, self.supplier)
+        response = client.patch(
+            f"/api/listings/{self.listing.pk}/location",
+            data=json.dumps({"city": self.listing.city, "lng": -57.70, "lat": -38.0}),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertFalse(
+            OpportunityNotice.objects.filter(
+                recipient=self.requester,
+                listing=self.listing,
+                delivered_at__isnull=True,
+            ).exists()
+        )
+        delivered.refresh_from_db()
+        self.assertIsNotNone(delivered.delivered_at)
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                recipient=destination_member,
+                listing=self.listing,
+                delivered_at__isnull=True,
+            ).exists()
+        )
+
+        paused = client.patch(
+            f"/api/listings/{self.listing.pk}/availability",
+            data=json.dumps({"paused": True}),
+            content_type="application/json",
+        )
+        self.assertEqual(paused.status_code, 200, paused.content)
+        self.assertFalse(
+            OpportunityNotice.objects.filter(
+                recipient=destination_member,
+                listing=self.listing,
+                delivered_at__isnull=True,
+            ).exists()
+        )
+        resumed = client.patch(
+            f"/api/listings/{self.listing.pk}/availability",
+            data=json.dumps({"paused": False}),
+            content_type="application/json",
+        )
+        self.assertEqual(resumed.status_code, 200, resumed.content)
+        self.assertTrue(
+            OpportunityNotice.objects.filter(
+                recipient=destination_member,
+                listing=self.listing,
+                delivered_at__isnull=True,
+            ).exists()
+        )
+
     def test_offer_interests_match_tags_and_approximate_area(self):
         OpportunityPreference.objects.create(user=self.requester, receive_offers=True)
         interest = MarketInterest.objects.create(

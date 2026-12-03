@@ -531,7 +531,7 @@ def create_listing(
             )
             for position, item in enumerate(processed)
         )
-    matching.notify_listing(listing)
+    matching.notify_listing(listing, reconcile_pending=False)
     return 201, _payload(_visible().get(pk=listing.pk), owner_location=True)
 
 
@@ -678,6 +678,7 @@ def update_listing_location(request, listing_id: int, payload: ListingLocationIn
     listing = listings.first()
     if listing is None:
         return 404, {"detail": "not_found"}
+    matching.notify_listing(listing)
     return 200, _payload(listing, owner_location=True)
 
 
@@ -760,6 +761,7 @@ def set_listing_paused(request, listing_id: int, payload: ListingAvailabilityIn)
         return 404, {"detail": "not_found"}
     Listing.objects.filter(pk=listing.pk).update(owner_paused=paused)
     listing.owner_paused = paused
+    matching.notify_listing(listing)
     return 200, _payload(listing, owner_location=True)
 
 
@@ -3132,6 +3134,9 @@ def review_listing_report(request, report_id: int, payload: ListingReportReviewI
         ):
             return 400, {"detail": "report_not_restorable"}
         Listing.objects.filter(pk=report.listing_id).update(is_published=True)
+        listing = Listing.objects.filter(pk=report.listing_id).first()
+        if listing is not None:
+            matching.notify_listing(listing)
         report.listing_hidden_by_report = False
         report.status = ListingReport.Status.RESTORED
     elif report.status != ListingReport.Status.OPEN:
@@ -3142,6 +3147,9 @@ def review_listing_report(request, report_id: int, payload: ListingReportReviewI
                 pk=report.listing_id, is_published=True
             ).update(is_published=False)
             report.listing_hidden_by_report = hidden > 0
+            if hidden:
+                listing = Listing.objects.get(pk=report.listing_id)
+                matching.notify_listing(listing)
         report.status = ListingReport.Status.ACTIONED
     else:
         report.status = ListingReport.Status.DISMISSED

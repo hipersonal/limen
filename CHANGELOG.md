@@ -37,6 +37,9 @@ messages as already read so they do not create false unread counts.
   SQLite shared-cache table locks, with regression coverage for locked reads.
 - Django database-session writes now retry transient SQLite shared-cache locks
   even when Django wraps the lock as a session update error.
+- Pending offer notices are reconciled with current matching interests when a
+  listing is edited, moved, paused, resumed or restored by moderation; delivered
+  notices remain in history.
 - Category filters in the legacy feed, Explorer and map density endpoints now
   match indexed assignment IDs instead of joining every candidate listing to
   category rows. Primary-slug fallback and secondary-category results remain
