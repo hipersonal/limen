@@ -7,18 +7,19 @@ and a half-finished login must never read as a signed-in session.
 """
 
 import json
+import sqlite3
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from io import StringIO
 from threading import Barrier
 from unittest import skipUnless
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pyotp
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import close_old_connections, connection
+from django.db import OperationalError, close_old_connections, connection
 from django.test import (
     Client,
     RequestFactory,
@@ -1415,6 +1416,26 @@ class InviteRedemptionConcurrencyTests(TransactionTestCase):
             created_by=self.inviter,
             expires_at=timezone.now() + security.INVITE_TTL,
         )
+
+    @skipUnless(connection.vendor == "sqlite", "SQLite shared-cache lock behavior")
+    def test_invite_lookup_retries_a_shared_cache_table_lock(self):
+        from accounts import api as accounts_api
+
+        locked = OperationalError("database table is locked")
+        cause = sqlite3.OperationalError("database table is locked")
+        cause.sqlite_errorcode = sqlite3.SQLITE_LOCKED_SHAREDCACHE
+        locked.__cause__ = cause
+        queryset = Mock()
+        queryset.first.side_effect = [locked, self.invite]
+        with (
+            patch("accounts.api.Invite.objects.filter", return_value=queryset),
+            patch("accounts.throttling.time.sleep"),
+        ):
+            invite, reason = accounts_api._find_valid_invite(self.raw_token)
+
+        self.assertEqual(queryset.first.call_count, 2)
+        self.assertEqual(invite, self.invite)
+        self.assertIsNone(reason)
 
     def test_one_invite_token_cannot_register_two_accounts_concurrently(self):
         emails = ("invite-first@example.test", "invite-second@example.test")

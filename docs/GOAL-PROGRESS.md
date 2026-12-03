@@ -3094,3 +3094,16 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   No service restart or database change was needed. The concurrent
   invite-registration test's isolated CI rerun passed, and the same test passed
   again in full CI run `47033008078`.
+
+### 134. Retry transient SQLite locks during invite lookup
+
+- CI run `47032854456` had one Python 3.12 failure in the concurrent
+  single-invite registration test: the test received an HTML error response
+  instead of JSON. Its targeted rerun passed, as did the same test in run
+  `47033008078`; the original response did not expose the underlying server
+  exception, so a SQLite lock was not proven as the root cause.
+- Code review found the initial invite-token query was outside the existing
+  SQLite shared-cache retry helper, even though concurrent redemption can write
+  the same invite. Wrapped that read in the bounded retry and added a regression
+  test injecting `SQLITE_LOCKED_SHAREDCACHE` on the first query attempt. API
+  verification and staging deployment are pending.

@@ -546,7 +546,10 @@ def list_invites(request):
 def _find_valid_invite(token: str) -> tuple[Invite | None, str | None]:
     if not token:
         return None, "missing_token"
-    invite = Invite.objects.filter(token_hash=security.hash_invite_token(token)).first()
+    token_hash = security.hash_invite_token(token)
+    invite = throttling.retry_sqlite_table_lock(
+        lambda: Invite.objects.filter(token_hash=token_hash).first()
+    )
     if invite is None:
         return None, "invalid_token"
     if invite.status != "pending":
