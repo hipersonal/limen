@@ -10,11 +10,12 @@ schema, a design token a deployment overrides. A deployment that tracks Limen
 reads those before merging a release tag (see
 [docs/INSTANCES.md](docs/INSTANCES.md)).
 
-The latest database migration,
-`listings.0031_listing_fulfillment_mode_listing_transaction_state_and_more`,
-adds configurable one-time versus ongoing listing fulfillment and the private
-listing-closure transaction/event history. Existing listings migrate as
-ongoing and available.
+The latest database migrations,
+`listings.0031_listing_fulfillment_mode_listing_transaction_state_and_more` and
+`listings.0032_bartertransaction_listings_reserved`, add configurable one-time
+versus ongoing listing fulfillment, private transaction/event history, and a
+marker for listing reservations made by an accepted barter. Existing listings
+migrate as ongoing and available; existing barter records are not backfilled.
 
 ## [Unreleased]
 
@@ -23,9 +24,12 @@ ongoing and available.
   Messages conversation. Buyers confirm or report that it did not happen;
   sellers can cancel pending reports. One-time goods are reserved pending the
   response and hidden from discovery after confirmation, while ongoing offers
-  remain published. Existing listings migrate as ongoing. Transaction events
-  share conversation read state and unread badges. Barter retains its existing
-  bilateral lifecycle; ratings and Karma are still pending.
+  remain published. Barter acceptance reserves one-time listings, cancellation
+  releases those reservations, and bilateral completion marks them sold;
+  ongoing offers remain available. Existing listings migrate as ongoing, and
+  existing barter records receive no reservation backfill. Transaction events
+  share conversation read state and unread badges. Ratings and Karma are still
+  pending.
 - The map credits appear expanded on first load, then fade into MapLibre's
   compact attribution control after five seconds so the source remains
   accessible without occupying the map continuously.

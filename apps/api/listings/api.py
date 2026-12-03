@@ -2930,6 +2930,39 @@ def _barter_for_user(exchange_id, user, *, lock=False):
     return exchanges.first()
 
 
+def _lock_barter_listing_pair(exchange, offer, *, require_both):
+    target_id = exchange.target_listing_id
+    offered_id = offer.offered_listing_id if offer else None
+    listing_ids = {listing_id for listing_id in (target_id, offered_id) if listing_id}
+    if require_both and (not target_id or not offered_id or len(listing_ids) != 2):
+        return None
+    listings = list(
+        Listing.objects.select_for_update()
+        .filter(pk__in=listing_ids)
+        .order_by("pk")
+    )
+    if require_both and {listing.pk for listing in listings} != listing_ids:
+        return None
+    return listings
+
+
+def _has_competing_accepted_barter(exchange, listing_ids):
+    if not listing_ids:
+        return False
+    return (
+        BarterTransaction.objects.filter(status=BarterTransaction.Status.ACCEPTED)
+        .exclude(pk=exchange.pk)
+        .filter(
+            Q(target_listing_id__in=listing_ids)
+            | Q(
+                offers__status=BarterOffer.Status.ACCEPTED,
+                offers__offered_listing_id__in=listing_ids,
+            )
+        )
+        .exists()
+    )
+
+
 def _barter_transactions_for(user, participant_id):
     participant_filter = Q(requester=user) | Q(listing_owner=user)
     if participant_id is not None:
@@ -3085,24 +3118,28 @@ def barter_listings(request, offset: int = Query(0, ge=0)):
 )
 @transaction.atomic
 def create_barter(request, target_listing_id: int, payload: BarterProposalIn):
-    target = (
-        Listing.objects.filter(
-            pk=target_listing_id,
-            is_published=True,
-            owner_paused=False,
-            transaction_state=Listing.TransactionState.AVAILABLE,
-        )
-        .select_related("owner")
-        .first()
-    )
-    offered = Listing.objects.filter(
-        pk=payload.offered_listing_id,
-        owner=request.auth,
-        is_published=True,
-        owner_paused=False,
-        transaction_state=Listing.TransactionState.AVAILABLE,
-    ).first()
+    listing_ids = {target_listing_id, payload.offered_listing_id}
+    if len(listing_ids) != 2:
+        return 400, {"detail": "invalid_barter"}
+    listings = {
+        listing.pk: listing
+        for listing in Listing.objects.select_for_update()
+        .filter(pk__in=listing_ids)
+        .order_by("pk")
+    }
+    target = listings.get(target_listing_id)
+    offered = listings.get(payload.offered_listing_id)
     if target is None or offered is None:
+        return 404, {"detail": "not_found"}
+    if (
+        not target.is_published
+        or target.owner_paused
+        or target.transaction_state != Listing.TransactionState.AVAILABLE
+        or offered.owner_id != request.auth.pk
+        or not offered.is_published
+        or offered.owner_paused
+        or offered.transaction_state != Listing.TransactionState.AVAILABLE
+    ):
         return 404, {"detail": "not_found"}
     if target.owner_id == request.auth.pk or target.mode == Listing.Mode.PESOS:
         return 400, {"detail": "invalid_barter"}
@@ -3150,7 +3187,7 @@ def barter_offer_action(request, exchange_id: int, payload: BarterActionIn):
     current = exchange.offers.filter(status=BarterOffer.Status.PENDING).last()
     if current is None or current.proposed_by_id == request.auth.pk:
         return 400, {"detail": "invalid_barter_state"}
-    offered = Listing.objects.filter(
+    offered = Listing.objects.select_for_update().filter(
         pk=payload.offered_listing_id,
         owner=request.auth,
         is_published=True,
@@ -3202,6 +3239,23 @@ def barter_action(request, exchange_id: int, action: str):
             or current.proposed_by_id == request.auth.pk
         ):
             return 400, {"detail": "invalid_barter_state"}
+        reserved_listings = []
+        if action == "accept":
+            listings = _lock_barter_listing_pair(exchange, current, require_both=True)
+            if listings is None or any(
+                listing.transaction_state != Listing.TransactionState.AVAILABLE
+                for listing in listings
+            ):
+                return 400, {"detail": "barter_listing_unavailable"}
+            reserved_listings = [
+                listing
+                for listing in listings
+                if listing.fulfillment_mode == Listing.FulfillmentMode.ONE_TIME
+            ]
+            if _has_competing_accepted_barter(
+                exchange, {listing.pk for listing in reserved_listings}
+            ):
+                return 400, {"detail": "barter_listing_unavailable"}
         current.status = (
             BarterOffer.Status.ACCEPTED
             if action == "accept"
@@ -3213,12 +3267,37 @@ def barter_action(request, exchange_id: int, action: str):
             if action == "accept"
             else BarterTransaction.Status.REJECTED
         )
+        if action == "accept":
+            exchange.listings_reserved = bool(reserved_listings)
+            for listing in reserved_listings:
+                listing.transaction_state = Listing.TransactionState.RESERVED
+                listing.save(update_fields=["transaction_state"])
+                matching.notify_listing(listing)
     elif action == "cancel":
         if exchange.status not in {
             BarterTransaction.Status.PENDING,
             BarterTransaction.Status.ACCEPTED,
         }:
             return 400, {"detail": "invalid_barter_state"}
+        if exchange.status == BarterTransaction.Status.ACCEPTED and exchange.listings_reserved:
+            accepted_offer = exchange.offers.filter(
+                status=BarterOffer.Status.ACCEPTED
+            ).last()
+            listings = _lock_barter_listing_pair(
+                exchange, accepted_offer, require_both=False
+            )
+            if any(
+                listing.fulfillment_mode == Listing.FulfillmentMode.ONE_TIME
+                and listing.transaction_state != Listing.TransactionState.RESERVED
+                for listing in listings
+            ):
+                return 400, {"detail": "barter_listing_unavailable"}
+            for listing in listings:
+                if listing.fulfillment_mode == Listing.FulfillmentMode.ONE_TIME:
+                    listing.transaction_state = Listing.TransactionState.AVAILABLE
+                    listing.save(update_fields=["transaction_state"])
+                    matching.notify_listing(listing)
+            exchange.listings_reserved = False
         exchange.status = BarterTransaction.Status.CANCELLED
     elif action == "confirm":
         if exchange.status != BarterTransaction.Status.ACCEPTED:
@@ -3232,7 +3311,35 @@ def barter_action(request, exchange_id: int, action: str):
             return 400, {"detail": "invalid_barter_state"}
         setattr(exchange, field, timezone.now())
         if exchange.requester_confirmed_at and exchange.owner_confirmed_at:
+            accepted_offer = exchange.offers.filter(
+                status=BarterOffer.Status.ACCEPTED
+            ).last()
+            listings = _lock_barter_listing_pair(
+                exchange, accepted_offer, require_both=False
+            )
+            one_time_listings = [
+                listing
+                for listing in listings
+                if listing.fulfillment_mode == Listing.FulfillmentMode.ONE_TIME
+            ]
+            expected_state = (
+                Listing.TransactionState.RESERVED
+                if exchange.listings_reserved
+                else Listing.TransactionState.AVAILABLE
+            )
+            if any(
+                listing.transaction_state != expected_state
+                for listing in one_time_listings
+            ) or _has_competing_accepted_barter(
+                exchange, {listing.pk for listing in one_time_listings}
+            ):
+                return 400, {"detail": "barter_listing_unavailable"}
             exchange.status = BarterTransaction.Status.COMPLETED
+            for listing in one_time_listings:
+                listing.transaction_state = Listing.TransactionState.SOLD
+                listing.save(update_fields=["transaction_state"])
+                matching.notify_listing(listing)
+            exchange.listings_reserved = False
     else:
         return 400, {"detail": "invalid_action"}
     exchange.save()

@@ -188,6 +188,7 @@
     "offerBarter": "Ofrecer trueque",
     "offerBarterShort": "Trueque",
     "barterSent": "Propuesta enviada. Podés seguir la negociación en Mensajes.",
+    "barterListingUnavailable": "Una de las publicaciones ya no está disponible. El acuerdo no cambió; podés cancelarlo o conversar con la otra persona.",
     "goToMessages": "Ir a la conversación",
     "barterActivity": "Trueque",
     "transactionActivity": "Transacción",

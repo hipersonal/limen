@@ -180,13 +180,16 @@ paused by the owner.
    available from My listings and remains separate from moderation hides.
    Cash/service fulfillment closure is implemented in the listing-linked
    conversation, with buyer confirmation and one-off versus ongoing listing
-   behavior. Next, design a private transaction history for both participants
-   and reciprocal ratings only after defining eligibility and abuse controls.
-   Keep Karma based on verified events and defer its issuance/benefits policy.
-   Also consider a pluggable storage backend for photos (currently stored in
-   the database). The web/API already support barter proposals, counteroffers,
-   private conversation, explicit states, bilateral completion confirmation
-   and an actor-attributed lifecycle event history.
+   behavior. Barter acceptance now reserves one-time listings, cancellation
+   releases them and bilateral completion marks them sold; ongoing listings
+   remain available. Next, design a private transaction history for both
+   participants and reciprocal ratings only after defining eligibility and
+   abuse controls. Keep Karma based on verified events and defer its
+   issuance/benefits policy. Also consider a pluggable storage backend for
+   photos (currently stored in the database). The web/API already support
+   barter proposals, counteroffers, private conversation, explicit states,
+   bilateral completion confirmation and an actor-attributed lifecycle event
+   history.
 5. **Consumer sign-up with an emailed one-time code.** Needs an email backend
    setting.
 6. **Moderation follow-through.** Listing reports and reports for private

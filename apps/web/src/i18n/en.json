@@ -188,6 +188,7 @@
     "offerBarter": "Offer a barter",
     "offerBarterShort": "Barter",
     "barterSent": "Offer sent. Continue the negotiation in Messages.",
+    "barterListingUnavailable": "One of the listings is no longer available. The agreement was not changed; you can cancel it or talk with the other person.",
     "goToMessages": "Open conversation",
     "barterActivity": "Barter",
     "transactionActivity": "Transaction",

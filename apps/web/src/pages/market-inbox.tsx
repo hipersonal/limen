@@ -18,6 +18,7 @@ import { Textarea } from "@workspace/ui/components/textarea"
 import { useI18n } from "@/i18n"
 import { useAdminAuth } from "@/lib/admin-auth"
 import {
+  ApiError,
   actOnListingTransaction,
   actOnBarter,
   counterBarter,
@@ -1553,7 +1554,7 @@ function BarterOfferBubble({
   const rowRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState("")
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failureDetail, setFailureDetail] = useState<string | null>(null)
   const mine = offer.proposed_by_id === userId
   const latest = exchange.offers.at(-1)?.id === offer.id
   const canRespond = latest && exchange.status === "pending" && !mine
@@ -1575,11 +1576,11 @@ function BarterOfferBubble({
   async function run(action: "accept" | "reject" | "cancel" | "confirm") {
     if (busy) return
     setBusy(true)
-    setFailed(false)
+    setFailureDetail(null)
     try {
       await onUpdate(await actOnBarter(exchange.id, action))
-    } catch {
-      setFailed(true)
+    } catch (error) {
+      setFailureDetail(error instanceof ApiError ? error.detail : "unknown_error")
     } finally {
       setBusy(false)
     }
@@ -1589,12 +1590,12 @@ function BarterOfferBubble({
     event.preventDefault()
     if (!selected || busy) return
     setBusy(true)
-    setFailed(false)
+    setFailureDetail(null)
     try {
       await onUpdate(await counterBarter(exchange.id, Number(selected)))
       setSelected("")
-    } catch {
-      setFailed(true)
+    } catch (error) {
+      setFailureDetail(error instanceof ApiError ? error.detail : "unknown_error")
     } finally {
       setBusy(false)
     }
@@ -1721,9 +1722,13 @@ function BarterOfferBubble({
               {t("market.cancelExchange")}
             </Button>
           )}
-        {failed && (
+        {failureDetail && (
           <p role="alert" className="m-0 text-xs text-destructive">
-            {t("market.error")}
+            {t(
+              failureDetail === "barter_listing_unavailable"
+                ? "market.barterListingUnavailable"
+                : "market.error"
+            )}
           </p>
         )}
       </article>

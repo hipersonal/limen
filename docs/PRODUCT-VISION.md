@@ -58,18 +58,23 @@ This flow structures offers, counteroffers, negotiation messages and bilateral
 completion confirmation, with an auditable transaction history. Offer,
 acceptance, rejection, cancellation and each completion confirmation record the
 acting member and timestamp. Members can choose one of their own published
-listings as the offer. Post-transaction ratings and reputation remain future
-work. The existing `/exchanges` view covers barter negotiations only; it does
-not provide a unified history of cash sales, service fulfillments and barters,
-or reciprocal ratings.
+listings as the offer. Accepting an exchange reserves each one-time listing in
+the agreed pair; cancellation releases those reservations. After both members
+confirm completion, one-time listings are marked sold and removed from public
+discovery, while ongoing listings remain available. Existing accepted
+exchanges from before this integration can finish only while their listings
+remain available and no competing accepted exchange exists. Post-transaction
+ratings and reputation remain future work. The existing `/exchanges` view
+covers barter negotiations only; it does not provide a unified history of cash
+sales, service fulfillments and barters, or reciprocal ratings.
 
-### Closing a sale or service (product debt)
+### Closing a sale, service or barter
 
-A conversation tied to a listing should provide a clear way to record that the
-sale or service fulfillment took place. The seller should be able to signal
-the outcome from that conversation, with a future decision on whether the
-buyer must confirm it before the transaction is considered complete. A chat
-message alone should not silently change listing or transaction state.
+A conversation tied to a listing provides a way to record cash sales or service
+fulfillment: the seller reports the outcome, and the buyer confirms it or says
+it did not happen. Barter follows its own proposal flow and completes only
+after both members confirm. A chat message alone does not change listing or
+transaction state.
 
 The close action must also handle what remains available to the community:
 
@@ -77,20 +82,20 @@ The close action must also handle what remains available to the community:
   public results without deleting its history.
 - A service or a repeatable offer can remain published and available for new
   clients after one transaction closes.
-- Quantity, replenishable goods, partial fulfillment, cancellation and
-  corrections to an accidental close still need an explicit policy and state
-  model. The platform should not assume every good is unique or every service
-  is indefinitely available.
+- Quantity, replenishable goods, partial fulfillment and corrections to an
+  accidental close still need an explicit policy and state model. The platform
+  should not assume every good is unique or every service is indefinitely
+  available.
 
 Both buyer and seller should then see the completed transaction in a private
 **My transactions** history, linked to the listing and the relevant
 conversation. Once completion is verified, each participant could rate the
 other once for that transaction. Eligibility, visibility, moderation,
 retention and abuse controls for ratings must be designed before public
-reputation is shown. This history and rating flow could provide verifiable
-events for Karma, but Karma's issuance and benefits remain separate product
-decisions. None of these sale-closure, unified-history or rating behaviors is
-implemented today.
+reputation is shown. A unified **My transactions** history and reciprocal
+ratings remain unimplemented. This history and rating flow could provide
+verifiable events for Karma, but Karma's issuance and benefits remain separate
+product decisions.
 
 ## 4. Direct and reverse push
 

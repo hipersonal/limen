@@ -26,6 +26,7 @@ from . import images, matching
 from .models import (
     BarterEvent,
     BarterMessage,
+    BarterOffer,
     BarterTransaction,
     Favorite,
     Listing,
@@ -5087,6 +5088,186 @@ class BarterTransactionTests(TestCase):
             HTTP_X_CSRFTOKEN=token,
         )
 
+    def create_barter(self, requester, offered_listing, target=None):
+        return self.post(
+            requester,
+            f"/api/market/barters/{(target or self.target).pk}",
+            {"offered_listing_id": offered_listing.pk},
+        )
+
+    def act_on_barter(self, user, exchange_id, action):
+        return self.post(
+            user, f"/api/market/barters/{exchange_id}/actions/{action}"
+        )
+
+    def test_one_time_barter_reserves_then_consumes_both_listings(self):
+        self.target.fulfillment_mode = Listing.FulfillmentMode.ONE_TIME
+        self.target.save(update_fields=["fulfillment_mode"])
+        self.offer.fulfillment_mode = Listing.FulfillmentMode.ONE_TIME
+        self.offer.save(update_fields=["fulfillment_mode"])
+        created = self.create_barter(self.requester, self.offer)
+        self.assertEqual(created.status_code, 201, created.content)
+        exchange_id = created.json()["id"]
+
+        accepted = self.act_on_barter(self.owner, exchange_id, "accept")
+        self.assertEqual(accepted.status_code, 200, accepted.content)
+        exchange = BarterTransaction.objects.get(pk=exchange_id)
+        self.assertTrue(exchange.listings_reserved)
+        self.assertEqual(exchange.status, BarterTransaction.Status.ACCEPTED)
+        for listing in (self.target, self.offer):
+            listing.refresh_from_db()
+            self.assertEqual(
+                listing.transaction_state, Listing.TransactionState.RESERVED
+            )
+            self.assertEqual(Client().get(f"/api/listings/{listing.pk}").status_code, 404)
+
+        requester_confirmed = self.act_on_barter(
+            self.requester, exchange_id, "confirm"
+        )
+        self.assertEqual(requester_confirmed.status_code, 200)
+        self.assertEqual(requester_confirmed.json()["status"], "accepted")
+        for listing in (self.target, self.offer):
+            listing.refresh_from_db()
+            self.assertEqual(
+                listing.transaction_state, Listing.TransactionState.RESERVED
+            )
+
+        completed = self.act_on_barter(self.owner, exchange_id, "confirm")
+        self.assertEqual(completed.status_code, 200, completed.content)
+        self.assertEqual(completed.json()["status"], "completed")
+        self.assertFalse(
+            BarterTransaction.objects.get(pk=exchange_id).listings_reserved
+        )
+        for listing in (self.target, self.offer):
+            listing.refresh_from_db()
+            self.assertEqual(listing.transaction_state, Listing.TransactionState.SOLD)
+            self.assertEqual(Client().get(f"/api/listings/{listing.pk}").status_code, 404)
+
+    def test_cancelling_accepted_one_time_barter_releases_its_listings(self):
+        for listing in (self.target, self.offer):
+            listing.fulfillment_mode = Listing.FulfillmentMode.ONE_TIME
+            listing.save(update_fields=["fulfillment_mode"])
+        created = self.create_barter(self.requester, self.offer)
+        exchange_id = created.json()["id"]
+        accepted = self.act_on_barter(self.owner, exchange_id, "accept")
+        self.assertEqual(accepted.status_code, 200, accepted.content)
+
+        cancelled = self.act_on_barter(self.requester, exchange_id, "cancel")
+        self.assertEqual(cancelled.status_code, 200, cancelled.content)
+        self.assertEqual(cancelled.json()["status"], "cancelled")
+        self.assertFalse(
+            BarterTransaction.objects.get(pk=exchange_id).listings_reserved
+        )
+        for listing in (self.target, self.offer):
+            listing.refresh_from_db()
+            self.assertEqual(
+                listing.transaction_state, Listing.TransactionState.AVAILABLE
+            )
+
+    def test_rejecting_one_time_barter_keeps_both_listings_available(self):
+        for listing in (self.target, self.offer):
+            listing.fulfillment_mode = Listing.FulfillmentMode.ONE_TIME
+            listing.save(update_fields=["fulfillment_mode"])
+        created = self.create_barter(self.requester, self.offer)
+        exchange_id = created.json()["id"]
+
+        rejected = self.act_on_barter(self.owner, exchange_id, "reject")
+        self.assertEqual(rejected.status_code, 200, rejected.content)
+        self.assertEqual(rejected.json()["status"], "rejected")
+        self.assertFalse(
+            BarterTransaction.objects.get(pk=exchange_id).listings_reserved
+        )
+        for listing in (self.target, self.offer):
+            listing.refresh_from_db()
+            self.assertEqual(
+                listing.transaction_state, Listing.TransactionState.AVAILABLE
+            )
+
+    def test_ongoing_barter_listings_remain_available_after_completion(self):
+        created = self.create_barter(self.requester, self.offer)
+        exchange_id = created.json()["id"]
+        accepted = self.act_on_barter(self.owner, exchange_id, "accept")
+        self.assertEqual(accepted.status_code, 200, accepted.content)
+        self.assertFalse(
+            BarterTransaction.objects.get(pk=exchange_id).listings_reserved
+        )
+
+        self.assertEqual(
+            self.act_on_barter(self.requester, exchange_id, "confirm").status_code,
+            200,
+        )
+        completed = self.act_on_barter(self.owner, exchange_id, "confirm")
+        self.assertEqual(completed.status_code, 200, completed.content)
+        self.assertEqual(completed.json()["status"], "completed")
+        for listing in (self.target, self.offer):
+            listing.refresh_from_db()
+            self.assertEqual(
+                listing.transaction_state, Listing.TransactionState.AVAILABLE
+            )
+
+    def test_preexisting_accepted_one_time_barter_can_complete_while_available(self):
+        for listing in (self.target, self.offer):
+            listing.fulfillment_mode = Listing.FulfillmentMode.ONE_TIME
+            listing.save(update_fields=["fulfillment_mode"])
+        exchange = BarterTransaction.objects.create(
+            target_listing=self.target,
+            target_title=self.target.title,
+            requester=self.requester,
+            listing_owner=self.owner,
+            status=BarterTransaction.Status.ACCEPTED,
+        )
+        BarterOffer.objects.create(
+            transaction=exchange,
+            proposed_by=self.requester,
+            offered_listing=self.offer,
+            offered_title=self.offer.title,
+            status=BarterOffer.Status.ACCEPTED,
+        )
+
+        self.assertEqual(
+            self.act_on_barter(self.requester, exchange.pk, "confirm").status_code,
+            200,
+        )
+        completed = self.act_on_barter(self.owner, exchange.pk, "confirm")
+        self.assertEqual(completed.status_code, 200, completed.content)
+        self.assertEqual(completed.json()["status"], "completed")
+        for listing in (self.target, self.offer):
+            listing.refresh_from_db()
+            self.assertEqual(listing.transaction_state, Listing.TransactionState.SOLD)
+
+    def test_accepted_barters_cannot_reserve_the_same_one_time_listing(self):
+        self.target.fulfillment_mode = Listing.FulfillmentMode.ONE_TIME
+        self.target.save(update_fields=["fulfillment_mode"])
+        first_offer = self.offer
+        first_offer.fulfillment_mode = Listing.FulfillmentMode.ONE_TIME
+        first_offer.save(update_fields=["fulfillment_mode"])
+        second_offer = Listing.objects.create(
+            owner=self.other,
+            title="Lamp",
+            category="home",
+            mode=Listing.Mode.TRUEQUE,
+            availability=Listing.Availability.NOW,
+            fulfillment_mode=Listing.FulfillmentMode.ONE_TIME,
+        )
+        first = self.create_barter(self.requester, first_offer)
+        second = self.create_barter(self.other, second_offer)
+        self.assertEqual(first.status_code, 201, first.content)
+        self.assertEqual(second.status_code, 201, second.content)
+
+        accepted = self.act_on_barter(self.owner, first.json()["id"], "accept")
+        self.assertEqual(accepted.status_code, 200, accepted.content)
+        conflict = self.act_on_barter(self.owner, second.json()["id"], "accept")
+        self.assertEqual(conflict.status_code, 400)
+        self.assertEqual(conflict.json()["detail"], "barter_listing_unavailable")
+        self.assertEqual(
+            BarterTransaction.objects.get(pk=second.json()["id"]).status,
+            BarterTransaction.Status.PENDING,
+        )
+        second_offer.refresh_from_db()
+        self.assertEqual(
+            second_offer.transaction_state, Listing.TransactionState.AVAILABLE
+        )
+
     def test_barter_history_can_be_paged_without_exposing_other_members(self):
         transactions = [
             BarterTransaction.objects.create(
@@ -5331,6 +5512,9 @@ class BarterTransactionTests(TestCase):
         )
 
     def test_counteroffer_is_audited_and_requires_bilateral_confirmation(self):
+        for listing in (self.target, self.counter):
+            listing.fulfillment_mode = Listing.FulfillmentMode.ONE_TIME
+            listing.save(update_fields=["fulfillment_mode"])
         response = self.post(
             self.requester,
             f"/api/market/barters/{self.target.pk}",
@@ -5361,6 +5545,18 @@ class BarterTransactionTests(TestCase):
         )
         self.assertEqual(response.json()["status"], "accepted")
         self.assertEqual(response.json()["events"][-1]["action"], "accepted")
+        self.assertTrue(
+            BarterTransaction.objects.get(pk=exchange_id).listings_reserved
+        )
+        for listing in (self.target, self.counter):
+            listing.refresh_from_db()
+            self.assertEqual(
+                listing.transaction_state, Listing.TransactionState.RESERVED
+            )
+        self.offer.refresh_from_db()
+        self.assertEqual(
+            self.offer.transaction_state, Listing.TransactionState.AVAILABLE
+        )
         response = self.post(
             self.requester, f"/api/market/barters/{exchange_id}/actions/confirm"
         )
@@ -5383,6 +5579,16 @@ class BarterTransactionTests(TestCase):
         events = response.json()["events"]
         self.assertEqual(events[-1]["to_status"], "completed")
         self.assertEqual(events[-1]["actor_id"], self.owner.pk)
+        self.assertFalse(
+            BarterTransaction.objects.get(pk=exchange_id).listings_reserved
+        )
+        for listing in (self.target, self.counter):
+            listing.refresh_from_db()
+            self.assertEqual(listing.transaction_state, Listing.TransactionState.SOLD)
+        self.offer.refresh_from_db()
+        self.assertEqual(
+            self.offer.transaction_state, Listing.TransactionState.AVAILABLE
+        )
         self.assertEqual(
             BarterEvent.objects.filter(transaction_id=exchange_id).count(), 5
         )
@@ -5491,6 +5697,101 @@ class BarterTransactionTests(TestCase):
         second = self.post(self.requester, url, {"body": "Second message"})
         self.assertEqual(first.status_code, 201, first.content)
         self.assertEqual(second.status_code, 429)
+
+
+@skipUnless(
+    connection.vendor == "postgresql",
+    "row-lock concurrency is PostgreSQL-specific",
+)
+class BarterReservationConcurrencyTests(TransactionTestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user("barter-owner", "owner@example.test")
+        self.requesters = [
+            User.objects.create_user(f"barter-requester-{i}", f"r{i}@example.test")
+            for i in range(2)
+        ]
+        self.target = Listing.objects.create(
+            owner=self.owner,
+            title="One-time tool",
+            category="home",
+            mode=Listing.Mode.TRUEQUE,
+            availability=Listing.Availability.NOW,
+            fulfillment_mode=Listing.FulfillmentMode.ONE_TIME,
+        )
+        self.offers = [
+            Listing.objects.create(
+                owner=requester,
+                title=f"Counter item {i}",
+                category="home",
+                mode=Listing.Mode.TRUEQUE,
+                availability=Listing.Availability.NOW,
+                fulfillment_mode=Listing.FulfillmentMode.ONE_TIME,
+            )
+            for i, requester in enumerate(self.requesters)
+        ]
+        owner_client = Client()
+        force_sign_in(owner_client, self.owner)
+        self.owner_session = owner_client.cookies["sessionid"].value
+        self.exchange_ids = []
+        for requester, offered in zip(self.requesters, self.offers, strict=True):
+            client = Client()
+            force_sign_in(client, requester)
+            response = client.post(
+                f"/api/market/barters/{self.target.pk}",
+                data=json.dumps({"offered_listing_id": offered.pk}),
+                content_type="application/json",
+            )
+            self.assertEqual(response.status_code, 201, response.content)
+            self.exchange_ids.append(response.json()["id"])
+
+    def test_parallel_acceptance_reserves_a_one_time_listing_once(self):
+        barrier = Barrier(len(self.exchange_ids))
+
+        def accept(exchange_id):
+            close_old_connections()
+            try:
+                client = Client()
+                client.cookies["sessionid"] = self.owner_session
+                barrier.wait(timeout=5)
+                response = client.post(
+                    f"/api/market/barters/{exchange_id}/actions/accept",
+                    data="{}",
+                    content_type="application/json",
+                )
+                return response.status_code, response.json()
+            finally:
+                close_old_connections()
+
+        with ThreadPoolExecutor(max_workers=len(self.exchange_ids)) as pool:
+            results = list(pool.map(accept, self.exchange_ids))
+
+        self.assertCountEqual([status for status, _ in results], [200, 400])
+        conflict = next(body for status, body in results if status == 400)
+        self.assertEqual(conflict["detail"], "barter_listing_unavailable")
+        accepted = BarterTransaction.objects.get(
+            target_listing=self.target,
+            status=BarterTransaction.Status.ACCEPTED,
+        )
+        pending = BarterTransaction.objects.get(
+            target_listing=self.target,
+            status=BarterTransaction.Status.PENDING,
+        )
+        accepted_offer = accepted.offers.get(status=BarterOffer.Status.ACCEPTED)
+        self.target.refresh_from_db()
+        accepted_offer.offered_listing.refresh_from_db()
+        self.assertEqual(
+            self.target.transaction_state, Listing.TransactionState.RESERVED
+        )
+        self.assertEqual(
+            accepted_offer.offered_listing.transaction_state,
+            Listing.TransactionState.RESERVED,
+        )
+        self.assertEqual(pending.offers.get().status, BarterOffer.Status.PENDING)
+        rejected_offer = pending.offers.get().offered_listing
+        rejected_offer.refresh_from_db()
+        self.assertEqual(
+            rejected_offer.transaction_state, Listing.TransactionState.AVAILABLE
+        )
 
 
 class MemberBlockTests(TestCase):

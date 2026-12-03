@@ -642,6 +642,9 @@ class BarterTransaction(models.Model):
     status = models.CharField(
         max_length=12, choices=Status.choices, default=Status.PENDING
     )
+    # Distinguishes reservations made by this lifecycle from older accepted
+    # exchanges, which predate listing-state integration.
+    listings_reserved = models.BooleanField(default=False)
     requester_confirmed_at = models.DateTimeField(null=True, blank=True)
     owner_confirmed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
