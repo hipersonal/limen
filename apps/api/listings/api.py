@@ -3102,9 +3102,7 @@ def mark_barter_event_read(request, event_id: int):
 @market_router.get(
     "/barter-listings", auth=session_auth, response=list[BarterListingOut]
 )
-def barter_listings(
-    request, response: HttpResponse, offset: int = Query(0, ge=0)
-):
+def barter_listings(request, response: HttpResponse, offset: int = Query(0, ge=0)):
     response["Cache-Control"] = "private, no-store"
     return list(
         Listing.objects.filter(

@@ -2725,9 +2725,7 @@ class ListingCategoryTests(TestCase):
         force_sign_in(self.client, admin)
         categories_response = self.client.get("/api/market/categories/admin")
         self.assertEqual(categories_response.status_code, 200)
-        self.assertEqual(
-            categories_response["Cache-Control"], "private, no-store"
-        )
+        self.assertEqual(categories_response["Cache-Control"], "private, no-store")
         payload = {
             "categories": [
                 {
