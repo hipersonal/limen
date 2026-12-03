@@ -38,6 +38,9 @@ messages as already read so they do not create false unread counts.
   need closes.
 - Pending opportunity notices can no longer be marked read before delivery,
   preserving the unread count until the member receives the notice.
+- The rolling daily opportunity-notice cap now selects needs and offers from
+  one chronological queue, so a steady stream of needs cannot starve opted-in
+  offer notices.
 - Private need messages now expose recipient read state and have an
   idempotent, recipient-only acknowledgement endpoint. Existing messages are
   backfilled as read; the web inbox behavior is unchanged in this increment.

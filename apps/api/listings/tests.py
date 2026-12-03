@@ -3668,6 +3668,60 @@ class OpportunityMatchingTests(TestCase):
             2,
         )
 
+    @override_settings(LIMEN_OPPORTUNITY_DAILY_LIMIT=1)
+    def test_daily_delivery_cap_does_not_starve_offer_notices(self):
+        matching.notify_need(self.need)
+        preference = OpportunityPreference.objects.get(user=self.supplier)
+        preference.receive_offers = True
+        preference.save(update_fields=["receive_offers"])
+        MarketInterest.objects.create(
+            owner=self.supplier,
+            kind=Listing.Kind.GOODS,
+            category="food",
+            tags=["flour"],
+            city=self.need.city,
+        )
+        offer = Listing.objects.create(
+            owner=self.requester,
+            title="Fresh flour offer",
+            category="food",
+            tags=["flour"],
+            mode=Listing.Mode.PESOS,
+            price="1900",
+            availability=Listing.Availability.NOW,
+            city=self.need.city,
+        )
+        self.assertEqual(matching.notify_listing_interests(offer), 1)
+        offer_notice = OpportunityNotice.objects.get(
+            recipient=self.supplier, listing=offer
+        )
+        OpportunityNotice.objects.filter(pk=offer_notice.pk).update(
+            created_at=timezone.now() - timedelta(minutes=1)
+        )
+
+        client = Client()
+        force_sign_in(client, self.supplier)
+        needs_page = client.get("/api/market/opportunities")
+        offers_page = client.get("/api/market/offers")
+
+        offer_notice.refresh_from_db()
+        self.assertEqual(needs_page.status_code, 200, needs_page.content)
+        self.assertEqual(offers_page.status_code, 200, offers_page.content)
+        self.assertIsNotNone(offer_notice.delivered_at)
+        self.assertEqual([row["listing_id"] for row in offers_page.json()], [offer.pk])
+        self.assertEqual(
+            OpportunityNotice.objects.filter(
+                recipient=self.supplier, delivered_at__isnull=False
+            ).count(),
+            1,
+        )
+        self.assertEqual(
+            OpportunityNotice.objects.filter(
+                recipient=self.supplier, delivered_at__isnull=True
+            ).count(),
+            1,
+        )
+
     @override_settings(LIMEN_OPPORTUNITY_NEEDS_PER_DAY=1)
     def test_need_creation_is_rate_limited_by_instance_policy(self):
         MarketNeed.objects.filter(pk=self.need.pk).update(

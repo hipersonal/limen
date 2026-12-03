@@ -1581,7 +1581,7 @@ def my_opportunities(
 ):
     response["Cache-Control"] = "private, no-store"
     now = timezone.now()
-    _deliver_pending_notices(request.auth, source="need", now=now)
+    _deliver_pending_notices(request.auth, now=now)
     notices = (
         _exclude_blocked_notice_pairs(
             OpportunityNotice.objects.filter(
@@ -1623,7 +1623,7 @@ def my_opportunities(
     return output
 
 
-def _deliver_pending_notices(user, *, source: str, now):
+def _deliver_pending_notices(user, *, now):
     with transaction.atomic():
         User.objects.select_for_update().get(pk=user.pk)
         window_start = now - timedelta(days=1)
@@ -1633,19 +1633,19 @@ def _deliver_pending_notices(user, *, source: str, now):
         remaining = max(0, settings.LIMEN_OPPORTUNITY_DAILY_LIMIT - delivered_today)
         if remaining:
             pending = OpportunityNotice.objects.filter(
-                recipient=user, delivered_at__isnull=True
-            )
-            if source == "need":
-                pending = pending.filter(
+                recipient=user,
+                delivered_at__isnull=True,
+            ).filter(
+                Q(
                     need__status=MarketNeed.Status.OPEN,
                     need__expires_at__gt=now,
                 )
-            else:
-                pending = pending.filter(
+                | Q(
                     listing__is_published=True,
                     listing__owner_paused=False,
                     recipient__opportunity_preferences__receive_offers=True,
                 )
+            )
             pending = _exclude_blocked_notice_pairs(pending, user)
             pending_ids = list(
                 pending.order_by("created_at", "pk").values_list("pk", flat=True)[
@@ -1667,7 +1667,7 @@ def my_offer_notices(
 ):
     response["Cache-Control"] = "private, no-store"
     now = timezone.now()
-    _deliver_pending_notices(request.auth, source="listing", now=now)
+    _deliver_pending_notices(request.auth, now=now)
     notices = (
         _exclude_blocked_notice_pairs(
             OpportunityNotice.objects.filter(

@@ -2677,3 +2677,21 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Next: resume the product roadmap with database/API improvements that do not
   change the reviewed staging experience. Keep Flutter feature work paused and
   wait for owner feedback on `/messages` before another user-facing increment.
+
+### 117. Prevent daily notice limits from starving one opportunity source
+
+- The need and offer inbox endpoints previously delivered pending notices
+  separately while consuming one shared rolling-24-hour cap. Since the web
+  requests needs first, a steady stream of needs could repeatedly consume the
+  full cap before opted-in offer notices were considered.
+- Delivery now selects valid, unblocked, opted-in need and offer notices from
+  one oldest-first queue under the existing member row lock. The cap remains
+  shared, configuration is unchanged, and no schema migration is required.
+- Added a regression test where an older offer competes with a newer need at
+  a daily limit of one; it verifies that the offer is delivered first and the
+  need stays queued. Both this test and the existing daily-cap test pass.
+  Full SQLite API suite: 391 passed, 13 skipped. Django checks, migration
+  consistency, Ruff lint and formatting pass. Staging was not modified while
+  verifying this code change.
+- Next: run PostgreSQL CI for the changed queue query, then deploy this
+  backend-only correction to CT108 and smoke-check the API before moving on.

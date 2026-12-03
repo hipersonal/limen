@@ -234,7 +234,8 @@ Need notices expire with their request;
 offer notices disappear when the listing is unpublished or deleted. All notices
 are queued in the internal inbox. The configurable
 `LIMEN_OPPORTUNITY_DAILY_LIMIT` (default 10) controls how many are delivered to
-each member per rolling 24 hours; queued matches remain available. Need and
+each member per rolling 24 hours across need and offer notices; pending notices
+are delivered oldest first, so either source can make progress. Need and
 capacity creation are limited per member per rolling 24 hours by
 `LIMEN_OPPORTUNITY_NEEDS_PER_DAY` and
 `LIMEN_OPPORTUNITY_CAPACITIES_PER_DAY` (default 10 each). Opportunity messages
