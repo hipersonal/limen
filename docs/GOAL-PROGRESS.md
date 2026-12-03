@@ -3278,3 +3278,35 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   and Apache reloaded successfully. Local and public HTML, API and JavaScript
   responses returned HTTP 200 with exactly one copy of each header; public
   responses retain the expected HSTS value. No app code or database changed.
+
+### 141. Dependency security review (partial; automated audit unavailable)
+
+- Read the committed manifests and locks. The API lock resolves Django 5.2.19,
+  django-ninja 1.6.2, Pillow 13.0.0, Gunicorn 26.2.0 and Psycopg 3.3.9. The web
+  lock resolves React/React DOM 19.2.7, Vite 8.4.0, MapLibre 6.20.0 and React
+  Router 7.18.7. No `react-server-dom-*` package is present in `package-lock`.
+- `npm audit --json` could not reach `registry.npmjs.org` (`EAI_AGAIN`), so the
+  transitive npm dependency graph has **not** received an automated advisory
+  audit. Do not interpret this as a clean audit.
+- The official Django 5.2.20 release notes (2026-12-02) report security fixes
+  after 5.2.19. Upgrade the API lock to 5.2.20 as the next dependency-security
+  increment, then run the API suite and deploy to staging with a pre-deploy
+  database backup. No package files or deployed dependencies were changed in
+  this review because the local environment has no `uv` executable to
+  reproducibly regenerate `uv.lock` and no package-index network access to
+  install and verify the patched release.
+- Targeted primary-source checks found the listed Pillow 13.0.0 release is the
+  patched version for advisories affecting releases through 12.3.0. The listed
+  Vite 8.4.0 does not fall in the published affected ranges for
+  GHSA-p4f5-76q4-ffq7 (through 8.3.6); that advisory also requires an exposed
+  Vite development server. The React Server Components advisories do not match
+  the locked graph because no React Server Components package is present. These
+  targeted checks do not substitute for a complete lockfile audit.
+- Sources: [Django 5.2.20 security release](https://docs.djangoproject.com/en/5.2/releases/5.2.20/),
+  [Pillow advisory GHSA-mrfp-p49p-3hf2](https://github.com/python-pillow/Pillow/security/advisories/GHSA-mrfp-p49p-3hf2),
+  [Vite advisory GHSA-p4f5-76q4-ffq7](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7),
+  and [React Server Components advisory GHSA-xqc2-xf4c-x3h3](https://github.com/react/react/security/advisories/GHSA-xqc2-xf4c-x3h3).
+- Next security step: obtain a working package-index connection and `uv`,
+  regenerate the lockfile to Django 5.2.20, run API tests and checks, then
+  deploy that security-only increment to staging. Resume the next UX increment
+  after the owner reviews the deployed Oportunidades setting.
