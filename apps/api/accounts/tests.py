@@ -13,6 +13,7 @@ from datetime import timedelta
 from io import StringIO
 from threading import Barrier
 from unittest import skipUnless
+from unittest.mock import patch
 
 import pyotp
 from django.core.management import call_command
@@ -1377,6 +1378,71 @@ class InviteRedemptionConcurrencyTests(TransactionTestCase):
         self.invite.refresh_from_db()
         self.assertIsNotNone(self.invite.used_at)
         self.assertIn(self.invite.used_by.email, emails)
+
+    def test_two_invites_cannot_create_the_same_email_concurrently(self):
+        second_raw, second_hash = security.new_invite_token()
+        second_invite = Invite.objects.create(
+            email="",
+            token_hash=second_hash,
+            created_by=self.inviter,
+            expires_at=timezone.now() + security.INVITE_TTL,
+        )
+        credentials = (
+            (self.raw_token, "same-member@example.test"),
+            (second_raw, "Same-Member@example.test"),
+        )
+        barrier = Barrier(len(credentials))
+        redeem_barrier = Barrier(len(credentials))
+
+        def redeem(token, email):
+            close_old_connections()
+            try:
+                client = Client()
+                barrier.wait(timeout=5)
+                response = client.post(
+                    "/api/register",
+                    data=json.dumps(
+                        {
+                            "token": token,
+                            "name": "Same member",
+                            "email": email,
+                            "password": PASSWORD,
+                        }
+                    ),
+                    content_type="application/json",
+                )
+                return response.status_code, response.json()
+            finally:
+                close_old_connections()
+
+        def concurrently_redeem(invite, user):
+            redeem_barrier.wait(timeout=5)
+            return original_redeem(invite, user)
+
+        from accounts import api as accounts_api
+
+        original_redeem = accounts_api._redeem_invite
+        with (
+            patch("accounts.api._redeem_invite", side_effect=concurrently_redeem),
+            ThreadPoolExecutor(max_workers=len(credentials)) as pool,
+        ):
+            responses = list(pool.map(lambda item: redeem(*item), credentials))
+
+        self.assertCountEqual(
+            [status for status, _ in responses],
+            [200, 400],
+            msg=f"Concurrent duplicate-email responses: {responses!r}",
+        )
+        refusal = next(body for status, body in responses if status == 400)
+        self.assertEqual(refusal["detail"], "email_taken")
+        self.assertEqual(
+            User.objects.filter(email__iexact="same-member@example.test").count(), 1
+        )
+        self.invite.refresh_from_db()
+        second_invite.refresh_from_db()
+        self.assertCountEqual(
+            [self.invite.status, second_invite.status], ["used", "pending"]
+        )
 
 
 # ---- registration ------------------------------------------------------------

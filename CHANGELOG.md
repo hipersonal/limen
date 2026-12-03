@@ -48,6 +48,9 @@ messages as already read so they do not create false unread counts.
 - Authentication failure counters and the post-registration session step now
   retry transient SQLite table-lock collisions, avoiding a failed signup when
   parallel requests briefly contend for the database.
+- A concurrent registration that loses the unique-email race now returns
+  `email_taken` and rolls back its invite claim instead of surfacing an
+  integrity error.
 - Private need messages now expose recipient read state and have an
   idempotent, recipient-only acknowledgement endpoint. Existing messages are
   backfilled as read; the web inbox behavior is unchanged in this increment.

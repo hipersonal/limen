@@ -99,7 +99,8 @@ after seven days, and the instance does not send invitation email.
 Registration claims an invite with a conditional update in the same database
 transaction that creates the member, so concurrent requests cannot redeem one
 single-use token twice. Short SQLite table-lock collisions are retried after
-the transaction rolls back.
+the transaction rolls back. If two invites race to register the same email,
+the losing request returns `email_taken` and leaves its invite pending.
 
 **Never use ninja's `django_auth`.** It accepts any authenticated Django
 session. The classes in `accounts/auth.py` require a verified password session

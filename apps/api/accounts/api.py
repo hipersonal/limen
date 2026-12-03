@@ -12,7 +12,7 @@ from django.contrib.auth import authenticate, logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.utils import timezone
@@ -614,7 +614,12 @@ def register(request, payload: RegisterIn, response: HttpResponse):
         first_name=payload.name.strip(),
     )
     user.set_password(payload.password)
-    user, invite_status = _redeem_invite(invite, user)
+    try:
+        user, invite_status = _redeem_invite(invite, user)
+    except IntegrityError:
+        if User.objects.filter(email__iexact=email).exists():
+            return _registration_error(request, response, "email_taken")
+        raise
     if user is None:
         return _registration_error(
             request,
