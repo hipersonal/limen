@@ -1238,9 +1238,7 @@ class ListingSearchScaleTests(TestCase):
                 owner_paused=False,
                 city="example",
                 kind=Listing.Kind.GOODS,
-            ).filter(
-                Q(category="goods") | Q(pk__in=category_assignment_ids)
-            )
+            ).filter(Q(category="goods") | Q(pk__in=category_assignment_ids))
             candidate_query = (
                 Listing.objects.filter(
                     is_published=True,
