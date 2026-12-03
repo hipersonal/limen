@@ -3105,5 +3105,13 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Code review found the initial invite-token query was outside the existing
   SQLite shared-cache retry helper, even though concurrent redemption can write
   the same invite. Wrapped that read in the bounded retry and added a regression
-  test injecting `SQLITE_LOCKED_SHAREDCACHE` on the first query attempt. API
-  verification and staging deployment are pending.
+  test injecting `SQLITE_LOCKED_SHAREDCACHE` on the first query attempt. CI run
+  `47038235734` passed API suites on Python 3.12, Python 3.14 and PostgreSQL 16,
+  including this test; web/design checks also passed. The overall run remains
+  red only on the missing `LIMEN_DENYLIST` configuration and paused Flutter
+  analysis findings.
+- Deployed only `accounts/api.py` to CT108 after backing up the previous file at
+  `/srv/limen/backups/20261203T-invite-lookup-lock-retry/api.py-before` and
+  confirmed the deployed file hash matches the tested clone. `limen-api`
+  restarted and is active. Local Apache and public `/api/server` returned HTTP
+  200. No migration, data or web asset changed.
