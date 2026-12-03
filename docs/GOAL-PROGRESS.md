@@ -3455,4 +3455,8 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   HTTP 200 with `image/jpeg`, a valid JPEG signature, its sandbox CSP and
   `nosniff`. The deployed processor matches the clone. No database backup was
   needed because no migration or data edit occurred.
-- Fork CI: pending.
+- Fork CI run 96 (`47063340542`) passed Ruff lint/format, Django checks and
+  API tests on Python 3.12/3.14, PostgreSQL 16 tests and all three benchmark
+  suites, plus web typecheck, build, UI tests and lint. The workflow conclusion
+  remains red on the unset `LIMEN_DENYLIST` and the previously failing,
+  owner-paused Flutter analysis.
