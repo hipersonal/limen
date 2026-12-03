@@ -127,9 +127,11 @@ The category taxonomy is now multi-assignment for listings, with existing
 records backfilled and the web publisher, read filters and matching updated.
 PostgreSQL query plans have now been measured for text and category filtering
 at 30,000 listings. Category filtering uses an indexed assignment-ID subquery;
-text matching still scans the city/kind feed, so a text index should be
-considered only after a larger real-catalog measurement. Flutter session work
-remains paused by the owner.
+text matching still scans the city/kind feed. Current staging SQLite reads
+returned 390–988 text matches with 20–21 ms median from CT108 and 28–29 ms
+through the public proxy, so a text index or new search dependency is not yet
+justified. Re-measure as real-catalog size grows. Flutter session work remains
+paused by the owner.
 
 1. **Paused by owner — finish native authentication.** The API now issues revocable, expiring
    bearer tokens to regular members and accepts them on member endpoints;

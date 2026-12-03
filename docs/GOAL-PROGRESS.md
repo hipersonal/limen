@@ -36,7 +36,7 @@ production data was changed.
 | Area | Verified state | Gap, dependency or risk |
 | --- | --- | --- |
 | Goods and service listings | Create/edit, hide, photos, tags, city and approximate location work through the API and web; server-side search pages the public feed. Listing kind (`goods`/`services`) is explicit and searchable. Service offers also carry an optional free-form arrangement/schedule note. | Structured service mode, duration, qualifications and coverage are not modeled. Flutter cannot publish service-kind listings yet. |
-| Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. The 3,000-listing PostgreSQL CI fixture returned a 24-item nearest page in 4 SQL queries (50 ms); the local SQLite run returned 25 ms. Category tag aggregation uses a normalized relational projection rather than scanning listing JSON. | Synthetic CI timings are not staging latency. |
+| Search and scale | Legacy `GET /api/listings` remains for compatibility; paginated search and aggregate heatmap APIs serve homepage and Explorer. The 3,000-listing PostgreSQL CI fixture returned a 24-item nearest page in 4 SQL queries (50 ms); the local SQLite run returned 25 ms. Category filters use an indexed assignment-ID subquery. Five text queries against staging (390–988 matches) measured 19.6–21.4 ms median via CT108 and 27.9–29.0 ms via the public proxy. | PostgreSQL text search at 30,000 synthetic listings still scans the city/kind feed. Staging's current response times do not establish behavior for a much larger catalog; no extra index or search service is justified yet. |
 | Geography and privacy | Exact owner coordinates are retained privately; public listings expose a deterministic grid center and 225 m radius. Map and feed radius search run on the server. | The 3,000-row baseline and staging are SQLite. A read-only CT108 SQL microbenchmark found 1.3–2.2 ms catalogue/bounding-box reads at 3,000 listings, but this is not end-to-end request latency. No PostGIS dependency is justified by current evidence. |
 | Categories and tags | Categories are stored per instance, operator-editable, and listing writes require active configured slugs. Listings support up to ten category assignments while retaining the primary slug for old clients. The web consumes the catalog API and displays all assigned category labels across discovery surfaces. Tags remain up to eight slug strings in JSON, with a normalized relational projection used for aggregation and matching. PostgreSQL CI now runs migrations and the API suite. A 30,000-listing PostgreSQL fixture measured category filtering and informed an indexed candidate-ID subquery. | Staging latency and larger real-catalog behavior remain unmeasured. A first-class, operator-managed tag taxonomy is absent; tags are still free-form validated slugs. |
 | Money and barter | Listings allow cash, barter or both. Structured private offers, counteroffers, state transitions, participant conversation and bilateral completion confirmation exist. | Completion does not reserve listings; no ratings or karma. |
@@ -2924,3 +2924,19 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   `/api/server` and category-filtered search returned HTTP 200. No migration,
   staging data or proxy setting changed.
 - Trusted-proxy CIDR confirmation remains pending.
+
+### 126. Measure text search against the live staging catalog
+
+- After measuring the 30,000-listing PostgreSQL fixture, ran 3 read-only
+  searches each for five terms derived from the first 100 public staging titles.
+  Terms matched 390–988 listings. Median endpoint time was 19.6–21.4 ms through
+  CT108's local Apache and 27.9–29.0 ms through the public proxy CT100. The
+  requests returned real staging counts and did not modify data.
+- This confirms the current text-search scan is not a staging bottleneck at the
+  catalog's present size. PostgreSQL's synthetic 30,000-row plan still filters
+  candidates from the city/kind feed, so monitor growth and re-measure before
+  changing substring semantics or adding an index/extension. No application
+  code, database or service was changed for this diagnostic.
+- The working tree was clean before measurement; the latest code remains
+  commit `e620191` and staging is running its tested version. The trusted-proxy
+  CIDR confirmation remains pending.
