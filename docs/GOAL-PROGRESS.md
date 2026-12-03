@@ -2066,11 +2066,11 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   execution remains unverified. No schema, staging record or runtime code
   changed in this measurement increment.
 
-- A later PostgreSQL 16 CI run (`47025484953`) ran the same 3,000-transaction
-  fixture: a 50-contact page returned in 6 queries / 42.6 ms. This is a
-  repeatable synthetic baseline, not a staging latency claim. It does not
-  currently justify changing the inbox query; larger histories remain an
-  open measurement before further optimization.
+- PostgreSQL 16 CI run `47028073239` measured the same endpoint with a 50-contact
+  page at 24.5 ms / 6 queries over 3,000 transactions and 81.3 ms / 6 queries
+  over 30,000 transactions. This is a synthetic baseline, not a staging latency
+  claim. It does not currently justify changing the inbox query; measure larger
+  histories if the real catalog grows substantially.
 
 ### 87. Include the message inbox scale fixture in PostgreSQL CI
 
@@ -2991,5 +2991,9 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   Its setup included an unnecessary 30,000-row timestamp `bulk_update`; removed
   it because timestamps are not part of the benchmark assertions. The local
   SQLite rerun passed both sizes in 5.8 seconds total (24.2 ms at 3,000 and
-  107.1 ms at 30,000, six queries each). The PostgreSQL rerun is pending. No
-  application behavior, API contract, staging files, or staging data changed.
+  107.1 ms at 30,000, six queries each). The PostgreSQL rerun `47028073239`
+  passed both sizes in 8.1 seconds total (24.5 ms and 81.3 ms respectively,
+  six queries each). Python 3.12/3.14 and web CI also passed; the unrelated
+  Neutrality and paused Flutter jobs failed for their documented conditions.
+  No application behavior, API contract, staging files, or staging data
+  changed.

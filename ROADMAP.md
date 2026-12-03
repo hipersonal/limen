@@ -51,11 +51,11 @@ before you start.
   listing or need context inside the thread and maintains unread counts across
   all three message types. Contact rows are bounded to
   each requested page in the API; a local 3,000-transaction SQLite fixture
-  measured 5 queries / 22.4 ms. A PostgreSQL 16 CI fixture with the same
-  3,000-transaction history measured 6 queries / 42.6 ms for a page of 50.
-  The database still aggregates each member's barter history; larger histories
-  remain to be measured. The operator dashboard reads database counts and
-  recent listings.
+  measured 5 queries / 22.4 ms. PostgreSQL 16 CI measured 6 queries for a
+  page of 50 at both 3,000 transactions / 24.5 ms and 30,000 / 81.3 ms. These
+  are synthetic figures; the database still aggregates each member's barter
+  history, so larger histories need further measurement. The operator
+  dashboard reads database counts and recent listings.
 - **Needs and capacities**: members can request goods/services, declare what
   they can provide, receive deterministic opt-in matches in a rate-limited
   internal inbox and reply privately. Needs, capacities and saved interests
