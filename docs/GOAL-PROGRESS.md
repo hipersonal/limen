@@ -3017,3 +3017,16 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   This includes the existing direct-offer opt-in/deduplication and recipient
   preference behavior. It does not verify a broader broadcast, which remains
   unimplemented.
+
+### 130. Cover radius searches across the antimeridian
+
+- Added an API regression case for a search centered at longitude `-179.9999`
+  matching a public listing cell just across the `+180/-180` boundary, while
+  excluding a farther cell. This checks the existing longitude-wrap candidate
+  query and the same approximate coordinates used for public distance checks.
+- The clone environment has no Django installation, so the Django test could
+  not run here (`ModuleNotFoundError: django`). Python compilation,
+  `git diff --check`, and a dependency-free calculation of the fixture's
+  public-cell distances passed; those do not replace execution of the API test.
+  No runtime code, staging, database or deployment changed. Obtain CI test
+  evidence before treating this regression case as verified.

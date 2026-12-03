@@ -1026,6 +1026,43 @@ class ReadListingTests(TestCase):
             approximate_location(near.lng, near.lat),
         )
 
+    def test_radius_search_wraps_longitude_across_antimeridian(self):
+        across_dateline = Listing.objects.create(
+            owner=self.ana,
+            title="Across the dateline",
+            category="food",
+            mode="pesos",
+            price="1",
+            availability="now",
+            city="dateline",
+            lng=179.9999,
+            lat=0,
+        )
+        outside = Listing.objects.create(
+            owner=self.ana,
+            title="Far from dateline query",
+            category="food",
+            mode="pesos",
+            price="1",
+            availability="now",
+            city="dateline",
+            lng=179.95,
+            lat=0,
+        )
+
+        response = self.client.get(
+            "/api/market/listings?city=dateline&lat=0&lng=-179.9999"
+            "&radius_km=0.5&sort=nearest"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["total"], 1)
+        self.assertEqual(
+            [item["id"] for item in response.json()["items"]],
+            [across_dateline.pk],
+        )
+        self.assertNotEqual(response.json()["items"][0]["id"], outside.pk)
+
     def test_search_rejects_incomplete_or_unbounded_filters(self):
         self.assertEqual(
             self.client.get("/api/market/listings?lat=-38").json(),
