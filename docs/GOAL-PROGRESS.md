@@ -4147,6 +4147,11 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Four focused API tests passed. The complete API suite passed: 432 tests,
   18 skipped by their declared conditions, with no Django system-check issues.
   No schema or data changes were needed.
+- CI run `47218751483` on the final code passed Ruff lint/format, Django checks,
+  migration checks and API tests on Python 3.12, 3.14 and PostgreSQL 16; the
+  PostgreSQL benchmarks and web/design-system checks also passed. The overall
+  run is red only for the existing Neutrality configuration check and the
+  paused Flutter analyzer; neither area was changed.
 - Deployed only `listings/api.py` to CT108, preserved the prior file at
   `/srv/limen/backups/listings-api-before-cache-control-20261203.py`, and
   restarted `limen-api`. Local staging smoke checks returned HTTP 200 for
