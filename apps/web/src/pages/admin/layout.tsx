@@ -6,8 +6,7 @@ import { AdminSidebar } from "@/components/admin/admin-sidebar"
 import { AdminTopbar } from "@/components/admin/admin-topbar"
 
 /**
- * Admin shell: fixed sidebar (280px, 64px icon rail per DESIGN.md) + 64px
- * topbar + fluid content capped at DESIGN.md's container-max.
+ * Admin shell: shared-token sidebar, topbar and responsive operator content.
  */
 export function AdminLayout() {
   return (

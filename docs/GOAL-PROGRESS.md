@@ -3991,3 +3991,20 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   typography, states and interaction rules common across them.
 - Documentation-only correction. `git diff --check` passed; no app build,
   staging deployment, API, database, member data or Flutter files changed.
+
+### 170. Standardize operator page headings in staging
+
+- Added a shared `AdminPageHeader` and applied it to the operator dashboard and
+  category manager. Both now use the same token-based title and description
+  hierarchy; actions stay beside the heading when space allows and wrap below
+  it on narrow screens. The category editor and dashboard content retain their
+  existing behavior and composition.
+- Web ESLint, TypeScript and production build passed. The build has the
+  existing MapLibre large-chunk warning. No browser runtime is available here,
+  so rendered review, screenshots, responsive dimensions, theme and keyboard
+  interaction still need direct review.
+- Deployed the static build to CT108 after saving the previous index at
+  `/srv/limen/backups/admin-visual-tranche1-20261203/index.html`. HTTPS returned
+  200 for `/admin`, `/admin/categories` and the new JS/CSS assets; the live JS
+  hash matches the local build. No API, database, member data or Flutter files
+  changed.

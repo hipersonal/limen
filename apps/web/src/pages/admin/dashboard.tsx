@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 
 import { Alert, AlertDescription } from "@workspace/ui/components/alert"
 
+import { AdminPageHeader } from "@/components/admin/admin-page"
 import { findBlock } from "@/data/block-registry"
 import { DEFAULT_DASHBOARD_LAYOUT } from "@/data/dashboard-blocks"
 import { type HomeBlockContext } from "@/data/page-blocks"
@@ -38,22 +39,10 @@ export function AdminDashboardPage() {
 
   return (
     <div id="admin-dashboard-page" className="flex flex-col gap-6">
-      <div
-        id="dashboard-header"
-        className="flex flex-wrap items-end justify-between gap-4"
-      >
-        <div id="dashboard-heading-block" className="flex flex-col gap-1">
-          <h1
-            id="dashboard-title"
-            className="m-0 font-heading text-[length:var(--typography-display-medium-size)] leading-[var(--typography-display-medium-line-height)] font-bold"
-          >
-            {t("admin.dashboard.title")}
-          </h1>
-          <p id="dashboard-subtitle" className="m-0 text-muted-foreground">
-            {t("admin.dashboard.subtitle")}
-          </p>
-        </div>
-      </div>
+      <AdminPageHeader
+        title={t("admin.dashboard.title")}
+        description={t("admin.dashboard.subtitle")}
+      />
 
       {failed && (
         <Alert variant="destructive">

@@ -11,6 +11,8 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card"
 import { Input } from "@workspace/ui/components/input"
+
+import { AdminPageHeader } from "@/components/admin/admin-page"
 import {
   getAdminListingCategories,
   saveListingCategories,
@@ -127,35 +129,31 @@ export function AdminCategoriesPage() {
 
   return (
     <div id="admin-categories-page" className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="m-0 font-heading text-[length:var(--typography-display-small-size)] font-bold">
-            {t("admin.categories.title")}
-          </h1>
-          <p className="mb-0 text-sm text-muted-foreground">
-            {t("admin.categories.description")}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={add}
-            disabled={!categories || saving}
-          >
-            <Plus aria-hidden="true" />
-            {t("admin.categories.add")}
-          </Button>
-          <Button
-            type="button"
-            onClick={() => void save()}
-            disabled={!categories || saving}
-          >
-            <Save aria-hidden="true" />
-            {t(saving ? "admin.categories.saving" : "admin.categories.save")}
-          </Button>
-        </div>
-      </div>
+      <AdminPageHeader
+        title={t("admin.categories.title")}
+        description={t("admin.categories.description")}
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={add}
+              disabled={!categories || saving}
+            >
+              <Plus aria-hidden="true" />
+              {t("admin.categories.add")}
+            </Button>
+            <Button
+              type="button"
+              onClick={() => void save()}
+              disabled={!categories || saving}
+            >
+              <Save aria-hidden="true" />
+              {t(saving ? "admin.categories.saving" : "admin.categories.save")}
+            </Button>
+          </>
+        }
+      />
 
       {loadError && (
         <Alert variant="destructive">
