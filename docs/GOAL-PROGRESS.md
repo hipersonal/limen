@@ -3770,3 +3770,14 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   `LIMEN_DENYLIST` repository variable is empty, and Flutter analysis fails
   while Flutter remains paused by the owner. No repository settings were
   changed and no Flutter files were edited. These are separate CI blockers.
+
+### 160. Verify the transaction formatting checkpoint
+
+- CI run `47187191430` for `c479503` confirms Ruff lint and format plus the
+  complete API suites on Python 3.12 and 3.14 passed. The Web and design-system
+  job passed typecheck, build, token validation, UI tests and lint. PostgreSQL
+  16 system checks, migrations, tests and all three benchmark steps also passed.
+- The overall run remains red only in Neutrality (`LIMEN_DENYLIST` is unset in
+  the fork) and Flutter analysis (Flutter remains paused). Those settings and
+  Flutter files were left untouched. No staging behavior changed in this
+  formatting-only checkpoint.
