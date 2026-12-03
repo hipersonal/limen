@@ -363,7 +363,7 @@ class ListingTransaction(models.Model):
                 fields=["listing"],
                 condition=models.Q(status="pending", fulfillment_mode="one_time"),
                 name="one_pending_one_time_listing_transaction",
-            )
+            ),
         ]
 
     def __str__(self):

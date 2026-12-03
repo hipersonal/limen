@@ -3755,3 +3755,18 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   gaps; the owner should review the live first tranche before tranche 2 starts.
 - No business logic, API, database or Flutter files were changed. No migration
   or database write was made.
+
+### 159. Close PostgreSQL CI regression verification
+
+- CI run `47158365444` for `a852063` completed the PostgreSQL 16 job
+  successfully: system checks, migrations, the full test suite and all three
+  listing/opportunity/inbox benchmark steps passed. The web/design-system job
+  also passed.
+- The run still failed Python formatting in three transaction-related backend
+  files. Applied only Ruff-requested formatting, with no intended behavior
+  change. Python formatting could not be run locally because Ruff/uv are not
+  installed; syntax compilation and CI must verify this follow-up commit.
+- The same run's neutrality check fails because the configured
+  `LIMEN_DENYLIST` repository variable is empty, and Flutter analysis fails
+  while Flutter remains paused by the owner. No repository settings were
+  changed and no Flutter files were edited. These are separate CI blockers.

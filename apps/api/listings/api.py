@@ -3503,7 +3503,9 @@ def act_on_listing_transaction(
     record.save(update_fields=["status", "buyer_confirmed_at", "updated_at"])
     listing = None
     if record.listing_id:
-        listing = Listing.objects.select_for_update().filter(pk=record.listing_id).first()
+        listing = (
+            Listing.objects.select_for_update().filter(pk=record.listing_id).first()
+        )
     if listing and record.fulfillment_mode == Listing.FulfillmentMode.ONE_TIME:
         listing.transaction_state = (
             Listing.TransactionState.SOLD
@@ -3519,9 +3521,7 @@ def act_on_listing_transaction(
         action=event_action,
     )
     participant_id = (
-        record.buyer_id
-        if record.seller_id == request.auth.pk
-        else record.seller_id
+        record.buyer_id if record.seller_id == request.auth.pk else record.seller_id
     )
     record = _listing_transactions_for(request.auth, participant_id).get(pk=record.pk)
     return 200, _listing_transaction_payload(record)
@@ -3533,9 +3533,13 @@ def act_on_listing_transaction(
     response={200: MessageReadOut, 404: ErrorOut},
 )
 def mark_listing_transaction_event_read(request, event_id: int):
-    query = ListingTransactionEvent.objects.filter(pk=event_id).filter(
-        Q(transaction__seller=request.auth) | Q(transaction__buyer=request.auth)
-    ).exclude(actor=request.auth)
+    query = (
+        ListingTransactionEvent.objects.filter(pk=event_id)
+        .filter(
+            Q(transaction__seller=request.auth) | Q(transaction__buyer=request.auth)
+        )
+        .exclude(actor=request.auth)
+    )
     updated = query.filter(read_at__isnull=True).update(read_at=timezone.now())
     exists = query.exists()
     if not exists:
@@ -3558,11 +3562,11 @@ def mark_listing_transaction_event_read(request, event_id: int):
 def create_listing_report(request, listing_id: int, payload: ListingReportIn):
     listing = (
         Listing.objects.filter(
-                pk=listing_id,
-                is_published=True,
-                owner_paused=False,
-                transaction_state=Listing.TransactionState.AVAILABLE,
-            )
+            pk=listing_id,
+            is_published=True,
+            owner_paused=False,
+            transaction_state=Listing.TransactionState.AVAILABLE,
+        )
         .select_related("owner")
         .first()
     )

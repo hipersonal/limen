@@ -4995,8 +4995,12 @@ class ListingTransactionTests(TestCase):
             404,
         )
         started = self.start(self.once)
-        self.assertEqual(self.act(self.other, started.json()["id"], "confirm").status_code, 404)
-        self.assertEqual(self.act(self.seller, started.json()["id"], "confirm").status_code, 400)
+        self.assertEqual(
+            self.act(self.other, started.json()["id"], "confirm").status_code, 404
+        )
+        self.assertEqual(
+            self.act(self.seller, started.json()["id"], "confirm").status_code, 400
+        )
 
     def test_trueque_only_listing_uses_the_existing_barter_flow(self):
         listing = Listing.objects.create(
@@ -5019,7 +5023,9 @@ class ListingTransactionTests(TestCase):
         self.assertEqual(first.status_code, 201, first.content)
         second = self.start(self.once, self.other)
         self.assertEqual(second.status_code, 404)
-        self.assertEqual(ListingTransaction.objects.filter(listing=self.once).count(), 1)
+        self.assertEqual(
+            ListingTransaction.objects.filter(listing=self.once).count(), 1
+        )
 
 
 class BarterTransactionTests(TestCase):
