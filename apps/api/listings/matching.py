@@ -666,7 +666,9 @@ def notify_listing_community(
     candidates = _community_offer_candidates(listing)
     if recipient_ids is not None:
         candidates = candidates.filter(user_id__in=recipient_ids)
-    owner_ids = set(candidates.values_list("user_id", flat=True)) if create_new else set()
+    owner_ids = (
+        set(candidates.values_list("user_id", flat=True)) if create_new else set()
+    )
     owner_ids |= pending_owner_ids
     eligible = _lock_preference_recipients(
         owner_ids, preference_field="receive_community_offers"
