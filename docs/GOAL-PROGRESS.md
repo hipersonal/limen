@@ -3326,3 +3326,21 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Next: continue the product goal after the owner reviews the deployed
   Oportunidades setting. Repeat dependency audits during routine package
   updates.
+
+### 142. Reconfirm staging address-throttle proxy chain (operator approval pending)
+
+- Read the effective `LIMEN_TRUSTED_PROXY_CIDRS` from the systemd environment
+  without printing other environment variables; it is unset. Gunicorn's
+  `REMOTE_ADDR` peer is local Apache at `127.0.0.1`, which proxies the site to
+  Gunicorn. With the list unset, the authentication address limiter therefore
+  groups external visitors under the loopback address.
+- The deployed `client_address()` logic passed a direct staging check for the
+  intended synthetic two-hop chain (visitor, `192.168.0.100`, `127.0.0.1`) when
+  both proxy addresses were marked trusted. The full clone suite also covers
+  this case. CT108's Apache vhost confirms the local loopback hop; it does not
+  independently verify the address of CT100 or the edge's current XFF behavior.
+- No protected setting was changed. The goal instructions prohibit changing
+  sensitive configuration without authorization, and the prior hardening
+  record explicitly awaits the operator's confirmation of CT100's address.
+  Proposed value after confirmation: `127.0.0.1/32,192.168.0.100/32`, followed
+  by a service restart and a request-path verification.
