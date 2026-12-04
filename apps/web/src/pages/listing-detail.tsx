@@ -172,7 +172,7 @@ function ListingDetail({
       {/* the listing's title is the page's subject, so the brand is not this page's h1. */}
       <MemberPageContent
         id="listing-detail-main"
-        className="p-3 sm:p-5 md:py-5"
+        className="justify-center p-3 sm:p-5 md:py-5"
       >
         <Card
           id="listing-detail-card"
