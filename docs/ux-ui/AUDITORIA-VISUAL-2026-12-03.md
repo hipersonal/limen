@@ -8,7 +8,7 @@
 
 Este documento registra observaciones y propuestas para revisión del propietario. **Las propuestas no son directivas aprobadas ni cambios de producto.** No se modificaron interfaces ni se desplegó código como parte de esta auditoría.
 
-**Seguimiento posterior:** el propietario aprobó la evolución incremental de las etapas A y B y los principios compositivos incorporados en [`DESIGN.md`](../../DESIGN.md) y [`UX-UI-STANDARD.md`](UX-UI-STANDARD.md). Se desplegaron ambas etapas en staging; la evidencia y la evaluación de esta primera entrega están en [refinamiento A/B](evidencias/refinamiento-2026-12-03/etapa-b/README.md). Las recomendaciones para C–E siguen esperando la evaluación visual del propietario. Este informe conserva la distinción entre observaciones originales, propuestas y decisiones que se aprobaron después.
+**Seguimiento posterior:** el propietario aprobó los principios compositivos incorporados en [`DESIGN.md`](../../DESIGN.md) y [`UX-UI-STANDARD.md`](UX-UI-STANDARD.md), y autorizó avanzar por etapas A, B y C. Las tres están desplegadas en staging; la evidencia A/B está en [refinamiento A/B](evidencias/refinamiento-2026-12-03/etapa-b/README.md) y las comparativas de detalle/perfil en [etapa C](evidencias/refinamiento-2026-12-03/etapa-c/README.md). D/E esperan la evaluación del propietario. Este informe conserva observaciones y propuestas en su contexto original y distingue las decisiones aprobadas después.
 
 ## Síntesis
 
@@ -52,7 +52,7 @@ Las capturas son evidencia visual legible y versionada en [evidencias de esta au
 
 **Origen probable:** composición específica del detalle y grilla de perfil; el pie fijo pertenece a un componente compartido (`SiteFooter`) y puede tapar contenido durante el scroll; repetición del texto de fixture amplifica el peso de tarjeta. No es razón para reemplazar arquitectura.
 
-**Propuestas pendientes:** equilibrar imagen y contenido en el detalle según viewport; acercar la acción a precio/decisión; evaluar tarjetas de perfil menos altas y truncado progresivo con acceso al detalle; estudiar si un pie persistente de 30 px aporta suficiente valor para cubrir siempre parte del viewport. Verificar scroll hasta el final en desktop y móvil.
+**Propuesta de auditoría:** equilibrar imagen y contenido en el detalle según viewport; acercar la acción a precio/decisión; evaluar tarjetas de perfil menos altas y truncado progresivo con acceso al detalle; estudiar si un pie persistente de 30 px aporta suficiente valor para cubrir siempre parte del viewport. **Seguimiento C:** detalle y perfil se refinaron y desplegaron; las acciones quedaron junto a precio/decisión, las tarjetas redujeron texto repetido y el detalle volvió a una altura natural. El pie persistente fue eliminado en etapa A. Ver [comparativas de C](evidencias/refinamiento-2026-12-03/etapa-c/README.md).
 
 ### V-03 · Ingreso de miembro y de operador
 

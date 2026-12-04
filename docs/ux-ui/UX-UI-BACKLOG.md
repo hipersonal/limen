@@ -14,7 +14,7 @@
 
 ## Límites y cierre de cada incremento
 
-La [auditoría visual integral](AUDITORIA-VISUAL-2026-12-03.md) registra oportunidades y prioridades tentativas. El propietario aprobó avanzar incrementalmente con A y B: ya se actualizaron las directivas y se desplegaron las dos etapas en staging. C–E quedan fuera de esta entrega y esperan la revisión visual del propietario; las recomendaciones no se convierten por sí solas en reglas generales.
+La [auditoría visual integral](AUDITORIA-VISUAL-2026-12-03.md) registra oportunidades y prioridades tentativas. El propietario aprobó avanzar incrementalmente con A y B: ya se actualizaron las directivas y se desplegaron las dos etapas en staging. C fue autorizada y ya está desplegada para revisión visual del propietario; D/E esperan esa devolución. Las recomendaciones no se convierten por sí solas en reglas generales.
 
 - Web adaptable sí; **Flutter sigue pausado**. No mezclar rediseño, nuevos flujos comerciales ni migraciones no requeridas con los fixes.
 - Mantener semántica de tokens y componentes; reutilizar primero. No publicar un arreglo que dependa de WebGL2 para poder buscar.
@@ -25,4 +25,4 @@ La [auditoría visual integral](AUDITORIA-VISUAL-2026-12-03.md) registra oportun
   implementó en Inicio/Explorar, Publicar, Mensajes y páginas de Cuenta. La
   auditoría de staging registró las vistas de miembros con Chromium; el trabajo
   incremental actual corrigió A y refinó Inicio/mapa en B. Las capturas, temas,
-  interacciones y límites de A/B están en [evidencia de refinamiento](evidencias/refinamiento-2026-12-03/etapa-b/README.md).
+  interacciones y límites de A/B están en [evidencia de refinamiento](evidencias/refinamiento-2026-12-03/etapa-b/README.md). La etapa C desplegada está documentada en [su evidencia](evidencias/refinamiento-2026-12-03/etapa-c/README.md); D permanece detenida hasta revisar esa propuesta.
