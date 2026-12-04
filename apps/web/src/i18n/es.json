@@ -217,6 +217,9 @@
     "myListings": "Mis publicaciones",
     "myTransactions": {
       "title": "Mis transacciones",
+      "count": "{count} transacciones",
+      "countOne": "{count} transacción",
+      "noMatches": "No hay transacciones que coincidan.",
       "description": "Consultá los trueques y las ventas o servicios que registraron entre ustedes.",
       "empty": "Todavía no hay transacciones registradas.",
       "loadError": "No se pudieron cargar tus transacciones.",

@@ -367,8 +367,8 @@ export function ListingResults({
       className="absolute inset-0 z-20 flex min-h-0 flex-col bg-background"
     >
       <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b px-3 py-2 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(12rem,24rem)_minmax(0,1fr)]">
-        <div className={`flex min-w-0 flex-wrap items-center gap-2 ${ownerListingsLayout ? "col-span-2 row-start-1 flex-nowrap justify-between lg:col-span-1 lg:col-start-1" : ""}`}>
-          {onBack && !ownerListingsLayout && (
+        <div className={`flex min-w-0 flex-wrap items-center gap-2 ${ownerListingsLayout ? "col-span-2 row-start-1 flex-nowrap lg:col-span-1 lg:col-start-1" : ""}`}>
+          {onBack && (
             <Button size="sm" variant="outline" onClick={onBack}>
               <MapIcon aria-hidden="true" />
               {t("home.view.map")}
@@ -376,16 +376,16 @@ export function ListingResults({
           )}
           {title ? (
             favoriteSearch ? (
-              <MemberPageTitle className="text-xl sm:text-2xl">{title}</MemberPageTitle>
+              <MemberPageTitle className="text-base font-semibold">{title}</MemberPageTitle>
             ) : (
-              <h1 className="text-sm font-semibold">{title}</h1>
+              <h1 className="text-base font-semibold">{title}</h1>
             )
           ) : (
             <h2 className="text-sm font-semibold">
               {t("listingResults.title")}
             </h2>
           )}
-          {headerAction}
+          {headerAction && <span className="ms-auto">{headerAction}</span>}
           {!ownerListingsLayout && !serverLoading && !serverFailed && (
             <span aria-live="polite" className="text-sm text-muted-foreground">
               {t(
@@ -418,11 +418,6 @@ export function ListingResults({
         <div className={ownerListingsLayout ? "col-span-2 col-start-1 row-start-2 ms-0 flex w-full flex-wrap items-center justify-between gap-2 lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:ms-auto" : "col-start-2 row-start-1 ms-auto flex flex-wrap items-center justify-end gap-2 lg:col-start-3"}>
           {ownerListingsLayout && (
             <div className="flex min-w-0 shrink-0 items-center gap-1 text-xs text-muted-foreground">
-              {onBack && (
-                <Button size="sm" variant="ghost" className="size-8 shrink-0 p-0 text-foreground" onClick={onBack} aria-label={t("home.view.map")} title={t("home.view.map")}>
-                  <MapIcon aria-hidden="true" />
-                </Button>
-              )}
               {!serverLoading && !serverFailed && (
                 <span aria-live="polite" aria-label={t("listingResults.count", { count: isServerPaginated ? visibleTotal : results.length })} className="whitespace-nowrap">
                   <span className="sm:hidden">{isServerPaginated ? visibleTotal : results.length}</span>

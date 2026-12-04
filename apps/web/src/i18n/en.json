@@ -217,6 +217,9 @@
     "myListings": "My listings",
     "myTransactions": {
       "title": "My transactions",
+      "count": "{count} transactions",
+      "countOne": "{count} transaction",
+      "noMatches": "No transactions match your search.",
       "description": "Review the barters, sales, and services recorded between you and other members.",
       "empty": "There are no recorded transactions yet.",
       "loadError": "We could not load your transactions.",
