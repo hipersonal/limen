@@ -9,13 +9,7 @@ import {
 import { ArrowLeft, RefreshCw, X } from "lucide-react"
 
 import { Badge } from "@workspace/ui/components/badge"
-import { Separator } from "@workspace/ui/components/separator"
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-} from "@workspace/ui/components/card"
+import { Card, CardHeader, CardContent } from "@workspace/ui/components/card"
 import { Button } from "@workspace/ui/components/button"
 
 import { ListingActions } from "@/components/listing-actions"
@@ -67,17 +61,19 @@ export function ListingDetailPage({
     let current = true
     getPublishedListing(slug)
       .then((listing) => {
-        if (current) setResult({ slug, attempt, listing: fromPublishedListing(listing) })
+        if (current)
+          setResult({ slug, attempt, listing: fromPublishedListing(listing) })
       })
       .catch((error: unknown) => {
         if (!current) return
-        const kind = error instanceof ApiError
-          ? error.status === 404
-            ? "missing"
-            : error.status === 401
-              ? "session"
-              : "unavailable"
-          : "unavailable"
+        const kind =
+          error instanceof ApiError
+            ? error.status === 404
+              ? "missing"
+              : error.status === 401
+                ? "session"
+                : "unavailable"
+            : "unavailable"
         setResult({ slug, attempt, error: kind })
       })
     return () => {
@@ -87,7 +83,10 @@ export function ListingDetailPage({
 
   if (slug && /^[1-9]\d*$/.test(slug)) {
     if (result?.slug !== slug || result.attempt !== attempt || result.error) {
-      const error = result?.slug === slug && result.attempt === attempt ? result.error : undefined
+      const error =
+        result?.slug === slug && result.attempt === attempt
+          ? result.error
+          : undefined
       return (
         <MemberPageFrame>
           <MemberPageContent className="max-w-3xl justify-center">
@@ -97,12 +96,18 @@ export function ListingDetailPage({
             {error && (
               <div className="flex flex-wrap gap-2">
                 {error !== "missing" && (
-                  <MemberPageRetry onClick={() => setAttempt((value) => value + 1)}>
+                  <MemberPageRetry
+                    onClick={() => setAttempt((value) => value + 1)}
+                  >
                     <RefreshCw aria-hidden="true" />
                     {t("webListing.retry")}
                   </MemberPageRetry>
                 )}
-                <Button type="button" variant="outline" onClick={returnToOrigin}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={returnToOrigin}
+                >
                   <ArrowLeft aria-hidden="true" />
                   {t("webListing.backToResults")}
                 </Button>
@@ -110,9 +115,11 @@ export function ListingDetailPage({
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={() => navigate("/login", {
-                      state: { from: { pathname: location.pathname } },
-                    })}
+                    onClick={() =>
+                      navigate("/login", {
+                        state: { from: { pathname: location.pathname } },
+                      })
+                    }
                   >
                     {t("market.signIn")}
                   </Button>
@@ -161,23 +168,19 @@ function ListingDetail({
   } = listing
 
   return (
-    <MemberPageFrame
-      id="listing-detail-page"
-      data-listing={slug}
-      viewport
-    >
+    <MemberPageFrame id="listing-detail-page" data-listing={slug}>
       {/* the listing's title is the page's subject, so the brand is not this page's h1. */}
       <MemberPageContent
         id="listing-detail-main"
-        className="min-h-0 p-3 sm:p-5 md:py-5"
+        className="p-3 sm:p-5 md:py-5"
       >
         <Card
           id="listing-detail-card"
-          className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden p-0 md:max-h-[34rem] md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:grid-rows-1"
+          className="grid w-full gap-0 overflow-hidden p-0 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"
         >
           <div
             id="listing-detail-media"
-            className={`${thumbClassName} h-[min(26dvh,12rem)] w-full rounded-none md:h-full md:min-h-0`}
+            className={`${thumbClassName} h-[min(26dvh,12rem)] w-full rounded-none md:aspect-auto md:h-full md:min-h-[24rem]`}
           >
             {image ? <img src={image} alt={title} /> : null}
           </div>
@@ -214,9 +217,9 @@ function ListingDetail({
                   <X aria-hidden="true" />
                 </Button>
               </div>
-              <MemberPageTitle
-                id="listing-detail-title"
-              >{title}</MemberPageTitle>
+              <MemberPageTitle id="listing-detail-title">
+                {title}
+              </MemberPageTitle>
               <MemberPageDescription
                 id="listing-detail-author"
                 className="text-sm font-semibold text-primary"
@@ -240,11 +243,9 @@ function ListingDetail({
               />
             </CardHeader>
 
-            <Separator id="listing-detail-separator" />
-
             <CardContent
               id="listing-detail-body-scroll"
-              className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4"
+              className="space-y-4 p-3 sm:p-4"
             >
               <p
                 id="listing-detail-body"
@@ -255,7 +256,7 @@ function ListingDetail({
 
               <div
                 id="listing-detail-pricing-row"
-                className="mt-5 flex items-end justify-between gap-4"
+                className="flex flex-col items-start gap-3"
               >
                 <div id="listing-detail-pricing" className="flex flex-col">
                   <p
@@ -271,19 +272,19 @@ function ListingDetail({
                     {meta}
                   </p>
                 </div>
+                <div
+                  id="listing-detail-actions"
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  {listing.published && (
+                    <ListingActions
+                      key={listing.published.id}
+                      listing={listing.published}
+                    />
+                  )}
+                </div>
               </div>
             </CardContent>
-            <CardFooter
-              id="listing-detail-actions"
-              className="shrink-0 flex-wrap items-center gap-2 border-t !p-3"
-            >
-              {listing.published && (
-                <ListingActions
-                  key={listing.published.id}
-                  listing={listing.published}
-                />
-              )}
-            </CardFooter>
           </div>
         </Card>
       </MemberPageContent>

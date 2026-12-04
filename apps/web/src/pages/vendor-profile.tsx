@@ -152,6 +152,7 @@ function SellerPage({ slug }: { slug: string }) {
                   <ListingCard
                     key={item.id}
                     listing={fromPublishedListing(item)}
+                    size="rg"
                     showIdentity={false}
                     categoryCatalog={categoryCatalog.categories}
                   />
