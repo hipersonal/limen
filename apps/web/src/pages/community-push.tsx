@@ -2,7 +2,6 @@ import * as React from "react"
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom"
 
 import { Button } from "@workspace/ui/components/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card"
 import { Input } from "@workspace/ui/components/input"
 import { Textarea } from "@workspace/ui/components/textarea"
 
@@ -114,24 +113,24 @@ function PushWorkspace() {
   return (
     <div className="space-y-5">
       {failed && <MemberPageNotice kind="error" action={<Button size="sm" variant="outline" onClick={() => void refresh()}>{t("communityPush.retry")}</Button>}>{t("communityPush.loadError")}</MemberPageNotice>}
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+      <section aria-labelledby="received-offers-title" className="space-y-5 border-t pt-5">
+        <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <CardTitle>{t("communityPush.received")}</CardTitle>
-            <CardDescription>{t("communityPush.receivedDescription")}</CardDescription>
+            <h2 id="received-offers-title" className="text-lg font-semibold">{t("communityPush.received")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{t("communityPush.receivedDescription")}</p>
           </div>
           <Button onClick={() => setShowComposer((shown) => !shown)} aria-expanded={showComposer}>
             {showComposer ? t("communityPush.cancel") : t("communityPush.sendOffer")}
           </Button>
-        </CardHeader>
-        {showComposer && <CardContent className="border-t pt-5"><PushComposer listings={listings} onSent={async () => { setShowComposer(false); await refresh() }} /></CardContent>}
-        <CardContent className={showComposer ? "pt-4" : "pt-0"}>
+        </header>
+        {showComposer && <div className="border-t pt-5"><PushComposer listings={listings} onSent={async () => { setShowComposer(false); await refresh() }} /></div>}
+        <div>
           {!items && !failed && <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>}
-          {items?.length === 0 && <MemberPageNotice kind="empty">{t("communityPush.empty")}</MemberPageNotice>}
+          {items?.length === 0 && <p role="status" className="max-w-lg text-sm text-muted-foreground">{t("communityPush.empty")}</p>}
           {items && items.length > 0 && <ul className="m-0 list-none space-y-3 p-0">{items.map((offer) => <PushCard key={offer.id} offer={offer} busy={busyId === offer.id} onIgnore={() => void ignore(offer.id)} onRespond={(body) => void respond(offer.id, body)} />)}</ul>}
           {nextOffset !== null && <div className="flex justify-center pt-3"><Button variant="outline" onClick={() => void loadMore()} disabled={loadingMore}>{loadingMore ? t("market.loading") : t("home.loadMore")}</Button></div>}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
   )
 }

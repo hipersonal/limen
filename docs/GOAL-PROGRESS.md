@@ -4424,3 +4424,8 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 
 - Tras observar Cuenta en staging, se reemplazaron tarjetas anidadas por secciones con encabezados y divisores, y el estado sin intereses por texto. Se preservaron formularios, controles, privacidad y lógica de Push. La evidencia comparativa y el alcance están en `docs/ux-ui/evidencias/refinamiento-2026-12-03/etapa-e-cuenta/README.md`.
 - Chromium en desktop/móvil, claro/oscuro: axe 0 violaciones, 1 regla incompleta, 0 errores de consola o de página; se interactuó con campos sin guardar. Typecheck, ESLint dirigido, 17 pruebas y build aislado pasaron. Backup previo `/srv/limen/backups/refinement-stage-e-account-20261204/www`; index SHA-256 `c26a72dfcf42aae247e3c18aa36772a807036514b8c7019ca2c0fd5a70230102`. Oportunidades y otros vacíos esperan revisión de esta entrega.
+
+### 195. Etapa E: composición de ofertas y estado vacío
+
+- Tras revisión de Cuenta, se aligeró `/opportunities`: sección de ofertas con encabezado y divisor, y ausencia de ofertas sin caja anidada. Se conserva el concepto de Push, acceso a Cuenta y formulario de oferta. Se abrió y cerró el formulario sin enviar. Evidencia en `docs/ux-ui/evidencias/refinamiento-2026-12-03/etapa-e-ofertas/README.md`; falta inspección de una oferta recibida con datos.
+- En Chromium, desktop/móvil y ambos temas: axe 0 violaciones y una regla incompleta; consola y errores de página 0. Typecheck, ESLint dirigido, 17 pruebas y build aislado pasaron. Backup `/srv/limen/backups/refinement-stage-e-offers-20261204/www`, index staging SHA-256 `3f2391e8e9de8f1e3c650585108f3eefe76938ca91be8ef57db723719d80a953`. Esperar evaluación de este incremento antes de cambiar otros estados vacíos.
