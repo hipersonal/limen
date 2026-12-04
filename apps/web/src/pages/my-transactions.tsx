@@ -194,7 +194,7 @@ function TransactionCard({
 
   return (
     <Card className="py-0 shadow-sm">
-      <CardContent className="flex flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
+      <CardContent className="flex flex-col items-stretch gap-2 px-3 py-2 sm:flex-row sm:items-center sm:px-4">
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="m-0 font-semibold break-words">{item.title}</h2>
@@ -206,8 +206,14 @@ function TransactionCard({
               )}
             </Badge>
             <Badge
-              variant={item.status === "cancelled" ? "destructive" : "secondary"}
-              className={item.status === "completed" ? "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200" : undefined}
+              variant={
+                item.status === "cancelled" ? "destructive" : "secondary"
+              }
+              className={
+                item.status === "completed"
+                  ? "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200"
+                  : undefined
+              }
             >
               {t(statusKey)}
             </Badge>
@@ -227,6 +233,7 @@ function TransactionCard({
         <Button
           size="sm"
           variant="outline"
+          className="self-start sm:self-auto"
           render={<Link to={`/messages?contact=${item.participant_id}`} />}
           nativeButton={false}
         >

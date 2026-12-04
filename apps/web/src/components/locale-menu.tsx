@@ -13,7 +13,7 @@ export function LocaleMenu({ id = "locale-menu-button" }: { id?: string }) {
       id={id}
       variant="ghost"
       size="sm"
-      aria-label={`${t("nav.language")}: ${localeName(next)}`}
+      aria-label={`${locale.toUpperCase()}. ${t("nav.language")}: ${localeName(next)}`}
       className="gap-1.5"
       onClick={() => setLocale(next)}
     >

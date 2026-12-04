@@ -678,7 +678,8 @@ export function LimenMap({
           count === 1
             ? listingText(first.listings[0], t, locale).title
             : t("listingResults.count", { count })
-        button.setAttribute("aria-label", button.title)
+        // Include the marker's visible count in its accessible name.
+        button.setAttribute("aria-label", `${count}: ${button.title}`)
         button.addEventListener("click", (event) => {
           event.stopPropagation()
           setActiveKeys(grouped.map(({ key }) => key))

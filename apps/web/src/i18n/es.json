@@ -242,6 +242,7 @@
     "error": "No se pudo completar la operación.",
     "loading": "Cargando…",
     "signIn": "Ingresá para continuar",
+    "favoritesGuestDescription": "Iniciá sesión para volver a tus publicaciones guardadas.",
     "message": "Escribí un mensaje",
     "replyPlaceholder": "Escribí una respuesta…",
     "messageSeller": "Enviar mensaje",

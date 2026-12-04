@@ -9,7 +9,13 @@ import { Link, useLocation, useNavigate } from "react-router-dom"
 import { ArrowLeft, Send } from "lucide-react"
 
 import { ListingResults } from "@/components/listing-results"
-import { MemberPageContent, MemberPageFrame, MemberPageNotice } from "@/components/member-page"
+import {
+  MemberPageContent,
+  MemberPageDescription,
+  MemberPageFrame,
+  MemberPageNotice,
+  MemberPageTitle,
+} from "@/components/member-page"
 import { ListingDetailLink } from "@/components/listing-detail-link"
 import { MessageReportForm } from "@/components/message-report-form"
 import { Button } from "@workspace/ui/components/button"
@@ -63,11 +69,15 @@ export function MarketInboxPage({ kind }: { kind: "favorites" | "messages" }) {
             <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
           )}
           {state.status === "anonymous" && (
-            <div className="flex flex-1 items-center justify-center">
+            <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center gap-3 py-8">
+              <MemberPageTitle>{t("nav.favorites")}</MemberPageTitle>
+              <MemberPageDescription>
+                {t("market.favoritesGuestDescription")}
+              </MemberPageDescription>
               <Link
                 to="/login"
                 state={{ from: location }}
-                className="text-primary underline underline-offset-4"
+                className="w-fit text-primary underline underline-offset-4"
               >
                 {t("market.signIn")}
               </Link>
@@ -82,6 +92,7 @@ export function MarketInboxPage({ kind }: { kind: "favorites" | "messages" }) {
   return (
     <MemberPageFrame viewport>
       <MemberPageContent width="wide" className="min-h-0 gap-2 px-4 py-2 sm:px-6 sm:py-3">
+        <MemberPageTitle className="sr-only">{t("nav.messages")}</MemberPageTitle>
         {state.status === "loading" && (
           <p role="status">{t("market.loading")}</p>
         )}

@@ -242,6 +242,7 @@
     "error": "The operation could not be completed.",
     "loading": "Loading…",
     "signIn": "Sign in to continue",
+    "favoritesGuestDescription": "Sign in to return to your saved listings.",
     "message": "Write a message",
     "replyPlaceholder": "Write a reply…",
     "messageSeller": "Send a message",

@@ -11,6 +11,9 @@ Minimalismo significa quitar ruido y esfuerzo innecesario, no quitar instruccion
 
 Mantener la identidad visual de Merkado y los componentes compartidos. Resolver primero claridad, accesibilidad, privacidad y consistencia; la decoración queda subordinada a esos objetivos. Las decisiones detalladas de interacción, estados, accesibilidad y adaptación se rigen por [`docs/ux-ui/UX-UI-STANDARD.md`](docs/ux-ui/UX-UI-STANDARD.md).
 
+La consistencia de Merkado es un lenguaje común, no una composición repetida. Los tokens son vocabulario visual, no una plantilla de páginas. La grilla de espaciado orienta las relaciones; se puede apartar de ella cuando una razón óptica o compositiva mejora el resultado. Una agrupación no necesita convertirse en tarjeta, borde o contenedor. Elegir la densidad según la tarea y el contenido; priorizar jerarquía tipográfica, espacio negativo, alineación y proximidad antes que sumar cajas.
+
+Componer cada vista atendiendo a equilibrio óptico, ritmo, proporción y al peso relativo de sus elementos. Reutilizar componentes por comportamiento y significado, sin obligar a repetir su disposición. Las transiciones pueden ayudar a percibir continuidad, pero deben sentirse naturales, ser breves y respetar `prefers-reduced-motion`. Estos principios invitan a juicio de diseño; no son nuevas recetas de valores ni excepciones automáticas a accesibilidad.
 
 ## Lenguaje visual compartido
 
