@@ -4316,3 +4316,14 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   emitted JS/CSS returned HTTP 200 and correct content types. Previous index:
   `/srv/limen/backups/barter-events-20261203-223316/index.html`.
   Browser verification of the bilateral flow remains pending owner review.
+
+### 186. Simplify pending barter actions
+
+- A recipient now sees Accept and Reject on a pending offer. Its sender sees
+  Withdraw offer; either participant retains Cancel exchange after acceptance.
+  This is a presentation change; existing API transitions and records remain.
+- Web lint passed with one unrelated existing hook warning; isolated root-base
+  build passed. Staging `/messages`, JavaScript and CSS returned 200 with
+  correct content types. Previous index is backed up at
+  `/srv/limen/backups/barter-actions-20261203-223921/index.html`. Authenticated
+  browser review is pending.

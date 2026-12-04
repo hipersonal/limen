@@ -1630,14 +1630,14 @@ function BarterOfferBubble({
 
           </div>
         )}
-        {isCurrent && exchange.status === "pending" && (
+        {isCurrent && mine && exchange.status === "pending" && (
             <Button
               size="sm"
               variant="ghost"
               disabled={busy}
               onClick={() => void run("cancel")}
             >
-              {t("market.cancelExchange")}
+              {t("market.withdrawBarterOffer")}
             </Button>
           )}
         {failureDetail && (

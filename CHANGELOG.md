@@ -598,3 +598,8 @@ applying these migrations.
 
 - Barter updates appear as cards in Messages, with pending confirmation or
   cancellation actions on the latest event instead of the original proposal.
+
+### Changed — pending barter actions
+
+- A pending offer shows Accept and Reject to its recipient and Withdraw offer
+  to its sender, removing the redundant cancellation button for the recipient.

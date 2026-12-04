@@ -380,6 +380,7 @@
       "completion_confirmed": "confirmó haber realizado el intercambio"
     },
     "barterMessagePlaceholder": "Escribí un mensaje…",
+    "withdrawBarterOffer": "Retirar propuesta",
     "cancelExchange": "Cancelar intercambio",
     "openTargetListing": "Ver publicación original",
     "barterStatus": {
