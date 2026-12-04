@@ -6,9 +6,6 @@ import { Button } from "@workspace/ui/components/button"
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from "@workspace/ui/components/card"
 import { Field, FieldDescription, FieldLabel } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
@@ -132,16 +129,16 @@ function InvitePage() {
   return (
     <div className="space-y-5">
       {failed && <MemberPageNotice kind="error">{t("market.myInvites.error")}</MemberPageNotice>}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">{t("market.myInvites.inviteSomeone")}</CardTitle>
-          <CardDescription>
+      <section aria-labelledby="member-invite-create-title" className="space-y-4 border-b pb-6">
+        <header className="space-y-1">
+          <h2 id="member-invite-create-title" className="text-lg font-semibold">{t("market.myInvites.inviteSomeone")}</h2>
+          <p className="text-sm text-muted-foreground">
             {page.limit === 0
               ? t("market.myInvites.disabled")
               : t("market.myInvites.quota", { used: page.used_in_window, limit: page.limit })}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+          </p>
+        </header>
+        <div className="space-y-4">
           <form className="space-y-3" onSubmit={(event) => void create(event)}>
             <Field>
               <FieldLabel htmlFor="member-invite-email">{t("market.myInvites.emailLabel")}</FieldLabel>
@@ -173,13 +170,13 @@ function InvitePage() {
               </AlertDescription>
             </Alert>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       <section className="space-y-3" aria-labelledby="member-invite-list-title">
         <h2 id="member-invite-list-title" className="m-0 text-lg font-semibold">{t("market.myInvites.history")}</h2>
         {page.items.length === 0 ? (
-          <MemberPageNotice kind="empty">{t("market.myInvites.empty")}</MemberPageNotice>
+          <p role="status" className="m-0 text-sm text-muted-foreground">{t("market.myInvites.empty")}</p>
         ) : (
           <ul className="space-y-2">
             {page.items.map((invite) => (
