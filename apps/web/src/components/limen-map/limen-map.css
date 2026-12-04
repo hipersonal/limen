@@ -61,8 +61,8 @@
 }
 
 /* Keep the credits in the map corner, below the search bar. */
-.limen-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib {
-  margin: 0 var(--space-1) var(--space-1) 0;
+.limen-map .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib {
+  margin: 0 0 var(--space-1) var(--space-1);
   padding-inline: var(--space-1);
   background: var(--color-surface-container-lowest);
   border-radius: var(--radius-xs);

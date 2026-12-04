@@ -234,8 +234,9 @@ export function LimenMap({
         bounds: initialBounds.current,
         // Start expanded so the map credits are visible, then collapse to
         // MapLibre's persistent, accessible attribution button after a moment.
-        attributionControl: { compact: true },
+        attributionControl: false,
       })
+      map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-left")
       map.addControl(
         new maplibregl.NavigationControl({ showCompass: false }),
         "bottom-right"

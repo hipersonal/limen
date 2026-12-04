@@ -4339,3 +4339,13 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   correct content types. Previous index:
   `/srv/limen/backups/barter-copy-20261203-224527/index.html`. Authenticated
   visual review is pending.
+
+### 188. Place map attribution on the left
+
+- Moved the map attribution control to the lower left, retaining the existing
+  introductory display, fade timing and compact control behavior. Zoom remains
+  at the lower right. The unrelated uncommitted map camera change was excluded.
+- Isolated root-base web build passed. Staging `/` and its main JS/CSS returned
+  HTTP 200 with correct content types. Prior index:
+  `/srv/limen/backups/map-attribution-20261203-225448/index.html`. Browser
+  visual review remains pending.
