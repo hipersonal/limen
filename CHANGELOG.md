@@ -582,3 +582,8 @@ applying these migrations.
 
 - My listings now shares the Explorer's formats, search, ordering and paging,
   while keeping publication status and owner controls.
+
+### Changed — staging transaction history
+
+- Transaction history uses more compact cards and distinguishes cancelled and
+  completed statuses with red and green badges.

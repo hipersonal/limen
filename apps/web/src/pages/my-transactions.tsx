@@ -29,7 +29,7 @@ export default function MyTransactionsPage() {
 
   return (
     <MemberPageFrame>
-      <MemberPageContent className="max-w-5xl gap-5">
+      <MemberPageContent width="wide" className="gap-3 py-3 md:py-3">
         <header className="space-y-1">
           <MemberPageTitle>{t("market.myTransactions.title")}</MemberPageTitle>
           <MemberPageDescription>
@@ -120,7 +120,7 @@ function TransactionHistory() {
   return (
     <section
       aria-label={t("market.myTransactions.title")}
-      className="space-y-4"
+      className="space-y-3"
     >
       {failed && (
         <MemberPageNotice
@@ -144,7 +144,7 @@ function TransactionHistory() {
           {t("market.myTransactions.empty")}
         </MemberPageNotice>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-2">
           {items.map((item) => (
             <li key={`${item.kind}-${item.id}`}>
               <TransactionCard
@@ -193,9 +193,9 @@ function TransactionCard({
       : `market.transactionStatus.${item.status}`
 
   return (
-    <Card>
-      <CardContent className="flex flex-wrap items-center gap-3 p-4">
-        <div className="min-w-0 flex-1 space-y-1">
+    <Card className="py-0 shadow-sm">
+      <CardContent className="flex flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
+        <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="m-0 font-semibold break-words">{item.title}</h2>
             <Badge variant="outline">
@@ -205,7 +205,12 @@ function TransactionCard({
                   : "market.transactionActivity"
               )}
             </Badge>
-            <Badge variant="secondary">{t(statusKey)}</Badge>
+            <Badge
+              variant={item.status === "cancelled" ? "destructive" : "secondary"}
+              className={item.status === "completed" ? "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200" : undefined}
+            >
+              {t(statusKey)}
+            </Badge>
           </div>
           <p className="m-0 text-sm text-muted-foreground">
             {t(`market.myTransactions.${roleKey}`, {
@@ -213,13 +218,14 @@ function TransactionCard({
             })}
           </p>
           <time
-            className="block text-sm text-muted-foreground"
+            className="block text-xs text-muted-foreground"
             dateTime={item.updated_at}
           >
             {date}
           </time>
         </div>
         <Button
+          size="sm"
           variant="outline"
           render={<Link to={`/messages?contact=${item.participant_id}`} />}
           nativeButton={false}

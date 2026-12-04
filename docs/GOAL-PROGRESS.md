@@ -4272,3 +4272,14 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   the unrelated uncommitted map edit. Previous staging index backed up at
   `/srv/limen/backups/my-listings-20261203-211115/index.html`.
 - Next: owner reviews the three formats and actions on desktop and mobile.
+
+### 183. Compact transaction history
+
+- Reduced the transaction cards' outer and inner spacing, list gaps and action
+  size. Cancelled statuses use the destructive red badge; completed statuses
+  use green in light and dark themes. Other status text and behavior remain.
+- Web lint passed with one existing hook dependency warning; the isolated
+  `VITE_BASE=/` build passed. Deployed to CT108; `/my-transactions` and the
+  generated JavaScript and CSS returned HTTP 200 with correct content types.
+  Previous index: `/srv/limen/backups/my-transactions-20261203-211549/index.html`.
+  Browser and authenticated visual verification remain for owner review.
