@@ -4374,3 +4374,15 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   returned 200. Previous index:
   `/srv/limen/backups/barter-accepted-copy-20261204-000416/index.html`.
   Authenticated visual review remains pending.
+
+### 190. Restore the integrated acceptance wording in staging
+
+- A concurrent staging deployment replaced the index with an older build that
+  omitted the acceptance text from commit `7e04c45`. Confirmed the reported
+  event belongs to the accepting member, rebuilt the integrated HEAD and
+  republished it. The JavaScript served by `/messages` now contains the new
+  wording; the main JS and CSS return HTTP 200 with correct content types.
+- Previous index: `/srv/limen/backups/barter-integrated-20261204-000637/index.html`.
+  A browser refresh is needed to load the new build; authenticated visual
+  verification remains pending. Coordinate future builds between agents to
+  avoid replacing each other's changes.
