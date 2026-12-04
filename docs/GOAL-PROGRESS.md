@@ -4349,3 +4349,11 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   HTTP 200 with correct content types. Prior index:
   `/srv/limen/backups/map-attribution-20261203-225448/index.html`. Browser
   visual review remains pending.
+
+### 189. Instalar herramientas de revisión visual y auditar staging
+
+- Instalé nvm con Node 22.13.1 aislado del Node del sistema; agregué `.nvmrc`, Playwright/Chromium y axe-core como herramientas de desarrollo y un runbook/script reproducible en `docs/VISUAL-REVIEW.md`. La utilidad registra capturas completas y parciales, acciones, video/traza, medidas DOM/estilos, errores de consola y axe. Los artefactos locales se ignoran; storage state se escribe fuera del repositorio con permisos privados.
+- Verifiqué que staging sirve el build web del commit `b0f7712957a3eeabd019fa6fee9729aada0938d6`; no hice cambios de producto ni despliegues. Observé Inicio, marcadores, detalle, perfil, ingreso, estados guest, las 11 rutas de miembro en desktop y móvil con `pedro`, temas claro/oscuro de vistas representativas, y el salto de una transacción a Mensajes. Las cuatro cuentas comunicadas (`pedro`, `maria`, `nestor`, `cristina`) autenticaron como miembros.
+- Documenté hallazgos visuales frente a `PRODUCT-VISION.md`, `DESIGN.md`, el estándar y backlog UX/UI, con capturas versionadas y una priorización tentativa explícitamente pendiente de aprobación en `docs/ux-ui/AUDITORIA-VISUAL-2026-12-03.md`. Separé alertas axe del juicio visual. Se observaron, entre otros puntos, categorías móviles truncadas, solapamiento del botón con estado en transacciones, mucho espacio o información repetida en algunas vistas y hallazgos de semántica automatizados.
+- El acceso de operador provisto como `claudio` fue rechazado como credenciales inválidas, incluso luego de que el propietario confirmara ese identificador. No se desactivó ni alteró MFA; el acceso no llegó a ese paso. No se probarán identificadores alternativos ni se cambiará MFA para sortearlo. Queda pendiente resolver el rechazo de credenciales, recorrer las vistas autenticadas de administración y actualizar la auditoría antes de cerrar este objetivo.
+- No se modificó UI, API, base de datos, cuentas ni producción. No se ejecutaron acciones mutables sobre las cuentas de prueba. Las sesiones y credenciales permanecieron fuera del repositorio.

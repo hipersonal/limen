@@ -1,6 +1,8 @@
 # Merkado · Auditoría UX/UI de staging
 3 de diciembre de 2026 · revisión heurística independiente, v1.0 · Consultar también [estándar](UX-UI-STANDARD.md) y [backlog](UX-UI-BACKLOG.md).
 
+**Complemento visual:** la [auditoría visual de staging](AUDITORIA-VISUAL-2026-12-03.md) agrega evidencia de Chromium, vistas desktop/móvil y revisión estética independiente. Sus recomendaciones son propuestas para el propietario, no reglas aprobadas ni cierres automáticos de los hallazgos de esta auditoría.
+
 ## Resumen ejecutivo
 
 **Primero, que Merkado siga siendo utilizable si falla algo.** En Chrome de escritorio sin WebGL2, la portada llegó a dibujarse y después quedó completamente en blanco; se reprodujo tras una recarga. Es un fallo crítico en esa condición, no evidencia de que todos los usuarios vean la página en blanco. En otras rutas hubo respuestas 503 durante la sesión; no se determinó si procedían de la aplicación, del proxy o de otra dependencia. Separar su diagnóstico operativo de la recuperación en interfaz.

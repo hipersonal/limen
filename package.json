@@ -12,9 +12,12 @@
     "typecheck": "turbo typecheck",
     "check:neutral": "node scripts/check-neutral.mjs",
     "hooks:install": "git config core.hooksPath scripts/hooks",
-    "test:scripts": "node --test scripts/*.test.mjs"
+    "test:scripts": "node --test scripts/*.test.mjs",
+    "visual:review": "node scripts/visual-review.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "playwright": "^1.65.2",
     "prettier": "^3.8.3",
     "prettier-plugin-tailwindcss": "^0.8.0",
     "shadcn": "^4.18.0",

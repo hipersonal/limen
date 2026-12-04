@@ -14,6 +14,8 @@
 
 ## Límites y cierre de cada incremento
 
+La [auditoría visual integral](AUDITORIA-VISUAL-2026-12-03.md) registra oportunidades nuevas y su prioridad tentativa. No incorporarlas como trabajo aprobado hasta que el propietario revise el diagnóstico.
+
 - Web adaptable sí; **Flutter sigue pausado**. No mezclar rediseño, nuevos flujos comerciales ni migraciones no requeridas con los fixes.
 - Mantener semántica de tokens y componentes; reutilizar primero. No publicar un arreglo que dependa de WebGL2 para poder buscar.
 - En revisión: qué cambió, cómo se reproduce lo anterior, fixture utilizado, capturas antes/después, tests y cualquier limitación. No cerrar un hallazgo por compilar.

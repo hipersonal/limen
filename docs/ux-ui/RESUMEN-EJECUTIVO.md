@@ -10,3 +10,5 @@ En la misma sesión, algunas peticiones puntuales devolvieron 503. Desde la inte
 **Qué no quedó verificado:** web móvil, coincidencias/directo-inverso y negociación transaccional completa entre dos cuentas. No hay una nota global ficticia. No se modificó el código, no se publicaron datos de prueba y no hubo despliegues.
 
 **Para Codex:** arrancar por UX-001, revisar los 503 por separado y repetir la prueba antes de pasar al resto. Consultar [estándar](UX-UI-STANDARD.md), [auditoría](UX-UI-AUDIT.md) y [backlog](UX-UI-BACKLOG.md).
+
+**Lectura visual complementaria:** [auditoría visual de staging del 3 de diciembre de 2026](AUDITORIA-VISUAL-2026-12-03.md). La revisión observa la versión desplegada con Chromium en desktop y móvil; sus propuestas estéticas están pendientes de aprobación y la inspección de operador queda abierta hasta obtener una sesión válida.

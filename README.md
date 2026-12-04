@@ -79,6 +79,11 @@ cd apps/api && uv run python manage.py test                    # API tests
 they need the Flutter SDK.) `uv run ruff format .` fixes the formatting; Ruff's
 rules are in `apps/api/pyproject.toml`.
 
+For rendered desktop/mobile frontend review with Chromium, screenshots,
+interaction traces, computed styles, console errors and an axe accessibility
+scan, see the [visual review workflow](docs/VISUAL-REVIEW.md). Visual review is
+part of the normal staging check for frontend changes.
+
 [CI](.github/workflows/ci.yml) runs these on every pull request, the API suite
 on Python 3.12 and 3.14, and a separate PostgreSQL 16 migration/test job. It
 adds checks that catch drift: `manage.py
