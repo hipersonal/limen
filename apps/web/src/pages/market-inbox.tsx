@@ -530,6 +530,7 @@ function Inbox({ userId }: { userId: number }) {
         last_activity_need_id: null,
         last_activity_need_title: "",
       })
+      requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ block: "end" }))
     },
     [updateConversationActivity, userId]
   )
@@ -1124,6 +1125,7 @@ function Inbox({ userId }: { userId: number }) {
                         userId={userId}
                         date={date}
                         onRead={handleBarterRead}
+                        onUpdate={refreshExchange}
                       />
                     )
                   )}
@@ -1529,11 +1531,8 @@ function BarterOfferBubble({
   const offerStatus =
     latest && exchange.status === "cancelled" ? "cancelled" : offer.status
   const invalidOffer = offer.proposed_by_id === exchange.listing_owner_id
-  const canRespond = latest && exchange.status === "pending" && !mine
-  const ownConfirmation =
-    exchange.requester_id === userId
-      ? exchange.requester_confirmed
-      : exchange.owner_confirmed
+  const isCurrent = latest && (exchange.events.length === 0 || exchange.events.at(-1)?.id === event?.id)
+  const canRespond = isCurrent && exchange.status === "pending" && !mine
   const markRead = useCallback(async () => {
     if (!event) return
     const result = await markBarterEventRead(event.id)
@@ -1631,13 +1630,7 @@ function BarterOfferBubble({
 
           </div>
         )}
-        {latest && exchange.status === "accepted" && !ownConfirmation && (
-          <Button size="sm" disabled={busy} onClick={() => void run("confirm")}>
-            {t("market.confirmExchange")}
-          </Button>
-        )}
-        {latest &&
-          (exchange.status === "pending" || exchange.status === "accepted") && (
+        {isCurrent && exchange.status === "pending" && (
             <Button
               size="sm"
               variant="ghost"
@@ -1667,30 +1660,54 @@ function BarterEventBubble({
   userId,
   date,
   onRead,
+  onUpdate,
 }: {
   exchange: BarterTransaction
   event: BarterEvent
   userId: number
   date: Intl.DateTimeFormat
   onRead: (exchangeId: number, kind: "message" | "event", id: number) => void
+  onUpdate: (exchange: BarterTransaction) => Promise<void>
 }) {
   const { t } = useI18n()
+  const location = useLocation()
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
   const rowRef = useRef<HTMLDivElement>(null)
   const mine = event.actor_id === userId
+  const latest = exchange.events.at(-1)?.id === event.id
+  const confirmed = exchange.requester_id === userId ? exchange.requester_confirmed : exchange.owner_confirmed
+  const offer = exchange.offers.at(-1)
   const markRead = useCallback(async () => {
     const result = await markBarterEventRead(event.id)
     if (result.read) onRead(exchange.id, "event", event.id)
   }, [event.id, exchange.id, onRead])
   useReadWhenVisible(rowRef, !mine && !event.read_at, markRead)
+  async function act(action: "confirm" | "cancel") {
+    setBusy(true)
+    setFailed(false)
+    try { await onUpdate(await actOnBarter(exchange.id, action)) }
+    catch { setFailed(true) }
+    finally { setBusy(false) }
+  }
   return (
     <div ref={rowRef} className="flex justify-center">
-      <p className="m-0 rounded-full bg-muted px-3 py-1 text-center text-xs text-muted-foreground">
-        <span className="font-medium">{event.actor}</span>{" "}
-        {t(`market.barterEvent.${event.action}`)} · {exchange.target_title}
-        <time className="ms-2" dateTime={event.created_at}>
-          {date.format(new Date(event.created_at))}
-        </time>
-      </p>
+      <article className="w-full max-w-[36rem] space-y-2 rounded-lg border bg-muted/40 p-3 text-sm">
+        <p className="m-0"><span className="font-semibold">{event.actor}</span>{" "}{t(`market.barterEvent.${event.action}`)}</p>
+        <p className="m-0 text-xs text-muted-foreground">
+          {offer?.offered_listing_id ? <ListingDetailLink className="underline" to={`/listings/${offer.offered_listing_id}`} state={{ listingOrigin: location }}>{offer.offered_title}</ListingDetailLink> : offer?.offered_title}
+          {" · "}
+          {exchange.target_listing_id ? <ListingDetailLink className="underline" to={`/listings/${exchange.target_listing_id}`} state={{ listingOrigin: location }}>{exchange.target_title}</ListingDetailLink> : exchange.target_title}
+        </p>
+        {latest && exchange.status === "completed" && <p className="m-0 text-sm font-medium">{t("market.bothConfirmed")}</p>}
+        {latest && exchange.status === "accepted" && <div className="flex flex-wrap gap-2 border-t pt-2">
+          {!confirmed && <Button size="sm" disabled={busy} onClick={() => void act("confirm")}>{t("market.confirmExchange")}</Button>}
+          {confirmed && <span className="text-sm text-muted-foreground">{t("market.waitingBarterConfirmation")}</span>}
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => void act("cancel")}>{t("market.cancelExchange")}</Button>
+        </div>}
+        {failed && <p role="alert" className="m-0 text-xs text-destructive">{t("market.error")}</p>}
+        <time className="block text-right text-[10px] text-muted-foreground" dateTime={event.created_at}>{date.format(new Date(event.created_at))}</time>
+      </article>
     </div>
   )
 }

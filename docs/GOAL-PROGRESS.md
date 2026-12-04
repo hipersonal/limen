@@ -4301,3 +4301,18 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   CSS returned 200. The first API smoke request got a 503 during restart and
   the repeat returned 200. Prior files: `/srv/limen/backups/barter-clarity-20261203-212328/`.
   Authenticated visual review remains pending.
+
+### 185. Put barter actions on the latest conversation event
+
+- Barter status events now appear as conversation cards with links to the
+  exchanged listings. Once an offer is accepted, its original card no longer
+  carries actions; confirmation and cancellation appear on the latest event.
+  The first confirmer sees that the other person is still pending, and the
+  completed event states that both confirmed. Rejected and cancelled events
+  display without further negotiation actions. Existing read-on-visible event
+  handling and polling remain in use; the actor scrolls to the newest event.
+- Web lint passed with an existing unrelated hook warning. An isolated
+  `VITE_BASE=/` production build passed. Deployed to CT108; `/messages` and
+  emitted JS/CSS returned HTTP 200 and correct content types. Previous index:
+  `/srv/limen/backups/barter-events-20261203-223316/index.html`.
+  Browser verification of the bilateral flow remains pending owner review.

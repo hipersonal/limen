@@ -367,6 +367,7 @@
     "acceptOffer": "Accept",
     "rejectOffer": "Reject",
     "counterOffer": "Make a counteroffer",
+    "waitingBarterConfirmation": "You have confirmed. Waiting for the other person to confirm.",
     "confirmExchange": "Confirm the exchange took place",
     "bothConfirmed": "Both members confirmed the exchange.",
     "confirmationProgress": "Confirmations — you: {requester} · other member: {owner}",

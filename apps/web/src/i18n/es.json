@@ -367,6 +367,7 @@
     "acceptOffer": "Aceptar",
     "rejectOffer": "Rechazar",
     "counterOffer": "Contraofertar",
+    "waitingBarterConfirmation": "Ya confirmaste. Falta la confirmación de la otra persona.",
     "confirmExchange": "Confirmar que se realizó",
     "bothConfirmed": "Ambas partes confirmaron el intercambio.",
     "confirmationProgress": "Confirmaciones — vos: {requester} · otra parte: {owner}",

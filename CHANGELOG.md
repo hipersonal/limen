@@ -593,3 +593,8 @@ applying these migrations.
 - Clarified the owner of each proposed article in Messages. Disabled the legacy
   counteroffer flow and acceptance of invalid historical counteroffers until
   negotiations can represent both sides accurately.
+
+### Changed — staging barter conversation
+
+- Barter updates appear as cards in Messages, with pending confirmation or
+  cancellation actions on the latest event instead of the original proposal.
