@@ -2,7 +2,7 @@
 
 **Fecha:** 3 de diciembre de 2026 (zona del proyecto)
 
-**Estado:** revisión visual de miembro y flujos públicos completada; revisión de operador pendiente por rechazo del identificador proporcionado.
+**Estado:** foco de miembros y flujos públicos completado. Por priorización del propietario, la revisión autenticada de operador se posterga para una ronda futura.
 
 **Versión observada:** `b0f7712957a3eeabd019fa6fee9729aada0938d6` (`copy(web): clarify barter confirmation`). El `index.html` y los hashes de los bundles de staging coinciden byte a byte con el build aislado de ese commit; el código de API desplegado coincide con el árbol, salvo formato no semántico en `listings/upload_limits.py`.
 
@@ -19,7 +19,7 @@ La diferencia más relevante no es de color o de decoración: es de **composici�
 - Se verificó la versión de staging indicada arriba. Navegación real con Chromium de Playwright, capturas de viewport y página completa, inspección de pantallas como imágenes, árbol/landmarks, dimensiones de documento y viewport, errores del navegador y ejecución de axe-core.
 - Se observaron Inicio en desktop y móvil, temas claro y oscuro; expansión y desplazamiento horizontal de categorías; cambio de tema; apertura de marcador y detalle; perfil de vendedor; ingreso de miembro y rutas públicas protegidas.
 - Se autenticaron las cuentas `pedro`, `maria`, `nestor` y `cristina` en el formulario real. Las cuatro devolvieron una sesión de miembro (`is_superuser=false`). Con `pedro` se revisaron las 11 rutas miembro a 1440×1000 y 390×844: `/my-listings`, `/my-transactions`, `/my-reports`, `/my-invites`, `/my-devices`, `/account`, `/favorites`, `/messages`, `/opportunities`, `/publish` y `/listings/533/edit`. Se siguió también el enlace “Ver conversación” desde transacciones hasta `/messages?contact=3`. Se comparó el tema oscuro en Mensajes, Mis publicaciones y Oportunidades.
-- La contraseña compartida y los estados de sesión se mantuvieron fuera del repositorio. El intento de acceso de operador con `claudio` fue rechazado como credenciales inválidas. El propietario indicó omitir MFA durante las pruebas; no se desactivó ni modificó el segundo factor. La inspección de rutas de administración autenticadas y la comprobación de credenciales de operador siguen pendientes de un identificador que staging acepte. No se probaron acciones que alteren publicaciones, preferencias, invitaciones, mensajes o cuentas.
+- La contraseña compartida y los estados de sesión se mantuvieron fuera del repositorio. El intento de acceso de operador con el identificador confirmado `claudio` fue rechazado como credenciales inválidas. El propietario indicó omitir MFA durante las pruebas; no se desactivó ni modificó el segundo factor. Luego, el propietario priorizó la experiencia de miembros comunes y postergó la revisión autenticada de operador. No se probaron acciones que alteren publicaciones, preferencias, invitaciones, mensajes o cuentas.
 - No se usaron dispositivos físicos ni lector de pantalla; no se hizo medición de contraste con herramienta ni test con usuarios. Las capturas son evidencia de esta sesión, no una certificación de accesibilidad ni una evaluación de rendimiento.
 
 Los reportes del navegador no registraron errores JavaScript sin capturar. En vistas públicas sin sesión, Chromium sí anotó un `401` de `GET /api/auth/me` al consultar el estado de cuenta; las rutas autenticadas de Pedro no generaron errores de consola. Este `401` se consigna como respuesta de sesión guest, no como fallo visual de esas páginas.
@@ -160,8 +160,8 @@ Las propuestas requieren revisión del propietario y pruebas con escenarios repr
 - [Decisiones y progreso del objetivo](../GOAL-PROGRESS.md)
 - [Runbook reproducible de revisión visual con Playwright](../VISUAL-REVIEW.md)
 
-## Pendiente para completar la auditoría integral
+## Alcance postergado por priorización del propietario
 
-1. Resolver el rechazo de credenciales de `claudio`: se usó el identificador confirmado por el propietario y la clave comunicada, pero staging devolvió “Email/usuario o contraseña inválidos”. No se probarán identificadores alternativos ni se cambiará MFA para sortearlo.
-2. Una vez disponible una sesión de operador autorizada, recorrer `/admin`, cuentas, categorías, reportes, reportes de mensajes, localidad, temas, diseño/layout, diseño/branding y el inventario UI en escritorio/móvil donde corresponda; registrar tema y estados disponibles.
-3. Añadir capturas y hallazgos de operador, estados de error/loading/dialog y revisar si la configuración de staging ofrece tema oscuro en consola. Después de esa ronda, actualizar este estado, las referencias UX/UI y el registro de progreso.
+La autenticación de operador con `claudio` y la clave comunicada devolvió “Email/usuario o contraseña inválidos”. No se alteró MFA ni se intentaron identificadores alternativos. El propietario confirmó que las vistas de administración/operador tienen menor relevancia ahora y priorizó la experiencia de miembros comunes, que cubre esta ronda.
+
+Queda para una eventual fase futura recorrer con una sesión de operador `/admin`, cuentas, categorías, reportes, reportes de mensajes, localidad, temas, diseño/layout, diseño/branding e inventario UI. Esa cobertura futura no condiciona el cierre del foco de miembro de esta auditoría.
