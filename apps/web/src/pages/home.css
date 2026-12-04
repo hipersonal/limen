@@ -152,11 +152,11 @@
   }
 
   #home-map-section[data-categories-dock="left"] .limen-map-categories-rail {
-    inset-inline-start: var(--space-4);
+    inset-inline: var(--space-4) auto;
   }
 
   #home-map-section[data-categories-dock="right"] .limen-map-categories-rail {
-    inset-inline-end: var(--space-4);
+    inset-inline: auto var(--space-4);
   }
 
   #home-map-section[data-categories-dock="left"] .limen-map-categories,
