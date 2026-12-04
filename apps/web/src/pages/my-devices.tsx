@@ -92,7 +92,9 @@ function MobileSessions() {
       <p className="text-sm text-muted-foreground">{t("market.mobileSessions.description")}</p>
       {failed && <MemberPageNotice kind="error">{t("market.mobileSessions.error")}</MemberPageNotice>}
       {items.length === 0 ? (
-        <MemberPageNotice kind="empty">{t("market.mobileSessions.empty")}</MemberPageNotice>
+        <p role="status" className="m-0 text-sm text-muted-foreground">
+          {t("market.mobileSessions.empty")}
+        </p>
       ) : (
         <ul className="space-y-3">
           {items.map((token) => (
