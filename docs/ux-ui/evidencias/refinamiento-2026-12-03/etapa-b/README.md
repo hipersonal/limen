@@ -1,6 +1,6 @@
 # Etapa B · Inicio, mapa y categorías
 
-Las capturas “después” se hicieron con Chromium contra `https://merkado.datalab.ar`, autenticado como miembro Pedro, tras desplegar el commit `52530c5` (4 de diciembre de 2026). La sesión no ejecutó acciones que alteren publicaciones o datos.
+Las capturas “después” se hicieron con Chromium contra `https://merkado.datalab.ar`, autenticado como miembro Pedro, en el primer despliegue del commit `52530c5` (4 de diciembre de 2026). La sesión no ejecutó acciones que alteren publicaciones o datos. Luego staging se volvió a publicar desde el HEAD integrado `7e04c45`; se comprobó que el mapa y el panel B siguen visibles y que axe no encuentra violaciones. El index actual en esa comprobación tenía SHA-256 `83f3b7f0985133a52556f899f7223f55c9a4140a8f9e66d0b8ee3041eac248cf` y el único error de consola fue el 401 esperado de `GET /api/auth/me` en sesión guest.
 
 Para contraste, la auditoría inicial conserva [Inicio desktop claro](../../auditoria-visual-2026-12-03/01-inicio-desktop-claro.png), [Inicio desktop oscuro](../../auditoria-visual-2026-12-03/02-inicio-desktop-oscuro.png), [Inicio móvil](../../auditoria-visual-2026-12-03/03-inicio-mobile-claro.png) y [categorías móviles abiertas](../../auditoria-visual-2026-12-03/04-categorias-mobile-expandido.png). Los tamaños y datos del mapa pueden cambiar entre sesiones.
 
