@@ -7,7 +7,9 @@ export const ListingDetailLink = forwardRef<
 >(function ListingDetailLink(props, ref) {
   const location = useLocation()
   const fromCatalog =
-    location.pathname === "/" || location.pathname === "/favorites"
+    location.pathname === "/" ||
+    location.pathname === "/favorites" ||
+    location.pathname.startsWith("/vendors/")
   return (
     <Link
       {...props}
