@@ -3,7 +3,6 @@ import {
   useEffect,
   useRef,
   useState,
-  type FormEvent,
   type RefObject,
 } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
@@ -21,8 +20,6 @@ import {
   ApiError,
   actOnListingTransaction,
   actOnBarter,
-  counterBarter,
-  getBarterListingOptions,
   getBarterTransactions,
   getListingTransactions,
   getMessageConversationListPage,
@@ -40,7 +37,6 @@ import {
   reportListingTransaction,
   UNREAD_MESSAGES_CHANGED_EVENT,
   type BarterEvent,
-  type BarterListingOption,
   type BarterMessage,
   type BarterOffer,
   type BarterTransaction,
@@ -290,14 +286,9 @@ function Inbox({ userId }: { userId: number }) {
   const [listingTransactions, setListingTransactions] = useState<
     ListingTransaction[] | null
   >(null)
-  const [barterListings, setBarterListings] = useState<
-    BarterListingOption[] | null
-  >(null)
   const [hasMore, setHasMore] = useState(false)
   const [opportunityHasMore, setOpportunityHasMore] = useState(false)
-  const [opportunityBeforeId, setOpportunityBeforeId] = useState<number | null>(
-    null
-  )
+  const [opportunityBeforeId, setOpportunityBeforeId] = useState<number | null>(null)
   const [loadingOlder, setLoadingOlder] = useState(false)
   const [body, setBody] = useState("")
   const [replyContextId, setReplyContextId] = useState("")
@@ -792,25 +783,7 @@ function Inbox({ userId }: { userId: number }) {
     }
   }, [selectedId])
 
-  useEffect(() => {
-    if (
-      barterListings !== null ||
-      !exchanges?.some((exchange) => exchange.status === "pending")
-    )
-      return
-    let current = true
-    getBarterListingOptions().then(
-      (rows) => {
-        if (current) setBarterListings(rows)
-      },
-      () => {
-        if (current) setBarterListings([])
-      }
-    )
-    return () => {
-      current = false
-    }
-  }, [barterListings, exchanges])
+
 
   if (failed) return <p role="alert">{t("market.error")}</p>
   if (!conversations)
@@ -1122,7 +1095,6 @@ function Inbox({ userId }: { userId: number }) {
                         event={activity.event}
                         userId={userId}
                         date={date}
-                        ownListings={barterListings ?? []}
                         onRead={handleBarterRead}
                         onUpdate={refreshExchange}
                       />
@@ -1536,7 +1508,6 @@ function BarterOfferBubble({
   event,
   userId,
   date,
-  ownListings,
   onRead,
   onUpdate,
 }: {
@@ -1545,20 +1516,19 @@ function BarterOfferBubble({
   event?: BarterEvent
   userId: number
   date: Intl.DateTimeFormat
-  ownListings: BarterListingOption[]
   onRead: (exchangeId: number, kind: "message" | "event", id: number) => void
   onUpdate: (exchange: BarterTransaction) => Promise<void>
 }) {
   const { t } = useI18n()
   const location = useLocation()
   const rowRef = useRef<HTMLDivElement>(null)
-  const [selected, setSelected] = useState("")
   const [busy, setBusy] = useState(false)
   const [failureDetail, setFailureDetail] = useState<string | null>(null)
   const mine = offer.proposed_by_id === userId
   const latest = exchange.offers.at(-1)?.id === offer.id
   const offerStatus =
     latest && exchange.status === "cancelled" ? "cancelled" : offer.status
+  const invalidOffer = offer.proposed_by_id === exchange.listing_owner_id
   const canRespond = latest && exchange.status === "pending" && !mine
   const ownConfirmation =
     exchange.requester_id === userId
@@ -1588,20 +1558,6 @@ function BarterOfferBubble({
     }
   }
 
-  async function counter(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!selected || busy) return
-    setBusy(true)
-    setFailureDetail(null)
-    try {
-      await onUpdate(await counterBarter(exchange.id, Number(selected)))
-      setSelected("")
-    } catch (error) {
-      setFailureDetail(error instanceof ApiError ? error.detail : "unknown_error")
-    } finally {
-      setBusy(false)
-    }
-  }
 
   return (
     <div
@@ -1620,8 +1576,8 @@ function BarterOfferBubble({
           </span>
         </header>
         <p className="m-0 text-sm">
-          <span className="font-medium">{offer.proposed_by}</span>{" "}
-          {t("market.barterOfferVerb")}{" "}
+          {!mine && <><span className="font-medium">{offer.proposed_by}</span>{" "}</>}
+          {t(mine ? "market.barterOfferOwn" : "market.barterOfferTheir")}{" "}
           {offer.offered_listing_id ? (
             <ListingDetailLink
               className="font-semibold text-primary underline underline-offset-2"
@@ -1635,7 +1591,7 @@ function BarterOfferBubble({
           )}
         </p>
         <p className="m-0 text-xs text-muted-foreground">
-          {t("market.barterTargetLabel")}{" "}
+          {t(exchange.listing_owner_id === userId ? "market.barterTargetYours" : "market.barterTargetTheirs")}{" "}
           {exchange.target_listing_id ? (
             <ListingDetailLink
               className="underline underline-offset-2"
@@ -1654,11 +1610,12 @@ function BarterOfferBubble({
         >
           {date.format(new Date(offer.created_at))}
         </time>
+        {invalidOffer && <p role="alert" className="text-xs text-destructive">{t("market.barterInvalidCounter")}</p>}
         {latest && canRespond && (
           <div className="flex flex-wrap gap-2 border-t pt-2">
             <Button
               size="sm"
-              disabled={busy}
+              disabled={busy || invalidOffer}
               onClick={() => void run("accept")}
             >
               {t("market.acceptOffer")}
@@ -1671,41 +1628,7 @@ function BarterOfferBubble({
             >
               {t("market.rejectOffer")}
             </Button>
-            {ownListings.length > 0 && (
-              <form
-                className="flex min-w-0 flex-1 gap-2"
-                onSubmit={(event) => void counter(event)}
-              >
-                <select
-                  aria-label={t("market.chooseBarterListing")}
-                  className="min-w-0 flex-1 rounded-md border bg-background px-2 text-xs"
-                  value={selected}
-                  onChange={(event) => setSelected(event.target.value)}
-                  required
-                >
-                  <option value="">
-                    {t("market.chooseListingPlaceholder")}
-                  </option>
-                  {ownListings
-                    .filter(
-                      (listing) => listing.id !== exchange.target_listing_id
-                    )
-                    .map((listing) => (
-                      <option key={listing.id} value={listing.id}>
-                        {listing.title}
-                      </option>
-                    ))}
-                </select>
-                <Button
-                  size="sm"
-                  type="submit"
-                  variant="outline"
-                  disabled={busy || !selected}
-                >
-                  {t("market.counterOffer")}
-                </Button>
-              </form>
-            )}
+
           </div>
         )}
         {latest && exchange.status === "accepted" && !ownConfirmation && (

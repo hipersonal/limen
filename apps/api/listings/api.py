@@ -3363,45 +3363,8 @@ def barter_offer_action(request, exchange_id: int, payload: BarterActionIn):
         return 404, {"detail": "not_found"}
     if _members_blocked_between(exchange.requester_id, exchange.listing_owner_id):
         return 404, {"detail": "not_found"}
-    if (
-        payload.offered_listing_id is None
-        or exchange.status != BarterTransaction.Status.PENDING
-    ):
-        return 400, {"detail": "invalid_barter_state"}
-    current = exchange.offers.filter(status=BarterOffer.Status.PENDING).last()
-    if current is None or current.proposed_by_id == request.auth.pk:
-        return 400, {"detail": "invalid_barter_state"}
-    offered = (
-        Listing.objects.select_for_update()
-        .filter(
-            pk=payload.offered_listing_id,
-            owner=request.auth,
-            is_published=True,
-            owner_paused=False,
-            transaction_state=Listing.TransactionState.AVAILABLE,
-        )
-        .first()
-    )
-    if offered is None or offered.pk == exchange.target_listing_id:
-        return 400, {"detail": "invalid_listing"}
-    current.status = BarterOffer.Status.SUPERSEDED
-    current.save(update_fields=["status"])
-    offer_record = BarterOffer.objects.create(
-        transaction=exchange,
-        proposed_by=request.auth,
-        offered_listing=offered,
-        offered_title=offered.title,
-    )
-    _record_barter_event(
-        exchange,
-        request.auth,
-        BarterEvent.Action.COUNTEROFFER,
-        exchange.status,
-        offer=offer_record,
-    )
-    exchange.updated_at = timezone.now()
-    exchange.save(update_fields=["updated_at"])
-    return _barter_payload(_barter_for_user(exchange_id, request.auth))
+    # The legacy model cannot represent a counteroffer changing either side.
+    return 400, {"detail": "barter_counteroffer_unavailable"}
 
 
 @market_router.post(
@@ -3429,6 +3392,8 @@ def barter_action(request, exchange_id: int, action: str):
             return 400, {"detail": "invalid_barter_state"}
         reserved_listings = []
         if action == "accept":
+            if current.proposed_by_id != exchange.requester_id:
+                return 400, {"detail": "invalid_barter_state"}
             listings = _lock_barter_listing_pair(exchange, current, require_both=True)
             if listings is None or any(
                 listing.transaction_state != Listing.TransactionState.AVAILABLE

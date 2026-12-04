@@ -587,3 +587,9 @@ applying these migrations.
 
 - Transaction history uses more compact cards and distinguishes cancelled and
   completed statuses with red and green badges.
+
+### Fixed — staging barter proposals
+
+- Clarified the owner of each proposed article in Messages. Disabled the legacy
+  counteroffer flow and acceptance of invalid historical counteroffers until
+  negotiations can represent both sides accurately.

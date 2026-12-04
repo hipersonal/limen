@@ -4283,3 +4283,21 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   generated JavaScript and CSS returned HTTP 200 with correct content types.
   Previous index: `/srv/limen/backups/my-transactions-20261203-211549/index.html`.
   Browser and authenticated visual verification remain for owner review.
+
+### 184. Clarify barter ownership and prevent invalid counteroffers
+
+- The previous counteroffer model held the original target fixed while allowing
+  its owner to offer another owned listing, producing an exchange between two
+  listings of the same person. Messages now identify whose listing is offered
+  and whose is requested. The counteroffer control is temporarily removed and
+  the API refuses new counteroffers until both sides can be represented.
+- Historical owner-proposed counteroffers cannot be accepted and show an
+  explanation; rejection remains available. Normal offers retain acceptance.
+  Existing data is preserved; proper bilateral counteroffers remain future work.
+- The 16 BarterTransactionTests passed, including regression checks for new
+  counteroffers and invalid historical offers. Web lint passed with an existing
+  unrelated hook warning; the isolated root-hosted web build passed. Deployed
+  API and web to CT108; service active and `/api/server`, `/messages`, JS and
+  CSS returned 200. The first API smoke request got a 503 during restart and
+  the repeat returned 200. Prior files: `/srv/limen/backups/barter-clarity-20261203-212328/`.
+  Authenticated visual review remains pending.

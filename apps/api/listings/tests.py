@@ -5752,88 +5752,29 @@ class BarterTransactionTests(TestCase):
             [page.json()["has_more"] for page in pages], [True, True, False]
         )
 
-    def test_counteroffer_is_audited_and_requires_bilateral_confirmation(self):
-        for listing in (self.target, self.counter):
-            listing.fulfillment_mode = Listing.FulfillmentMode.ONE_TIME
-            listing.save(update_fields=["fulfillment_mode"])
-        response = self.post(
-            self.requester,
-            f"/api/market/barters/{self.target.pk}",
-            {"offered_listing_id": self.offer.pk},
-        )
-        self.assertEqual(response.status_code, 201, response.content)
-        exchange_id = response.json()["id"]
-        self.assertEqual(
-            [event["action"] for event in response.json()["events"]],
-            ["offer_created"],
-        )
-        response = self.post(
-            self.owner,
-            f"/api/market/barters/{exchange_id}/offers",
-            {"offered_listing_id": self.counter.pk},
-        )
-        self.assertEqual(response.status_code, 200, response.content)
-        offers = response.json()["offers"]
-        self.assertEqual(
-            [offer["status"] for offer in offers], ["superseded", "pending"]
-        )
-        self.assertEqual(
-            [event["action"] for event in response.json()["events"]],
-            ["offer_created", "counteroffer"],
-        )
-        response = self.post(
-            self.requester, f"/api/market/barters/{exchange_id}/actions/accept"
-        )
-        self.assertEqual(response.json()["status"], "accepted")
-        self.assertEqual(response.json()["events"][-1]["action"], "accepted")
-        self.assertTrue(BarterTransaction.objects.get(pk=exchange_id).listings_reserved)
-        for listing in (self.target, self.counter):
-            listing.refresh_from_db()
-            self.assertEqual(
-                listing.transaction_state, Listing.TransactionState.RESERVED
-            )
-        self.offer.refresh_from_db()
-        self.assertEqual(
-            self.offer.transaction_state, Listing.TransactionState.AVAILABLE
-        )
-        response = self.post(
-            self.requester, f"/api/market/barters/{exchange_id}/actions/confirm"
-        )
-        self.assertEqual(response.json()["status"], "accepted")
-        self.assertTrue(response.json()["requester_confirmed"])
-        self.assertEqual(
-            response.json()["events"][-1]["action"], "completion_confirmed"
-        )
-        self.assertEqual(
-            self.post(
-                self.requester,
-                f"/api/market/barters/{exchange_id}/actions/confirm",
-            ).status_code,
-            400,
-        )
-        response = self.post(
-            self.owner, f"/api/market/barters/{exchange_id}/actions/confirm"
-        )
-        self.assertEqual(response.json()["status"], "completed")
-        events = response.json()["events"]
-        self.assertEqual(events[-1]["to_status"], "completed")
-        self.assertEqual(events[-1]["actor_id"], self.owner.pk)
-        self.assertFalse(
-            BarterTransaction.objects.get(pk=exchange_id).listings_reserved
-        )
-        for listing in (self.target, self.counter):
-            listing.refresh_from_db()
-            self.assertEqual(listing.transaction_state, Listing.TransactionState.SOLD)
-        self.offer.refresh_from_db()
-        self.assertEqual(
-            self.offer.transaction_state, Listing.TransactionState.AVAILABLE
-        )
-        self.assertEqual(
-            BarterEvent.objects.filter(transaction_id=exchange_id).count(), 5
-        )
-        self.assertEqual(
-            BarterTransaction.objects.get(pk=exchange_id).offers.count(), 2
-        )
+    def test_counteroffer_is_unavailable_until_both_sides_are_modelled(self):
+        created = self.post(self.requester, f"/api/market/barters/{self.target.pk}",
+                            {"offered_listing_id": self.offer.pk})
+        exchange_id = created.json()["id"]
+        response = self.post(self.owner, f"/api/market/barters/{exchange_id}/offers",
+                             {"offered_listing_id": self.counter.pk})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["detail"], "barter_counteroffer_unavailable")
+        exchange = BarterTransaction.objects.get(pk=exchange_id)
+        self.assertEqual(exchange.offers.count(), 1)
+        self.assertEqual(exchange.offers.first().status, "pending")
+
+    def test_legacy_counteroffer_with_two_owner_listings_cannot_be_accepted(self):
+        created = self.post(self.requester, f"/api/market/barters/{self.target.pk}",
+                            {"offered_listing_id": self.offer.pk})
+        exchange = BarterTransaction.objects.get(pk=created.json()["id"])
+        exchange.offers.update(status="superseded")
+        exchange.offers.create(proposed_by=self.owner, offered_listing=self.counter,
+                               offered_title=self.counter.title)
+        response = self.post(self.requester, f"/api/market/barters/{exchange.pk}/actions/accept")
+        self.assertEqual(response.status_code, 400)
+        exchange.refresh_from_db()
+        self.assertEqual(exchange.status, "pending")
 
     def test_only_participants_act_and_cannot_offer_another_members_listing(self):
         created = self.post(
