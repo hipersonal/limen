@@ -368,6 +368,8 @@
     "acceptOffer": "Aceptar",
     "rejectOffer": "Rechazar",
     "counterOffer": "Contraofertar",
+    "barterAcceptedOwn": "Aceptaste la propuesta de trueque de {name}: tu",
+    "barterAcceptedFor": "por su",
     "barterSummaryPrefix": "Trueque de",
     "barterSummaryBetween": "por",
     "barterConfirmationHelp": "Cuando hayan intercambiado los bienes o servicios, confirmá que se realizó. Si surgió algún problema y no se realizará, podés cancelar el intercambio.",

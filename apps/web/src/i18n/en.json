@@ -368,6 +368,8 @@
     "acceptOffer": "Accept",
     "rejectOffer": "Reject",
     "counterOffer": "Make a counteroffer",
+    "barterAcceptedOwn": "You accepted {name}’s barter offer: your",
+    "barterAcceptedFor": "for their",
     "barterSummaryPrefix": "Exchange of",
     "barterSummaryBetween": "for",
     "barterConfirmationHelp": "Once you have exchanged the goods or services, confirm that it took place. If there was a problem and it will not take place, you can cancel the exchange.",

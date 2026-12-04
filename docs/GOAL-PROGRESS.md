@@ -4362,3 +4362,15 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 
 - El propietario indicó que la consola de operador es menos relevante ahora y que el foco debe ser la experiencia de miembros comunes. La revisión queda cerrada para ese foco: cuentas reales de cuatro miembros y las 11 rutas de Pedro en escritorio y móvil, con estados, flujos y capturas descritos en la auditoría.
 - Se actualizó `docs/ux-ui/AUDITORIA-VISUAL-2026-12-03.md` para que las rutas autenticadas de operador queden explícitamente postergadas y no bloqueen este objetivo. Las propuestas visuales continúan pendientes de aprobación; no se convirtieron en reglas ni en cambios de interfaz.
+
+### 189. Phrase barter acceptance from the recipient's perspective
+
+- When the member accepting a barter sees that event, the message now names
+  the proposer and describes the member's own item and the offered item. The
+  confirmation guidance uses smaller text and more separation. The other
+  participant's wording and all transaction behavior remain unchanged.
+- Web lint passed with an existing unrelated hook warning; an isolated
+  root-base production build passed. Staging `/messages` and its JS/CSS
+  returned 200. Previous index:
+  `/srv/limen/backups/barter-accepted-copy-20261204-000416/index.html`.
+  Authenticated visual review remains pending.

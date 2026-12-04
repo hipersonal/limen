@@ -1704,6 +1704,14 @@ function BarterEventBubble({
   return (
     <div ref={rowRef} className="flex justify-center">
       <article className="w-full max-w-[36rem] space-y-2 rounded-lg border bg-muted/40 p-3 text-sm">
+        {event.action === "accepted" && mine ? (
+          <p className="m-0">
+            {t("market.barterAcceptedOwn", { name: exchange.requester })}{" "}
+            {exchange.target_listing_id ? <ListingDetailLink className="font-semibold underline" to={`/listings/${exchange.target_listing_id}`} state={{ listingOrigin: location }}>{exchange.target_title}</ListingDetailLink> : <span className="font-semibold">{exchange.target_title}</span>}
+            {" "}{t("market.barterAcceptedFor")}{" "}
+            {offer?.offered_listing_id ? <ListingDetailLink className="font-semibold underline" to={`/listings/${offer.offered_listing_id}`} state={{ listingOrigin: location }}>{offer.offered_title}</ListingDetailLink> : <span className="font-semibold">{offer?.offered_title}</span>}.
+          </p>
+        ) : <>
         <p className="m-0"><span className="font-semibold">{event.actor}</span>{" "}{t(`market.barterEvent.${event.action}`)}</p>
         <p className="m-0 text-xs text-muted-foreground">
           {t("market.barterSummaryPrefix")}{" "}
@@ -1711,8 +1719,9 @@ function BarterEventBubble({
           {" "}{t("market.barterSummaryBetween")}{" "}
           {exchange.target_listing_id ? <ListingDetailLink className="underline" to={`/listings/${exchange.target_listing_id}`} state={{ listingOrigin: location }}>{exchange.target_title}</ListingDetailLink> : exchange.target_title}
         </p>
+        </>}
         {latest && exchange.status === "completed" && <p className="m-0 text-sm font-medium">{t("market.bothConfirmed")}</p>}
-        {latest && exchange.status === "accepted" && !confirmed && <p className="m-0 text-sm text-muted-foreground">{t("market.barterConfirmationHelp")}</p>}
+        {latest && exchange.status === "accepted" && !confirmed && <p className="!mt-3 text-xs text-muted-foreground">{t("market.barterConfirmationHelp")}</p>}
         {latest && exchange.status === "accepted" && <div className="flex flex-wrap gap-2 border-t pt-2">
           {!confirmed && <Button size="sm" disabled={busy} onClick={() => void act("confirm")}>{t("market.confirmExchange")}</Button>}
           {confirmed && <span className="text-sm text-muted-foreground">{t("market.waitingBarterConfirmation")}</span>}

@@ -608,3 +608,8 @@ applying these migrations.
 
 - Barter event cards describe the two items as an exchange and explain when to
   confirm or cancel an accepted exchange.
+
+### Changed — barter acceptance wording
+
+- The accepting member sees the proposer's name and both articles described
+  from their own perspective, with clearer confirmation guidance.
