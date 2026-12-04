@@ -4419,3 +4419,8 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 - Commit de código, interfaz y capturas comparativas: `d9d5d61` (`refine member activity screens (stage D)`).
 - Revisión visual solicitada por el propietario y segunda pasada de Transacciones: `1120447` (`rebalance transactions page after visual review`). Se volvió a comprobar el enlace a Mensajes y las cuatro variantes visuales.
 - Revisión final de espaciado en divisores, conservando las pills y la alineación derecha preferidas por el propietario: `0063c05` (`keep transaction status pills and tune row spacing`).
+
+### 194. Etapa E: aligerar Cuenta
+
+- Tras observar Cuenta en staging, se reemplazaron tarjetas anidadas por secciones con encabezados y divisores, y el estado sin intereses por texto. Se preservaron formularios, controles, privacidad y lógica de Push. La evidencia comparativa y el alcance están en `docs/ux-ui/evidencias/refinamiento-2026-12-03/etapa-e-cuenta/README.md`.
+- Chromium en desktop/móvil, claro/oscuro: axe 0 violaciones, 1 regla incompleta, 0 errores de consola o de página; se interactuó con campos sin guardar. Typecheck, ESLint dirigido, 17 pruebas y build aislado pasaron. Backup previo `/srv/limen/backups/refinement-stage-e-account-20261204/www`; index SHA-256 `c26a72dfcf42aae247e3c18aa36772a807036514b8c7019ca2c0fd5a70230102`. Oportunidades y otros vacíos esperan revisión de esta entrega.

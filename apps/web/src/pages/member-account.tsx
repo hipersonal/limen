@@ -2,7 +2,6 @@ import * as React from "react"
 import { Link, Navigate, useLocation } from "react-router-dom"
 
 import { Button } from "@workspace/ui/components/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@workspace/ui/components/card"
 import { Input } from "@workspace/ui/components/input"
 
 import { MemberPageContent, MemberPageFrame, MemberPageNotice, MemberPageTitle } from "@/components/member-page"
@@ -106,19 +105,19 @@ function InterestSettings() {
   const select = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
   return <div className="space-y-5">
     {failed && <MemberPageNotice kind="error" action={<Button size="sm" variant="outline" onClick={() => void refresh()}>{t("communityPush.retry")}</Button>}>{t("memberAccount.error")}</MemberPageNotice>}
-    <Card>
-      <CardHeader><CardTitle>{t("memberAccount.receiveTitle")}</CardTitle><CardDescription>{t("memberAccount.receiveDescription")}</CardDescription></CardHeader>
-      <CardContent>
+    <section aria-labelledby="receive-title" className="space-y-4 pb-6 border-b">
+      <header className="space-y-1"><h2 id="receive-title" className="text-lg font-semibold">{t("memberAccount.receiveTitle")}</h2><p className="text-sm text-muted-foreground">{t("memberAccount.receiveDescription")}</p></header>
+      <div>
         {!preferences ? <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice> : <label className="flex items-start gap-3 text-sm"><input className="mt-1 size-4" type="checkbox" checked={preferences.receive_offers} disabled={busy} onChange={(event) => void toggleReceiving(event.target.checked)} /><span>{t("memberAccount.receiveToggle")}</span></label>}
         <p className="mb-0 mt-3 text-sm text-muted-foreground">{t("memberAccount.privacy")}</p>
-      </CardContent>
-    </Card>
-    <Card>
-      <CardHeader><CardTitle>{t("memberAccount.interestsTitle")}</CardTitle><CardDescription>{t("memberAccount.interestsDescription")}</CardDescription></CardHeader>
-      <CardContent className="space-y-4">
-        {interests && interests.length > 0 ? <ul className="m-0 list-none divide-y p-0">{interests.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><div className="min-w-0"><p className="m-0 font-medium">{categoryName(item.category)} · {item.kind === "goods" ? t("opportunities.goods") : t("opportunities.services")}</p><p className="m-0 text-sm text-muted-foreground">{item.city || t("communityPush.anyCity")} · {item.radius_km} km{item.tags.length ? ` · ${item.tags.join(", ")}` : ""} · {t(item.is_active ? "memberAccount.active" : "memberAccount.paused")}</p></div><div className="flex gap-2"><Button size="sm" variant="outline" disabled={busy} onClick={() => void updateInterest(item, "toggle")}>{t(item.is_active ? "memberAccount.pause" : "memberAccount.activate")}</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => void updateInterest(item, "remove")}>{t("memberAccount.remove")}</Button></div></li>)}</ul> : interests && <MemberPageNotice kind="empty">{t("memberAccount.noInterests")}</MemberPageNotice>}
-        <form className="space-y-3 border-t pt-4" onSubmit={(event) => void addInterest(event)}>
-          <h2 className="m-0 text-base font-semibold">{t("memberAccount.addInterest")}</h2>
+      </div>
+    </section>
+    <section aria-labelledby="interests-title" className="space-y-4 pt-1">
+      <header className="space-y-1"><h2 id="interests-title" className="text-lg font-semibold">{t("memberAccount.interestsTitle")}</h2><p className="text-sm text-muted-foreground">{t("memberAccount.interestsDescription")}</p></header>
+      <div className="space-y-4">
+        {interests && interests.length > 0 ? <ul className="m-0 list-none divide-y p-0">{interests.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><div className="min-w-0"><p className="m-0 font-medium">{categoryName(item.category)} · {item.kind === "goods" ? t("opportunities.goods") : t("opportunities.services")}</p><p className="m-0 text-sm text-muted-foreground">{item.city || t("communityPush.anyCity")} · {item.radius_km} km{item.tags.length ? ` · ${item.tags.join(", ")}` : ""} · {t(item.is_active ? "memberAccount.active" : "memberAccount.paused")}</p></div><div className="flex gap-2"><Button size="sm" variant="outline" disabled={busy} onClick={() => void updateInterest(item, "toggle")}>{t(item.is_active ? "memberAccount.pause" : "memberAccount.activate")}</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => void updateInterest(item, "remove")}>{t("memberAccount.remove")}</Button></div></li>)}</ul> : interests && <p className="text-sm text-muted-foreground">{t("memberAccount.noInterests")}</p>}
+        <form className="space-y-4 border-t pt-5" onSubmit={(event) => void addInterest(event)}>
+          <h3 className="m-0 text-base font-semibold">{t("memberAccount.addInterest")}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={label}>{t("opportunities.kind")}<select className={select} value={kind} onChange={(event) => setKind(event.target.value as "goods" | "services")}><option value="goods">{t("opportunities.goods")}</option><option value="services">{t("opportunities.services")}</option></select></label>
             <label className={label}>{t("category.label")}<select className={select} value={category || categoryOptions[0]?.slug || ""} onChange={(event) => setCategory(event.target.value)} required>{categoryOptions.map((item) => <option key={item.slug} value={item.slug}>{(locale === "en" ? item.nameEn : item.nameEs) ?? item.slug}</option>)}</select></label>
@@ -134,7 +133,7 @@ function InterestSettings() {
           {city === defaultCity && origin.origin && <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={useArea} onChange={(event) => setUseArea(event.target.checked)} /><span>{t("memberAccount.useArea")}</span></label>}
           <Button type="submit" disabled={busy || !categoryOptions.length}>{busy ? t("market.loading") : t("memberAccount.saveInterest")}</Button>
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   </div>
 }
