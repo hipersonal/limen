@@ -577,3 +577,8 @@ applying these migrations.
   neutral example city is served.
 - If you set `LIMEN_SERVER_NAME` or `LIMEN_SERVER_DESCRIPTION` in the
   environment, they now act as defaults that the Branding page overrides.
+
+### Changed — staging My listings
+
+- My listings now shares the Explorer's formats, search, ordering and paging,
+  while keeping publication status and owner controls.

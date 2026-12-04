@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Grid2X2, Images, List, Map as MapIcon, RefreshCw, Search } from "lucide-react"
 import { ListingDetailLink } from "@/components/listing-detail-link"
 import { ListingCategoryBadges } from "@/components/categories/listing-category-badges"
@@ -159,6 +159,8 @@ export function ListingResults({
   distanceBySlug,
   search,
   favoriteSearch = false,
+  itemActions,
+  headerAction,
 }: {
   listings: ListingConfig[]
   onBack?: () => void
@@ -168,6 +170,8 @@ export function ListingResults({
   distanceBySlug?: ReadonlyMap<string, number>
   search?: ListingSearchParams
   favoriteSearch?: boolean
+  itemActions?: (listing: ListingConfig) => ReactNode
+  headerAction?: ReactNode
 }) {
   const { t, locale } = useI18n()
   const categoryCatalog = useCategoryCatalog()
@@ -379,6 +383,7 @@ export function ListingResults({
               {t("listingResults.title")}
             </h2>
           )}
+          {headerAction}
           {!serverLoading && !serverFailed && (
             <span aria-live="polite" className="text-sm text-muted-foreground">
               {t(
@@ -503,6 +508,7 @@ export function ListingResults({
                   listing={listing}
                   categoryCatalog={categoryCatalog.categories}
                 />
+                {itemActions?.(listing)}
               </li>
             ))}
           </ul>
@@ -522,6 +528,7 @@ export function ListingResults({
                       listing={listing}
                       categoryCatalog={categoryCatalog.categories}
                     />
+                    {itemActions?.(listing)}
                   </li>
                 )
               }
@@ -548,6 +555,7 @@ export function ListingResults({
                       />
                     )}
                   </ListingDetailLink>
+                  {itemActions?.(listing)}
                 </li>
               )
             })}

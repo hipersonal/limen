@@ -4258,3 +4258,17 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   with 2 km selected, 1.5 km at 1 km, and 30.0 km at 20 km. The dropdown
   sequence 1 → 20 → 1 km updated the result circles once per change without
   replacing the canvas or briefly clearing the circles.
+
+### 182. Align My listings with the Explorer
+
+- Reused the Explorer's search, ordering, photo/list/card formats and paging
+  for the member's listings, keeping status, edit, pause and reactivate
+  controls. Owner listings are collected from the existing paginated API.
+- Web lint passed with one existing hook dependency warning; the root-hosted
+  `VITE_BASE=/` build passed. Staging `/my-listings` and its JavaScript and
+  stylesheet returned HTTP 200 with correct content types. No browser was
+  available for visual or authenticated interaction checks.
+- Deployed an isolated build from HEAD plus these two web changes, excluding
+  the unrelated uncommitted map edit. Previous staging index backed up at
+  `/srv/limen/backups/my-listings-20261203-211115/index.html`.
+- Next: owner reviews the three formats and actions on desktop and mobile.

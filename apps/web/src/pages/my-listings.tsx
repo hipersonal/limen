@@ -1,186 +1,82 @@
 import { useEffect, useState } from "react"
-import { Link, Navigate, useLocation } from "react-router-dom"
-
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
-import { Card, CardContent } from "@workspace/ui/components/card"
-
-import {
-  MemberPageContent,
-  MemberPageFrame,
-  MemberPageNotice,
-  MemberPageTitle,
-} from "@/components/member-page"
+import { ListingResults } from "@/components/listing-results"
+import { MemberPageContent, MemberPageFrame, MemberPageNotice } from "@/components/member-page"
+import { fromPublishedListing, type ListingConfig } from "@/data/listings"
 import { useI18n } from "@/i18n"
 import { useAdminAuth } from "@/lib/admin-auth"
-import {
-  getMyListings,
-  setListingPaused,
-  type PublishedListing,
-} from "@/lib/api"
-
-const PAGE_SIZE = 50
+import { getMyListings, setListingPaused, type PublishedListing } from "@/lib/api"
 
 export default function MyListingsPage() {
   const { t } = useI18n()
   const { state } = useAdminAuth()
   const location = useLocation()
-
-  if (state.status === "anonymous") {
-    return <Navigate to="/login" replace state={{ from: location }} />
-  }
-  return (
-    <MemberPageFrame>
-      <MemberPageContent className="max-w-5xl gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <MemberPageTitle>
-            {t("market.myListings")}
-          </MemberPageTitle>
-          <Button render={<Link to="/publish" />} nativeButton={false}>
-            {t("nav.publish")}
-          </Button>
-        </div>
-        {state.status === "authenticated" ? (
-          <MyListingPages key={state.user.id} />
-        ) : (
-          <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
-        )}
-      </MemberPageContent>
-    </MemberPageFrame>
-  )
-}
-
-function MyListingPages() {
-  const { t } = useI18n()
-  const [offset, setOffset] = useState(0)
-  const [result, setResult] = useState<{
-    offset: number
-    items?: PublishedListing[]
-  } | null>(null)
+  const navigate = useNavigate()
+  const [items, setItems] = useState<PublishedListing[] | null>(null)
+  const [error, setError] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [busy, setBusy] = useState<number | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [actionFailed, setActionFailed] = useState<number | null>(null)
+  const userId = state.status === "authenticated" ? state.user.id : null
 
   useEffect(() => {
+    if (userId === null) return
     let current = true
-    getMyListings(offset).then(
-      (items) => {
-        if (current) setResult({ offset, items })
-      },
-      () => {
-        if (current) setResult({ offset })
+    async function load() {
+      const all: PublishedListing[] = []
+      for (let offset = 0; ; offset += 50) {
+        const page = await getMyListings(offset)
+        all.push(...page)
+        if (page.length < 50) break
       }
-    )
-    return () => {
-      current = false
+      if (current) { setItems(all); setError(false) }
     }
-  }, [offset])
+    void load().catch(() => { if (current) setError(true) })
+    return () => { current = false }
+  }, [userId, retry])
 
-  if (result?.offset !== offset)
-    return <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
-  if (!result.items) return <MemberPageNotice kind="error">{t("market.error")}</MemberPageNotice>
+  if (state.status === "anonymous") return <Navigate to="/login" replace state={{ from: location }} />
+
+  function actions(listing: ListingConfig) {
+    const item = listing.published
+    if (!item) return null
+    const status = item.transaction_state === "reserved" ? "market.listingReserved"
+      : item.transaction_state === "sold" ? "market.listingSold"
+      : item.owner_paused ? "market.listingPaused"
+      : !item.is_published ? "market.listingHidden" : null
+    return (
+      <div className="flex flex-wrap items-center gap-2 px-2 pb-3">
+        {status && <Badge variant="outline">{t(status)}</Badge>}
+        {item.transaction_state === "available" && (
+          <Button size="sm" variant="outline" render={<Link to={`/listings/${item.id}/edit`} />} nativeButton={false}>
+            {t("webListing.editTitle")}
+          </Button>
+        )}
+        {item.is_published && item.transaction_state === "available" && (
+          <Button size="sm" variant="outline" disabled={busy === item.id} onClick={() => {
+            setBusy(item.id); setActionFailed(null)
+            setListingPaused(item.id, !item.owner_paused).then(
+              (updated) => setItems((current) => current?.map((entry) => entry.id === updated.id ? updated : entry) ?? null),
+              () => setActionFailed(item.id)
+            ).finally(() => setBusy(null))
+          }}>
+            {t(item.owner_paused ? "market.reactivateListing" : "market.pauseListing")}
+          </Button>
+        )}
+        {actionFailed === item.id && <span role="alert" className="text-sm text-destructive">{t("market.error")}</span>}
+      </div>
+    )
+  }
 
   return (
-    <>
-      {result.items.length === 0 && (
-        <MemberPageNotice kind="empty">{t("market.noListingsOnPage")}</MemberPageNotice>
-      )}
-      <ul className="space-y-3">
-        {result.items.map((item) => (
-          <li key={item.id}>
-            <Card>
-              <CardContent className="flex flex-wrap items-center gap-3 p-4">
-            {item.images[0] && (
-              <img
-                src={item.images[0].url}
-                alt=""
-                className="size-14 rounded-md object-cover"
-              />
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold break-words">{item.title}</p>
-              {item.transaction_state === "reserved" ? (
-                <Badge variant="outline">{t("market.listingReserved")}</Badge>
-              ) : item.transaction_state === "sold" ? (
-                <Badge variant="outline">{t("market.listingSold")}</Badge>
-              ) : item.owner_paused ? (
-                <Badge variant="outline">{t("market.listingPaused")}</Badge>
-              ) : !item.is_published ? (
-                <Badge variant="outline">{t("market.listingHidden")}</Badge>
-              ) : null}
-            </div>
-            {item.is_published && item.transaction_state === "available" && (
-              <Button
-                variant="ghost"
-                render={<Link to={`/listings/${item.id}`} />}
-                nativeButton={false}
-              >
-                {t("listing.view")}
-              </Button>
-            )}
-            {item.transaction_state === "available" && (
-              <Button
-                variant="outline"
-                render={<Link to={`/listings/${item.id}/edit`} />}
-                nativeButton={false}
-              >
-                {t("webListing.editTitle")}
-              </Button>
-            )}
-            {item.is_published && item.transaction_state === "available" && (
-              <Button
-                variant="outline"
-                disabled={busy === item.id}
-                onClick={() => {
-                  setBusy(item.id)
-                  setFailed(false)
-                  setListingPaused(item.id, !item.owner_paused)
-                    .then(
-                      (updated) =>
-                        setResult(
-                          (current) =>
-                            current && {
-                              ...current,
-                              items: current.items?.map((entry) =>
-                                entry.id === updated.id ? updated : entry
-                              ),
-                            }
-                        ),
-                      () => setFailed(true)
-                    )
-                    .finally(() => setBusy(null))
-                }}
-              >
-                {t(
-                  item.owner_paused
-                    ? "market.reactivateListing"
-                    : "market.pauseListing"
-                )}
-              </Button>
-            )}
-              </CardContent>
-            </Card>
-          </li>
-        ))}
-      </ul>
-      {(offset > 0 || result.items.length === PAGE_SIZE) && (
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            disabled={offset === 0}
-            onClick={() => setOffset(offset - PAGE_SIZE)}
-          >
-            {t("publish.back")}
-          </Button>
-          <Button
-            variant="outline"
-            disabled={result.items.length < PAGE_SIZE}
-            onClick={() => setOffset(offset + PAGE_SIZE)}
-          >
-            {t("publish.next")}
-          </Button>
-        </div>
-      )}
-      {failed && <MemberPageNotice kind="error">{t("market.error")}</MemberPageNotice>}
-    </>
+    <MemberPageFrame viewport>
+      <MemberPageContent width="wide" className="min-h-0 gap-0 px-4 py-3 sm:px-6">
+        {error ? <MemberPageNotice kind="error" action={<Button size="sm" variant="outline" onClick={() => { setError(false); setRetry((n) => n + 1) }}>{t("webListing.retry")}</Button>}>{t("market.error")}</MemberPageNotice>
+          : !items || state.status === "loading" ? <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
+          : <div className="relative min-h-0 flex-1"><ListingResults listings={items.map(fromPublishedListing)} title={t("market.myListings")} emptyMessage={t("market.noListingsOnPage")} onBack={() => navigate("/")} itemActions={actions} headerAction={<Button size="sm" render={<Link to="/publish" />} nativeButton={false}>{t("nav.publish")}</Button>} /></div>}
+      </MemberPageContent>
+    </MemberPageFrame>
   )
 }
