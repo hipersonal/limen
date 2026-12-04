@@ -8,7 +8,7 @@
 
 Este documento registra observaciones y propuestas para revisión del propietario. **Las propuestas no son directivas aprobadas ni cambios de producto.** No se modificaron interfaces ni se desplegó código como parte de esta auditoría.
 
-**Seguimiento posterior:** el propietario aprobó los principios compositivos incorporados en [`DESIGN.md`](../../DESIGN.md) y [`UX-UI-STANDARD.md`](UX-UI-STANDARD.md), y autorizó avanzar por etapas A–D. A, B y C están desplegadas; D también está desplegada y espera evaluación del propietario. Evidencia: [A/B](evidencias/refinamiento-2026-12-03/etapa-b/README.md), [C](evidencias/refinamiento-2026-12-03/etapa-c/README.md) y [D](evidencias/refinamiento-2026-12-03/etapa-d/README.md). E espera devolución sobre D. Este informe conserva observaciones y propuestas en su contexto original y distingue las decisiones aprobadas después.
+**Seguimiento posterior:** las etapas A–E se abordaron incrementalmente en staging con revisión del propietario. Las comparativas de A/B, C y D están en [A/B](evidencias/refinamiento-2026-12-03/etapa-b/README.md), [C](evidencias/refinamiento-2026-12-03/etapa-c/README.md) y [D](evidencias/refinamiento-2026-12-03/etapa-d/README.md). La [síntesis de E](evidencias/refinamiento-2026-12-03/etapa-e/README.md) reúne sus intervenciones y límites de verificación. Este informe conserva las observaciones originales; las decisiones locales no se convierten automáticamente en reglas generales.
 
 ## Síntesis
 
