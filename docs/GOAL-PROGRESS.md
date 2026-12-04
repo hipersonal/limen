@@ -4429,3 +4429,8 @@ plans and deployment measurements remain unverified; staging uses SQLite.
 
 - Tras revisión de Cuenta, se aligeró `/opportunities`: sección de ofertas con encabezado y divisor, y ausencia de ofertas sin caja anidada. Se conserva el concepto de Push, acceso a Cuenta y formulario de oferta. Se abrió y cerró el formulario sin enviar. Evidencia en `docs/ux-ui/evidencias/refinamiento-2026-12-03/etapa-e-ofertas/README.md`; falta inspección de una oferta recibida con datos.
 - En Chromium, desktop/móvil y ambos temas: axe 0 violaciones y una regla incompleta; consola y errores de página 0. Typecheck, ESLint dirigido, 17 pruebas y build aislado pasaron. Backup `/srv/limen/backups/refinement-stage-e-offers-20261204/www`, index staging SHA-256 `3f2391e8e9de8f1e3c650585108f3eefe76938ca91be8ef57db723719d80a953`. Esperar evaluación de este incremento antes de cambiar otros estados vacíos.
+
+### 196. Etapa E: estado vacío de Mis reportes
+
+- Se observó `/my-reports` sin actividad y se quitó el marco del mensaje vacío. Se ocultó la paginación cuando ambas direcciones son imposibles; si existe página anterior o siguiente, se conserva. Evidencia: `docs/ux-ui/evidencias/refinamiento-2026-12-03/etapa-e-reportes/README.md`. La paginación con datos reales no se verificó en esta corrida.
+- Desktop/móvil y ambos temas: axe 0 violaciones y una regla incompleta; consola y errores de página 0. Typecheck, ESLint dirigido, 17 pruebas y build aislado pasaron. Backup `/srv/limen/backups/refinement-stage-e-reports-20261204/www`, index staging SHA-256 `97117efd7e2b4d4ac60ff0ee7a9a7032954558202e52c4caa8f46e671a20c9c8`. Esperar evaluación antes de modificar otros vacíos.

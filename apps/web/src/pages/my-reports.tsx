@@ -80,7 +80,9 @@ function ReportPages() {
   return (
     <>
       {page.items.length === 0 ? (
-        <MemberPageNotice kind="empty">{t("market.myReports.empty")}</MemberPageNotice>
+        <p role="status" className="m-0 text-sm text-muted-foreground">
+          {t("market.myReports.empty")}
+        </p>
       ) : (
         <ul className="space-y-3">
           {page.items.map((report) => (
@@ -128,7 +130,7 @@ function ReportPages() {
           ))}
         </ul>
       )}
-      <nav
+      {(offset > 0 || page.next_offset !== null) && <nav
         aria-label={t("market.myReports.pagination")}
         className="flex items-center justify-between gap-3"
       >
@@ -148,7 +150,7 @@ function ReportPages() {
         >
           {t("listingResults.next")}
         </Button>
-      </nav>
+      </nav>}
     </>
   )
 }
