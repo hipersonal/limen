@@ -515,7 +515,7 @@ export function ListingResults({
           </MemberPageNotice>
         ) : !visibleTotal ? (
           <MemberPageNotice kind="empty">
-            {(!listings.length && emptyMessage) || t("listingResults.empty")}
+            {(!query.trim() && !listings.length && emptyMessage) || t("listingResults.empty")}
           </MemberPageNotice>
         ) : format === "list" ? (
           <ul className="w-full divide-y">

@@ -124,6 +124,7 @@ function Favorites() {
         title={t("nav.favorites")}
         emptyMessage={t("market.empty.favorites")}
         favoriteSearch
+        ownerListingsLayout
         onBack={() => navigate("/")}
       />
     </div>
