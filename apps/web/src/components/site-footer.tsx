@@ -14,12 +14,10 @@ export function SiteFooter() {
   const { t } = useI18n()
 
   return (
-    <>
-      <div aria-hidden="true" className="h-[30px] shrink-0" />
-      <footer
-        id="site-footer"
-        className="fixed inset-x-0 bottom-0 z-30 flex h-[30px] items-center border-t border-[var(--color-outline-variant)] bg-background px-4"
-      >
+    <footer
+      id="site-footer"
+      className="mt-auto flex h-[30px] shrink-0 items-center border-t border-[var(--color-outline-variant)] bg-background px-4"
+    >
         <div
           id="footer-inner"
           className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3"
@@ -66,7 +64,6 @@ export function SiteFooter() {
             ))}
           </nav>
         </div>
-      </footer>
-    </>
+    </footer>
   )
 }
