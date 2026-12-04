@@ -779,9 +779,9 @@ export function LimenMap({
     <>
       <div ref={containerRef} className="limen-map-canvas" />
       <div id="home-map-search" className="limen-search" ref={attachSearchBar}>
-        <div className="flex w-full min-w-0 items-center gap-1.5 sm:gap-2">
+        <div className="limen-search-controls">
           {!heatmap && (
-            <div className="flex shrink-0 items-center gap-0.5">
+            <div className="limen-search-origin-controls">
               <Button
                 type="button"
                 size="icon-sm"
@@ -828,99 +828,106 @@ export function LimenMap({
               )}
             </div>
           )}
-          <Search
-            className="size-4 shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            ref={searchInputRef}
-            id="home-map-search-input"
-            type="search"
-            placeholder={t("nav.search")}
-            aria-label={t("nav.search")}
-            title={t("nav.search")}
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+          <label className="limen-search-query">
+            <Search
+              className="size-4 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              ref={searchInputRef}
+              id="home-map-search-input"
+              type="search"
+              placeholder={t("nav.search")}
+              aria-label={t("nav.search")}
+              title={t("nav.search")}
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                  setHeatmap(false)
+                  event.currentTarget.blur()
+                }
+              }}
+              className="h-9 min-w-0 flex-1 border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
+            />
+          </label>
+          <div className="limen-search-actions">
+            {!heatmap && (
+              <select
+                className="h-8 shrink-0 rounded-md border bg-background px-1 text-sm sm:px-1.5"
+                aria-label={t("webListing.searchRadius")}
+                value={radius}
+                onChange={(event) => {
+                  const next = NEARBY_RADII.find(
+                    (value) => value === Number(event.target.value)
+                  )
+                  if (next) setRadius(next)
+                }}
+              >
+                {NEARBY_RADII.map((km) => (
+                  <option key={km} value={km}>
+                    {km} km
+                  </option>
+                ))}
+              </select>
+            )}
+            <Button
+              id="home-map-explore-button"
+              type="button"
+              size="sm"
+              className="hidden shrink-0 gap-1.5 sm:inline-flex"
+              onClick={() => {
                 setHeatmap(false)
-                event.currentTarget.blur()
-              }
-            }}
-            className="h-8 min-w-0 flex-1 border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
-          />
-          {!heatmap && (
-            <select
-              className="h-8 shrink-0 rounded-md border bg-background px-1 text-sm sm:px-1.5"
-              aria-label={t("webListing.searchRadius")}
-              value={radius}
-              onChange={(event) => {
-                const next = NEARBY_RADII.find(
-                  (value) => value === Number(event.target.value)
-                )
-                if (next) setRadius(next)
+                searchInputRef.current?.blur()
               }}
             >
-              {NEARBY_RADII.map((km) => (
-                <option key={km} value={km}>
-                  {km} km
-                </option>
-              ))}
-            </select>
-          )}
-          <Button
-            id="home-map-explore-button"
-            type="button"
-            size="sm"
-            className="hidden shrink-0 gap-1.5 sm:inline-flex"
-            onClick={() => {
-              setHeatmap(false)
-              searchInputRef.current?.blur()
-            }}
-          >
-            {t("nav.explore")}
-            <Search aria-hidden="true" />
-          </Button>
-          <Button
-            id="home-map-results-button"
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            className="shrink-0"
-            aria-label={t("listingResults.show")}
-            title={t("listingResults.show")}
-            onClick={onShowResults}
-          >
-            <List aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={heatmap ? "default" : "outline"}
-            className="shrink-0 gap-1.5 max-md:size-8 max-md:p-0"
-            aria-label={t("webListing.heatmap")}
-            title={t("webListing.heatmap")}
-            aria-pressed={heatmap}
-            onClick={() => {
-              setActiveKeys([])
-              setPicking(false)
-              locationRequest.current++
-              setHeatmap(!heatmap)
-              if (heatmap) return
-              const map = mapRef.current
-              const bounds = new maplibregl.LngLatBounds()
-              for (const area of heatAreas) bounds.extend([area.lng, area.lat])
-              if (map && !bounds.isEmpty())
-                map.fitBounds(bounds, {
-                  padding: 80,
-                  maxZoom: 14,
-                  duration: 450,
-                })
-            }}
-          >
-            <Flame aria-hidden="true" />
-            <span className="hidden md:inline">{t("webListing.heatmap")}</span>
-          </Button>
+              {t("nav.explore")}
+              <Search aria-hidden="true" />
+            </Button>
+            <Button
+              id="home-map-results-button"
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              className="shrink-0"
+              aria-label={t("listingResults.show")}
+              title={t("listingResults.show")}
+              onClick={onShowResults}
+            >
+              <List aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={heatmap ? "default" : "outline"}
+              className="shrink-0 gap-1.5 max-md:size-8 max-md:p-0"
+              aria-label={t("webListing.heatmap")}
+              title={t("webListing.heatmap")}
+              aria-pressed={heatmap}
+              onClick={() => {
+                setActiveKeys([])
+                setPicking(false)
+                locationRequest.current++
+                setHeatmap(!heatmap)
+                if (heatmap) return
+                const map = mapRef.current
+                const bounds = new maplibregl.LngLatBounds()
+                for (const area of heatAreas)
+                  bounds.extend([area.lng, area.lat])
+                if (map && !bounds.isEmpty())
+                  map.fitBounds(bounds, {
+                    padding: 80,
+                    maxZoom: 14,
+                    duration: 450,
+                  })
+              }}
+            >
+              <Flame aria-hidden="true" />
+              <span className="hidden md:inline">
+                {t("webListing.heatmap")}
+              </span>
+            </Button>
+          </div>
         </div>
         {heatmap ? (
           <div
