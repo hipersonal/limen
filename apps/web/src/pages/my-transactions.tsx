@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { Link, Navigate, useLocation } from "react-router-dom"
 
-import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 
 import {
@@ -28,20 +27,22 @@ export default function MyTransactionsPage() {
 
   return (
     <MemberPageFrame>
-      <MemberPageContent width="wide" className="gap-3 py-3 md:py-3">
-        <header className="space-y-1">
-          <MemberPageTitle>{t("market.myTransactions.title")}</MemberPageTitle>
-          <MemberPageDescription>
-            {t("market.myTransactions.description")}
-          </MemberPageDescription>
-        </header>
-        {state.status === "authenticated" ? (
-          <TransactionHistory key={state.user.id} />
-        ) : (
-          <MemberPageNotice kind="loading">
-            {t("market.loading")}
-          </MemberPageNotice>
-        )}
+      <MemberPageContent width="wide" className="gap-3 py-3 md:justify-center md:py-6">
+        <section className="mx-auto w-full max-w-4xl">
+          <header className="mb-5 space-y-1">
+            <MemberPageTitle>{t("market.myTransactions.title")}</MemberPageTitle>
+            <MemberPageDescription>
+              {t("market.myTransactions.description")}
+            </MemberPageDescription>
+          </header>
+          {state.status === "authenticated" ? (
+            <TransactionHistory key={state.user.id} />
+          ) : (
+            <MemberPageNotice kind="loading">
+              {t("market.loading")}
+            </MemberPageNotice>
+          )}
+        </section>
       </MemberPageContent>
     </MemberPageFrame>
   )
@@ -192,53 +193,46 @@ function TransactionCard({
       : `market.transactionStatus.${item.status}`
 
   return (
-    <article className="py-4 first:pt-0 sm:flex sm:items-center sm:gap-5">
-      <div className="min-w-0 flex-1">
+    <article className="py-4 first:pt-0">
+      <div className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <h2 className="m-0 font-semibold break-words">{item.title}</h2>
-          <Badge
-            variant={
-              item.status === "cancelled" ? "destructive" : "secondary"
-            }
-            className={
-              item.status === "completed"
-                ? "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200"
-                : undefined
-            }
-          >
+          <span className={`text-xs ${statusClass(item.status)}`}>
             {t(statusKey)}
-          </Badge>
+          </span>
         </div>
-        <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground">
-          <p className="m-0">
-            <span className="text-xs font-medium text-foreground">
-              {t(
-                item.kind === "barter"
-                  ? "market.barterActivity"
-                  : "market.transactionActivity"
-              )}
-            </span>
-            <span aria-hidden="true"> · </span>
-            {t(`market.myTransactions.${roleKey}`, {
-              participant: item.participant,
-            })}
-          </p>
-          <time className="text-xs sm:ms-auto" dateTime={item.updated_at}>
+        <p className="mt-1 mb-0 text-sm text-muted-foreground">
+          <span>
+            {t(
+              item.kind === "barter"
+                ? "market.barterActivity"
+                : "market.transactionActivity"
+            )}
+          </span>
+          <span aria-hidden="true"> · </span>
+          {t(`market.myTransactions.${roleKey}`, {
+            participant: item.participant,
+          })}
+        </p>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-3 text-xs">
+          <time className="text-muted-foreground" dateTime={item.updated_at}>
             {date}
           </time>
+          <Link
+            className="text-primary underline-offset-4 hover:underline"
+            to={`/messages?contact=${item.participant_id}`}
+          >
+            {t("market.myTransactions.openConversation")}
+          </Link>
         </div>
-      </div>
-      <div className="mt-1 flex justify-end sm:mt-0 sm:shrink-0">
-        <Button
-          size="sm"
-          variant="ghost"
-          className="h-auto px-0 text-primary hover:bg-transparent hover:underline"
-          render={<Link to={`/messages?contact=${item.participant_id}`} />}
-          nativeButton={false}
-        >
-          {t("market.myTransactions.openConversation")}
-        </Button>
       </div>
     </article>
   )
+}
+
+function statusClass(status: MemberTransactionSummary["status"]) {
+  if (status === "cancelled") return "text-destructive"
+  if (status === "completed") return "text-green-800 dark:text-green-300"
+  if (status === "accepted") return "text-amber-800 dark:text-amber-300"
+  return "text-muted-foreground"
 }
