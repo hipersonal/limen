@@ -1695,11 +1695,13 @@ function BarterEventBubble({
       <article className="w-full max-w-[36rem] space-y-2 rounded-lg border bg-muted/40 p-3 text-sm">
         <p className="m-0"><span className="font-semibold">{event.actor}</span>{" "}{t(`market.barterEvent.${event.action}`)}</p>
         <p className="m-0 text-xs text-muted-foreground">
+          {t("market.barterSummaryPrefix")}{" "}
           {offer?.offered_listing_id ? <ListingDetailLink className="underline" to={`/listings/${offer.offered_listing_id}`} state={{ listingOrigin: location }}>{offer.offered_title}</ListingDetailLink> : offer?.offered_title}
-          {" · "}
+          {" "}{t("market.barterSummaryBetween")}{" "}
           {exchange.target_listing_id ? <ListingDetailLink className="underline" to={`/listings/${exchange.target_listing_id}`} state={{ listingOrigin: location }}>{exchange.target_title}</ListingDetailLink> : exchange.target_title}
         </p>
         {latest && exchange.status === "completed" && <p className="m-0 text-sm font-medium">{t("market.bothConfirmed")}</p>}
+        {latest && exchange.status === "accepted" && !confirmed && <p className="m-0 text-sm text-muted-foreground">{t("market.barterConfirmationHelp")}</p>}
         {latest && exchange.status === "accepted" && <div className="flex flex-wrap gap-2 border-t pt-2">
           {!confirmed && <Button size="sm" disabled={busy} onClick={() => void act("confirm")}>{t("market.confirmExchange")}</Button>}
           {confirmed && <span className="text-sm text-muted-foreground">{t("market.waitingBarterConfirmation")}</span>}

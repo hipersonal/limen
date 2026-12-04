@@ -603,3 +603,8 @@ applying these migrations.
 
 - A pending offer shows Accept and Reject to its recipient and Withdraw offer
   to its sender, removing the redundant cancellation button for the recipient.
+
+### Changed — barter confirmation guidance
+
+- Barter event cards describe the two items as an exchange and explain when to
+  confirm or cancel an accepted exchange.

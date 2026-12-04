@@ -4327,3 +4327,15 @@ plans and deployment measurements remain unverified; staging uses SQLite.
   correct content types. Previous index is backed up at
   `/srv/limen/backups/barter-actions-20261203-223921/index.html`. Authenticated
   browser review is pending.
+
+### 187. Clarify the accepted barter summary
+
+- Barter event cards now say “Trueque de [artículo] por [artículo]”. The
+  current accepted exchange tells each member to confirm after exchanging the
+  goods or services, or cancel if a problem prevents the exchange. Rating and
+  karma remain a future step and are not presented as already implemented.
+- Web lint passed with one pre-existing unrelated hook warning; isolated
+  root-base build passed. Staging `/messages` and its JS/CSS returned 200 with
+  correct content types. Previous index:
+  `/srv/limen/backups/barter-copy-20261203-224527/index.html`. Authenticated
+  visual review is pending.
