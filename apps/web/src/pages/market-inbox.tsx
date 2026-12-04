@@ -1424,7 +1424,7 @@ function OpportunityMessageBubble({
         className={`max-w-[88%] rounded-2xl px-3 py-2 shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm border bg-background"}`}
       >
         <p
-          className={`mb-1 flex flex-wrap items-center gap-1 text-[11px] font-medium ${mine ? "text-primary-foreground/80" : "text-primary"}`}
+          className={`mb-1 flex flex-wrap items-center gap-1 text-[11px] font-medium ${mine ? "text-primary-foreground" : "text-primary"}`}
         >
           <span>{t("market.opportunityActivity")}</span>
           <span aria-hidden="true">·</span>
@@ -1434,7 +1434,7 @@ function OpportunityMessageBubble({
           {message.body}
         </p>
         <div
-          className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-primary-foreground/70" : "text-muted-foreground"}`}
+          className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-primary-foreground" : "text-muted-foreground"}`}
         >
           <time dateTime={message.created_at}>
             {date.format(new Date(message.created_at))}
@@ -1478,7 +1478,7 @@ function BarterMessageBubble({
         className={`max-w-[88%] rounded-2xl px-3 py-2 shadow-sm sm:max-w-[75%] ${mine ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm border bg-background"}`}
       >
         <p
-          className={`mb-1 flex flex-wrap items-center gap-1 text-[11px] font-medium ${mine ? "text-primary-foreground/80" : "text-primary"}`}
+          className={`mb-1 flex flex-wrap items-center gap-1 text-[11px] font-medium ${mine ? "text-primary-foreground" : "text-primary"}`}
         >
           <span>{t("market.barterActivity")}</span>
           <span aria-hidden="true">·</span>
@@ -1498,7 +1498,7 @@ function BarterMessageBubble({
           {message.body}
         </p>
         <div
-          className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-primary-foreground/70" : "text-muted-foreground"}`}
+          className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-primary-foreground" : "text-muted-foreground"}`}
         >
           <time dateTime={message.created_at}>
             {date.format(new Date(message.created_at))}
@@ -1687,6 +1687,7 @@ function BarterEventBubble({
   const rowRef = useRef<HTMLDivElement>(null)
   const mine = event.actor_id === userId
   const latest = exchange.events.at(-1)?.id === event.id
+  const interactive = latest && exchange.status === "accepted"
   const confirmed = exchange.requester_id === userId ? exchange.requester_confirmed : exchange.owner_confirmed
   const offer = exchange.offers.at(-1)
   const markRead = useCallback(async () => {
@@ -1703,7 +1704,7 @@ function BarterEventBubble({
   }
   return (
     <div ref={rowRef} className="flex justify-center">
-      <article className="w-full max-w-[36rem] space-y-2 rounded-lg border bg-muted/40 p-3 text-sm">
+      <article className={`w-full max-w-[36rem] space-y-2 text-sm ${interactive ? "rounded-lg border bg-muted/40 p-3" : "border-s-2 border-border/70 py-1 ps-3"}`}>
         {event.action === "accepted" && mine ? (
           <p className="m-0">
             {t("market.barterAcceptedOwn", { name: exchange.requester })}{" "}
@@ -1763,6 +1764,7 @@ function ListingTransactionEventBubble({
     latest &&
     transaction.status === "pending" &&
     userId === transaction.seller_id
+  const interactive = canBuyerRespond || canSellerCancel
   const markRead = useCallback(async () => {
     const result = await markListingTransactionEventRead(event.id)
     if (result.read) onRead(transaction.id, event.id)
@@ -1784,7 +1786,7 @@ function ListingTransactionEventBubble({
 
   return (
     <div ref={rowRef} className="flex justify-center py-1">
-      <article className="w-full max-w-lg space-y-2 rounded-lg border bg-background/90 p-3 text-center shadow-sm">
+      <article className={`w-full max-w-lg space-y-2 text-start ${interactive ? "rounded-lg border bg-background/90 p-3" : "border-s-2 border-border/70 py-1 ps-3"}`}>
         <p className="m-0 text-xs text-muted-foreground">
           <span className="font-medium text-foreground">{event.actor}</span>{" "}
           {t(`market.transactionEvent.${event.action}`)} ·{" "}
@@ -1909,7 +1911,7 @@ function ChatBubble({
         {newListingContext &&
           (item.listing_id !== null || item.listing_title) && (
             <p
-              className={`mb-1 flex items-center gap-1 text-[11px] font-medium ${mine ? "text-primary-foreground/80" : "text-primary"}`}
+              className={`mb-1 flex items-center gap-1 text-[11px] font-medium ${mine ? "text-primary-foreground" : "text-primary"}`}
             >
               {item.listing_title ? (
                 <>
@@ -1932,7 +1934,7 @@ function ChatBubble({
           )}
         <p className="text-sm break-words whitespace-pre-wrap">{item.body}</p>
         <div
-          className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-primary-foreground/70" : "text-muted-foreground"}`}
+          className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-primary-foreground" : "text-muted-foreground"}`}
         >
           <time dateTime={item.created_at}>
             {date.format(new Date(item.created_at))}

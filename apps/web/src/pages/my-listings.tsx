@@ -75,7 +75,7 @@ export default function MyListingsPage() {
       <MemberPageContent width="wide" className="min-h-0 gap-0 px-4 py-3 sm:px-6">
         {error ? <MemberPageNotice kind="error" action={<Button size="sm" variant="outline" onClick={() => { setError(false); setRetry((n) => n + 1) }}>{t("webListing.retry")}</Button>}>{t("market.error")}</MemberPageNotice>
           : !items || state.status === "loading" ? <MemberPageNotice kind="loading">{t("market.loading")}</MemberPageNotice>
-          : <div className="relative min-h-0 flex-1"><ListingResults listings={items.map(fromPublishedListing)} title={t("market.myListings")} emptyMessage={t("market.noListingsOnPage")} onBack={() => navigate("/")} itemActions={actions} headerAction={<Button size="sm" render={<Link to="/publish" />} nativeButton={false}>{t("nav.publish")}</Button>} /></div>}
+          : <div className="relative min-h-0 flex-1"><ListingResults listings={items.map(fromPublishedListing)} title={t("market.myListings")} emptyMessage={t("market.noListingsOnPage")} onBack={() => navigate("/")} itemActions={actions} ownerListingsLayout headerAction={<Button size="sm" render={<Link to="/publish" />} nativeButton={false}>{t("nav.publish")}</Button>} /></div>}
       </MemberPageContent>
     </MemberPageFrame>
   )

@@ -8,7 +8,7 @@
 
 Este documento registra observaciones y propuestas para revisión del propietario. **Las propuestas no son directivas aprobadas ni cambios de producto.** No se modificaron interfaces ni se desplegó código como parte de esta auditoría.
 
-**Seguimiento posterior:** el propietario aprobó los principios compositivos incorporados en [`DESIGN.md`](../../DESIGN.md) y [`UX-UI-STANDARD.md`](UX-UI-STANDARD.md), y autorizó avanzar por etapas A, B y C. Las tres están desplegadas en staging; la evidencia A/B está en [refinamiento A/B](evidencias/refinamiento-2026-12-03/etapa-b/README.md) y las comparativas de detalle/perfil en [etapa C](evidencias/refinamiento-2026-12-03/etapa-c/README.md). D/E esperan la evaluación del propietario. Este informe conserva observaciones y propuestas en su contexto original y distingue las decisiones aprobadas después.
+**Seguimiento posterior:** el propietario aprobó los principios compositivos incorporados en [`DESIGN.md`](../../DESIGN.md) y [`UX-UI-STANDARD.md`](UX-UI-STANDARD.md), y autorizó avanzar por etapas A–D. A, B y C están desplegadas; D también está desplegada y espera evaluación del propietario. Evidencia: [A/B](evidencias/refinamiento-2026-12-03/etapa-b/README.md), [C](evidencias/refinamiento-2026-12-03/etapa-c/README.md) y [D](evidencias/refinamiento-2026-12-03/etapa-d/README.md). E espera devolución sobre D. Este informe conserva observaciones y propuestas en su contexto original y distingue las decisiones aprobadas después.
 
 ## Síntesis
 
@@ -95,6 +95,8 @@ Al retrasar respuestas API solo en el navegador de prueba, el estado inicial de 
 **Origen probable:** implementación puntual de la tarjeta transaccional, densidad de controles del encabezado de Mis publicaciones y repetición de componentes tipo card en el timeline. Compartir token y botón no obliga a compartir la distribución.
 
 **Propuestas pendientes:** hacer que botón y estado ocupen filas distintas cuando falte ancho; dar al encabezado móvil de publicaciones una jerarquía en dos niveles; diferenciar eventos que cambian estado de los mensajes escritos, quizá por tipografía, espaciado o tono de superficie, sin añadir ornamento ni otra colección de tarjetas.
+
+**Seguimiento D (4 dic):** el encabezado de Mis publicaciones se redistribuyó en móvil; el historial de transacciones cambió tarjetas repetidas por filas delimitadas; los eventos informativos de trueque ahora usan un tratamiento de timeline y mantienen tarjetas para eventos que aún tienen acciones. El texto temporal de burbujas propias elevó su contraste. La [evidencia antes/después de D](evidencias/refinamiento-2026-12-03/etapa-d/README.md) documenta la comprobación visual y axe por separado. Estos son cambios locales, no nuevas reglas obligatorias.
 
 ### V-06 · Cuenta y oportunidades
 

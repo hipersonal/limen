@@ -3,7 +3,6 @@ import { Link, Navigate, useLocation } from "react-router-dom"
 
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
-import { Card, CardContent } from "@workspace/ui/components/card"
 
 import {
   MemberPageContent,
@@ -144,7 +143,7 @@ function TransactionHistory() {
           {t("market.myTransactions.empty")}
         </MemberPageNotice>
       ) : (
-        <ul className="space-y-2">
+        <ul className="divide-y">
           {items.map((item) => (
             <li key={`${item.kind}-${item.id}`}>
               <TransactionCard
@@ -193,53 +192,53 @@ function TransactionCard({
       : `market.transactionStatus.${item.status}`
 
   return (
-    <Card className="py-0 shadow-sm">
-      <CardContent className="flex flex-col items-stretch gap-2 px-3 py-2 sm:flex-row sm:items-center sm:px-4">
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="m-0 font-semibold break-words">{item.title}</h2>
-            <Badge variant="outline">
+    <article className="py-4 first:pt-0 sm:flex sm:items-center sm:gap-5">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <h2 className="m-0 font-semibold break-words">{item.title}</h2>
+          <Badge
+            variant={
+              item.status === "cancelled" ? "destructive" : "secondary"
+            }
+            className={
+              item.status === "completed"
+                ? "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200"
+                : undefined
+            }
+          >
+            {t(statusKey)}
+          </Badge>
+        </div>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground">
+          <p className="m-0">
+            <span className="text-xs font-medium text-foreground">
               {t(
                 item.kind === "barter"
                   ? "market.barterActivity"
                   : "market.transactionActivity"
               )}
-            </Badge>
-            <Badge
-              variant={
-                item.status === "cancelled" ? "destructive" : "secondary"
-              }
-              className={
-                item.status === "completed"
-                  ? "bg-green-100 text-green-900 dark:bg-green-950 dark:text-green-200"
-                  : undefined
-              }
-            >
-              {t(statusKey)}
-            </Badge>
-          </div>
-          <p className="m-0 text-sm text-muted-foreground">
+            </span>
+            <span aria-hidden="true"> · </span>
             {t(`market.myTransactions.${roleKey}`, {
               participant: item.participant,
             })}
           </p>
-          <time
-            className="block text-xs text-muted-foreground"
-            dateTime={item.updated_at}
-          >
+          <time className="text-xs sm:ms-auto" dateTime={item.updated_at}>
             {date}
           </time>
         </div>
+      </div>
+      <div className="mt-1 flex justify-end sm:mt-0 sm:shrink-0">
         <Button
           size="sm"
-          variant="outline"
-          className="self-start sm:self-auto"
+          variant="ghost"
+          className="h-auto px-0 text-primary hover:bg-transparent hover:underline"
           render={<Link to={`/messages?contact=${item.participant_id}`} />}
           nativeButton={false}
         >
           {t("market.myTransactions.openConversation")}
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   )
 }

@@ -161,6 +161,7 @@ export function ListingResults({
   favoriteSearch = false,
   itemActions,
   headerAction,
+  ownerListingsLayout = false,
 }: {
   listings: ListingConfig[]
   onBack?: () => void
@@ -172,6 +173,7 @@ export function ListingResults({
   favoriteSearch?: boolean
   itemActions?: (listing: ListingConfig) => ReactNode
   headerAction?: ReactNode
+  ownerListingsLayout?: boolean
 }) {
   const { t, locale } = useI18n()
   const categoryCatalog = useCategoryCatalog()
@@ -365,8 +367,8 @@ export function ListingResults({
       className="absolute inset-0 z-20 flex min-h-0 flex-col bg-background"
     >
       <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b px-3 py-2 sm:px-5 lg:grid-cols-[minmax(0,1fr)_minmax(12rem,24rem)_minmax(0,1fr)]">
-        <div className="flex flex-wrap items-center gap-2">
-          {onBack && (
+        <div className={`flex min-w-0 flex-wrap items-center gap-2 ${ownerListingsLayout ? "col-span-2 row-start-1 flex-nowrap justify-between lg:col-span-1 lg:col-start-1" : ""}`}>
+          {onBack && !ownerListingsLayout && (
             <Button size="sm" variant="outline" onClick={onBack}>
               <MapIcon aria-hidden="true" />
               {t("home.view.map")}
@@ -384,7 +386,7 @@ export function ListingResults({
             </h2>
           )}
           {headerAction}
-          {!serverLoading && !serverFailed && (
+          {!ownerListingsLayout && !serverLoading && !serverFailed && (
             <span aria-live="polite" className="text-sm text-muted-foreground">
               {t(
                 scopedToArea ? "webListing.areaListings" : "listingResults.count",
@@ -395,7 +397,7 @@ export function ListingResults({
             </span>
           )}
         </div>
-        <div className="relative col-span-2 row-start-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1">
+        <div className={`relative col-span-2 row-start-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1 ${ownerListingsLayout ? "row-start-3 lg:row-start-1" : ""}`}>
           <Search
             aria-hidden="true"
             className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -413,7 +415,22 @@ export function ListingResults({
             }}
           />
         </div>
-        <div className="col-start-2 row-start-1 ms-auto flex flex-wrap items-center justify-end gap-2 lg:col-start-3">
+        <div className={ownerListingsLayout ? "col-span-2 col-start-1 row-start-2 ms-0 flex w-full flex-wrap items-center justify-between gap-2 lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:ms-auto" : "col-start-2 row-start-1 ms-auto flex flex-wrap items-center justify-end gap-2 lg:col-start-3"}>
+          {ownerListingsLayout && (
+            <div className="flex min-w-0 shrink-0 items-center gap-1 text-xs text-muted-foreground">
+              {onBack && (
+                <Button size="sm" variant="ghost" className="size-8 shrink-0 p-0 text-foreground" onClick={onBack} aria-label={t("home.view.map")} title={t("home.view.map")}>
+                  <MapIcon aria-hidden="true" />
+                </Button>
+              )}
+              {!serverLoading && !serverFailed && (
+                <span aria-live="polite" aria-label={t("listingResults.count", { count: isServerPaginated ? visibleTotal : results.length })} className="whitespace-nowrap">
+                  <span className="sm:hidden">{isServerPaginated ? visibleTotal : results.length}</span>
+                  <span className="hidden sm:inline">{t("listingResults.count", { count: isServerPaginated ? visibleTotal : results.length })}</span>
+                </span>
+              )}
+            </div>
+          )}
           {search && (
             <select
               aria-label={t("listingResults.kind")}
@@ -433,7 +450,7 @@ export function ListingResults({
           )}
           <select
             aria-label={t("listingResults.order")}
-            className="h-8 rounded-md border bg-background px-2 text-sm"
+            className={`h-8 rounded-md border bg-background text-sm ${ownerListingsLayout ? "w-28 px-1" : "px-2"}`}
             value={order}
             onChange={(event) => {
               setOrder(event.target.value as Order)
