@@ -63,7 +63,7 @@ Para cada entrada del backlog: registrar ruta, estado y fixture; probar casos ex
 
 ## 7. Referencias de origen y aplicación
 
-La [auditoría visual de staging del 3 de diciembre de 2026](AUDITORIA-VISUAL-2026-12-03.md) complementa este estándar con observación de pantallas reales, axe-core y propuestas compositivas. Sus propuestas permanecen **pendientes de aprobación** y no agregan reglas a este estándar.
+La [auditoría visual de staging del 3 de diciembre de 2026](AUDITORIA-VISUAL-2026-12-03.md) documenta observaciones reales, axe-core y propuestas. El propietario aprobó los principios compositivos que ahora recoge la sección 2 y `DESIGN.md`; las demás propuestas siguen siendo tentativas. La evidencia de implementación de A/B y el despliegue inicial están en [refinamiento visual](evidencias/refinamiento-2026-12-03/etapa-b/README.md). La auditoría no convierte por sí sola recomendaciones futuras en reglas.
 
 - [NN/g: diez heurísticas](https://www.nngroup.com/articles/ten-usability-heuristics/) y [método de evaluación](https://www.nngroup.com/articles/how-to-conduct-a-heuristic-evaluation/): estado, lenguaje, control, consistencia, prevención, reconocimiento, eficiencia, diseño sobrio, recuperación y ayuda. Son criterios de diagnóstico, no normas legales.
 - [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/): criterios verificables y excepciones; prevalece en accesibilidad.

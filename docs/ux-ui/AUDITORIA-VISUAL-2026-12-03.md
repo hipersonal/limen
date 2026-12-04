@@ -8,6 +8,8 @@
 
 Este documento registra observaciones y propuestas para revisión del propietario. **Las propuestas no son directivas aprobadas ni cambios de producto.** No se modificaron interfaces ni se desplegó código como parte de esta auditoría.
 
+**Seguimiento posterior:** el propietario aprobó la evolución incremental de las etapas A y B y los principios compositivos incorporados en [`DESIGN.md`](../../DESIGN.md) y [`UX-UI-STANDARD.md`](UX-UI-STANDARD.md). Se desplegaron ambas etapas en staging; la evidencia y la evaluación de esta primera entrega están en [refinamiento A/B](evidencias/refinamiento-2026-12-03/etapa-b/README.md). Las recomendaciones para C–E siguen esperando la evaluación visual del propietario. Este informe conserva la distinción entre observaciones originales, propuestas y decisiones que se aprobaron después.
+
 ## Síntesis
 
 Merkado ya tiene una identidad reconocible: marca azul, cartografía como superficie principal del mercado, Montserrat en títulos, Inter en lectura, paleta clara/oscuridad sobria y controles familiares. El mapa aporta una composición propia y territorial. En páginas secundarias aparece una interfaz más convencional, hecha de tarjetas claras, bordes finos y controles alineados. Esa base es legible y consistente, pero en ciertas vistas la repetición de la tarjeta y de una escala espacial regular hace que el ritmo se vuelva mecánico; la intención minimalista no siempre se traduce en una composición ligera.
