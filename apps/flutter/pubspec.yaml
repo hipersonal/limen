@@ -35,16 +35,16 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   go_router: ^17.5.0
-  flutter_riverpod: ^3.3.2
-  dio: ^5.11.0
-  maplibre_gl: ^0.26.2
+  flutter_riverpod: ^3.5.0
+  dio: ^5.11.1
+  maplibre_gl: ^0.28.1
   flutter_localizations:
     sdk: flutter
   intl: ^0.20.2
   # Last-known-good layout cache. The web client uses localStorage for
   # the same job; this is its cross-platform equivalent, and on a
   # Flutter web build it is localStorage underneath.
-  shared_preferences: ^2.5.3
+  shared_preferences: ^2.5.6
   # Stops pointer and wheel events over our own widgets from reaching the
   # maplibre DOM element underneath them on web, where the map is an
   # HtmlElementView the browser routes events to directly. A no-op on iOS and
@@ -55,12 +55,12 @@ dependencies:
   # branding panel offers first (BRAND_ASSET_ACCEPT in web/src/data/branding.ts)
   # and what scales on a phone. `Image.memory` covers the PNG case; neither
   # covers both, and the server accepts either. See ui/limen_brand_mark.dart.
-  flutter_svg: ^2.3.0
+  flutter_svg: ^2.5.1
   # Grapheme-aware string slicing, for initials. Already in the tree through
   # Flutter, but used directly here (data/demo_user.dart, onboarding), and a
   # package a file imports is a package the manifest should name.
-  characters: ^1.4.0
-  image_picker: ^1.2.3
+  characters: ^1.4.1
+  image_picker: ^1.2.4
   crop_your_image: ^2.0.1
 
 dev_dependencies:
