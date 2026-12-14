@@ -211,7 +211,7 @@ export function LimenMap({
   }, [activeKeys, areas])
   const popupContainer = React.useMemo(() => document.createElement("div"), [])
 
-  const initialBounds = React.useRef(boundsAround(origin, radius * 1.5))
+  const initialBounds = React.useRef(boundsAround(origin, radius))
   // Read by the theme observer, which outlives any one render.
   const tileUrlRef = React.useRef(tileUrl ?? DEFAULT_TILE_URL)
 
@@ -369,7 +369,7 @@ export function LimenMap({
     setLocating(false)
     setLocationError(false)
     if (heatmap) return
-    map.fitBounds(boundsAround(origin, radius * 1.5), {
+    map.fitBounds(boundsAround(origin, radius), {
       duration: 450,
     })
   }, [origin, radius, mapReady, heatmap])
